@@ -1,0 +1,10 @@
+# secrets
+.env
+.env.*
+secrets/
+# private data: Alicia's messages, voice samples, prospect/contact data, archives (never public)
+private/
+# build artifacts
+node_modules/
+__pycache__/
+.DS_Store

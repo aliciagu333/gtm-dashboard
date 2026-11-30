@@ -1,0 +1,90 @@
+# Ask ledger
+> Purpose: every ask Alicia made, its done-test and status, so nothing is dropped · Load: warm · Updated: 2026-11-30 · Format: STANDARDS.md §3
+
+| Ask | Ask (short) | Type | R# | Done when | Status | Output |
+|---|---|---|---|---|---|---|
+| M1.1 | Plan lead gen + tracker + knowledge base with granular explicit/implicit evidence | Specify | R4 | Phase 4 spec approved | pending | PRODUCT_SCOPE.md |
+| M1.2 | Finalize plan: every feature, outcome, process, UI | Specify | R1–R26 | Alicia approves Phase 4 spec | pending | ROADMAP P4 |
+| M1.3 | Self-learning: facts → research reasoning → audits | Research | R5 | AG-5 findings + spec | pending | ROADMAP P2 |
+| M1.4 | Dashboard suggests MECE improvements | Research | R6 | AG-5/AG-7 findings + spec | pending | ROADMAP P2 |
+| M1.5 | Research proven frameworks to create, maintain, close | Research | R21 | AG-1/2/4 findings + CLOSING_PLAYBOOK | pending | ROADMAP P2–P3 |
+| M1.6 | Critique the 3 starter articles | Research | R7 | Critique in AG-1/AG-2 findings | pending | RESEARCH_PLAN |
+| M1.7 | Research competitor use cases, features, value props, processes | Research | R7 | AG-8 feature matrix | pending | RESEARCH_PLAN |
+| M1.8 | Prevent mistakes; prompting + chat management; same behavior in new chats | Specify | R12, R16 | Protocol, skills, handoff test pass | done | PROTOCOL.md, skills, tests/ |
+| M1.9 | Restate understanding | Report | R12 | Restated | done | chat |
+| M2.1 | Claude writes Claude Code prompts + docs | Specify | R12, R18 | Template + BP-00 exist | in-progress | prompts/ |
+| M2.2 | Demo founder = Lane | Capture | R1 | Recorded | done | R1 |
+| M2.3 | Free sources now, affordable paid later | Capture | R10 | Recorded | done | R10 |
+| M2.4 | Judged on meetings booked | Capture | R11 | Recorded | done | R11 |
+| M2.5 | Evidence why each account needs the product | Specify | R4 | Every Phase 5 account has sourced evidence | pending | ROADMAP P5 |
+| M2.6 | Next planning steps | Report | R18 | Given | done | ROADMAP |
+| M3.1 | Sender, meetings booked, unlimited research, all audiences, drop phone | Capture | R3, R11 | Recorded | done | R3, R11 |
+| M3.2 | Extremely thorough research; better than competitors | Research | R7 | Phase 2 gate passes | pending | ROADMAP P2 |
+| M3.3 | Plan for ANY founder | Specify | R1 | Spec covers onboarding for any industry | in-progress | PRODUCT_SCOPE.md |
+| M3.4 | Reread chat; never forget goals | Capture | R16 | R1–R26 complete | done | REQUIREMENTS.md |
+| M3.5 | Method that makes research accurate, before starting | Specify | R12 | Evidence protocol + audits defined | done | STANDARDS §7, §10 |
+| M3.6 | Claude leads, thinks beyond | Learn | R13 | Ongoing | ongoing | – |
+| M4.1 | Open source; anyone's email | Research | R9 | AG-7 findings + spec | pending | RESEARCH_PLAN |
+| M4.2 | Use separate agents + auditors | Capture | R12 | Recorded | done | D1 |
+| M4.3 | Think of additional research areas | Specify | R13 | Research map | done | RESEARCH_PLAN.md |
+| M4.4 | Human, world-class, persona-matched emails + DMs | Research | R8 | AG-3 pilot + WRITING_STANDARD | pending | ROADMAP P1 |
+| M5.1 | Create the project folder | Build | R12 | Folder exists | done | ~/Developer/gtm-dashboard |
+| M5.2 | Gmail voice audit; tone library; tone selector + recommendation | Research | R14 | AG-3 pilot output | pending | ROADMAP P1 |
+| M5.3 | Project name | Capture | R12 | gtm-dashboard | done | – |
+| M5.4 | Outbound playbooks by startup stage | Research | R15 | STAGE_PLAYBOOKS | pending | ROADMAP P3 |
+| M6.1 | Research + apply context-retention best practices | Research | R16 | D2–D9 | done | DECISIONS.md |
+| M7.1 | Read the skill guide fully | Research | R17 | 33 pages read | done | D10–D15 |
+| M7.2 | Apply the guide to context management | Build | R17 | Files + skills + validator | done | D10–D15 |
+| M7.3 | MECE execution + KPIs per action | Specify | R18 | STANDARDS §4–§5 | done | STANDARDS.md |
+| M8.1 | Whole plan; next steps; what Claude can do | Report | R18 | Given | done | ROADMAP.md |
+| M8.2 | Research pilot in a fresh chat | Research | R18 | Phase 1 gate passes | pending | ROADMAP P1 |
+| M9.1 | Prep before the clock (allowed) | Capture | R19 | Recorded | done | D16 |
+| M9.2 | No error messages; self-resolve | Specify | R20 | Resolution Loop live | done | D17, STANDARDS §6 |
+| M9.3 | Build it into the memory system | Build | R20 | Protocol + skills updated | done | PROTOCOL.md |
+| M10.1 | Re-audit against research + guide | Verify | R17 | Gaps closed | done | D18–D24 |
+| M10.2 | Audit Alicia's requests; close unknown gaps | Verify | R13 | R21–R23 added | done | REQUIREMENTS.md |
+| M10.3 | One place to reiterate everything built | Specify | R16 | PRODUCT_SCOPE exists | done | PRODUCT_SCOPE.md |
+| M11.1 | Use Alicia's email | Capture | R11 | Recorded | done | D25 |
+| M11.2 | Outcome readiness → tracker/timeline in dashboard | Specify | R24 | In Phase 4 spec | pending | PRODUCT_SCOPE §5 |
+| M11.3 | GitHub account access | Capture | R9 | Recorded | done | D27 |
+| M11.4 | Systematic per-prompt protocol | Specify | R16 | Lifecycle + ledger live | done | D36 |
+| M12.1 | Public repo | Capture | R9 | Recorded | done | D27 |
+| M12.2 | Store conclusions + reasoning; stay adaptable | Build | R25 | Storage model live; hot ≤2,000 words | done | D32–D34 |
+| M12.3 | Audit vs research + guide | Verify | R17 | Done | done | D32–D34 |
+| M13.1 | Standardize every component | Build | R26 | Validator PASS on all standards | done | STANDARDS.md |
+| M13.2 | Research evidence for standardization | Research | R26 | Evidence cited | done | D35 |
+| M13.3 | Subject-matter expertise in sales, GTM, closing, PM | Research | R26 | Playbooks from Phase 2–3 | pending | ROADMAP P3 |
+| M13.4 | Achieve every goal in the chat | Verify | R1–R26 | Every ask has a status; every R maps to work | ongoing | this ledger |
+| M14.1 | Audit for over-planning; protect strategic insight | Verify | R27 | Freeze, exploration budget, pre-mortems, assumption register, founder input added | done | D40–D44, ROADMAP |
+| M15.1 | Record Lane's customers/partners (Highnote, direct bank, Visa) | Capture | R4 | In founder-input findings | done | private/lane/founder-input/FINDINGS.md |
+| M15.2 | Extract additional notes from the CTO transcript | Research | R4, R28 | 9 conclusions + segment hypotheses | done | private/lane/founder-input/FINDINGS.md |
+| M15.3 | Dashboard needs a reliable PMF-discovery market-research process for pre-PMF founders | Specify | R28 | In PRODUCT_SCOPE + AG-1 scope; researched in P2 | in-progress | PRODUCT_SCOPE §1b, RESEARCH_PLAN |
+| M16.1 | Don't name partners; use trusted wow-factor descriptors | Decide | R8 | Rule recorded with example wording | done | D48 |
+| M16.2 | Estimate take rate; check Lane's website | Research | R4 | Site checked, estimate labeled | done | D49 |
+| M16.3 | Full plan + all locked decisions | Report | R16 | Summary delivered | done | chat |
+| M17.1 | Design an end-to-end customer walkthrough after research | Specify | R29 | P4a in roadmap with gate | done | ROADMAP P4a |
+| M17.2 | Optimize the plan | Decide | R18 | D50–D53 recorded | done | DECISIONS.md |
+| M17.3 | Should design be in another chat? | Decide | R16 | Chat map | done | D52 |
+| M17.4 | Leave human tasks to Alicia; Claude knows next steps | Report | R2 | Human task list in STATUS | done | STATUS.md |
+| M18.1 | Claude takes charge of the product walkthrough process | Specify | R29, R30 | Playbook with steps, gates, outputs | done | docs/playbooks/PRODUCT_DESIGN_PLAYBOOK.md |
+| M18.2 | Written instructions so Claude knows how to think/create/produce | Specify | R30 | Playbook + skill proposed | done | D55, D56 |
+| M18.3 | Less prompting from Alicia | Decide | R30 | Autonomy rule live | done | D54, PROTOCOL |
+| M19.1 | Cut wasted text without breaking results | Verify | R25 | Off-topic/duplicate text removed; validator PASS | done | D57 |
+| M19.2 | Each doc only about its own topic | Build | R26 | Playbook, STANDARDS, skills single-topic | done | D57 |
+| M19.3 | Critique Alicia's prompt direction | Verify | R13 | Honest critique given | done | chat |
+| M20.1 | Where are the files? | Report | R16 | Exact Finder path + steps given | done | chat |
+| M20.2 | Paste the handoff prompt; list only human tasks | Report | R30 | Prompt pasted, human steps only | done | chat |
+| M21.1 | Load docs; run handoff test; show result | Verify | R16 | HANDOFF_TEST steps 1–4 all PASS, shown in chat | done | chat |
+| M21.2 | Follow PROTOCOL.md all chat; wait for "go" before new work | Decide | R16 | No new work until "go" | in-progress | chat |
+| M22.1 | Design the dashboard's specialist agents extremely well, from research | Research | R31 | AG-10 FINDINGS + AUDIT; AGENT_DESIGN_PLAYBOOK approved | pending | D58 |
+| M22.2 | Does this make sense? Any questions | Report | R13 | Answer + critique + any questions in chat | done | chat |
+| M23.1 | Gap review of the whole plan vs the close-the-deal goal | Verify | R32 | Gaps listed: goal, evidence, technical; proposals in chat | done | chat |
+| M23.2 | Add research for closing gaps | Research | R32 | On go: AG-4 split → AG-4 Replies+booking and AG-11 Pipeline meetings+closing (stage playbooks, methodology evidence, briefs, objections, proof/battlecards, pilots/pricing/procurement, mutual action plans, call capture + consent law, stage benchmarks); dashboard demand interviews with founders in P2 | done | D59, D61 |
+| M23.3 | Validate + evidence: add assumptions A7 founders trust AI talk tracks, A8 buyers accept AI notetakers, A9 Lane deals close via pilot + compliance review, A10 founders want to outsource selling | Verify | R27, R32 | Rows in ROADMAP assumption register with tests | done | ROADMAP A7–A10 |
+| M23.4 | Technical backbone readiness | Research | R12, R31, R32 | On go: AG-12 Technical backbone (stack, background agent runtime, data model with provenance, Gmail/Calendar/recorder/CRM integrations incl. Google restricted-scope verification, evals + run logs, cost, security/privacy, CI); BP-00 run so the project is under git | done | D60 |
+| M23.5 | Any questions | Report | R13 | Questions asked with recommendations | done | chat |
+| M24.1 | Adopt all gap proposals | Decide | R32 | D59–D62 + RESEARCH_PLAN/ROADMAP/SCOPE updated, validator PASS | done | D59–D62 |
+| M24.2 | Build may start now; research AND build full closing scope | Decide | R11, R32 | D62 recorded; scope §6 updated | done | D62 |
+| M24.3 | Begin execution (P1 pilot + BP-00) | Research | R8, R14 | AG-3 BRIEF, FINDINGS, SOURCES, AUDIT; Gmail voice audit in private/; P1 gate checked | done | research/AG-3-writing-persona/ |
+| M25.1 | Go: start P2 research | Research | R1–R32 | AG-1, 2, 4–8, 10–12 FINDINGS + AUDIT, fixes applied; P2 gate checked | in-progress | research/AG-*/ |
+| M25.2 | Do everything; leave only human steps; give BP-00 instructions | Report | R30 | Step-by-step BP-00 instructions in chat; human-task list updated | done | chat |

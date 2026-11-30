@@ -1,0 +1,31 @@
+# AG-3 Sources (accessed 2026-11-30)
+- S1 Gong — Do execs really reply to cold email? https://www.gong.io/blog/do-execs-really-reply-to-cold-email-here-s-what-the-data-says
+- S2 Gong — Does cold email even work any more? https://www.gong.io/blog/does-cold-email-even-work-any-more-heres-what-the-data-says
+- S3 Saleshandy — 30.31M cold emails statistics https://saleshandy.com/blog/cold-email-statistics/
+- S4 Gong Labs — 4 ways to boost reply rate https://www.gong.io/resources/labs/4-data-backed-ways-to-increase-your-email-reply-rate-and-book-that-meeting/
+- S5 Gong — Cold email stats https://www.gong.io/blog/cold-email-stats
+- S6 Woodpecker — Cold email statistics https://woodpecker.co/blog/cold-email-statistics/
+- S7 Belkins — Sales follow-up statistics 2026 https://belkins.io/blog/sales-follow-up-statistics
+- S8 Belkins — 2025 edition (archived variant) https://belkins.io/blog/sales-follow-up-statistics?frame=0
+- S9 Gong Labs — Follow-up email tips https://www.gong.io/resources/labs/7-tips-for-writing-the-perfect-follow-up-sales-email-according-to-science/
+- S10 Expandi — LinkedIn connection message templates https://expandi.io/blog/linkedin-connection-message-templates/
+- S11 LaGrowthMachine — Should I add a note https://help.lagrowthmachine.com/en/articles/4886694-should-i-add-a-note-on-my-linkedin-request
+- S12 LinkedIn — Prohibited software and extensions https://www.linkedin.com/help/linkedin/answer/a1341387
+- S13 Zhu & Molnar (2026) via Fast Company https://www.fastcompany.com/91529584/ai-written-text-messages-research-study
+- S14 arXiv 2501.15678 https://arxiv.org/pdf/2501.15678v1
+- S15 Coman & Cardon, Int. J. Business Communication (UF news) https://news.ufl.edu/2025/08/writing-ai-work/
+- S16 Moreno et al. 2021, Personality and Individual Differences https://docta.ucm.es/entities/publication/05bc4e43-218f-4b34-be54-0d6baae0b945/full
+- S17 Koutsoumpis et al. 2022, Psychological Bulletin https://research.tilburguniversity.edu/en/publications/the-kernel-of-truth-in-text-based-personality-assessment-a-meta-a/
+- S18 Google — Email sender guidelines FAQ https://support.google.com/a/answer/14229414
+- S19 Google — Email sender guidelines https://support.google.com/a/answer/81126
+- S20 Instantly — Cold email benchmark report https://instantly.ai/report-page
+- S21 Hunter — State of Cold Email https://hunter.io/the-state-of-cold-email
+- S22 Belkins — B2B cold email response rates 2026 https://belkins.io/blog/cold-email-response-rates
+- S23 Sahni, Wheeler & Chintagunta (2018), Marketing Science https://pubsonline.informs.org/doi/epdf/10.1287/mksc.2017.1066
+- S24 Heiding et al. (2024), arXiv 2412.00586 https://arxiv.org/abs/2412.00586
+- S25 FTC — CAN-SPAM Act compliance guide https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business
+- S26 Qualtir — best time to send cold email (cites ReachIQ) https://qualtir.com/blog/best-time-to-send-cold-email
+- S27 Instantly — best time to send cold email https://instantly.ai/blog/best-time-to-send-cold-email/
+- S28 Google — Gmail API scopes https://developers.google.com/workspace/gmail/api/auth/scopes
+- S29 Google Cloud — Restricted scopes list https://support.google.com/cloud/answer/13464325
+- S30 Google — Restricted scope verification https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification
