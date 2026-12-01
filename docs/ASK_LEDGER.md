@@ -188,3 +188,5 @@
 | M57.2 | Alicia approves the Phase 2 blueprint (or overrides D101 defaults) | Decide | R30 | Await approval, then Phase 3 build plan | done | M58: approved |
 | M58.1 | Audit this chat's decisions and processes against every doc; make docs current, efficient, accurate | Review | R25, R26 | Stale-term sweep, INDEX/HANDOFF/ROADMAP/STATUS refresh, UI_COPY and STYLE_TOKENS restructured to current rules | done | docs/AUDIT_2026-12-01.md (D102) |
 | M58.2 | Start a new chat for Phase 3 using best practices | Plan | R16 | HANDOFF.md + start prompt; Phase 3 begins in the new chat | in-progress | docs/HANDOFF.md (Alicia opens the new chat) |
+| M59.1 | Handoff prompt makes the new chat write its understanding first, for audit here | Plan | R16 | HANDOFF.md start message adds a 9-heading Understanding brief and a stop | done | docs/HANDOFF.md (D103) |
+| M59.2 | Audit the new chat's Understanding brief when Alicia pastes it back | Review | R16 | Compare brief to docs and D79–D103; list gaps and corrections | pending | awaiting brief |
