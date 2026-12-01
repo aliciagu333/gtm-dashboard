@@ -1,7 +1,7 @@
 # BP-03b: Agent platform 3: research through Claude web search and fetch, sources and evidence tables, quote check
 Serves: R2, R4, R12, R23, R31 | Decisions: D100, D105, D107, D108, D118 | Phase: P6 | Depends on: BP-03d (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every prospect fact comes from a logged source whose URL resolved and whose excerpt is found on the fetched page (GC-F4); nothing comes from LinkedIn or a LinkedIn-derived vendor (GC-G1).

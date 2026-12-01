@@ -6,7 +6,7 @@
 - **Order.** The prompt map lists the run order (letter suffixes run in map order; BP-03d runs between BP-03a and BP-03b). Each prompt depends on the one before unless "Depends on" says otherwise. Slice labels follow ROADMAP S1–S9.
 - **Split rows.** Written `F-ID (Must)` in P6 and `F-ID (Should: part)` in P7. Both parts must be mapped.
 - **Guardrails.** Each GC- ID has one home prompt, where its test from GUARDRAILS_CODE is written and must pass. Later prompts re-run that test (regression), never weaken it.
-- **Moved (why, D105, D108).** Agent platform (BP-03a/d/b/c) runs before onboarding (BP-04a): setup reads the founder's site, which must go through the quarantine. F-S9-02 cost cap → BP-03d, because GC-G3 must hold before any research run. F-S1-10 time budget → BP-08, because its test sizes the queue (BP-04b only stores the minutes). F-S5-12 reply capture → BP-11, because GC-J1 blocks every send without it. F-S1-06 first value → BP-10, because it needs research and drafting.
+- **Moved (why, D105, D108).** Agent platform (BP-03a/d/b/c) runs before onboarding (BP-04a): setup reads the founder's site, which must go through the quarantine. F-S9-02 cost cap → BP-03d, because GC-G3 must hold before any research run. F-S1-10 time budget → BP-08, because its test sizes the queue (BP-04b only stores the minutes). F-S5-12 reply capture → BP-03e (Gmail core), because GC-J1 blocks every send without it (re-cut D118; was BP-11). F-S1-06 first value → BP-10, because it needs research and drafting.
 - **Corrections applied (D104).** Fresh trigger = source ≤30 days old (90 for regulation) for tier A and bulk approve (GC-J3); the stage window only decides whether a criterion counts toward "Meets N of 10". After a stage switch, approved sequences keep running with their approved text, and each active account gets one "Keep or redraft for {stage}?" question (AGENTS §6).
 
 - **Partial pieces built elsewhere (re-tested, not re-mapped).** F-S1-02 (who approves, invites, join) and F-S3-11 (propose for approval) are homed in BP-32: v1 has one founder per workspace (D118). F-S1-07 queue note → BP-08. F-S1-05 "Keep or redraft" question → BP-09. F-S1-11 workspace switcher behaviour → BP-32 (F-S8-02). GC-G4 12-month purge → BP-29 (F-S9-08). GC-A7 is shown as a blocker in BP-04b and enforced in BP-12a.
@@ -85,7 +85,7 @@ Each F-X row is built in its home prompt. After that it is a standing check in e
 | BP-33 | S5, S8, S9 | P6d | Shared workspaces 2 (was BP-22): agency client workspaces, isolation, sign-off, client report, cross-client list, hidden reply categories, compliance review, agency billing (statements and invoices, no payment processing) | BP-32 | F-S5-09, F-S8-03, F-S8-04, F-S8-09, F-S8-10, F-S8-13, F-S8-16, F-S9-07 | – |
 
 ## Totals
-- Prompts: 42 (P6a 34: backbone BP-00a…BP-03e, then features through BP-23 · P6b 6 · P6c 2 · P6d 2 shared workspaces after core, D118).
+- Prompts: 42 (P6a 32: backbone BP-00a…BP-03e, then features through BP-23 · P6b 6 · P6c 2 · P6d 2 shared workspaces after core, D118).
 - Features: 154 IDs. P6a holds the 109 Must rows (incl. 11 F-X, F-S9-09 by D111 and the Must part of 8 split rows); P6b holds 38 Should + 8 Should parts; P6c holds 7 Later. All are built before the demo (R36).
 - Guardrails: 49 GC- IDs, each with one home prompt in P6. All live before the beta.
 

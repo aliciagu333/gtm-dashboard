@@ -1,7 +1,7 @@
 # BP-10: First value end to end + the 20-company benchmark
 Serves: R1, R2, R4, R29, R36 | Decisions: D99, D105, D107, D110, D112, D115, D118 | Phase: P6 | Depends on: BP-09b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - First value shows real, sourced accounts and drafts within 5 minutes — and sends nothing: first-value drafts are previews with a placeholder footer that can never be queued.

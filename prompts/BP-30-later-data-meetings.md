@@ -1,7 +1,7 @@
 # BP-30: Later features 1: bring-your-own data APIs, consented call recording, rehearsal mode
 Serves: R4, R32, R36 | Decisions: D101, D110, D112, D115, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-29 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Paid enrichment runs only with the founder's own key, never re-runs automatically, and never uses a vendor whose data is LinkedIn-derived (GC-G1).

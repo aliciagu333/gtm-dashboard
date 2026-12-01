@@ -1,7 +1,7 @@
 # BP-01a: Browser database: Postgres in a worker, multi-tab leader, migrations and upgrade fixtures, core tables, audit log, storage health
 Serves: R12, R16, R25, R37 | Decisions: D100, D107, D108, D118 | Phase: P6 | Depends on: BP-00a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - A founder's data must never be lost or half-written: every write is one transaction through the leader tab; a crash leaves either the whole change or none of it.

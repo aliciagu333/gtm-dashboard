@@ -1,7 +1,7 @@
 # BP-00a: Build rails for a browser-first static app: scaffold, CI gates, hooks, verification ladder, test lock, fakes, supply chain
 Serves: R12, R20, R25, R34, R37 | Decisions: D7, D34, D105, D107, D108, D115, D118 | Phase: P6 | Depends on: BP-00 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - These rails exist so later prompts cannot claim "done" without proof. Never weaken a rail to get green; a rail that blocks real work is changed only through a D# with Alicia's OK.
@@ -17,6 +17,7 @@ Read docs/INDEX.md and CLAUDE.md (including "Definition of done"), then:
 - .claude/settings.json and .claude/hooks/*.py (lock_tests, verify_stop, fingerprint, block_config_change), .claude/agents/reviewer.md, .claude/skills/execute-build-prompt/SKILL.md. These are written and locked: you cannot edit them (rail BR-5). You build the toolchain they call. If one is wrong for the toolchain, stop, record a D# with evidence and ask Alicia (the planning chat fixes it).
 - research/AG-23-bug-prevention/AUDIT.md (why each rail exists)
 - docs/DECISIONS.md D105 (conventions), D107 (rails), D118 (browser-first, $0)
+Bootstrap (D122): `pnpm verify:set-bp` doesn't exist yet, so at the start write `BP-00a` into `.verify/current_bp` directly (create `.verify/`); once step 8 builds the script, use it. Work on branch `bp-00a` (D121).
 Feature IDs covered: none (rails for every feature). Guardrail IDs enforced: none directly (GC tests run inside these rails).
 </context>
 
@@ -41,7 +42,7 @@ In:
 - Bug-test convention: `tests/bugs/<ID>.test.ts` (database bugs run on PGlite); a check script lists every row from `scripts/bugs_for.py` for prompts already marked passing in BUILD_LOG and fails if a test file is missing.
 - Environment isolation (BR-6): `APP_ENV` (development / staging / production) baked into each build and checked at boot against the site address and the Google OAuth client id; outside production the Gmail adapter sends only to `tooling/test-recipients.json` (Alicia's own addresses); `.env.example` with placeholders only.
 - Site checks: a CI step fails if the build contains a server route or action, a call to a host outside the CSP allowlist (self, api.anthropic.com, Google sign-in/APIs, dns.google), or a string shaped like a key (`sk-ant-`, `AIza`).
-- Locking the rails: when this prompt passes, create the git tag `rails-locked`; from then on the hook blocks edits to `.github/`, `tooling/` and the test-runner configs. CI computes a hash manifest of `tests/` and `tooling/rail-fixtures/` at each `bp-NN-tests-first` tag and fails if a file from an earlier tag changed. **Human task (Alicia):** on GitHub, add a tag rule protecting `bp-*-tests-first` and `rails-locked`, require the CI check before merge, and add CODEOWNERS for `tests/**`, `.claude/**`, `.github/**` (click-by-click guide).
+- Locking the rails: when this prompt passes, create the git tag `rails-locked`; from then on the hook blocks edits to `.github/`, `tooling/` and the test-runner configs. CI computes a hash manifest of `tests/` and `tooling/rail-fixtures/` at each `bp-NN-tests-first` tag and fails if a file from an earlier tag changed. **Human task (Alicia):** step 10.
 - CI (GitHub Actions): every action pinned to a full commit SHA, `permissions: contents: read` by default, no `pull_request_target` or `workflow_run` on untrusted code, `pnpm install --frozen-lockfile --ignore-scripts` (allowlist packages that truly need scripts), gitleaks on the diff and history, dependency audit, a new-package check (the package exists on the npm registry, is at least 14 days old, is on the approved list in `tooling/approved-packages.json`, and matches the name in the prompt), Playwright traces uploaded with secrets masked, all three browser engines in CI, `verify:full` required for merge.
 - Production error pages show no stack traces or secrets.
 - Prompt tracking for the hooks: `pnpm verify:set-bp BP-NN` writes `.verify/current_bp` (the prompt in progress, read by the Stop hook and the execute-build-prompt skill); the Stop hook's `.verify/FAILING` marker is listed in `.gitignore` with the rest of `.verify/`. `.claude/settings.json` and `.claude/hooks/*.py` already exist (installed by Alicia, D108) and are read-only for Claude Code.
@@ -60,7 +61,7 @@ Be ambitious inside the scope: prove each rail actually blocks a planted violati
 7. Hooks against the real toolchain (demonstrate, do not edit them): test lock and Stop hook. → Gate: editing a committed file in tests/acceptance (by Edit, by `sed -i`, and with different letter case) is blocked; saying "done" without a fresh `.verify/result.json` is blocked, a question to Alicia is not, and after 3 blocks the hook writes a FAILING row itself.
 8. `verify:set-bp`, `.verify/current_bp` and `.verify/FAILING` handling. → Gate: the Stop hook reads the current prompt; FAILING is ignored by git.
 9. Write CLAUDE.md "Commands" (install, dev, verify:fast, verify:full, e2e on three engines, db test on PGlite, mutation, static export) and update docs/BUILD_LOG.md header to include "tests-first commit". → Gate: validator PASS.
-10. **Human task (Alicia):** on GitHub, protect `bp-*-tests-first` and `rails-locked` tags, require the CI check on `main`, and add CODEOWNERS for `.github/`, `tooling/` and `.claude/` (click-by-click guide). → Gate: pushing a moved tag is refused; a PR without CI can't merge.
+10. Commit a `CODEOWNERS` file listing `tests/**`, `tooling/**`, `.github/**` and `.claude/**` for @aliciagu333 (a record only, D121). **Human task (Alicia), guided by the planning chat:** on GitHub, protect the `bp-*-tests-first` and `rails-locked` tags (no moving or deleting), require the CI check and a pull request on `main` (no direct pushes), and leave "Require review from Code Owners" OFF (D121). → Gate: pushing a moved tag is refused; a PR without passing CI can't merge; a direct push to `main` is refused.
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)

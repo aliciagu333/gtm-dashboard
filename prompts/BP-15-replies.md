@@ -1,7 +1,7 @@
 # BP-15: Replies: triage, reply cards, suggested replies, stops and alerts
 Serves: R2, R21, R22, R23, R32 | Decisions: D79, D80, D84, D99, D100, D101, D108, D109, D115, D118 | Phase: P6 | Depends on: BP-14 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Any human reply from anyone at the account, on any channel, stops all of the account's automated steps — decided by code from the reply's existence and headers, never by the model's label (GC-C1, D108). The model can only add a stricter label.

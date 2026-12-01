@@ -1,7 +1,7 @@
 # BP-06: Account page, people finder, evidence cards, email verification
 Serves: R2, R4, R8, R23, R31, R35 | Decisions: D79, D96, D97, D101, D108, D112, D115, D118 | Phase: P6 | Depends on: BP-05b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every fact on an account links to its source; a stale reason is greyed and never used in a new draft; missing facts are named ("We couldn't confirm their budget"), never shown as "N/A".

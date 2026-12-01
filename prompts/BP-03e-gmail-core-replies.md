@@ -1,7 +1,7 @@
 # BP-03e: Gmail core: send once with our Message-ID, reply checks every 60 seconds, capture health, send sessions, Reply watcher
 Serves: R2, R9, R12, R21, R23, R37 | Decisions: D84, D107, D108, D109, D118, D119 | Phase: P6 | Depends on: BP-03c (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - All Gmail access goes through one adapter with exactly `gmail.send` and `gmail.readonly`; never the drafts API; tokens in memory only (F-S4-02).

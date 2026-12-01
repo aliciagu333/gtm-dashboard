@@ -1,7 +1,7 @@
 # BP-11: Inbox step, manual path, unsubscribe by email link, domain checks, legal identity, setup tracker, region
 Serves: R9, R23, R24 | Decisions: D66, D99, D101, D107, D108, D109, D118 | Phase: P6 | Depends on: BP-10 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Nothing can send until the legal identity is complete, the domain passes its checks (Gmail path) and the recipient's region is known (GC-F2, GC-E3, GC-F3); this prompt builds those checks and BP-12a's canSend enforces them.

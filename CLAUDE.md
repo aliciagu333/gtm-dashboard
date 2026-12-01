@@ -26,6 +26,7 @@ Open-source, self-learning outbound GTM dashboard for any founder. Demo founder:
 
 ## Workflow
 - Build work = numbered prompts in prompts/ (BP-00, BP-00a, BP-01a, BP-01b, BP-02, BP-03a, BP-03d, BP-03b, BP-03c, BP-03e …; order in docs/BUILD_PLAN.md), one at a time, via the execute-build-prompt skill.
+- Git (D121): each prompt on its own branch `bp-NN` from up-to-date `main`; never commit to `main`. Alicia pushes branch + tags and merges the PR (merge commit, never squash) after CI passes.
 - After each: reviewer agent → docs/BUILD_LOG.md → docs/STATUS.md → git commit. Use /clear between prompts.
 
 ## Commands

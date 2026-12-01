@@ -1,7 +1,7 @@
 # BP-33: Shared workspaces 2: agency client workspaces, sign-off, client reports, cross-client list, compliance review, agency billing
 Serves: R1, R9, R23, R25, R37 | Decisions: D79, D81, D99, D101, D117, D118 | Phase: P6 (P6d) | Depends on: BP-32 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Spend zero dollars (R37): built on BP-32's shared-Drive design only; no server, payment processor or paid service.

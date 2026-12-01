@@ -1,7 +1,7 @@
 # BP-26: Sending and reply extras: Outlook, other channels, bulk region, proposed slots, not-now, out-of-office delegate, no-show, referral, re-engagement
 Serves: R3, R21, R22, R24, R36 | Decisions: D84, D101, D108, D109, D110, D115, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-25 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every new path goes through the same send gate, caps, suppression and Owner approval as email; nothing here can send without approval.

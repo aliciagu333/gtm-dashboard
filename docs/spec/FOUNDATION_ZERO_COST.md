@@ -33,7 +33,7 @@ Alicia's own outside accounts: GitHub (code) and Cloudflare (hosting), both free
 
 ## 5. Honest limits
 - **Follow-ups go out only while the app is open.** The app is a daily tool, so a missed window means the email waits for the next session in working hours.
-- **Teams and agencies (BP-21/22) are harder without a server.** v1 is one founder per browser; sharing comes later through a shared Drive file, or an optional self-hosted sync for those who want it.
+- **Teams and agencies (BP-32/33) are harder without a server.** v1 is one founder per browser; sharing comes later through a shared Drive file, or an optional self-hosted sync for those who want it.
 - **No shared opt-out list across different founders** (each founder's data is theirs). Each founder's own list is enforced everywhere in their app.
 - **If a founder clears their browser data without a Drive backup, their data is gone.** Backup is on by default after Google sign-in.
 - **The founder's AI key lives in their browser.** Protected by a strict content-security policy, no third-party scripts, and a per-founder daily spend cap the app enforces.

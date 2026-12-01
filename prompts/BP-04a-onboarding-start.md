@@ -1,7 +1,7 @@
 # BP-04a: Onboarding 1: setup wizard, data notice, your company
 Serves: R1, R2, R29 | Decisions: D79, D81, D84, D99, D101, D105, D107, D108, D115, D116, D118 | Phase: P6 | Depends on: BP-03e (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - The founder who signs in is the Owner of their workspace; nothing can be approved or sent by anyone else (v1 has one founder, D118; the "Someone else approves" path returns in BP-32 with F-S1-02).

@@ -18,7 +18,7 @@ INDEX.md · PROTOCOL.md · REQUIREMENTS.md · STATUS.md
 - OPS_COST.md — cost caps, model-use, ops and incident defaults, P7 targets · content/TIPS.md — tip library (BP-24) · PROMPT_REVIEW_2026-12-01.md — close-out review (D115)
 - spec/EVALS.md — eval sets E1–E10 · spec/TOOL_CHOICES.md — old vendor choices (superseded by D118)
 - spec/FOUNDATION_ZERO_COST.md, ARCHITECTURE_V2_INTEGRITY.md — $0 design (D118)
-- **Build references (source of truth, D102):** listed in CLAUDE.md "Build references" — design/SCREENS_SPEC, DESIGN_V2, FEATURES, STAGE_PLAYBOOKS, UI_COPY, STYLE_TOKENS + tokens.css, PERMISSIONS, style-preview-v11.html; spec/DATA_MODEL, AGENTS, GUARDRAILS_CODE, BUG_PREVENTION, LEARNING, LINKEDIN_HELPER, SPEC_AUDIT; design/ROUND0_REVIEW
+- **Build references (source of truth, D102):** the list in CLAUDE.md "Build references" (design/, spec/)
 - design/ history (superseded where they conflict): NEEDS, DESIGN_BRIEF, PERSONAS, JOURNEY_MAP, IA, FLOWS(_AUDIT), FEATURE_MAP, FEATURES_AUDIT, WIREFRAMES, TEST_PLAN, archive/
 
 ## Cold — open only for a specific need

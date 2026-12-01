@@ -1,7 +1,7 @@
 # BP-03d: Agent platform 2: cost estimate, daily cap per founder, cost meter, first-run limit
 Serves: R10, R12, R31, R37 | Decisions: D100, D108, D118 | Phase: P6 | Depends on: BP-03a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - The founder's own money is protected: an estimate before every bulk run, a hard daily cap checked before each call (not after), and a first bulk run of at most 10 accounts (GC-G3).

@@ -1,7 +1,7 @@
 # BP-12a: The send gate: canSend, counters, ramp, one sending device, domain guards
 Serves: R2, R12, R23 | Decisions: D66, D84, D100, D101, D107, D108, D109, D115, D118 | Phase: P6 | Depends on: BP-11 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every email passes one `canSend()` gate no more than 60 seconds before the Gmail call (BP-03e outbox), inside one database transaction in the leader tab, in the exact GUARDRAILS_CODE order; any failed or UNKNOWN check keeps the item unsent with a named reason (fail closed, BR-10).

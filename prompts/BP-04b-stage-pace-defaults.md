@@ -1,7 +1,7 @@
 # BP-04b: Onboarding 2: stage, sales cycle and pace, stage defaults and switch, plain-language mode, agent card, blockers
 Serves: R15, R28, R29, R35 | Decisions: D86, D99, D104, D108, D111, D115, D118 | Phase: P6 | Depends on: BP-04a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Stage defaults are data (agent_configs, rubrics, rules), never code; every customizable default is editable, locked items stay fixed, and a stage switch keeps history.

@@ -1,7 +1,7 @@
 # BP-28: Learning extras: three-state comparisons, improvement proposals, "What changed" badge, variant detail
 Serves: R5, R6, R36 | Decisions: D100, D110, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-27 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - No improvement reaches drafts without the Owner's approval, a passing regression suite, a canary of at most 20% of sends and automatic rollback (LG-4, LG-5).

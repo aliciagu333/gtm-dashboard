@@ -1,7 +1,7 @@
 # BP-05b: Accounts screens: segment board, account list, ranking in words, bulk research start
 Serves: R1, R2, R4, R28, R35 | Decisions: D79, D86, D99, D108, D111, D115, D118 | Phase: P6 | Depends on: BP-05a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Fit is always "Meets N of 10" (plus "Required n of n" at pre-seed); no percentage, score, probability or confidence anywhere, including chart axes and tooltips.

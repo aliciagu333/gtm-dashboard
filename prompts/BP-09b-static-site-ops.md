@@ -1,7 +1,7 @@
 # BP-09b: Ops for a static site: free hosting (staging and production), OAuth clients per environment, security headers, operator status flag, "Report a problem", privacy page
 Serves: R9, R12, R23, R25, R36, R37 | Decisions: D101, D107, D108, D118, D119 | Phase: P6 | Depends on: BP-09 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Hosting stays at $0 with no card anywhere: static files only on Cloudflare Pages' free plan; no Functions, Workers or paid add-ons (R37, D118).

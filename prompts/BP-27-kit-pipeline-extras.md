@@ -1,7 +1,7 @@
 # BP-27: Kit and pipeline extras: later-stage kits, enterprise packs, slip-threshold editing, stage artifacts, ask the kit, win/loss, stage patterns
 Serves: R21, R32, R36 | Decisions: D87, D99, D110, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-26 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every kit answer and artifact cites its sources; consent scripts and mutual action plans are drafts for the founder, never sent by the app.

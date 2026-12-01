@@ -1,7 +1,7 @@
 # BP-01b: Google sign-in, Drive backup and restore, sending lock, action wrapper, "Where your data lives"
 Serves: R1, R12, R16, R25, R37 | Decisions: D100, D107, D108, D118, D119 | Phase: P6 | Depends on: BP-01a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - "It saves" is a contract: "Saved" appears only after commit, and a backup counts only after it has been read back, checksum-matched and test-restored.

@@ -1,7 +1,7 @@
 # BP-31: Later features 2: company sign-in and data location, Google verification of our app
 Serves: R9, R23, R36, R37 | Decisions: D109, D110, D112, D115, D118, D119 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-30 (passing in docs/BUILD_LOG.md)
 Recommended effort: medium
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Spend zero dollars (R37): if any step needs a paid plan, a paid security assessment or a card on file, stop and ask Alicia with the exact cost and the alternative; never start it.

@@ -1,7 +1,7 @@
 # BP-07: Voice, sequence writer, draft rules, sourced claims, reviewer agent
 Serves: R8, R14, R31, R12, R23 | Decisions: D79, D84, D90, D100, D107, D108, D115, D118 | Phase: P6 | Depends on: BP-06 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Nothing in a draft may be a fact without a claim link to a verified evidence card; an unsourced fact is marked "Unverified" and blocks approval until edited or acknowledged.

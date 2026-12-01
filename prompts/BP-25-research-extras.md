@@ -1,7 +1,7 @@
 # BP-25: Research extras: buying-group view, snooze and follow, founder evidence, universe at scale, champion moves, disconfirming evidence
 Serves: R2, R4, R35, R36 | Decisions: D87, D101, D110, D112, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-24 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Research at scale stays inside the daily cost cap and the free-source rate limits; the active queue never exceeds 4 weeks of sends.

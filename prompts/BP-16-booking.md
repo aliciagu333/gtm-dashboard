@@ -1,7 +1,7 @@
 # BP-16: Booking link and booking capture from confirmation emails
 Serves: R21, R22, R32 | Decisions: D84, D99, D108, D112, D115, D118 | Phase: P6 | Depends on: BP-15 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - The app sends nothing on booking: confirmations and reminders come from the founder's own booking tool.

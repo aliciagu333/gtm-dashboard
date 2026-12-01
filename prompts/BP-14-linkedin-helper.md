@@ -1,7 +1,7 @@
 # BP-14: LinkedIn helper: copy and open, Mark sent, the "LinkedIn to send" list, optional fill extension
 Serves: R3, R23, R8 | Decisions: D83, D100, D101, D108, D115, D118 | Phase: P6 | Depends on: BP-13b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - No code ever presses LinkedIn's Send, clicks any LinkedIn control, sends invitations or reads data from LinkedIn; the founder presses Send.

@@ -1,7 +1,7 @@
 # BP-17: Meeting kits, prep timing, after-call outcome card, pre-seed commitment ladder
 Serves: R21, R28, R32 | Decisions: D86, D87, D99, D100, D104, D115, D118 | Phase: P6 | Depends on: BP-16 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every fact in a kit cites its source; qualification is a checklist of known or unknown fields, never a number.

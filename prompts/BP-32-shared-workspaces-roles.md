@@ -1,7 +1,7 @@
 # BP-32: Shared workspaces 1: sync design spike, roles, Viewer, ownership, Owner away, audit export, team extras
 Serves: R1, R12, R23, R29, R37 | Decisions: D79, D80, D81, D84, D99, D115, D118 | Phase: P6 (P6d) | Depends on: BP-31 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Spend zero dollars (R37): sharing is built only on the free Google Drive API and Google sign-in; no server, database host or paid sync service.

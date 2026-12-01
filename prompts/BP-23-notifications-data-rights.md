@@ -1,7 +1,7 @@
 # BP-23: Notifications digest and data rights (export and delete)
 Serves: R23, R25, R29 | Decisions: D99, D100, D101, D115, D116, D118 | Phase: P6 | Depends on: BP-20 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Deleting a workspace or a person removes everything — the on-device database, every Drive backup version and the local run log — except the minimal suppression record (hashed address and reason), which survives every deletion, backup and restore.

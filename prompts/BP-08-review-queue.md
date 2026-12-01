@@ -1,7 +1,7 @@
 # BP-08: Daily review queue: the deck, verdicts, edits, time budget, stage variants
 Serves: R2, R29, R30, R35 | Decisions: D79, D84, D89–D99, D108, D111, D115, D118 | Phase: P6 | Depends on: BP-07 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Nothing auto-sends: the queue only collects verdicts; approval itself is BP-09 and sending is BP-12a/BP-12b.

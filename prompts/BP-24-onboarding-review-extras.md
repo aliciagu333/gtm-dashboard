@@ -1,7 +1,7 @@
 # BP-24: Onboarding and review extras: sample workspace, guided week, command menu, public page, tip of the day, review helpers
 Serves: R1, R29, R33, R36 | Decisions: D94, D99, D110, D112, D115, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-23 (passing in docs/BUILD_LOG.md), docs/spec/EVALS.md and docs/content/TIPS.md (both exist)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Sample data is always labelled on every screen and can never be sent, approved or mixed with real data.

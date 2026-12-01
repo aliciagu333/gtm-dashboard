@@ -1,7 +1,7 @@
 # BP-29: Extras: saved views and bulk triage, self-host, notification toggles, retention purge
 Serves: R9, R10, R25, R36 | Decisions: D101, D110, D112, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-28 (passing in docs/BUILD_LOG.md)
 Recommended effort: medium
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Bulk actions never approve or send.

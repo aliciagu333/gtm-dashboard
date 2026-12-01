@@ -1,7 +1,7 @@
 # BP-03c: Agent platform 3: quarantined extractor, red-team starter set, public-signal fetchers
 Serves: R2, R4, R12, R23, R31 | Decisions: D100, D105, D107, D108, D118 | Phase: P6 | Depends on: BP-03b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Untrusted text (every web page, search result, job post, README, filing and reply) goes only to the Quarantined Extractor (QX): a Small model with no tools that returns schema fields. Its free text never reaches a planner, writer or sender prompt.

@@ -243,3 +243,11 @@
 | M82.1 | Approve prompt batch 2 | Decide | R37 | Recorded | done | prompts BP-04a…BP-10 |
 | M83.1 | Approve prompt batch 3 | Decide | R37 | Recorded | done | prompts BP-11…BP-15 |
 | M84.1 | Approve prompt batch 4 | Decide | R37 | Recorded | done | prompts BP-16…BP-33 |
+| M85.1 | Confirm the handoff prompt is exactly right; change it if needed | Verify | R34 | Checked line by line; fixed 2 leftovers (execute-build-prompt skill folder name, INDEX tool-choices note); prompt text unchanged | done | docs/HANDOFF.md, .claude/skills/execute-build-prompt/SKILL.md, docs/INDEX.md |
+| M86.1 | Confirm the commits and push worked | Verify | R34 | Both pushed (5a3ad04, d96dc86); 0 private files tracked; main in sync with GitHub | done | git log |
+| M87.1 | P6 start: run handoff test and reply only with the 9-heading Understanding brief (<800 words); wait for go | Verify | R16 | Brief sent with validator line, all 9 headings, under 800 words | done | chat reply |
+| M87.2 | Be build co-pilot for P6 (next prompt, human-task guides, report checks, unblock, keep STATUS/ASK_LEDGER/DECISIONS current, R37 stop-and-ask) | Execute | R12, R37 | Each BP logged passing in BUILD_LOG with evidence, in BUILD_PLAN order | pending | P6 chat |
+| M88.1 | Risk 8 correction: 7-day Testing limit only re-shows consent; build nothing | Decide | R12 | Recorded in D122; no prompt change | done | docs/DECISIONS.md |
+| M88.2 | Branch per prompt + PR merged after CI; keep all protections; code-owner review off; CODEOWNERS as record; record D# | Decide | R12, R16 | D121 written; CLAUDE.md, skill and BP-00a match | done | D121, CLAUDE.md, execute-build-prompt 1.6.0, BP-00a |
+| M88.3 | Fix brief items 1, 4, 5, 6 and run the validator | Execute | R16 | Hot words have headroom; stale lines fixed; 42 status lines approved; BP-00a one GitHub list; validator PASS | done | D122 |
+| M88.4 | Have Alicia commit + push; give exact BP-00a steps and command | Execute | R12 | Commands and BP-00a steps given in chat | done | chat reply |

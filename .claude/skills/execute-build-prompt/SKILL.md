@@ -3,7 +3,7 @@ name: execute-build-prompt
 description: Executes one numbered gtm-dashboard build prompt (prompts/BP-NN-*.md) end to end with validation gates, acceptance tests, evidence, and status updates. Use when the user says "run BP-03", "execute the next build prompt", "continue the build", or pastes a build prompt from the prompts folder. Do NOT use for planning, research, or editing the docs folder.
 metadata:
   author: Alicia Gu
-  version: 1.5.0
+  version: 1.6.0
 ---
 # Execute a build prompt
 
@@ -12,7 +12,7 @@ metadata:
 - CLAUDE.md rules apply (drafts only, evidence for done, self-resolve errors).
 
 ## Step 1: Load context
-Read docs/INDEX.md, docs/STATUS.md, docs/BUILD_LOG.md (if it exists), then the build prompt file. Write the prompt ID to `.verify/current_bp` (through `pnpm verify:set-bp BP-NN`). If `.verify/FAILING` names an earlier prompt, stop: that prompt must be fixed first.
+Make sure the working tree is clean, `main` is up to date (`git switch main && git pull`), then create and switch to branch `bp-NN` (D121; resume it if it already exists). Read docs/INDEX.md, docs/STATUS.md, docs/BUILD_LOG.md (if it exists), then the build prompt file. Write the prompt ID to `.verify/current_bp` (through `pnpm verify:set-bp BP-NN`). If `.verify/FAILING` names an earlier prompt, stop: that prompt must be fixed first.
 Gate: you can state the prompt's Objective, Scope-Out list, and acceptance tests in one short paragraph.
 
 ## Step 2: Plan
@@ -31,7 +31,7 @@ Run `pnpm verify:full` (verification ladder, BR-4) and every command in "Checks 
 Gate: all acceptance tests pass with evidence.
 
 ## Step 5: Record
-Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md. git commit.
+Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md. git commit on branch `bp-NN`, then ask Alicia to approve `git push -u origin bp-NN --tags` and merge the PR after CI passes (D121).
 
 ## Example
 User says: "run BP-03a"

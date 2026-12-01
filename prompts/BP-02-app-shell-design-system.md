@@ -1,7 +1,7 @@
 # BP-02: App shell and shared design components
 Serves: R2, R29, R30, R33 | Decisions: D84, D89, D90, D92–D96, D99, D102, D105, D107, D108, D111, D115, D118, D119 | Phase: P6 | Depends on: BP-01b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.

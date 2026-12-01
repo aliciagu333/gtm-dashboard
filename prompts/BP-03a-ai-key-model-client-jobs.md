@@ -1,7 +1,7 @@
 # BP-03a: AI platform 1: founder's own key, model client and registry, local run log, local job queue, agent questions, rate limits
 Serves: R2, R12, R31, R37 | Decisions: D100, D105, D107, D108, D118 | Phase: P6 | Depends on: BP-02 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Each founder's AI calls use their own Anthropic key, sent from their browser; the key is never in backups, logs, reports or our code, and Alicia's own key is used only in her own workspace (R37, SEC-52).

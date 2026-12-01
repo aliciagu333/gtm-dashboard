@@ -1,7 +1,7 @@
 # BP-20: LLM judges and the eval + red-team suite in CI
 Serves: R12, R13, R31, R5 | Decisions: D100, D107, D108, D115, D118 | Phase: P6 | Depends on: BP-19 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Spend zero dollars (R37): CI and tests never call a live model; live evals run only by hand on Alicia's key inside her included monthly API credits, with the estimated cost printed before each run.

@@ -1,7 +1,7 @@
 # BP-05a: Research engine: step 0, stage rubric, researcher and verifier, tiers, dedupe
 Serves: R2, R4, R28, R31, R35 | Decisions: D86, D97, D98, D100, D101, D104, D108, D115, D118 | Phase: P6 | Depends on: BP-04b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - "Meets N of 10" is counted by code from per-criterion checks with a resolving, dated source inside the criterion's window; never from a number the model reports, and never shown as a percentage or score.

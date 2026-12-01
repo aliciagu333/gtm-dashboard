@@ -1,7 +1,7 @@
 # BP-12b: Scheduling while the app is open, sequences, message builder and threading, pause, kill switch, send confirmation
 Serves: R2, R12, R23 | Decisions: D66, D84, D100, D101, D104, D107, D108, D115, D118 | Phase: P6 | Depends on: BP-12a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every email goes out in the recipient's working hours, one at a time, while the app is open in a send session, through BP-12a's canSend; a reply, opt-out, pause or kill switch stops what hasn't left yet.
