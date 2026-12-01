@@ -1,21 +1,22 @@
 # BP-28: Learning extras: three-state comparisons, improvement proposals, "What changed" badge, variant detail
-Serves: R5, R6, R36 | Decisions: D100, D110 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-27 (passing in docs/BUILD_LOG.md)
+Serves: R5, R6, R36 | Decisions: D100, D110, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-27 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M72) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - No improvement reaches drafts without the Owner's approval, a passing regression suite, a canary of at most 20% of sends and automatic rollback (LG-4, LG-5).
 - Versions are immutable and the changelog is visible.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/spec/LEARNING.md §3 (comparisons), §4, §7 (LG-1…LG-9); docs/design/FEATURES.md rows F-S7-04, F-S7-06, F-S7-07, F-S7-08
 Feature IDs covered: F-S7-04, F-S7-06, F-S7-07, F-S7-08. Guardrail IDs enforced: none (re-tests LG-1, LG-4, LG-5).
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-28`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Every new control, table, job and endpoint follows the rails in docs/spec/BUG_PREVENTION.md §2 (contract test, row security and isolation test, action wrapper, safe rendering and CSV, idempotent handlers).
+Run `python3 scripts/bugs_for.py BP-28`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Every new control, table, job and endpoint follows the rails in docs/spec/BUG_PREVENTION.md §2 (contract test, constraints and an upgrade fixture (§2b browser amendments), action wrapper, safe rendering and CSV, idempotent handlers).
 </bug_guards>
 
 <objective>
@@ -43,11 +44,11 @@ Be ambitious inside the scope: two proposals touching the same prompt, a rollbac
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| PROPOSAL.approve / .decline | "Approve" / "Decline" on a proposal | Owner (or delegated Admin) | Proposal shown | Chooses | Status updates; canary starts or proposal closes | Version, canary, changelog; audit row | Regression suite failing: Approve disabled with the reason |
-| PROPOSAL.diff | "Show the change" | Owner, Admin | Proposal shown | Expands | Diff and evidence | None | – |
-| CHANGELOG.open | "What changed" changelog | All | Any | Opens it | Versions with dates and reasons | None | – |
-| BADGE.open | "What changed" badge on a draft | Owner, Admin, Member | Draft affected | Opens it | The lesson | None | – |
-| VARIANT.open | Variant detail | Owner, Admin | Lesson shown | Opens it | n, posterior range, segment | None | Too early: says so |
+| PROPOSAL.approve / .decline | "Approve" / "Decline" on a proposal | Owner | Proposal shown | Chooses | Status updates; canary starts or proposal closes | Version, canary, changelog; audit row | Regression suite failing: Approve disabled with the reason |
+| PROPOSAL.diff | "Show the change" | Owner | Proposal shown | Expands | Diff and evidence | None | – |
+| CHANGELOG.open | "What changed" changelog | Owner | Any | Opens it | Versions with dates and reasons | None | – |
+| BADGE.open | "What changed" badge on a draft | Owner | Draft affected | Opens it | The lesson | None | – |
+| VARIANT.open | Variant detail | Owner | Lesson shown | Opens it | n, posterior range, segment | None | Too early: says so |
 </interaction_contract>
 
 ## Acceptance tests
@@ -62,7 +63,7 @@ Be ambitious inside the scope: two proposals touching the same prompt, a rollbac
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-28-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-28-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-28 --check
 - python3 scripts/validate_context.py
 </checks>

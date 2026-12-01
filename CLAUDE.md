@@ -4,13 +4,15 @@ Open-source, self-learning outbound GTM dashboard for any founder. Demo founder:
 
 ## CRITICAL
 - Read docs/INDEX.md first; load hot files, others only when needed.
-- Never send an email, LinkedIn message or any outbound message. Drafts only; product code must route every prospect-facing send through human approval. Exceptions, each on its own code path: the daily reply-capture test email to the founder's own address (GC-J1), and transactional email to the workspace's own users (sign-in, invites, connect links, notifications, digests, exports) through one separate transactional sender that can never address a person in `people`, enforced by a lint and a test (D116).
+- Never send an email, LinkedIn message or any outbound message. Drafts only; product code must route every prospect-facing send through human approval. Exceptions, each on its own code path: the reply-capture test email to the founder's own address (GC-J1), and notifications to the founder's own address through their own Gmail, which can never address a person in `people` (lint + test, D116 as amended by D118).
+- $0 and no cost risk (R37, D118): the product is a static website; each founder's browser holds their database, their own AI key and their Google sign-in. Never add a server, paid service, card or vendor; ask Alicia via a D# first.
 - Repo is PUBLIC: never commit private/, .env or secrets.
 - "Done" requires evidence: the command and its output.
 - Errors: resolve yourself with docs/STANDARDS.md §6; record the conclusion in docs/DECISIONS.md. Don't hand the user raw errors.
 
 ## Build references (source of truth, D102)
 - Screens: docs/design/SCREENS_SPEC.md + DESIGN_V2.md; features: FEATURES.md; stages: STAGE_PLAYBOOKS.md; roles: PERMISSIONS.md; visual: docs/design/tokens.css (the only style values) + STYLE_TOKENS.md, reference docs/design/style-preview-v11.html; words: docs/design/UI_COPY.md (run its checklist).
+- Architecture (read first): docs/spec/FOUNDATION_ZERO_COST.md + docs/spec/ARCHITECTURE_V2_INTEGRITY.md; each spec's §0 "Browser-first amendments" overrides the rest of it.
 - Data: docs/spec/DATA_MODEL.md. Agents: docs/spec/AGENTS.md. Safety: docs/spec/GUARDRAILS_CODE.md (every rule has a test; never weaken). Bugs: docs/spec/BUG_PREVENTION.md (rails + register; `python3 scripts/bugs_for.py BP-NN`). Learning: docs/spec/LEARNING.md. LinkedIn: docs/spec/LINKEDIN_HELPER.md.
 - Fixed rules: only the workspace Owner approves sends (account sequence once + every reply; gated bulk approve; replies never bulk); the founder presses LinkedIn Send; ≤30 emails/day per mailbox (and per domain), ramp from 10; opt-outs immediate everywhere; no LinkedIn-derived data; fit shown as "Meets N of 10", never a %; untrusted text only via the quarantined extractor; no serif/italic type, no thick left accent bars, light calm design.
 - Older design docs (IA, FLOWS, JOURNEY_MAP, wireframes) are history: where they conflict, the references above win.
@@ -18,12 +20,12 @@ Open-source, self-learning outbound GTM dashboard for any founder. Demo founder:
 ## Definition of done (D107, docs/spec/BUG_PREVENTION.md §2)
 - Tests first and locked: acceptance, interaction-contract and bug tests (`python3 scripts/bugs_for.py BP-NN`) are committed before feature code and never edited after.
 - Every control has a contract row and an e2e test that checks the screen and the database; the control inventory shows 0 untested controls.
-- Every state change goes through the shared action wrapper; real email only in production (mail sink elsewhere).
+- Every state change goes through the shared action wrapper; real email only on the production site (fake Gmail or Alicia's own test addresses elsewhere).
 - `pnpm verify:full` passes on the current code (it writes .verify/result.json, which the Stop hook checks), including the regression of every earlier prompt. Flaky = failing until 3 of 3.
 - Hooks, settings, rails and locked tests cannot be changed during a build session; if one is wrong, stop and record a D# for Alicia.
 
 ## Workflow
-- Build work = numbered prompts in prompts/ (BP-00, BP-00a, BP-01a, BP-01b, BP-02, BP-03a …; order in docs/BUILD_PLAN.md), one at a time, via the execute-build-prompt skill.
+- Build work = numbered prompts in prompts/ (BP-00, BP-00a, BP-01a, BP-01b, BP-02, BP-03a, BP-03d, BP-03b, BP-03c, BP-03e …; order in docs/BUILD_PLAN.md), one at a time, via the execute-build-prompt skill.
 - After each: reviewer agent → docs/BUILD_LOG.md → docs/STATUS.md → git commit. Use /clear between prompts.
 
 ## Commands

@@ -1,5 +1,7 @@
 # Tool choices (D112): evidence-based defaults
 
+**Superseded by D118 (M79):** the $0 browser-first design in FOUNDATION_ZERO_COST.md replaces this list. Kept for history and as fallbacks if a spend is ever approved (R37).
+
 Date: 2026-12-01. Made by Claude from web evidence under D112. Owner review isn't needed. Each choice sits behind an adapter or config, so it can be reversed (D112, D109). All rows are recorded as D113.
 
 **Beta-scale assumption (used for every cost):** 10 founders, 30 sends/day each, 300 researched accounts/month each. Derived volumes are our estimates:

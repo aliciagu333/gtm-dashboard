@@ -1,15 +1,16 @@
 # BP-18: Pipeline board, slip flags, proof library
-Serves: R21, R32 | Decisions: D79, D87, D99, D101, D115 | Phase: P6 | Depends on: BP-17 (passing in docs/BUILD_LOG.md)
+Serves: R21, R32 | Decisions: D79, D87, D99, D101, D115, D118 | Phase: P6 | Depends on: BP-17 (passing in docs/BUILD_LOG.md)
 Recommended effort: medium
-Status: approved (M70), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every move works by menu and keyboard; dragging is never the only way (WCAG 2.5.7).
 - Drafts may only use a customer's name, logo or quote at the permission level the founder recorded.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/SCREENS_SPEC.md §1 item 7 (Deals that need attention), §5 Meetings (Pipeline filter, stalled first, named reasons)
 - docs/design/FEATURES.md rows F-S6-07, F-S6-08, F-S6-15; research/AG-15-flows-gaps/FINDINGS.md C1–C3 (slip thresholds)
 - docs/spec/DATA_MODEL.md §3d deals, §3b proof_items; docs/spec/LEARNING.md §1 (events from deal moves)
@@ -17,7 +18,7 @@ Feature IDs covered: F-S6-07, F-S6-08 (Must), F-S6-15. Guardrail IDs enforced: n
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-18`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-76 (every drag has a menu and keyboard alternative), JOB-20 re-test (a rescheduled meeting still counts as scheduled activity), UI-06 (the board refreshes after webhooks), UI-92 re-test (board performance with seeded deals).
+Run `python3 scripts/bugs_for.py BP-18`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-76 (every drag has a menu and keyboard alternative), JOB-20 re-test (a rescheduled meeting still counts as scheduled activity), UI-06 (the board refreshes after each reply and booking check), UI-92 re-test (board performance with seeded deals).
 </bug_guards>
 
 <objective>
@@ -27,7 +28,7 @@ The founder sees which deals are stalling and exactly why, moves deals in one ac
 <scope>
 In:
 - Uses deals (created in BP-17) and proof_items (created in BP-06); no new tables beyond indexes.
-- Pipeline (F-S6-07) as the Meetings → Pipeline filter: stages discovery → qualified → evaluation → proposal → won / lost; "Move to stage" menu on every card plus keyboard; owner filter; Viewers read-only.
+- Pipeline (F-S6-07) as the Meetings → Pipeline filter: stages discovery → qualified → evaluation → proposal → won / lost; "Move to stage" menu on every card plus keyboard.
 - Slip flags (F-S6-08 Must part): no dated next step, no meeting within 7 days, or close date moved; a scheduled meeting counts as activity; thresholds from the sales-cycle answer (BP-04b stage_rules); each flag names its reason; Today's "Deals that need attention" (stalled only, at most 3, each with one action).
 - Close: won or lost with a reason (lost reasons feed the seed disqualifier pattern).
 - Proof library (F-S6-15): after a win, capture outcome metric, quote and naming permission (named / logo / anonymized / none); the BP-06 Why writer and BP-07 drafter read only within the permission.
@@ -47,18 +48,17 @@ Be ambitious inside the scope: 200 deals, a deal moved backwards, a close date m
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| PIPE.move | "Move to stage" menu (and keyboard) | Owner, Admin, Member (own) | Deal card | Picks a stage | Card moves; status line; Undo | deals.stage; learning event; audit row | Viewer: read-only, no menu |
-| PIPE.filter.owner | Owner filter | All | Pipeline shown | Picks an owner | Cards filtered | None | No deals: empty state |
-| PIPE.close | "Close as won" / "Close as lost" with reason | Owner, Admin | Deal card | Picks and gives a reason | Card moves to won or lost; won opens proof capture | deals updated; lost_reason; audit row | No reason: refused |
-| SLIP.action | The one action on a stalled deal ("Suggest next step" …) | Owner, Admin, Member (own) | Deal flagged | Presses it | Goes to the step (draft or date picker) | Per action | – |
-| PROOF.save | Proof capture form (metric, quote, permission) + Save | Owner, Admin | Deal won | Fills and saves | Listed in the proof library | proof_items row; audit row | Missing permission: refused |
+| PIPE.move | "Move to stage" menu (and keyboard) | Owner | Deal card | Picks a stage | Card moves; status line; Undo | deals.stage; learning event; audit row | – |
+| PIPE.filter.owner | Owner filter | Owner | Pipeline shown | Picks an owner | Cards filtered | None | No deals: empty state |
+| PIPE.close | "Close as won" / "Close as lost" with reason | Owner | Deal card | Picks and gives a reason | Card moves to won or lost; won opens proof capture | deals updated; lost_reason; audit row | No reason: refused |
+| SLIP.action | The one action on a stalled deal ("Suggest next step" …) | Owner | Deal flagged | Presses it | Goes to the step (draft or date picker) | Per action | – |
+| PROOF.save | Proof capture form (metric, quote, permission) + Save | Owner | Deal won | Fills and saves | Listed in the proof library | proof_items row; audit row | Missing permission: refused |
 | PROOF.permission | Permission change on a proof item | Owner | Proof listed | Lowers or raises it | Updated; affected drafts flagged for review | proof_items.permission; drafts above it voided | – |
 </interaction_contract>
 
 ## Acceptance tests
 <acceptance_tests>
 - Given any deal When moved by the menu or by keyboard Then it moves; dragging is never required (F-S6-07, UI-76).
-- Given a Viewer Then the pipeline is read-only (F-S6-07).
 - Given a deal with no dated next step for longer than its threshold Then it is flagged "No dated next step for {n} days"; Given a meeting scheduled Then no flag (F-S6-08).
 - Given different sales-cycle answers Then thresholds differ accordingly (F-S6-08, F-S1-13).
 - Given a proof item marked anonymized When a draft uses it Then the customer is not named; Given no permission recorded Then no draft names the customer (F-S6-15).
@@ -69,13 +69,13 @@ Be ambitious inside the scope: 200 deals, a deal moved backwards, a close date m
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-18-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-18-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-18 --check
 - python3 scripts/validate_context.py
 </checks>
 
 <kpis>
-- Acceptance tests passed: 6/6 — pasted output.
+- Acceptance tests passed: 5/5 — pasted output.
 - Bug-register rows for BP-18 (home + also) with a passing test: 100% — `bugs_for.py BP-18 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

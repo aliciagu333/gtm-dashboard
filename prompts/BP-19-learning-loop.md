@@ -1,16 +1,17 @@
 # BP-19: Learning loop: event log, stats rule, lessons, north star, stage decision rules
-Serves: R5, R6, R22, R35 | Decisions: D79, D81, D87, D99, D100, D115 | Phase: P6 | Depends on: BP-18 (passing in docs/BUILD_LOG.md)
+Serves: R5, R6, R22, R35 | Decisions: D79, D81, D87, D99, D100, D115, D118 | Phase: P6 | Depends on: BP-18 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M71), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Learning never raises volume or changes any cap, ramp, window, gate or the bulk-approve bar; it never applies itself — the Owner keeps or undoes every change (LG-1, LG-4).
 - Every rate shows its count and denominator; small samples say "Too early to tell" or "Directional", never a confident percentage.
 - Learning counts only positive human replies, meetings, commitments, qualified opportunities and wins; never auto-replies, bounces, opt-outs, LinkedIn data or prospect free text (LG-2, LG-3).
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/spec/LEARNING.md (all sections, including the guardrails LG-1…LG-9 and their tests)
 - docs/design/STAGE_PLAYBOOKS.md §7 (decision rules); docs/design/SCREENS_SPEC.md §6 Last week, §5 Accounts (Lessons tab)
 - docs/spec/DATA_MODEL.md §3e (events, lessons, lesson_decisions, stage_rules); docs/design/FEATURES.md rows F-S7-01, 02, 03, 05, 09, 11, 12
@@ -27,12 +28,12 @@ Every week the founder gets an honest, plain-words account of what worked, how s
 
 <scope>
 In:
-- Migrations: lessons, lesson_decisions (DATA_MODEL §3e) with RLS and isolation tests.
+- Migrations: lessons, lesson_decisions (DATA_MODEL §3e) with constraints and an upgrade fixture (BP-01a).
 - Event log (F-S7-01): the append-only events table from BP-06 per LEARNING §1; this prompt adds the filters and stats on top with source, version and timestamp; no_reply at sequence end + 7 days only after deliverability is clean; account as the unit for targeting, contact for messages.
 - Stats rule (F-S7-03, LEARNING §3): Beta-Binomial with weak benchmark priors; display tiers at n <20 or <5 events, 20–99, ≥100; three-state comparison words; plain ⓘ on ranges.
 - Lesson thresholds and labels (F-S7-05, F-S7-12): Too early / Directional / Lesson; clustered by account; one big-swing variable per test; "directional" below about 750 per arm.
 - Thompson-sampling allocation of skeletons with a 30% uniform floor, refit weekly; every sequence still Owner-approved.
-- Weekly lessons (F-S7-02, LEARNING §4): the Last week card (Friday to Monday) and the same weekly email; "Did last week's change work?", up to 3 lessons, this week's plan; Keep / Undo for the Owner or a delegated Admin, "Suggest to {Owner}" for others; no answer in 7 days keeps the change at canary size; written from structured fields and counts only.
+- Weekly lessons (F-S7-02, LEARNING §4): the Last week card (Friday to Monday) and the same weekly email; "Did last week's change work?", up to 3 lessons, this week's plan; Keep / Undo for the Owner (delegation to an Admin returns in BP-32); no answer in 7 days keeps the change at canary size; written from structured fields and counts only.
 - Stage decision rules (F-S7-11, LEARNING §5): weekly checks firing prompts on the Accounts tab and in the email, each labelled with its source or "our estimate"; deliverability checked first; founder edits apply next week; "Your numbers" after about 200 accounts or 10 opportunities.
 - North-star tile (F-S7-09): qualified meetings held per accounts contacted (commitments at pre-seed), then deals; settings for the meetings target and account count; never a rate without its count.
 - Lessons tab on Accounts (replacing the BP-05b placeholder); ranking hook from BP-05b adjusted only by kept lessons.
@@ -55,14 +56,13 @@ Be ambitious inside the scope: zero data, one huge segment, a lesson that would 
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| LESSON.keep | "Keep" | Owner; Admin if delegated | Lesson or last week's change shown | Presses it | "Kept"; plan updates | lesson_decisions keep; change expands beyond canary; audit row | Not delegated Admin: "Suggest to {Owner}" instead |
-| LESSON.undo | "Undo" | Owner; Admin if delegated | Same | Presses it | "Undone" | Reverts to last known-good version within one cycle; audit row | – |
-| LESSON.suggest | "Suggest to {Owner}" | Admin (not delegated), Member | Lesson shown | Presses it | "Suggested" | Owner notified; audit row | Already suggested: shows when |
-| RULE.prompt.act | Decision-rule prompt actions (Keep / Reframe / Kill, Change segment …) | Owner, Admin | Rule fired | Chooses | Prompt closes; next step shown | Decision stored; audit row | Deliverability flagged: "Fix sending health first" instead |
-| RULE.threshold.edit | Edit a threshold | Owner, Admin | Settings → Decision rules | Changes a value and saves | "Applies from next week" | stage_rules new value; audit row | Locked guardrail fields: not editable |
-| NORTH.settings | Meetings target and account count | Owner, Admin | North-star tile | Edits and saves | Tile recalculates | Settings saved | – |
-| NORTH.table | "View as table" on the tile chart | All | Tile shown | Presses it | Table with counts and denominators | None | Too early: "Too early to tell" with counts |
-| LESSONS.tab | Lessons tab entries | All (Viewer read-only) | Accounts → Lessons | Opens a lesson | Detail with count, period, label | None | None yet: empty state |
+| LESSON.keep | "Keep" | Owner | Lesson or last week's change shown | Presses it | "Kept"; plan updates | lesson_decisions keep; change expands beyond canary; audit row | – |
+| LESSON.undo | "Undo" | Owner | Same | Presses it | "Undone" | Reverts to last known-good version within one cycle; audit row | – |
+| RULE.prompt.act | Decision-rule prompt actions (Keep / Reframe / Kill, Change segment …) | Owner | Rule fired | Chooses | Prompt closes; next step shown | Decision stored; audit row | Deliverability flagged: "Fix sending health first" instead |
+| RULE.threshold.edit | Edit a threshold | Owner | Settings → Decision rules | Changes a value and saves | "Applies from next week" | stage_rules new value; audit row | Locked guardrail fields: not editable |
+| NORTH.settings | Meetings target and account count | Owner | North-star tile | Edits and saves | Tile recalculates | Settings saved | – |
+| NORTH.table | "View as table" on the tile chart | Owner | Tile shown | Presses it | Table with counts and denominators | None | Too early: "Too early to tell" with counts |
+| LESSONS.tab | Lessons tab entries | Owner | Accounts → Lessons | Opens a lesson | Detail with count, period, label | None | None yet: empty state |
 </interaction_contract>
 
 ## Acceptance tests
@@ -84,7 +84,7 @@ Be ambitious inside the scope: zero data, one huge segment, a lesson that would 
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-19-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-19-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-19 --check
 - python3 scripts/validate_context.py
 </checks>

@@ -1,6 +1,13 @@
 # AGENTS: every AI step in the dashboard
 > Purpose: the build spec for every AI agent (trigger, inputs, tools, output fields, model tier, prompt outline, quality gate, failure behaviour, cost), the orchestration pipeline, stage config swaps and the eval plan · Load: warm · Updated: 2026-12-01 · Decision: D100
 
+
+## 00. Browser-first amendments (D118, M79)
+- **Model calls** go from the founder's browser to Anthropic with the founder's own key (CORS opt-in header), never through a server of ours. Cost meter and caps use the response usage fields (BP-03d).
+- **Research fetching:** the safe-fetch server is replaced by Claude's web search and web fetch tools (run on Anthropic's side). The quarantine (QX) still holds: fetch happens in a call with no other tools; extraction in a tool-less call; no model ever holds a send tool (AI-73).
+- **Tracing:** a local run log (`agent_runs`) with masked fields replaces Langfuse.
+- **Free public sources** without CORS (e.g. Companies House) are read through web fetch; GitHub's API is called directly.
+
 ## 0. Rules every agent obeys
 1. **One orchestrator, many skills** (AGENT_DESIGN_PLAYBOOK R1–R3).
    - The pipeline is Trigger.dev code, and each "agent" is a skill: a prompt plus an output schema.

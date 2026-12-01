@@ -1,19 +1,20 @@
 # BP-05b: Accounts screens: segment board, account list, ranking in words, bulk research start
-Serves: R1, R2, R4, R28, R35 | Decisions: D79, D86, D99, D108, D111, D115 | Phase: P6 | Depends on: BP-05a (passing in docs/BUILD_LOG.md)
+Serves: R1, R2, R4, R28, R35 | Decisions: D79, D86, D99, D108, D111, D115, D118 | Phase: P6 | Depends on: BP-05a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M67), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Fit is always "Meets N of 10" (plus "Required n of n" at pre-seed); no percentage, score, probability or confidence anywhere, including chart axes and tooltips.
 - Ranking is explained in words with its top 3 reasons; the order comes from verified-criteria count, then freshness and triggers, never a hidden number shown to the founder.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/SCREENS_SPEC.md §5 Accounts (tabs, rows, sort, Mine / All, pre-seed hypothesis tab with Keep / Reframe / Kill, Series A+ tier filter), §7 role variants, §8
 - docs/design/STAGE_PLAYBOOKS.md §3 (tie-breaks), §7 (keep / change / kill rules for the hypothesis tab)
 - docs/spec/AGENTS.md §5 step 3 (research sized to capacity); research/AG-2-account-finding/ACCOUNT_SCORING.md (ranking priors; shown in words only)
-- docs/spec/DATA_MODEL.md §3b (segments, accounts, account_fit), §6 RLS rows; docs/design/UI_COPY.md; docs/design/PERMISSIONS.md (Accounts rows)
+- docs/spec/DATA_MODEL.md §3b (segments, accounts, account_fit), §6 permission rules (enforced by the action wrapper); docs/design/UI_COPY.md; docs/design/PERMISSIONS.md (Accounts rows)
 Feature IDs covered: F-S2-01, F-S2-02, F-S2-03. Guardrail IDs enforced: none (re-tests GC-G3 through the bulk start).
 </context>
 
@@ -29,7 +30,7 @@ A founder opens Accounts and, within seconds, sees each customer type with its h
 In:
 - Accounts page: one tab per segment or hypothesis (2–4), plus a Lessons tab placeholder ("Lessons appear after your first replies", filled in BP-19).
 - Segment board (F-S2-01): hypothesis, kill signal and pull-signal counts with denominators (replies, meetings, commitments — zero until later prompts feed them); pre-seed header with the keep/kill rule and, past the floor (2 batches, about 80 accounts), Keep / Reframe / Kill.
-- Account list (F-S2-02): company, "Meets N of 10", reason to reach out, signal, evidence strength word, last contacted, owner, stage track; sort and filter on every column; default sort by fit; Members get Mine / All (default Mine); Series A+ tier filter.
+- Account list (F-S2-02): company, "Meets N of 10", reason to reach out, signal, evidence strength word, last contacted, owner, stage track; sort and filter on every column; default sort by fit; Series A+ tier filter.
 - Ranking (F-S2-03): order from verified count, then freshness and triggers (stage tie-break), adjusted by outcomes later (BP-19 hook); each row's "Why this rank" shows its top 3 reasons in words.
 - "Research more accounts" button replacing the BP-03d test-only route: estimate, first run capped at 10, then the run.
 - Empty, loading and error states for every list; 320 px stacking.
@@ -50,16 +51,15 @@ Be ambitious inside the scope: thousands of rows, long names, right-to-left name
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| ACCTS.tab | Segment tab | All | 2+ segments | Selects a tab | That segment's board and list; URL keeps the tab | None | One segment: no tabs, just the board |
-| ACCTS.tab.lessons | Lessons tab | All | Any | Selects it | Placeholder text until BP-19 | None | – |
-| SEG.decide | Keep / Reframe / Kill | Owner, Admin | Pre-seed, past the floor | Chooses one, confirms | Segment state chip updates; Undo | segments.state; audit row | Before the floor: hidden; Member/Viewer: hidden |
-| LIST.sort | Column header sort | All | List shown | Clicks a header or presses Enter | Order changes; aria-sort updates | None | – |
-| LIST.filter | Filter controls (owner, tier, strength, last contacted) | All (tier filter: Series A+) | List shown | Sets a filter | Rows filtered; count shown; Back restores it | None | No rows: empty state with "Clear filters" |
-| LIST.filter.clear | "Clear filters" | All | Filters set | Presses it | All rows | None | – |
-| LIST.mine | Mine / All toggle | Members | List shown | Switches | Only owned accounts, or all | Preference saved | – |
-| LIST.row | Account row | All | List shown | Opens a row | Account page (BP-06; until then a placeholder) | None | – |
-| LIST.rank.why | "Why this rank" disclosure | All | Row shown | Expands | Top 3 reasons in words | None | – |
-| RESEARCH.more | "Research more accounts" → estimate → Start / Cancel | Owner, Admin, Member | Step 0 done | Presses it, then Start | Run starts; status line announces it | Cost reserved; run rows | Over the cap or first run over 10: capped or refused with the reason; step 0 missing: "Finish step 0 first" |
+| ACCTS.tab | Segment tab | Owner | 2+ segments | Selects a tab | That segment's board and list; URL keeps the tab | None | One segment: no tabs, just the board |
+| ACCTS.tab.lessons | Lessons tab | Owner | Any | Selects it | Placeholder text until BP-19 | None | – |
+| SEG.decide | Keep / Reframe / Kill | Owner | Pre-seed, past the floor | Chooses one, confirms | Segment state chip updates; Undo | segments.state; audit row | Before the floor: hidden |
+| LIST.sort | Column header sort | Owner | List shown | Clicks a header or presses Enter | Order changes; aria-sort updates | None | – |
+| LIST.filter | Filter controls (owner, tier, strength, last contacted) | Owner | List shown | Sets a filter | Rows filtered; count shown; Back restores it | None | No rows: empty state with "Clear filters" |
+| LIST.filter.clear | "Clear filters" | Owner | Filters set | Presses it | All rows | None | – |
+| LIST.row | Account row | Owner | List shown | Opens a row | Account page (BP-06; until then a placeholder) | None | – |
+| LIST.rank.why | "Why this rank" disclosure | Owner | Row shown | Expands | Top 3 reasons in words | None | – |
+| RESEARCH.more | "Research more accounts" → estimate → Start / Cancel | Owner | Step 0 done | Presses it, then Start | Run starts; status line announces it | Cost reserved; run rows | Over the cap or first run over 10: capped or refused with the reason; step 0 missing: "Finish step 0 first" |
 </interaction_contract>
 
 ## Acceptance tests
@@ -68,7 +68,6 @@ Be ambitious inside the scope: thousands of rows, long names, right-to-left name
 - Given the account list When any column is sorted or filtered Then the order or set changes accordingly, and no numeric score, percentage or confidence appears anywhere in the DOM, tooltips or chart labels (F-S2-02, UI-59).
 - Given ranked accounts When "Why this rank" opens Then each shows its top 3 reasons in words (F-S2-03).
 - Given a pre-seed segment past 2 batches (about 80 accounts) Then Keep / Reframe / Kill appears; before that it does not (SCREENS_SPEC §5).
-- Given a Member When the list opens Then it defaults to Mine, and All shows every account (SCREENS_SPEC §5).
 - Given names with right-to-left text, zero-width characters or emoji When listed and sorted Then they display in the right order and sort predictably (UI-62, UI-93).
 - Given filters set When the user opens an account and presses Back Then the same tab, filters and scroll position return (UI-55).
 - Given a first "Research more accounts" request for 25 accounts Then the estimate shows and the run is capped at 10 with the reason (GC-G3 re-test).
@@ -79,13 +78,13 @@ Be ambitious inside the scope: thousands of rows, long names, right-to-left name
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-05b-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-05b-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-05b --check
 - python3 scripts/validate_context.py
 </checks>
 
 <kpis>
-- Acceptance tests passed: 9/9 — pasted output.
+- Acceptance tests passed: 8/8 — pasted output.
 - Bug-register rows for BP-05b (home + also) with a passing test: 100% — `bugs_for.py BP-05b --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

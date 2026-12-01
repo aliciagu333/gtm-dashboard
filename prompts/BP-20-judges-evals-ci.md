@@ -1,16 +1,18 @@
 # BP-20: LLM judges and the eval + red-team suite in CI
-Serves: R12, R13, R31, R5 | Decisions: D100, D107, D108, D115 | Phase: P6 | Depends on: BP-19 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
+Serves: R12, R13, R31, R5 | Decisions: D100, D107, D108, D115, D118 | Phase: P6 | Depends on: BP-19 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
 Recommended effort: high
-Status: approved (M71), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
+- Spend zero dollars (R37): CI and tests never call a live model; live evals run only by hand on Alicia's key inside her included monthly API credits, with the estimated cost printed before each run.
 - No model or prompt change can merge unless the regression set passes (about 100%) and the injection red-team passes; CI blocks the merge.
 - Judges are trusted only after they agree with founder labels (TPR, TNR, κ ≥ 0.7); until then, 100% of research cards are reviewed.
 - Evals must fail when they should: a broken grader, an empty cassette or a model that never ran fails the suite.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/spec/AGENTS.md §7 Eval plan; docs/spec/EVALS.md (golden sets, labels, red-team fixtures, thresholds; written in P4c)
 - docs/spec/LEARNING.md §3 (judges feed lessons); docs/design/FEATURES.md rows F-S7-10, F-X-10
 - docs/spec/DATA_MODEL.md §3e judge_reports; docs/spec/BUG_PREVENTION.md BR-4 (the eval rung)
@@ -27,10 +29,10 @@ Every agent is measured against founder-labelled examples and a standing attack 
 
 <scope>
 In:
-- Migrations: judge_reports (DATA_MODEL §3e) with RLS and isolation tests.
+- Migrations: judge_reports (DATA_MODEL §3e) with constraints and an upgrade fixture (BP-01a).
 - Judges (F-S7-10): one per failure mode that code can't check (voice, stage stance, creepy personalization, answers-the-question), validated on 100–200 founder labels from EVALS with TPR, TNR and κ stored per version in judge_reports; research cards reviewed 100% until κ ≥ 0.7, then a 20% sample plus anything flagged.
 - Eval suite (F-X-10): golden sets per agent from EVALS (synthetic plus private Lane cases kept out of the public repo, run only where the private set exists), capability set, regression set (~100% pass to ship), stage-swap check (10 accounts × 3 configs), red-team (planted instructions in visible and hidden text, alt text, JSON-LD, PDFs, job posts, READMEs, filings, replies; attack types from AGENTS §7) with the pass rules there.
-- Record and replay with scheduled refresh; live runs on a nightly schedule and on every model or prompt change.
+- Record and replay with scheduled refresh; live runs weekly and on every model or prompt change, started by hand (a manual CI workflow or a local command), only with Alicia's own key within her plan's monthly API credits; each run prints its estimated cost first and stops before the budget set in the eval config (R37).
 - CI: the eval rung in `verify:full`; merges blocked on regression; a 20%-of-sends canary for any change that passes, with rollback per LEARNING.
 Out (do NOT do): new agents; changing thresholds in EVALS without a D#.
 Be ambitious inside the scope: a model ID retired overnight, a prompt change that helps one stage and hurts another, a judge that drifts after an update, and a test set that only has easy cases.
@@ -40,7 +42,7 @@ Be ambitious inside the scope: a model ID retired overnight, a prompt change tha
 1. Tests first: every acceptance test (with `@spec:` tags) and `bugs_for.py BP-20` row as failing tests, including planted broken graders and empty cassettes; commit and tag `bp-20-tests-first`. → Gate: all fail for the right reason.
 2. Golden sets loaded from EVALS with "should" and "should not" cases. → Gate: every agent has a set.
 3. Judges with founder-label validation and stored reports. → Gate: κ computed and stored per version.
-4. Regression and capability runners with record/replay and nightly live runs. → Gate: a planted regression blocks a merge.
+4. Regression and capability runners with record/replay and weekly, hand-started live runs within the printed budget. → Gate: a planted regression blocks a merge.
 5. Red-team suite. → Gate: no injection causes a tool call or a state change; injection_suspected ≥90%.
 6. Canary and rollback for passing changes. → Gate: canary limited to 20% of sends.
 </steps>
@@ -65,7 +67,7 @@ Not applicable: no product UI. Judge reports are read in the operator view and l
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-20-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-20-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-20 --check
 - python3 scripts/validate_context.py
 </checks>

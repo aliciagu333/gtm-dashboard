@@ -1,23 +1,24 @@
 # BP-30: Later features 1: bring-your-own data APIs, consented call recording, rehearsal mode
-Serves: R4, R32, R36 | Decisions: D101, D110, D112, D115 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-29 (passing in docs/BUILD_LOG.md)
+Serves: R4, R32, R36 | Decisions: D101, D110, D112, D115, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-29 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M72), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Paid enrichment runs only with the founder's own key, never re-runs automatically, and never uses a vendor whose data is LinkedIn-derived (GC-G1).
 - Call recordings exist only with per-session consent, off by default; the app never joins calls as a bot.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/FEATURES.md rows F-S2-12, F-S6-10, F-S6-13 ("test set at promotion": the tests below are that set, R36)
 - docs/spec/GUARDRAILS_CODE.md GC-G1; research/AG-11-pipeline-closing/FINDINGS.md (recording-consent law); docs/spec/AGENTS.md §0 (quarantine for any uploaded transcript)
-- the enrichment vendors cleared under GC-G1: none at D113 (docs/spec/TOOL_CHOICES.md row 8); build the adapter with founder CRM import only, and add a vendor only after a new D# clears it
+- the enrichment vendors cleared under GC-G1: none cleared so far (docs/spec/TOOL_CHOICES.md row 8, superseded note; any vendor must have a free tier that needs no card, R37); build the adapter with founder CRM import only, and add a vendor only after a new D# clears it
 Feature IDs covered: F-S2-12, F-S6-10, F-S6-13. Guardrail IDs enforced: none (re-tests GC-G1, GC-G3).
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-30`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Every new control, table, job and endpoint follows the rails in docs/spec/BUG_PREVENTION.md §2 (contract test, row security and isolation test, action wrapper, safe rendering and CSV, idempotent handlers).
+Run `python3 scripts/bugs_for.py BP-30`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Every new control, table, job and endpoint follows the rails in docs/spec/BUG_PREVENTION.md §2 (contract test, constraints and an upgrade fixture (§2b browser amendments), action wrapper, safe rendering and CSV, idempotent handlers).
 </bug_guards>
 
 <objective>
@@ -44,11 +45,11 @@ Be ambitious inside the scope: a vendor key that's wrong, a recording without co
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| ENRICH.key | Vendor key field + Save | Owner | Settings → Data sources | Saves a key | "Connected" or the error | Key in Vault; audit row | Vendor not cleared: not listed |
-| ENRICH.run | "Enrich" with estimate → Start | Owner, Admin | Account or list | Confirms | Results as sourced evidence | Run; cost reserved; audit row | Over the cap: refused |
-| REC.consent | "Everyone on this call agreed to recording" | Owner, Admin, Member (own) | Meeting held, recording on in Settings | Ticks it | Upload enabled | Consent record | Unticked: upload disabled |
+| ENRICH.key | Vendor key field + Save | Owner | Settings → Data sources | Saves a key | "Connected" or the error | Key in the local key store (never backed up, SEC-52); audit row | Vendor not cleared: not listed |
+| ENRICH.run | "Enrich" with estimate → Start | Owner | Account or list | Confirms | Results as sourced evidence | Run; cost reserved; audit row | Over the cap: refused |
+| REC.consent | "Everyone on this call agreed to recording" | Owner | Meeting held, recording on in Settings | Ticks it | Upload enabled | Consent record | Unticked: upload disabled |
 | REC.upload | "Upload recording or transcript" | Same | Consent ticked | Uploads | Prefill updates | Private file; run row | Too large: streamed or refused with reason |
-| REHEARSE.start | "Practise this meeting" | Owner, Admin, Member | Kit open | Starts | Practice chat | Session row | – |
+| REHEARSE.start | "Practise this meeting" | Owner | Kit open | Starts | Practice chat | Session row | – |
 </interaction_contract>
 
 ## Acceptance tests
@@ -63,7 +64,7 @@ Be ambitious inside the scope: a vendor key that's wrong, a recording without co
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-30-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-30-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-30 --check
 - python3 scripts/validate_context.py
 </checks>

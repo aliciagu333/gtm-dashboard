@@ -1,19 +1,20 @@
 # BP-06: Account page, people finder, evidence cards, email verification
-Serves: R2, R4, R8, R23, R31, R35 | Decisions: D79, D96, D97, D101, D108, D112, D113, D115 | Phase: P6 | Depends on: BP-05b (passing in docs/BUILD_LOG.md)
+Serves: R2, R4, R8, R23, R31, R35 | Decisions: D79, D96, D97, D101, D108, D112, D115, D118 | Phase: P6 | Depends on: BP-05b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M67), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every fact on an account links to its source; a stale reason is greyed and never used in a new draft; missing facts are named ("We couldn't confirm their budget"), never shown as "N/A".
 - No contact gets an email address unless the verification service says it is valid: guessed, risky or unverified addresses never reach the queue. People come only from non-LinkedIn public sources or the founder's own data.
 - An account enters review only with a sourced Why them and Why now (F-S2-22).
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/SCREENS_SPEC.md §4 Account card (the deck's evidence part: hypothesis, Why rows, All 10 criteria) and the account page parts of §5; docs/design/DESIGN_V2.md §3 Accounts
 - docs/spec/AGENTS.md §1 EvidenceCard, §3 agents 5 (Hypothesis + Why writer) and 6 (contact finder), §4 (stage Why rows and contacts per account), §0 rule 8 (review-queue gate)
-- docs/spec/DATA_MODEL.md §3b (people, evidence_claims, criterion_checks, account_hypotheses, proof_items), §6 RLS rows
+- docs/spec/DATA_MODEL.md §3b (people, evidence_claims, criterion_checks, account_hypotheses, proof_items), §6 permission rules (enforced by the action wrapper)
 - docs/design/STAGE_PLAYBOOKS.md §3 (contacts per account by stage), §4 (message stance for Why rows)
 - docs/DECISIONS.md D101 (LinkedIn URL only if founder-entered or linked from the company's own site), D112 (tool choices are Claude's)
 Feature IDs covered: F-S2-04, F-S2-05 (Must), F-S2-06, F-S2-07, F-S2-09, F-S2-22. Guardrail IDs enforced: none directly (re-tests GC-G1, GC-F4).
@@ -29,13 +30,13 @@ A founder opening an account sees, in one calm page, why this company needs them
 
 <scope>
 In:
-- Migrations: events (append-only learning log with the LEARNING §1 columns: source, version, timestamp; no UPDATE or DELETE for any role; BP-19 builds filters and stats on top), proof_items (BP-18 adds the capture UI), account_hypotheses if not yet created; RLS and isolation tests.
+- Migrations: events (append-only learning log with the LEARNING §1 columns: source, version, timestamp; no UPDATE or DELETE for any role; BP-19 builds filters and stats on top), proof_items (BP-18 adds the capture UI), account_hypotheses if not yet created; constraints and upgrade fixtures.
 - Account page (F-S2-04): header lines Why now / Why them / Best person, each linked to its evidence card; timeline; per-person data lineage (every source and, from BP-12b on, every message sent); stale reasons greyed and excluded from drafts.
 - Evidence card (F-S2-06): claim, source snippet (the verified quote), date and age, update trail, "Wrong" flag (writes a learning event row for BP-19), first-person gap notes; disconfirming evidence shown where present (pre-seed "What argues against").
 - Evidence strength (F-S2-07): Strong (2+ independent sources) / Some (1) / None, computed from source count, with what to do at each; never a number.
 - Agent 5 (Hypothesis + Why writer, F-S2-22): one-sentence hypothesis, Why them / Why now / Why you (pre-seed: What you'd build together + What argues against), each row citing cards; proof only within its permission level; the "All 10 criteria" drawer lists every criterion as met (with source), not met (with source) or unknown. The code gate from AGENTS §0 rule 8 keeps accounts without sourced Why them and Why now out of review.
 - Agent 6 (contact finder, F-S2-05 Must part): 1–3 best contacts per stage rules (pre-seed problem owner + daily user; seed champion + economic buyer; Series A+ 3–5 across 2+ functions), each with a role reason and a source card ≤6 months old; buying-group roles found and missing recorded for the BP-25 view.
-- Email verification (F-S2-09) behind a verification adapter: the provider is ZeroBounce on its EU endpoint, with Bouncer as the fallback (D113, docs/spec/TOOL_CHOICES.md row 2); a deterministic fake provider for tests; statuses valid / invalid / unverified ("risky" counts as unverified); only valid addresses can be queued.
+- Email verification (F-S2-09), in-house at $0 (D118) behind a verification adapter: syntax check; the domain has mail servers (MX through the BP-03e DNS-over-HTTPS helper); disposable-domain list bundled with the app; role addresses (info@, sales@) flagged. Status valid only when those pass AND the exact address is published on a logged public source or appears in the founder's own Gmail history; "founder confirms" lets the Owner vouch for an address (audit row) and counts as valid; everything else is unverified and cannot be queued; bounces later mark addresses invalid forever (BP-13). A deterministic fake for tests.
 - Region field per person from a sourced fact or the founder (D108); unknown stays unknown and is asked later at send time (GC-F3).
 Out (do NOT do): drafts (BP-07); the review deck (BP-08); buying-group view (BP-25); founder CRM import (BP-25); paid enrichment (BP-30).
 Be ambitious inside the scope: people who changed jobs, shared inboxes (info@, sales@), companies with no team page, sources that disappear, and proof with "anonymized" permission.
@@ -43,27 +44,27 @@ Be ambitious inside the scope: people who changed jobs, shared inboxes (info@, s
 
 <steps>
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-06` row as failing tests; commit and tag `bp-06-tests-first`. → Gate: all fail for the right reason.
-2. **Human task (Alicia):** create the ZeroBounce account (EU sign-up) and API key with the click-by-click guide; she puts the key in `.env.local` and the staging secret settings herself, never in chat. → Gate: one staging verification call returns a status; the fake provider is used in every test.
-3. Account page layout, header lines, timeline, lineage panel. → Gate: every header line links to a card.
-4. Evidence cards, strength words, Wrong flag, gap notes, stale greying. → Gate: stale cards excluded from the draft-input query.
-5. Agent 5 Why writer with permission-limited proof and the review gate. → Gate: no account without sourced Why them and Why now can be marked ready.
-6. Agent 6 contact finder by stage. → Gate: each contact has a role reason and a non-LinkedIn source ≤6 months old.
-7. Verification adapter, fake provider, status rules. → Gate: unverified and invalid addresses cannot be queued.
-8. States, reflow, axe, keyboard. → Gate: design checks pass.
+2. Account page layout, header lines, timeline, lineage panel. → Gate: every header line links to a card.
+3. Evidence cards, strength words, Wrong flag, gap notes, stale greying. → Gate: stale cards excluded from the draft-input query.
+4. Agent 5 Why writer with permission-limited proof and the review gate. → Gate: no account without sourced Why them and Why now can be marked ready.
+5. Agent 6 contact finder by stage. → Gate: each contact has a role reason and a non-LinkedIn source ≤6 months old.
+6. Verification adapter (syntax, MX, disposable list, published-source or own-history check, founder confirms), fake, status rules. → Gate: unverified and invalid addresses cannot be queued.
+7. States, reflow, axe, keyboard. → Gate: design checks pass.
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| ACCT.header.link | Why now / Why them / Best person links | All | Account researched | Clicks one | Scrolls to and highlights that evidence card | None | Missing: gap note instead of a link |
-| ACCT.criteria | "All 10 criteria" disclosure | All | Account shown | Expands | Each criterion met / not met / unknown with source and date | None | – |
-| CARD.source | Source link on a card | All | Card shown | Opens it | Opens the page in a new tab (noopener) | None | Dead link: shown as "Source no longer available" and the criterion is already unknown |
-| CARD.wrong | "Wrong" flag | Owner, Admin, Member (own accounts) | Card shown | Flags it, optional note | Card marked; criterion becomes unknown; status line announces it; Undo | Learning event row; criterion_checks updated; re-tier; audit row | Viewer: hidden |
-| ACCT.lineage | "Where this came from" panel per person | Owner, Admin, Member | Person shown | Opens it | Every source used and every message sent (empty until BP-12b) | None | Empty: "No messages yet" |
-| PERSON.email.verify | "Verify again" on a person's email | Owner, Admin, Member | Status unverified | Presses it | Status updates | email_status updated; audit row | Provider down: plain message; status unchanged |
-| PERSON.region.set | Region field (US / UK / EU / Canada / Other) | Owner, Admin, Member | Region unknown | Picks one | Saved; status line | people.region; audit row | – |
-| PERSON.find_more | "Find another contact" | Owner, Admin, Member | Contacts shown | Presses it | New contact appears or "No one else found, with sources checked" | Run row; people row | Over the cost cap: refused with the reason |
+| ACCT.header.link | Why now / Why them / Best person links | Owner | Account researched | Clicks one | Scrolls to and highlights that evidence card | None | Missing: gap note instead of a link |
+| ACCT.criteria | "All 10 criteria" disclosure | Owner | Account shown | Expands | Each criterion met / not met / unknown with source and date | None | – |
+| CARD.source | Source link on a card | Owner | Card shown | Opens it | Opens the page in a new tab (noopener) | None | Dead link: shown as "Source no longer available" and the criterion is already unknown |
+| CARD.wrong | "Wrong" flag | Owner | Card shown | Flags it, optional note | Card marked; criterion becomes unknown; status line announces it; Undo | Learning event row; criterion_checks updated; re-tier; audit row | – |
+| ACCT.lineage | "Where this came from" panel per person | Owner | Person shown | Opens it | Every source used and every message sent (empty until BP-12b) | None | Empty: "No messages yet" |
+| PERSON.email.verify | "Verify again" on a person's email | Owner | Status unverified | Presses it | Status updates | email_status updated; audit row | Provider down: plain message; status unchanged |
+| PERSON.region.set | Region field (US / UK / EU / Canada / Other) | Owner | Region unknown | Picks one | Saved; status line | people.region; audit row | – |
+| PERSON.find_more | "Find another contact" | Owner | Contacts shown | Presses it | New contact appears or "No one else found, with sources checked" | Run row; people row | Over the cost cap: refused with the reason |
+| PERSON.email.confirm | "I confirm this address" | Owner | Status unverified | Confirms | Status "Confirmed by you" | email_status founder_confirmed; audit row | – |
 </interaction_contract>
 
 ## Acceptance tests
@@ -82,19 +83,23 @@ Be ambitious inside the scope: people who changed jobs, shared inboxes (info@, s
 - Given a domain that now redirects to an acquirer, or a parked domain Then the account is flagged and not researched as the original company (WEB-33, WEB-34).
 - Given a person with 2 sources used When the "Where this came from" panel opens Then it lists both sources with dates and links, and "No messages yet"; once BP-12b sends, the sent message appears there too (F-S2-04, ACCT.lineage; re-tested in BP-12b).
 - Given an attempt to update or delete an events row as any role Then it is denied (LEARNING §1).
+- Given an address with valid syntax and MX that is published on a logged public page Then it is valid; Given the same address not published anywhere and not in the founder's Gmail history Then it is unverified and cannot be queued (F-S2-09).
+- Given a disposable domain, a domain with no MX, or bad syntax Then the address is invalid and cannot be queued (F-S2-09).
+- Given the Owner presses "I confirm this address" Then it can be queued and the audit row names who vouched (F-S2-09).
+- Given the DNS lookup fails Then the status stays unverified with "Couldn't check right now", never valid (BR-10).
 </acceptance_tests>
 
 ## Checks to run
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-06-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-06-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-06 --check
 - python3 scripts/validate_context.py
 </checks>
 
 <kpis>
-- Acceptance tests passed: 14/14 — pasted output.
+- Acceptance tests passed: 18/18 — pasted output.
 - Bug-register rows for BP-06 (home + also) with a passing test: 100% — `bugs_for.py BP-06 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

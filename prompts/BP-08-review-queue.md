@@ -1,16 +1,17 @@
 # BP-08: Daily review queue: the deck, verdicts, edits, time budget, stage variants
-Serves: R2, R29, R30, R35 | Decisions: D79, D84, D89–D99, D108, D111, D115 | Phase: P6 | Depends on: BP-07 (passing in docs/BUILD_LOG.md)
+Serves: R2, R29, R30, R35 | Decisions: D79, D84, D89–D99, D108, D111, D115, D118 | Phase: P6 | Depends on: BP-07 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M68), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Nothing auto-sends: the queue only collects verdicts; approval itself is BP-09 and sending is BP-12a/BP-12b.
 - Keyboard shortcuts act only on the card that has focus, never while typing, and can be turned off or remapped (WCAG 2.1.4); every shortcut has a visible button.
 - The queue never holds more than today's cap allows or the founder's time budget fits.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/SCREENS_SPEC.md §1 Today (Needs you, Agent asks, Review accounts deck, status strip), §4 Account card (the deck), §7 role variants, §8
 - docs/design/DESIGN_V2.md §3 Today; docs/design/style-preview-v11.html (the deck); docs/design/UI_COPY.md §3–§4
 - docs/design/FEATURES.md rows F-S3-06…F-S3-10, F-S3-13a, F-S3-19, F-S1-10, F-S1-07 (queue note)
@@ -20,7 +21,7 @@ Feature IDs covered: F-S1-10, F-S3-06, F-S3-07, F-S3-08 (Must), F-S3-09, F-S3-10
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-08`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-39, UI-41, UI-42 (shortcuts never fire while typing, never act twice on key repeat, always act on the focused card), UI-45 (focus moves to the next card when one leaves the deck), UI-52 (two tabs on the same card: the second gets "Already reviewed"), UI-04 (lists refresh after every verdict), UI-07 and UI-55 (Back and Forward keep deck position), DB-13, DB-14 (queue query fast under row security at 2,000 accounts), DB-20 (live updates never leak another workspace or deleted rows), UI-87 (keyboard tests use real key events).
+Run `python3 scripts/bugs_for.py BP-08`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-39, UI-41, UI-42 (shortcuts never fire while typing, never act twice on key repeat, always act on the focused card), UI-45 (focus moves to the next card when one leaves the deck), UI-52 (two tabs on the same card: the second gets "Already reviewed"), UI-04 (lists refresh after every verdict), UI-07 and UI-55 (Back and Forward keep deck position), DB-13, DB-14 (queue query fast on PGlite at 2,000 accounts), DB-20 (refreshes never show deleted rows), UI-87 (keyboard tests use real key events).
 </bug_guards>
 
 <objective>
@@ -29,7 +30,7 @@ A founder reviews a day's work in one calm list — accounts, drafts, replies an
 
 <scope>
 In:
-- Migrations: review_actions (DATA_MODEL §3c) with RLS and isolation tests; agent_questions comes from BP-03a and is re-tested here.
+- Migrations: review_actions (DATA_MODEL §3c) with constraints and an upgrade fixture (BP-01a); agent_questions comes from BP-03a and is re-tested here.
 - Today page filled in the SCREENS_SPEC §1 order: header with stage chip and goal, Blockers, Since-you-left line, Needs you (4 cells), Agent asks (≤5 a day, each with a safe default that is never "send"), Review accounts deck, Deals that need attention (filled in BP-18), Last week (BP-19), status strip.
 - The deck (F-S3-06, F-S3-19): one mixed list sorted by recommendation; account card per SCREENS_SPEC §4 with Decision panel, Why rows, All 10 criteria, Show sequence (full bodies, To line, Edit in place); HAX strip (last touch, last reply, last edit); stage variants (pre-seed "Required 3 of 3" and "What argues against"; seed per-contact rows and proof chips; Series A+ tier chip, multi-contact stack, buying group; regulated "Compliance not verified").
 - Verdict buttons (F-S3-07) with visible labels and keys (A approve — wired in BP-09 —, E edit, S skip, L later, J/K move), remappable and switchable off in Settings; Skip one-tap reasons; Later with the peek; end state.
@@ -38,7 +39,6 @@ In:
 - Queue sizing (F-S3-10, F-S1-10): items weighted draft 20 s, reply 60 s, brief 120 s (our estimate) to fit the founder's minutes per day, capped by today's remaining send cap; generation throttled to what fits.
 - Edit-rate log and the nudge when accept-as-is rises while edits fall over 2+ weeks (F-S3-13a).
 - The "AI can be wrong on facts" note from BP-04b, placed in the queue (F-S1-07 re-test).
-- Role variants: Admin and Member see "Send to {Owner}" where the Owner sees Approve (wired in BP-09); Viewers never see the deck.
 Out (do NOT do): approval, bulk approve and Undo (BP-09); sending (BP-12a/BP-12b); reply cards (BP-15); LinkedIn list (BP-14); time estimate "today ~12 min" (BP-24).
 Be ambitious inside the scope: empty deck, one item, 30 items, a card that disappears while open, slow network, two tabs and 320 px.
 </scope>
@@ -58,16 +58,16 @@ Be ambitious inside the scope: empty deck, one item, 30 items, a card that disap
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| TODAY.needs.cell | Needs-you cell action (Review reply / Open list / Open prep / Review N) | Owner, Admin, Member | Items exist | Presses it | Goes to that list | None | Empty: "All clear", no action |
-| TODAY.ask.answer | Agent-ask buttons | Owner, Admin | Question shown | Taps an answer | Card closes; status line | Answer saved; agent continues; audit row | Expired: safe default applied (never send) |
-| DECK.edit | "Edit" (E) | Owner, Admin, Member (own) | Card focused | Presses E or the button | Body editable in place | New body version on save; any approval voided | Viewer: never sees the deck |
-| DECK.skip | "Skip" (S) → reason (wrong fit, bad timing, already talking, other) | Owner, Admin, Member | Card focused | Picks a reason | Next card; status line | review_actions with reason; learning event | No reason: cannot skip |
-| DECK.later | "Later" (L) | Owner, Admin, Member | Card focused | Presses it | Next card; peek shows it later | Position saved | – |
-| DECK.next / DECK.prev | J / K and arrows | Owner, Admin, Member | Deck shown | Presses them | Focus moves between cards | None | Ends of deck: stays |
-| DECK.sequence | "Show sequence" | Owner, Admin, Member | Card shown | Expands | Every step with day, channel, subject; each expands to full body and To line | None | – |
-| DECK.regenerate | "Regenerate" | Owner, Admin, Member (own) | Card shown | Presses it | New draft; "Needs review" | New version; approval voided | Over cost cap: refused with reason |
-| SETTINGS.keys | Shortcut settings: on/off and remap | Each user | Settings → Keyboard | Changes a key or turns them off | Saved; Help lists the keys | user_settings key remaps | Conflict: "Already used for …" |
-| QUEUE.nudge.ok | Edit-rate nudge "Got it" | Approvers | Nudge shown | Presses it | Nudge closes for 2 weeks | Seen flag | – |
+| TODAY.needs.cell | Needs-you cell action (Review reply / Open list / Open prep / Review N) | Owner | Items exist | Presses it | Goes to that list | None | Empty: "All clear", no action |
+| TODAY.ask.answer | Agent-ask buttons | Owner | Question shown | Taps an answer | Card closes; status line | Answer saved; agent continues; audit row | Expired: safe default applied (never send) |
+| DECK.edit | "Edit" (E) | Owner | Card focused | Presses E or the button | Body editable in place | New body version on save; any approval voided | – |
+| DECK.skip | "Skip" (S) → reason (wrong fit, bad timing, already talking, other) | Owner | Card focused | Picks a reason | Next card; status line | review_actions with reason; learning event | No reason: cannot skip |
+| DECK.later | "Later" (L) | Owner | Card focused | Presses it | Next card; peek shows it later | Position saved | – |
+| DECK.next / DECK.prev | J / K and arrows | Owner | Deck shown | Presses them | Focus moves between cards | None | Ends of deck: stays |
+| DECK.sequence | "Show sequence" | Owner | Card shown | Expands | Every step with day, channel, subject; each expands to full body and To line | None | – |
+| DECK.regenerate | "Regenerate" | Owner | Card shown | Presses it | New draft; "Needs review" | New version; approval voided | Over cost cap: refused with reason |
+| SETTINGS.keys | Shortcut settings: on/off and remap | Owner | Settings → Keyboard | Changes a key or turns them off | Saved; Help lists the keys | user_settings key remaps | Conflict: "Already used for …" |
+| QUEUE.nudge.ok | Edit-rate nudge "Got it" | Owner | Nudge shown | Presses it | Nudge closes for 2 weeks | Seen flag | – |
 </interaction_contract>
 
 ## Acceptance tests
@@ -82,14 +82,14 @@ Be ambitious inside the scope: empty deck, one item, 30 items, a card that disap
 - Given pre-seed, seed and Series A+ fixtures Then each card renders its stage variant, and a regulated workspace shows "Compliance not verified" (F-S3-19).
 - Given the queue Then the "AI can be wrong on facts" note is visible (F-S1-07).
 - Given the same card open in two tabs When reviewed in one Then the other shows "Already reviewed" and acts on nothing (UI-52).
-- Given 30 drafts When a founder reviews them end to end in the e2e timing script Then it takes ≤10 minutes of interaction time, our estimate (DESIGN_BRIEF).
+- Given 30 drafts When the e2e script reviews them end to end Then it needs at most 2 actions per draft and each card renders in under 200 ms; the ≤10-minute target (DESIGN_BRIEF) is measured in founder tests.
 </acceptance_tests>
 
 ## Checks to run
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-08-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-08-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-08 --check
 - python3 scripts/validate_context.py
 </checks>

@@ -89,7 +89,7 @@ if feat_txt and gc_txt and plan_txt:
         p = c[3] if m.group(1).startswith("F-X") else c[4]
         prio[m.group(1)] = "split" if p.startswith("Must") and "Should" in p else "Must" if p.startswith("Must") else "Should" if p.startswith("Should") else "Later" if p.startswith("Later") else "?" + p
     gcs = set(re.findall(r"^\| (GC-[A-J]\d+) \|", gc_txt, re.M))
-    want_wave = {"Must": {"P6a"}, "Should": {"P6b"}, "Later": {"P6c"}}  # R36/D110: all built in P6
+    want_wave = {"Must": {"P6a", "P6d"}, "Should": {"P6b", "P6d"}, "Later": {"P6c", "P6d"}}  # R36/D110; P6d = shared workspaces after core (D118)
     seen, gc_seen, bp_ids = {}, {}, {}
     for line in plan_txt.split("## Prompt map")[-1].splitlines():
         m = re.match(r"\| (BP-\d+[a-z]?) \|", line)

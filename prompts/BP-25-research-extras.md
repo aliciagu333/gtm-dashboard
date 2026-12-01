@@ -1,15 +1,16 @@
 # BP-25: Research extras: buying-group view, snooze and follow, founder evidence, universe at scale, champion moves, disconfirming evidence
-Serves: R2, R4, R35, R36 | Decisions: D87, D101, D110, D112 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-24 (passing in docs/BUILD_LOG.md)
+Serves: R2, R4, R35, R36 | Decisions: D87, D101, D110, D112, D118 | Phase: P6 (P6b/P6c, R36) | Depends on: BP-24 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M72) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Research at scale stays inside the daily cost cap and the free-source rate limits; the active queue never exceeds 4 weeks of sends.
 - Champion moves and buying groups come only from the founder's own data and public non-LinkedIn sources.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/FEATURES.md rows F-S2-05, F-S2-10, F-S2-14, F-S2-15, F-S2-17, F-S2-19, F-S2-21
 - docs/spec/AGENTS.md §3 agents 1 (universe builder) and 2 (watch-list refresher), §5 (pipeline, capacity, rate limits); docs/design/STAGE_PLAYBOOKS.md §8 (scale)
 - docs/spec/DATA_MODEL.md §3b; docs/ROADMAP.md post-beta research tasks (watch-list refresh cost at 2,000 accounts; free-source rate limits as settings)
@@ -17,7 +18,7 @@ Feature IDs covered: F-S2-05 (Should: buying-group view), F-S2-10, F-S2-14, F-S2
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-25`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Re-test the BP-05a entity-resolution and BP-03b fetch rows at scale. Every new control, table, job and endpoint follows the rails in docs/spec/BUG_PREVENTION.md §2 (contract test, row security and isolation test, action wrapper, safe rendering and CSV, idempotent handlers).
+Run `python3 scripts/bugs_for.py BP-25`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Re-test the BP-05a entity-resolution and BP-03b fetch rows at scale. Every new control, table, job and endpoint follows the rails in docs/spec/BUG_PREVENTION.md §2 (contract test, constraints and an upgrade fixture (§2b browser amendments), action wrapper, safe rendering and CSV, idempotent handlers).
 </bug_guards>
 
 <objective>
@@ -48,12 +49,12 @@ Be ambitious inside the scope: 50,000 companies, a registry outage, two champion
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| ACCT.snooze | "Snooze" (until a new signal / until a date) | Owner, Admin, Member (own) | Account page | Picks an option | "Snoozed until …"; leaves the queue | accounts.snoozed_until or signal rule; audit row | – |
-| ACCT.follow | "Follow" (now / in digest) | Owner, Admin, Member | Account page | Picks timing | "Following" | Follow row | – |
-| EVID.import | "Add your own evidence" (users, waitlist, wins, losses) | Owner, Admin | Settings → Your data sources | Imports | Rows listed with source "founder" | Evidence rows; audit row | Bad rows reported |
-| GROUP.view | Buying-group section | All | Series A+ account | Opens it | Roles found and missing with sources | None | Fewer than 3 roles: says which are missing |
-| DISCONF.set | "What argues against" field | Owner, Admin, Member | Card before approval | Fills it or picks "none found" | Saved | Card updated | Empty: approval blocked |
-| SCALE.settings | Source rate-limit settings | Owner, Admin | Settings → Research | Changes and saves | Saved | Settings; audit row | Above the published limit: refused |
+| ACCT.snooze | "Snooze" (until a new signal / until a date) | Owner | Account page | Picks an option | "Snoozed until …"; leaves the queue | accounts.snoozed_until or signal rule; audit row | – |
+| ACCT.follow | "Follow" (now / in digest) | Owner | Account page | Picks timing | "Following" | Follow row | – |
+| EVID.import | "Add your own evidence" (users, waitlist, wins, losses) | Owner | Settings → Your data sources | Imports | Rows listed with source "founder" | Evidence rows; audit row | Bad rows reported |
+| GROUP.view | Buying-group section | Owner | Series A+ account | Opens it | Roles found and missing with sources | None | Fewer than 3 roles: says which are missing |
+| DISCONF.set | "What argues against" field | Owner | Card before approval | Fills it or picks "none found" | Saved | Card updated | Empty: approval blocked |
+| SCALE.settings | Source rate-limit settings | Owner | Settings → Research | Changes and saves | Saved | Settings; audit row | Above the published limit: refused |
 </interaction_contract>
 
 ## Acceptance tests
@@ -70,7 +71,7 @@ Be ambitious inside the scope: 50,000 companies, a registry outage, two champion
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-25-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-25-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-25 --check
 - python3 scripts/validate_context.py
 </checks>

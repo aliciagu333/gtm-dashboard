@@ -1,16 +1,17 @@
 # BP-07: Voice, sequence writer, draft rules, sourced claims, reviewer agent
-Serves: R8, R14, R31, R12, R23 | Decisions: D79, D84, D90, D100, D107, D108, D115 | Phase: P6 | Depends on: BP-06 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
+Serves: R8, R14, R31, R12, R23 | Decisions: D79, D84, D90, D100, D107, D108, D115, D118 | Phase: P6 | Depends on: BP-06 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
 Recommended effort: high
-Status: approved (M68), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Nothing in a draft may be a fact without a claim link to a verified evidence card; an unsourced fact is marked "Unverified" and blocks approval until edited or acknowledged.
 - The writer sees only QX fields, cards, the stage playbook, the founder's voice and the rules — never raw page or reply text, never the system prompt in the output.
 - No draft can reach the queue without the footer (sender identity, postal address, privacy notice link, plain opt-out line, unsubscribe link) and within its word limit; no tracking pixel or link tracking.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/playbooks/WRITING_STANDARD.md rules 1–10 (product rules; rule 11 and the Lane example apply only to the Lane example dataset). Where it differs from FEATURES, the newer spec wins: first touch 50–80 words (F-S3-02 ≤80, WRITING_STANDARD floor 50), follow-ups ≤100
 - docs/design/STAGE_PLAYBOOKS.md §4 (message strategy), §5 (sequence and stop rules)
 - docs/spec/AGENTS.md §0, §3 agents 7 (sequence drafter) and 8 (reviewer/critic), §6 (config versions)
@@ -24,7 +25,7 @@ Feature IDs covered: F-S3-01, F-S3-02, F-S3-03, F-S3-04, F-S3-14, F-S9-03. Guard
 Run `python3 scripts/bugs_for.py BP-07`. Every printed row becomes a test, committed and tagged before the code. Key rows that shape the design:
 - AI-38, AI-30, AI-36: every factual sentence maps to a claim_id checked by code; content from pages or replies can never become a link, address or instruction in a draft; no prompt or rubric text can appear in output (canary strings in tests).
 - AI-50, AI-65: the reviewer runs on a different model tier from the writer, sees only the draft, cards and rules, must pass all 3 runs, and is itself tested on the seeded bad-draft set; writer↔reviewer loops stop after 2 rounds.
-- EM-09, EM-13, EM-61, UI-61, UI-63: word counts by words and graphemes, not bytes; pasted smart quotes and hidden HTML cleaned; subjects stable across a sequence so threads hold; non-ASCII names and subjects survive encoding (BP-12 builds the final message).
+- EM-09, EM-13, EM-61, UI-61, UI-63: word counts by words and graphemes, not bytes; pasted smart quotes and hidden HTML cleaned; subjects stable across a sequence so threads hold; non-ASCII names and subjects survive encoding (BP-12b builds the final message).
 - EM-58: no tracking pixel or link tracking in any draft.
 - UI-56, UI-17, UI-40, SEC-09: edits autosave and survive refresh; form fields don't reset; IME composition never submits; actions accept only the fields they need (no role, workspace or approval flags from the client).
 </bug_guards>
@@ -35,8 +36,8 @@ For every queued account, the founder sees a whole sequence that sounds like the
 
 <scope>
 In:
-- Migrations: voice_profiles, sequences, sequence_steps, message_bodies (DATA_MODEL §3c) with RLS and isolation tests.
-- Voice profile (F-S3-01): the founder pastes 3–5 sent emails (picking from the Sent folder arrives with the inbox in BP-11a); profile of greeting, length, formality, phrasing and sign-off; tone dials; one profile per sender for agencies and sales hires; a voice judge validated against the EVALS voice label set (≥0.7 agreement).
+- Migrations: voice_profiles, sequences, sequence_steps, message_bodies (DATA_MODEL §3c) with constraints and an upgrade fixture (BP-01a).
+- Voice profile (F-S3-01): the founder pastes 3–5 sent emails (picking from the Sent folder arrives with the inbox in BP-03e); profile of greeting, length, formality, phrasing and sign-off; tone dials; one profile per sender for agencies and sales hires; a voice judge validated against the EVALS voice label set (≥0.7 agreement).
 - Agent 7 (sequence drafter): whole sequence per account from the stage skeleton and sequence template (3–4 emails inside 4–7 touches, LinkedIn steps as "you send"), opening with the dated fact, one ask plus an async option, one narrative across roles at Series A+, staggered contacts.
 - Draft rules in code (F-S3-02): first touch 50–80 words, follow-ups ≤100, one ask, footer present with every GC-F1 part including the privacy notice link (GC-F1), no invented connections, banned and generic lines flagged; first-value drafts are previews with a placeholder footer "added at setup" that can never be queued.
 - Claim-level sources (F-S3-03): each factual sentence carries its claim chips; unsourced facts get "Unverified" and block approval until edited or acknowledged (acknowledgement audited).
@@ -61,14 +62,14 @@ Be ambitious inside the scope: thin evidence, conflicting cards, a founder with 
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| VOICE.paste | "Add a sent email" text area + Add | Each sender (Owner, Admin, Member for their own voice) | Settings → Voice | Pastes an email, presses Add | Sample listed (first line shown) | voice sample stored for that person | Under 3 samples: "Add 3–5 for a good match"; pasted HTML cleaned |
+| VOICE.paste | "Add a sent email" text area + Add | Owner | Settings → Voice | Pastes an email, presses Add | Sample listed (first line shown) | voice sample stored for that person | Under 3 samples: "Add 3–5 for a good match"; pasted HTML cleaned |
 | VOICE.build | "Build my voice" | Same | 3–5 samples | Presses it | Short profile in words ("Warm, short, signs off 'Best'") | voice_profiles row; run row | Fewer than 3: disabled with the reason |
 | VOICE.dials | Tone dials (formality, length, warmth) | Same | Profile exists | Moves a dial | Preview line updates | Dials saved; new profile version | – |
-| DRAFT.ack | "Keep as is" on an Unverified chip | Owner; Admin only if the Owner delegated it (PERMISSIONS) | Draft with an Unverified fact (gallery fixture until BP-08) | Presses it | Chip reads "Kept unverified by {name}" | unverified_ack_by; audit row | Member: hidden |
-| DRAFT.anyway | "Draft anyway" | Owner, Admin, Member | Account with evidence None | Presses it | Draft labelled "Low evidence" | Draft row; run row | Still blocked from review without sourced Why rows |
-| DRAFT.option | Choose one of 2 low-evidence options | Owner, Admin, Member | "Some" evidence | Picks one | Chosen option kept | Choice saved | – |
-| DRAFT.why | "Why this wording" disclosure | All but Viewer | Draft shown | Expands | One line naming the fact and the skeleton | None | – |
-| DRAFT.regenerate | "Regenerate" | Owner, Admin, Member | Draft shown | Presses it | New draft; status "Needs review" | New body version; any approval voided (BP-09); run row | Over the cost cap: refused with the reason |
+| DRAFT.ack | "Keep as is" on an Unverified chip | Owner | Draft with an Unverified fact (gallery fixture until BP-08) | Presses it | Chip reads "Kept unverified by {name}" | unverified_ack_by; audit row | – |
+| DRAFT.anyway | "Draft anyway" | Owner | Account with evidence None | Presses it | Draft labelled "Low evidence" | Draft row; run row | Still blocked from review without sourced Why rows |
+| DRAFT.option | Choose one of 2 low-evidence options | Owner | "Some" evidence | Picks one | Chosen option kept | Choice saved | – |
+| DRAFT.why | "Why this wording" disclosure | Owner | Draft shown | Expands | One line naming the fact and the skeleton | None | – |
+| DRAFT.regenerate | "Regenerate" | Owner | Draft shown | Presses it | New draft; status "Needs review" | New body version; any approval voided (BP-09); run row | Over the cost cap: refused with the reason |
 </interaction_contract>
 
 ## Acceptance tests
@@ -87,20 +88,19 @@ Be ambitious inside the scope: thin evidence, conflicting cards, a founder with 
 - Given a draft whose footer lacks the privacy notice link Then it cannot become ready (GC-F1).
 - Given a draft When its "Why" is opened Then it links to the agent run that wrote it (F-X-07).
 - Given a draft citing an excerpt that is not on the source page Then it cannot be queued (GC-F4).
-- Given an Admin without delegation Then "Keep as is" is hidden and the API returns 403; Given a delegated Admin Then it works (DRAFT.ack, PERMISSIONS).
 </acceptance_tests>
 
 ## Checks to run
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-07-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-07-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-07 --check
 - python3 scripts/validate_context.py
 </checks>
 
 <kpis>
-- Acceptance tests passed: 15/15 — pasted output.
+- Acceptance tests passed: 14/14 — pasted output.
 - Bug-register rows for BP-07 (home + also) with a passing test: 100% — `bugs_for.py BP-07 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

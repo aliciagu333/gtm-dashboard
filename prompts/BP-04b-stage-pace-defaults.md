@@ -1,15 +1,16 @@
 # BP-04b: Onboarding 2: stage, sales cycle and pace, stage defaults and switch, plain-language mode, agent card, blockers
-Serves: R15, R28, R29, R35 | Decisions: D86, D99, D104, D108, D111, D115 | Phase: P6 | Depends on: BP-04a (passing in docs/BUILD_LOG.md)
+Serves: R15, R28, R29, R35 | Decisions: D86, D99, D104, D108, D111, D115, D118 | Phase: P6 | Depends on: BP-04a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M72), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Stage defaults are data (agent_configs, rubrics, rules), never code; every customizable default is editable, locked items stay fixed, and a stage switch keeps history.
 - Blockers tell the founder, in plain words, everything that stops sending.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/SCREENS_SPEC.md §2 Setup steps 3 and 5, §1 header and item 2 Blockers
 - docs/design/STAGE_PLAYBOOKS.md §1 (picker descriptions), §2 (10 criteria per stage), §5 (sequence and stop rules), §7 (decision rules), §9 (customizable vs locked)
 - docs/spec/AGENTS.md §6 (config is data; stage switch); docs/DECISIONS.md D104 (approved sequences keep running), D111 (plain-language mode)
@@ -19,7 +20,7 @@ Feature IDs covered: F-S1-05, F-S1-07, F-S1-13, F-S9-09. Guardrail IDs enforced:
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-04b`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Every new table here gets row security, the isolation test and a backfill for existing workspaces (DB-102).
+Run `python3 scripts/bugs_for.py BP-04b`. Every printed row (re-test and standing rows) becomes or stays a passing test, committed and tagged before the code. Every new table here gets constraints, an upgrade fixture and a backfill for existing data (DB-102).
 </bug_guards>
 
 <objective>
@@ -28,7 +29,7 @@ The founder picks where their company is, and the product loads expert defaults 
 
 <scope>
 In:
-- Migrations: workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules (DATA_MODEL §3a/§3b/§3e) with RLS and isolation tests.
+- Migrations: workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules (DATA_MODEL §3a/§3b/§3e) with constraints and an upgrade fixture (BP-01a).
 - Step 3 "Where you are": the three traction answers in SCREENS_SPEC §2 step 3 map one-to-one to pre-seed, seed and Series A+, with the STAGE_PLAYBOOKS §1 descriptions and "This sets your starting playbook. Change it any time."
 - Sales-cycle question (<1 month / 1–3 / 3–6 / 6+ months) right after step 3; sets per-reason slip-flag defaults in stage_rules from AG-15 C3, labelled "our estimate" where judgment.
 - Step 5 "Time and pace": minutes per day (10 / 20 / 30), sends per day shown as "Starts at 10 a day and grows to at most 30" (limits enforced in BP-12a), weekly goal (meetings per week, or commitments per month at pre-seed; choices 1–10, default 3).
@@ -36,14 +37,14 @@ In:
 - Settings → Basics → Stage: switch with a "what will change" preview; new config version; history row. Editors for rubric criteria, required flags, windows, stage rules and the sequence template; each save creates a new config version. Locked items are exactly the STAGE_PLAYBOOKS §9 "Locked" column.
 - Plain-language mode (F-S9-09, D111): on by default when the traction answer is "No customers yet" or the product profile says services; switch in Settings → Basics; it swaps words through the BP-02 word list on every screen.
 - First-run card "What the agent does / never does" and the reusable "AI can be wrong on facts" note (BP-08 places it in the queue).
-- Blockers panel on Today listing unfinished setup items with status and one action (for example "{Name} accepts the Owner invite · Waiting 2 days · Resend link").
+- Blockers panel on Today listing unfinished setup items with status and one action (for example "Connect Gmail · Not done · Connect", "Add your Claude key · Not done · Add key", "Backups · Not verified · Fix").
 Out (do NOT do): the "Keep or redraft for {stage}?" question (BP-09); queue sizing from minutes (BP-08); voice (BP-07).
 Be ambitious inside the scope: a switch while research runs, an edit that conflicts with a locked rule, a founder who never finishes step 5.
 </scope>
 
 <steps>
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-04b` row as failing tests; commit and tag `bp-04b-tests-first`. → Gate: all fail for the right reason.
-2. Migrations for stage tables. → Gate: RLS and isolation pass.
+2. Migrations for stage tables. → Gate: constraints and upgrade fixtures pass.
 3. Step 3, sales-cycle question, stage seeding. → Gate: three stages give three different default sets matching STAGE_PLAYBOOKS.
 4. Step 5 time and pace. → Gate: values stored; copy matches SCREENS_SPEC §2.
 5. Stage switch with preview, versioning and history; editors; locked items. → Gate: switch and edit tests pass.
@@ -55,16 +56,16 @@ Be ambitious inside the scope: a switch while research runs, an edit that confli
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| SETUP.stage.pick | Traction choices | Owner, Admin | Step 3 | Picks one, Continue | Sales-cycle question | Stage history row; config v1, rubric, rules, sequence template seeded | – |
-| SETUP.cycle.pick | Sales-cycle choices | Owner, Admin | After step 3 | Picks one | Step 5 | sales_cycle + slip defaults in stage_rules | – |
-| SETUP.pace.save | Minutes 10/20/30 + weekly goal + Continue | Owner, Admin | Step 5 | Picks and continues | Today (with remaining blockers) | time_budget_min, goal saved | – |
-| SETTINGS.stage.switch | "Change stage" → preview → "Switch" | Owner, Admin | Settings → Basics | Picks a stage, reviews preview, presses Switch | New stage chip; preview list of what changed | New config version; history row; audit row | Cancel: nothing changes |
-| SETTINGS.stage.cancel | "Cancel" on the stage-switch preview | Owner, Admin | Preview shown | Presses Cancel | Preview closes; stage unchanged | No change | – |
-| SETTINGS.defaults.save | Save on each default editor (criteria, required, windows, rules, sequence template) | Owner, Admin | Editor open | Edits and saves | Saved state; Undo available | New config version; audit row | Locked rules: shown fixed, no input; invalid value: field message |
-| SETTINGS.plain.toggle | "Plain language" switch | Owner, Admin, Member | Settings → Basics | Turns it on or off | Every screen's words switch at once (for example "sequence" ↔ "follow-up emails"); status line "Saved" | Preference saved per user; audit row | – |
-| SETUP.agentcard.ok | "Got it" on the agent card | All, first run | First visit to Today | Presses Got it | Card closes, stays reachable from Help | Seen flag saved | – |
-| HELP.agentcard | "What the agent does" in Help | All | Card dismissed earlier | Opens it from Help | The same card | None | – |
-| BLOCKER.action | Each blocker's action ("Resend link" …) | Owner, Admin | Blocker shown | Presses it | Status updates; status line announces | Per action; audit row | Resend limit reached: plain wait time; Member/Viewer: no action |
+| SETUP.stage.pick | Traction choices | Owner | Step 3 | Picks one, Continue | Sales-cycle question | Stage history row; config v1, rubric, rules, sequence template seeded | – |
+| SETUP.cycle.pick | Sales-cycle choices | Owner | After step 3 | Picks one | Step 5 | sales_cycle + slip defaults in stage_rules | – |
+| SETUP.pace.save | Minutes 10/20/30 + weekly goal + Continue | Owner | Step 5 | Picks and continues | Today (with remaining blockers) | time_budget_min, goal saved | – |
+| SETTINGS.stage.switch | "Change stage" → preview → "Switch" | Owner | Settings → Basics | Picks a stage, reviews preview, presses Switch | New stage chip; preview list of what changed | New config version; history row; audit row | Cancel: nothing changes |
+| SETTINGS.stage.cancel | "Cancel" on the stage-switch preview | Owner | Preview shown | Presses Cancel | Preview closes; stage unchanged | No change | – |
+| SETTINGS.defaults.save | Save on each default editor (criteria, required, windows, rules, sequence template) | Owner | Editor open | Edits and saves | Saved state; Undo available | New config version; audit row | Locked rules: shown fixed, no input; invalid value: field message |
+| SETTINGS.plain.toggle | "Plain language" switch | Owner | Settings → Basics | Turns it on or off | Every screen's words switch at once (for example "sequence" ↔ "follow-up emails"); status line "Saved" | Preference saved per user; audit row | – |
+| SETUP.agentcard.ok | "Got it" on the agent card | Owner | First visit to Today | Presses Got it | Card closes, stays reachable from Help | Seen flag saved | – |
+| HELP.agentcard | "What the agent does" in Help | Owner | Card dismissed earlier | Opens it from Help | The same card | None | – |
+| BLOCKER.action | Each blocker's action ("Connect Gmail" …) | Owner | Blocker shown | Presses it | Status updates; status line announces | Per action; audit row | Action fails: plain reason and "Try again" |
 </interaction_contract>
 
 ## Acceptance tests
@@ -75,14 +76,14 @@ Be ambitious inside the scope: a switch while research runs, an edit that confli
 - Given the first run When the agent card shows Then it lists what the agent finds, drafts and prepares, and that it never sends without approval and never sends on LinkedIn (F-S1-07).
 - Given each sales-cycle answer When saved Then the slip-flag defaults in stage_rules change accordingly (F-S1-13).
 - Given the traction answer "No customers yet" When setup finishes Then plain-language mode is on and Today says "follow-up emails" instead of "sequence"; When the user turns it off in Settings Then the words switch back on every screen (F-S9-09).
-- Given a pending Owner seat Then the Blockers panel shows "Nothing can send yet" with "{Name} accepts the Owner invite" and a working "Resend link" (GC-A7 shown; enforced in BP-12a).
+- Given no Gmail, no Claude key and no verified backup Then the Blockers panel shows "Nothing can send yet" with each missing item (Gmail, Claude key, verified backup) and one working action each (GC-A7 shown; enforced in BP-12a).
 </acceptance_tests>
 
 ## Checks to run
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-04b-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-04b-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-04b --check
 - python3 scripts/validate_context.py
 </checks>

@@ -1,16 +1,17 @@
 # BP-05a: Research engine: step 0, stage rubric, researcher and verifier, tiers, dedupe
-Serves: R2, R4, R28, R31, R35 | Decisions: D86, D97, D98, D100, D101, D104, D108, D115 | Phase: P6 | Depends on: BP-04b (passing in docs/BUILD_LOG.md)
+Serves: R2, R4, R28, R31, R35 | Decisions: D86, D97, D98, D100, D101, D104, D108, D115, D118 | Phase: P6 | Depends on: BP-04b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M67), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - "Meets N of 10" is counted by code from per-criterion checks with a resolving, dated source inside the criterion's window; never from a number the model reports, and never shown as a percentage or score.
 - No research batch runs before the stage's step 0 is complete, and nothing researched here can reach a send: this prompt only fills criteria, tiers and evidence.
 - All untrusted text goes through the BP-03c quarantine; the cost reservation (BP-03d) wraps every model and search call.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/STAGE_PLAYBOOKS.md §2 (criteria, disqualifiers, step 0, tiers), §3 (research method), §8 (scale)
 - docs/spec/AGENTS.md §0, §1 (EvidenceCard, CriterionResult), §3 agents 3 (account researcher), 4 (criteria verifier), 16 (step-0 pattern extractor), §4 (stage configs), §5 (pipeline steps 1–4, rate limits)
 - docs/spec/DATA_MODEL.md §3b (segments, step0_inputs, accounts, account_status_history, criterion_checks, workspace_dnc, people; agent_configs, icp_rubrics, icp_criteria from BP-04b; sources, evidence_claims from BP-03b), §3d (suppression_global), §5 is_suppressed(), the `account_fit` view, §4 Account state machine
@@ -22,9 +23,9 @@ Feature IDs covered: F-S2-13, F-S2-16, F-S2-18, F-S2-20. Guardrail IDs enforced:
 Run `python3 scripts/bugs_for.py BP-05a`. Every printed row becomes a test, committed and tagged before the code. Key rows that shape the design:
 - AI-46, AI-09, AI-08, AI-10: N is computed by code from criterion_checks; model schemas use arrays of {criterion, state, card_ids}, never map objects; enum casing and string lengths are validated in code, not trusted from the API.
 - AI-42: entity resolution by normalized domain, then registry ID; same-name companies, subsidiaries, rebrands and acquisitions never merge automatically (fuzzy matches go to a human question).
-- DB-09, DB-36: upserts have INSERT, UPDATE and SELECT policies; unique keys that may hold NULLs use NULLS NOT DISTINCT or partial indexes.
-- DB-96, SEC-32, UI-68, UI-18: the step-0 CSV import handles BOM, delimiters, encodings, huge files (streamed, not through a 1 MB action body) and formula cells; rows are validated and reported, never silently dropped.
-- SEC-33: no SQL built from strings; RPC parameters only.
+- DB-09, DB-36: upserts use ON CONFLICT on declared unique keys; unique keys that may hold NULLs use NULLS NOT DISTINCT or partial indexes.
+- DB-96, SEC-32, UI-68, UI-18: the step-0 CSV import handles BOM, delimiters, encodings, huge files (streamed, never loaded whole into memory) and formula cells; rows are validated and reported, never silently dropped.
+- SEC-33: no SQL built from strings; parameterized queries only.
 </bug_guards>
 
 <objective>
@@ -33,8 +34,8 @@ For any stage, the agents turn the founder's step 0 into a ranked set of account
 
 <scope>
 In:
-- Migrations: segments, step0_inputs, accounts, account_status_history, criterion_checks, workspace_dnc, people, suppression_global and `is_suppressed()` (RLS, isolation test, backfills per DB-102); extend sources and evidence_claims only if needed (created in BP-03b); the `account_fit` integer view; the Account state machine trigger with history rows. Agent questions use the BP-03a service.
-- Suppression check before research (GC-D3): `is_suppressed()` is called before any research of a person or domain; suppress() and its endpoints come in BP-11b and BP-13.
+- Migrations: segments, step0_inputs, accounts, account_status_history, criterion_checks, workspace_dnc, people, suppression (per founder, hashed; kept by every deletion) and `is_suppressed()` (constraints, upgrade fixtures, backfills per DB-102); extend sources and evidence_claims only if needed (created in BP-03b); the `account_fit` integer view; the Account state machine trigger with history rows. Agent questions use the BP-03a service.
+- Suppression check before research (GC-D3): `is_suppressed()` is called before any research of a person or domain; suppress() and its endpoints come in BP-11 and BP-13.
 - Step 0 (F-S2-18) as a setup step registered in the BP-04a wizard: pre-seed hypothesis form with the example template; seed "mark 3–5 best and 3 lost customers" by typing names or CSV import, then agent 16 shows shared facts to confirm; Series A+ closed-won import (≥3 wins) and pattern. A trigger blocks any research batch without step 0 for the current stage.
 - Rubric engine (F-S2-16): criterion checks per account per criterion (met / not met / unknown, unknown_stale when expired), freshness windows from the stage config, required criteria, disqualifier gates shown separately, founder override with a note (audited).
 - Agent 3 (account researcher) with the three stage configs (AGENTS §4: order, sources, budgets, required criteria, tie-break), at least 2 counter-evidence searches, stop reasons, partial results never half-written to review.
@@ -49,7 +50,7 @@ Be ambitious inside the scope: handle dead links, pages that change, conflicting
 
 <steps>
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-05a` row as failing tests, plus synthetic fixtures for the three stages; commit and tag `bp-05a-tests-first`. → Gate: all fail for the right reason.
-2. Migrations, `account_fit` view, Account state machine with history. → Gate: invalid transitions rejected; isolation passes.
+2. Migrations, `account_fit` view, Account state machine with history. → Gate: invalid transitions rejected; upgrade fixtures pass.
 3. Step 0 screens, CSV import and agent 16; batch block without step 0. → Gate: step-0 tests pass for all three stages.
 4. Rubric engine, windows, required criteria, disqualifiers, overrides. → Gate: N and "unknown" counts match hand-computed fixtures.
 5. Agent 3 with stage configs, budgets and stop reasons. → Gate: every met criterion has a card inside its window; counter-searches logged.
@@ -61,13 +62,13 @@ Be ambitious inside the scope: handle dead links, pages that change, conflicting
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| STEP0.preseed.save | Hypothesis form (customer type, problem, evidence, keep/kill rule) + Save | Owner, Admin | Pre-seed, step 0 | Fills and saves | Step done; Blockers line clears | step0_inputs row; segment row with keep/kill rule; audit row | Missing keep/kill rule: field message |
-| STEP0.seed.add | Add best or lost customer (type a name or domain) | Owner, Admin | Seed, step 0 | Adds one | Listed under Best or Lost | Founder-input rows | Duplicate domain: "Already added" |
-| STEP0.import.csv | "Import CSV" | Owner, Admin | Seed or Series A+, step 0 | Picks a file | Preview: rows accepted, rows rejected with reasons | Nothing saved until Confirm | Bad encoding, formulas, huge file: each row reported; formulas stored as text |
-| STEP0.import.confirm | "Confirm import" | Owner, Admin | Preview shown | Presses it | Counts shown; agent starts finding shared facts | Rows saved; run started; audit row | Cancel: nothing saved |
-| STEP0.pattern.confirm | Confirm or edit each shared fact | Owner, Admin | Agent 16 finished | Confirms or edits | Step done | Confirmed facts saved; config version bumped | "Not true" removes the fact |
-| CRIT.override | "Override" on a criterion, with note | Owner, Admin | Criterion shown (gallery fixture until BP-06) | Sets state and writes a note | Criterion shows "Overridden by {name}" | criterion_checks override fields; audit row | Empty note refused |
-| DEDUPE.answer | "Same company?" / "Same person?" agent question: Yes / No | Owner, Admin | Fuzzy match found | Answers | Question closes | Merge or keep apart; audit row | Expired: safe default keeps apart |
+| STEP0.preseed.save | Hypothesis form (customer type, problem, evidence, keep/kill rule) + Save | Owner | Pre-seed, step 0 | Fills and saves | Step done; Blockers line clears | step0_inputs row; segment row with keep/kill rule; audit row | Missing keep/kill rule: field message |
+| STEP0.seed.add | Add best or lost customer (type a name or domain) | Owner | Seed, step 0 | Adds one | Listed under Best or Lost | Founder-input rows | Duplicate domain: "Already added" |
+| STEP0.import.csv | "Import CSV" | Owner | Seed or Series A+, step 0 | Picks a file | Preview: rows accepted, rows rejected with reasons | Nothing saved until Confirm | Bad encoding, formulas, huge file: each row reported; formulas stored as text |
+| STEP0.import.confirm | "Confirm import" | Owner | Preview shown | Presses it | Counts shown; agent starts finding shared facts | Rows saved; run started; audit row | Cancel: nothing saved |
+| STEP0.pattern.confirm | Confirm or edit each shared fact | Owner | Agent 16 finished | Confirms or edits | Step done | Confirmed facts saved; config version bumped | "Not true" removes the fact |
+| CRIT.override | "Override" on a criterion, with note | Owner | Criterion shown (gallery fixture until BP-06) | Sets state and writes a note | Criterion shows "Overridden by {name}" | criterion_checks override fields; audit row | Empty note refused |
+| DEDUPE.answer | "Same company?" / "Same person?" agent question: Yes / No | Owner | Fuzzy match found | Answers | Question closes | Merge or keep apart; audit row | Expired: safe default keeps apart |
 </interaction_contract>
 
 ## Acceptance tests
@@ -92,7 +93,7 @@ Be ambitious inside the scope: handle dead links, pages that change, conflicting
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-05a-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-05a-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-05a --check
 - python3 scripts/validate_context.py
 </checks>

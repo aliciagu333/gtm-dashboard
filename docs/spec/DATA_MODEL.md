@@ -2,6 +2,16 @@
 > Purpose: Postgres (Supabase) schema, state machines, RLS and data-rights rules for slices S1–S9 · Load: warm · Updated: 2026-12-01 · Decision: D100
 > Supersedes TECH_DESIGN §3. Sources: D79–D99, PERMISSIONS, SCREENS_SPEC, GUARDRAILS_CODE, AG-22, LEARNING. Enforcement layers: **C** constraint · **T** trigger · **R** RLS · **F** SECURITY DEFINER function (the only write path) · **App** code + test.
 
+
+## 0. Browser-first amendments (D118, M79) — read first; these override later sections
+- **Where it runs:** one PGlite (Postgres in WASM) database per founder in their browser (IndexedDB), in a worker with multi-tab leader election (ARCHITECTURE_V2_INTEGRITY §2). Tables, enums, constraints, triggers and state machines in this file stay as real Postgres objects.
+- **Tenancy:** `workspace_id` stays on every table (constant in v1, needed for shared workspaces in BP-32). Row security (§6) is replaced by the one action wrapper's checks (BUG_PREVENTION §2b BR-3); §6 becomes the permission rules the wrapper enforces.
+- **Secrets:** no Vault. The founder's Anthropic key lives in a separate local store, never in backups (SEC-52). Google access tokens live in memory only. `mailboxes.vault_secret_id`, `provider_grant_ref`, `inbound_token_hash` are dropped.
+- **Jobs:** a local `jobs` table (kind, run_after, attempts, idempotency_key, status, last_error) run by the leader tab; replaces pg_cron/Trigger.dev. Heartbeats in `job_heartbeats`.
+- **New tables:** `backups` (time, change_counter, device_id, checksum, verified_at, drive_file_id), `devices` (device_id, name, last_seen, holds_send_lock), `settings_local`, `diagnostics` (redacted error log), `reply_checks` reused for Gmail history checkpoints (history_id, checked_at).
+- **Suppression:** per founder (one database); hashed records survive deletes and restores (restore re-applies opt-outs newer than the backup from the Gmail check log).
+- **Retention/erasure (§8):** applies to the local database and every Drive backup version (erasure rewrites or prunes backups containing the person).
+
 ## 1. Conventions
 - **Tenant tables.** Every tenant table has `id uuid pk`, `workspace_id uuid not null` (first column of every composite index), `created_at` and `created_by` (null for agents). Agent-written rows carry `run_id not null` → `agent_runs`.
 - **No scores.** No column holds a match %, fit score, probability or AI confidence. Fit is a count from a view. A CI lint fails on any `*score*`, `*confidence*` or `*probability*` column (App).

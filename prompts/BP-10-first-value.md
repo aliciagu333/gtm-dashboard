@@ -1,15 +1,16 @@
 # BP-10: First value end to end + the 20-company benchmark
-Serves: R1, R2, R4, R29, R36 | Decisions: D99, D105, D107, D110, D112, D115 | Phase: P6 | Depends on: BP-09b (passing in docs/BUILD_LOG.md)
+Serves: R1, R2, R4, R29, R36 | Decisions: D99, D105, D107, D110, D112, D115, D118 | Phase: P6 | Depends on: BP-09b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M68), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - First value shows real, sourced accounts and drafts within 5 minutes — and sends nothing: first-value drafts are previews with a placeholder footer that can never be queued.
 - Every reason shown links to a source that resolves and contains its quote.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - docs/design/FEATURES.md row F-S1-06; docs/design/DESIGN_BRIEF.md (time to first value <5 min)
 - docs/design/SCREENS_SPEC.md §2 (setup) and §4 (account card)
 - docs/spec/AGENTS.md §5 (pipeline) and the agents from BP-03c to BP-07
@@ -30,7 +31,8 @@ In:
 - A fast path through the existing agents right after setup step 2: a small, budgeted research run (first bulk cap and cost reservation apply) that returns the first 3 accounts as they finish, streaming into Today with progress shown in words.
 - Each account: rank, at least 2 sourced reasons, and a preview draft with the placeholder footer "added at setup".
 - `tests/first_value/`: 20 public companies of different stages and industries (no private data), with recorded fixtures for CI and a live benchmark script measuring p90 time to 3 accounts.
-- The founder-day smoke script (BR-12): sign in → setup → first value → review → approve → send to the mail sink (BP-12b completes the send leg; until then it stops at approval) — added to `verify:full`.
+- The founder-day smoke script (BR-12) on the fakes: sign in with Google → backup verified → setup → first value → review → approve → send to a test recipient (BP-12b completes the send leg; until then it stops at approval) → reload and confirm everything is still there — added to `verify:full` on Chromium and WebKit.
+- A live benchmark run uses Alicia's own key and Max credits only, with a hard budget printed before it starts (R37).
 Out (do NOT do): any real send; new agents; demo polish (pre-demo design pass).
 Be ambitious inside the scope: slow sites, a site that blocks robots, a one-page site, a services company, and a founder who switches stage right after first value.
 </scope>
@@ -39,7 +41,7 @@ Be ambitious inside the scope: slow sites, a site that blocks robots, a one-page
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and the benchmark harness; commit and tag `bp-10-tests-first`. → Gate: all fail for the right reason.
 2. Fast path with streaming results and progress in words. → Gate: first account appears before the rest finish.
 3. Preview drafts that can never be queued. → Gate: queue refusal test passes.
-4. Benchmark set and live script. → Gate: p90 <5 min on the 20 companies.
+4. Benchmark set and live script (Alicia's credits, budget shown first). → Gate: p90 <5 min on the 20 companies; spend within the printed budget.
 5. Founder-day smoke in `verify:full`. → Gate: it runs on every later prompt.
 </steps>
 
@@ -47,9 +49,9 @@ Be ambitious inside the scope: slow sites, a site that blocks robots, a one-page
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| FV.open | First-value account card | Owner, Admin | Accounts arriving | Opens one | Account card with reasons, sources and the preview draft | None | Fewer than 3 found: says how many and what was tried |
-| FV.source | Source link on a reason | Owner, Admin | Card open | Opens it | Source page in a new tab | None | – |
-| FV.continue | "Continue setup" | Owner, Admin | First value shown | Presses it | Next setup step (inbox, legal) | None | – |
+| FV.open | First-value account card | Owner | Accounts arriving | Opens one | Account card with reasons, sources and the preview draft | None | Fewer than 3 found: says how many and what was tried |
+| FV.source | Source link on a reason | Owner | Card open | Opens it | Source page in a new tab | None | – |
+| FV.continue | "Continue setup" | Owner | First value shown | Presses it | Next setup step (inbox, legal) | None | – |
 </interaction_contract>
 
 ## Acceptance tests
@@ -65,7 +67,7 @@ Be ambitious inside the scope: slow sites, a site that blocks robots, a one-page
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-10-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-10-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-10 --check
 - python3 scripts/validate_context.py
 </checks>

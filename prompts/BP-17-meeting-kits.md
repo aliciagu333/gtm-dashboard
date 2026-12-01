@@ -1,16 +1,17 @@
 # BP-17: Meeting kits, prep timing, after-call outcome card, pre-seed commitment ladder
-Serves: R21, R28, R32 | Decisions: D86, D87, D99, D100, D104, D115 | Phase: P6 | Depends on: BP-16 (passing in docs/BUILD_LOG.md)
+Serves: R21, R28, R32 | Decisions: D86, D87, D99, D100, D104, D115, D118 | Phase: P6 | Depends on: BP-16 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M70), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every fact in a kit cites its source; qualification is a checklist of known or unknown fields, never a number.
 - Only outcomes the founder confirms feed learning, and a re-sync never overwrites a field the founder edited.
 - The app sends nothing about meetings to prospects; follow-up drafts go to the review queue for approval.
+- v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
 <context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - research/AG-11-pipeline-closing/MEETING_KIT_SPEC.md "Every stage", "1 Discovery", "2 Demo / solution" (later stages are BP-27); CLOSING_PLAYBOOK.md for objections and proof
 - research/AG-1-founder-market/INTERVIEW_GUIDE.md (pre-seed discovery)
 - docs/design/STAGE_PLAYBOOKS.md §6 (meeting goal and kit), §5 (stop rules); docs/design/SCREENS_SPEC.md §5 Meetings (kit order by stage, outcome card)
@@ -19,7 +20,7 @@ Feature IDs covered: F-S6-01 (Must: discovery and demo), F-S6-03, F-S6-04, F-S6-
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-17`. Every printed row becomes a test, committed and tagged before the code. Re-test rows: JOB-24 (meeting times and zones), DB-22 (any stored transcript or attachment sits in a private, workspace-scoped bucket).
+Run `python3 scripts/bugs_for.py BP-17`. Every printed row becomes a test, committed and tagged before the code. Re-test rows: JOB-24 (meeting times and zones), DB-22 (any stored transcript or attachment stays in the on-device database and its Drive backup, never uploaded elsewhere).
 </bug_guards>
 
 <objective>
@@ -28,11 +29,11 @@ Before every call the founder knows exactly what to say, ask and offer for that 
 
 <scope>
 In:
-- Migrations: meeting_kits, meeting_outcomes, deals (DATA_MODEL §3d; BP-18 builds the pipeline on deals) with RLS and isolation tests.
+- Migrations: meeting_kits, meeting_outcomes, deals (DATA_MODEL §3d; BP-18 builds the pipeline on deals) with constraints and an upgrade fixture (BP-01a).
 - Agent 11 kits (F-S6-01 Must part): discovery and demo kits per stage, opening with a ≤120-word "Say this"; attendees, why they took the meeting, pains and how to handle them, talk track, questions, objections with proof (within permission), the ask, contact count versus the deal-size target, the budget question by meeting 2; each section filled or "no history yet"; one fresh research call, marked "partial — missing fresh news" if it fails.
 - Pre-seed discovery kit (F-S6-04): interview guide from INTERVIEW_GUIDE, commitment ask, commitment rate with its denominator.
 - Commitment ladder and design-partner tracker (F-S6-14): 5 rungs, default terms (5–8 teams, about 3 months, biweekly 30 minutes, pay-or-convert date), red flags, needs extracted by the AI and the founder independently, then merged.
-- Prep timing (F-S6-03): digest the day before and an alert 2 hours before (through notifications_outbox and the transactional sender from BP-09/BP-09b).
+- Prep timing (F-S6-03): the meeting appears in the digest the day before and as an alert 2 hours before, through BP-09 notifications (in the app and as a browser notification while it is open, and as an email to the founder's own address when it is open at that time); when the app is closed the booking tool's own reminders cover it, and the Meetings page says so.
 - Outcome card (F-S6-06): AI prefill from notes or a pasted transcript (through the quarantine), stage reached, qualified-meeting checklist, next step and date, objections, ladder rung at pre-seed, win or loss reason on close; one-step confirm; edit history; "unmatched meeting" item handling; kit version logged; a follow-up draft sent to the review queue.
 - Meetings page: week calendar of company cards and the kit view in the SCREENS_SPEC §5 order by stage.
 Out (do NOT do): kits for later stages, enterprise packs, artifacts, ask-the-kit (BP-27); call recording (BP-30); rehearsal mode (BP-30); pipeline board and slip flags (BP-18); proof library capture (BP-18).
@@ -52,13 +53,13 @@ Be ambitious inside the scope: a meeting with five attendees, a prospect with no
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| MEET.open_prep | "Open prep" | Owner, Admin, Member; Viewer only if can_read_kits | Meeting scheduled | Opens it | Kit in stage order, "Say this" first | None | Kit still building: progress in words; partial: labelled |
+| MEET.open_prep | "Open prep" | Owner | Meeting scheduled | Opens it | Kit in stage order, "Say this" first | None | Kit still building: progress in words; partial: labelled |
 | KIT.section | Section disclosures (questions, objections, proof …) | Same | Kit open | Expands one | Section content with sources | None | Empty: "No history yet" |
-| OUTCOME.paste | "Paste notes or transcript" | Owner, Admin, Member (own) | Meeting held | Pastes text | Prefill updates | Text stored privately; run row | Empty paste: nothing changes |
-| OUTCOME.confirm | "Confirm outcome" | Owner, Admin, Member (own) | Outcome card prefilled | Edits fields, confirms | Card closes; next step on the account; follow-up draft in the queue | meeting_outcomes confirmed; learning event; edit history; audit row | No next step and no close reason: refused with the reason |
-| OUTCOME.noshow | "They didn't show" | Owner, Admin, Member (own) | Meeting time passed | Presses it | Meeting marked no-show | meetings.status no_show; audit row | – |
-| LADDER.rung | Ladder rung picker (pre-seed) | Owner, Admin | Pre-seed outcome card | Picks a rung or "none" | Tracker updates | ladder_rung saved | Required before confirm at pre-seed |
-| PARTNER.terms.edit | Design-partner terms | Owner, Admin | Pre-seed tracker | Edits and saves | New terms shown | Saved; audit row | – |
+| OUTCOME.paste | "Paste notes or transcript" | Owner | Meeting held | Pastes text | Prefill updates | Text stored privately; run row | Empty paste: nothing changes |
+| OUTCOME.confirm | "Confirm outcome" | Owner | Outcome card prefilled | Edits fields, confirms | Card closes; next step on the account; follow-up draft in the queue | meeting_outcomes confirmed; learning event; edit history; audit row | No next step and no close reason: refused with the reason |
+| OUTCOME.noshow | "They didn't show" | Owner | Meeting time passed | Presses it | Meeting marked no-show | meetings.status no_show; audit row | – |
+| LADDER.rung | Ladder rung picker (pre-seed) | Owner | Pre-seed outcome card | Picks a rung or "none" | Tracker updates | ladder_rung saved | Required before confirm at pre-seed |
+| PARTNER.terms.edit | Design-partner terms | Owner | Pre-seed tracker | Edits and saves | New terms shown | Saved; audit row | – |
 </interaction_contract>
 
 ## Acceptance tests
@@ -66,7 +67,7 @@ Be ambitious inside the scope: a meeting with five attendees, a prospect with no
 - Given a discovery or demo meeting at each stage When its kit is built Then every section is filled or says "No history yet", every fact is cited, and "Say this" is ≤120 words (F-S6-01).
 - Given qualification fields Then each shows known or unknown, never a number (F-S6-01).
 - Given a pre-seed meeting Then the kit uses the interview guide and shows the commitment rate with its denominator (F-S6-04).
-- Given a meeting tomorrow Then the digest is delivered the day before and an alert 2 hours before (F-S6-03).
+- Given a meeting tomorrow and the app open at those times Then the digest includes it the day before and an alert shows 2 hours before; Given the app closed at the alert time Then the alert shows at the next open if the meeting has not started, and is never emailed to anyone but the founder (F-S6-03).
 - Given a held meeting When the founder tries to close it without a next step or outcome Then it is refused; Given an unconfirmed outcome Then it is absent from learning; Given a re-sync after an edit Then the edited field is unchanged (F-S6-06).
 - Given each pre-seed outcome Then it records a ladder rung or "none" (F-S6-14).
 - Given the research call fails Then the kit is marked "partial — missing fresh news" and still opens (agent 11).
@@ -77,7 +78,7 @@ Be ambitious inside the scope: a meeting with five attendees, a prospect with no
 <checks>
 Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-17-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- git diff bp-17-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
 - python3 scripts/bugs_for.py BP-17 --check
 - python3 scripts/validate_context.py
 </checks>

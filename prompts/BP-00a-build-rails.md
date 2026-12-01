@@ -1,25 +1,27 @@
-# BP-00a: Build rails: scaffold, CI gates, hooks, verification ladder, test lock, supply chain
-Serves: R12, R20, R25, R34 | Decisions: D7, D34, D105, D107, D108, D115 | Phase: P6 | Depends on: BP-00 (passing in docs/BUILD_LOG.md)
+# BP-00a: Build rails for a browser-first static app: scaffold, CI gates, hooks, verification ladder, test lock, fakes, supply chain
+Serves: R12, R20, R25, R34, R37 | Decisions: D7, D34, D105, D107, D108, D115, D118 | Phase: P6 | Depends on: BP-00 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M65, D110), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: draft for approval (browser-first re-cut, D118, M80) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - These rails exist so later prompts cannot claim "done" without proof. Never weaken a rail to get green; a rail that blocks real work is changed only through a D# with Alicia's OK.
-- The repo is public: nothing secret in code, history, fixtures, CI logs or `NEXT_PUBLIC_*`.
-- No real email can be sent from any environment except production (rail BR-6).
+- The repo is public and the app has no secrets of its own: founders bring their own AI key and Google sign-in. Nothing secret in code, history, fixtures, CI logs or the built site.
+- The product is a static website (no server, no paid service; R37, D118). CI fails on any server route, server action or new outside host.
+- No real prospect email from any site except production; elsewhere the Gmail adapter is the fake or sends only to Alicia's allowlisted test addresses (rail BR-6, §2b).
 </critical>
 
 <context>
 Read docs/INDEX.md and CLAUDE.md (including "Definition of done"), then:
-- docs/spec/BUG_PREVENTION.md §1 How a build prompt uses this file, §2 Build rails BR-1…BR-12, §3 Known limits
+- docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md §11 (test plan)
+- docs/spec/BUG_PREVENTION.md §1, §2 Build rails BR-1…BR-12 with §2b browser-first amendments, §3 Known limits
 - .claude/settings.json and .claude/hooks/*.py (lock_tests, verify_stop, fingerprint, block_config_change), .claude/agents/reviewer.md, .claude/skills/execute-build-prompt/SKILL.md. These are written and locked: you cannot edit them (rail BR-5). You build the toolchain they call. If one is wrong for the toolchain, stop, record a D# with evidence and ask Alicia (the planning chat fixes it).
 - research/AG-23-bug-prevention/AUDIT.md (why each rail exists)
-- research/AG-12-technical-backbone/TECH_DESIGN.md §1 Stack; docs/DECISIONS.md D105 (conventions), D107 (rails)
+- docs/DECISIONS.md D105 (conventions), D107 (rails), D118 (browser-first, $0)
 Feature IDs covered: none (rails for every feature). Guardrail IDs enforced: none directly (GC tests run inside these rails).
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-00a`. Every printed row (CC- and SEC- rows: claimed-done, weakened tests, over-mocking, hallucinated packages, regressions, naming drift, TODO stubs, secrets, pinned Actions, fresh malicious packages, preview leaks, stack traces) becomes a test or a CI check, written and committed before the rails code. Key rows: CC-01, CC-03, CC-05, CC-07, CC-08, CC-25 (clock injection), CC-26, CC-27, CC-30, CC-34 (@spec tags), SEC-20, SEC-23, SEC-25.
+Run `python3 scripts/bugs_for.py BP-00a`. Every printed row (CC- and SEC- rows: claimed-done, weakened tests, over-mocking, hallucinated packages, regressions, naming drift, TODO stubs, secrets, pinned Actions, fresh malicious packages, preview leaks, stack traces) becomes a test or a CI check, written and committed before the rails code. Key rows: CC-01, CC-03, CC-05, CC-07, CC-08, CC-25 (clock injection), CC-26, CC-27, CC-30, CC-34 (@spec tags), CC-35 (three browser engines), CC-36 (fakes match real responses), SEC-20, SEC-23, SEC-25.
 </bug_guards>
 
 <objective>
@@ -28,21 +30,23 @@ Every later prompt runs inside an automatic proof system: tests are written firs
 
 <scope>
 In:
-- Scaffold: Next.js (latest stable at or above the version that fixes CVE-2025-29927 and CVE-2026-27978; record the exact version), TypeScript strict, pnpm with a committed lockfile, Supabase CLI project, Vitest, Playwright with @axe-core/playwright, pgTAP via `supabase test db`, Stryker (TypeScript) for mutation testing, fast-check for property tests, ESLint + stylelint configs.
+- Scaffold: Next.js latest stable as a static export (`output: 'export'`, no server routes or actions; record the exact version), TypeScript strict, pnpm with a committed lockfile, PGlite (`@electric-sql/pglite`) with a Node test harness for the database rung, Vitest, Playwright running Chromium, WebKit and Firefox with @axe-core/playwright, Stryker (TypeScript), fast-check, ESLint + stylelint.
+- Fakes for every outside service: fake Gmail (send, history, search, labels, errors), fake Drive appDataFolder (upload, list, download, quota errors), fake Google sign-in (token expiry, popup blocked, partial scopes, admin block), fake Anthropic (usage fields, 429/529, refusal, truncation, web search/fetch results). Each fake has contract tests against recorded real responses in `tests/contracts/recorded/` (CC-36).
 - Scripts: `verify:fast` (lint, typecheck, unit, focused/skipped-test ban, TODO/FIXME/stub ban in src/, `Stryker disable` ban, secret scan, and a check that the `verify:*` entries in package.json equal `tooling/verify-scripts.lock.json`) and `verify:full` (the BR-4 ladder in docs/spec/BUG_PREVENTION.md §2, in that order). `verify:full` writes `.verify/result.json` with `fingerprint` (from `python3 .claude/hooks/fingerprint.py`), `failed`, `summary`, per-rung counts and `inactive_rungs_after_activation`.
-- `tooling/rungs.json`: each rung with the prompt that activates it (database, e2e, control inventory → BP-01a/BP-01b/BP-02 as they land; mutation → BP-01b; bug tests → BP-00a; performance → BP-02; founder-day → BP-10). After the activating prompt is logged passing, a rung that reports "not applicable" or runs 0 tests fails.
-- `tooling/mutation-scope.json`: the safety-core list (action wrapper, permissions map, canSend and each check, send outbox and worker, suppression, cost reservation, safe fetch, QX validator, quote checker, region gate, footer builder, unsubscribe handler), each glob with its activating prompt; a glob matching no file after activation fails. Plus the SQL mutation script (policies rewritten to `true`, triggers dropped in a scratch database; every mutation must turn a test red), active from BP-01a.
+- `tooling/rungs.json`: each rung with the prompt that activates it (database on PGlite → BP-01a; e2e on three engines → BP-01b; control inventory → BP-02; mutation → BP-01b; bug tests → BP-00a; performance → BP-02; founder-day → BP-10). After the activating prompt is logged passing, a rung that reports "not applicable" or runs 0 tests fails.
+- `tooling/mutation-scope.json`: the safety-core list (action wrapper, permissions map, canSend and each check, send outbox and Gmail send adapter, backup verifier and restore chooser, sending lock, suppression, cost reservation, QX validator, quote checker, region gate, footer builder, opt-out reply net), each glob with its activating prompt; a glob matching no file after activation fails. Plus the SQL mutation script on PGlite (constraints and triggers dropped in a scratch database; every mutation must turn a test red), active from BP-01a.
 - Control-inventory harness (rail BR-2): routes from the `app/` folder; state drivers per contract row; Playwright fixtures `act(contractId)` (clicks or fills via `[data-contract=…]` and records the ID) and `expectDb(...)` / `expectNoDataChange()`; a script that generates `tests/contracts/registry.json` from the prompt's `<interaction_contract>` table at the tests-first commit; per-role visible-control set compared with the contract's "Roles that see it"; ESLint jsx-a11y `no-static-element-interactions` and `click-events-have-key-events`. Coverage counts only IDs exercised through `act()` then a database assertion in a passing test.
 - Test traceability (CC-34): every acceptance assertion carries `@spec:` naming the prompt test or doc line; a check fails on any acceptance test without a resolvable tag.
 - Clock injection (CC-25): one clock module that tests can freeze; lint bans `Date.now()` and `new Date()` outside it in src/.
-- Bug-test convention: `tests/bugs/<ID>.test.ts` and `supabase/tests/<ID>.sql`; a check script lists every row from `scripts/bugs_for.py` for prompts already marked passing in BUILD_LOG and fails if a test file is missing.
-- Environment isolation (BR-6): `APP_ENV` (development / preview / production) checked at boot against the keys present; per-environment Trigger.dev keys and OAuth clients (documented, created later); job schedule keys include the env name; `.env.example` with placeholders only.
-- Locking the rails: when this prompt passes, create the git tag `rails-locked`; from then on the hook blocks edits to `.github/`, `tooling/` and the test-runner configs. CI computes a hash manifest of `tests/`, `supabase/tests/` and `tooling/rail-fixtures/` at each `bp-NN-tests-first` tag and fails if a file from an earlier tag changed. **Human task (Alicia):** on GitHub, add a tag rule protecting `bp-*-tests-first` and `rails-locked`, require the CI check before merge, and add CODEOWNERS for `tests/**`, `.claude/**`, `.github/**` (click-by-click guide).
-- CI (GitHub Actions): every action pinned to a full commit SHA, `permissions: contents: read` by default, no `pull_request_target` or `workflow_run` on untrusted code, `pnpm install --frozen-lockfile --ignore-scripts` (allowlist packages that truly need scripts), gitleaks on the diff and history, dependency audit, a new-package check (the package exists on the npm registry, is at least 14 days old, is on the approved list in `tooling/approved-packages.json`, and matches the name in the prompt), Playwright traces uploaded with secrets masked, `verify:full` required for merge.
+- Bug-test convention: `tests/bugs/<ID>.test.ts` (database bugs run on PGlite); a check script lists every row from `scripts/bugs_for.py` for prompts already marked passing in BUILD_LOG and fails if a test file is missing.
+- Environment isolation (BR-6): `APP_ENV` (development / staging / production) baked into each build and checked at boot against the site address and the Google OAuth client id; outside production the Gmail adapter sends only to `tooling/test-recipients.json` (Alicia's own addresses); `.env.example` with placeholders only.
+- Site checks: a CI step fails if the build contains a server route or action, a call to a host outside the CSP allowlist (self, api.anthropic.com, Google sign-in/APIs, dns.google), or a string shaped like a key (`sk-ant-`, `AIza`).
+- Locking the rails: when this prompt passes, create the git tag `rails-locked`; from then on the hook blocks edits to `.github/`, `tooling/` and the test-runner configs. CI computes a hash manifest of `tests/` and `tooling/rail-fixtures/` at each `bp-NN-tests-first` tag and fails if a file from an earlier tag changed. **Human task (Alicia):** on GitHub, add a tag rule protecting `bp-*-tests-first` and `rails-locked`, require the CI check before merge, and add CODEOWNERS for `tests/**`, `.claude/**`, `.github/**` (click-by-click guide).
+- CI (GitHub Actions): every action pinned to a full commit SHA, `permissions: contents: read` by default, no `pull_request_target` or `workflow_run` on untrusted code, `pnpm install --frozen-lockfile --ignore-scripts` (allowlist packages that truly need scripts), gitleaks on the diff and history, dependency audit, a new-package check (the package exists on the npm registry, is at least 14 days old, is on the approved list in `tooling/approved-packages.json`, and matches the name in the prompt), Playwright traces uploaded with secrets masked, all three browser engines in CI, `verify:full` required for merge.
 - Production error pages show no stack traces or secrets.
 - Prompt tracking for the hooks: `pnpm verify:set-bp BP-NN` writes `.verify/current_bp` (the prompt in progress, read by the Stop hook and the execute-build-prompt skill); the Stop hook's `.verify/FAILING` marker is listed in `.gitignore` with the rest of `.verify/`. `.claude/settings.json` and `.claude/hooks/*.py` already exist (installed by Alicia, D108) and are read-only for Claude Code.
 - Hooks: confirm the PreToolUse test lock and the Stop hook (`.claude/hooks/*.py`) work with this toolchain; add `verify:fast` timing under 3 minutes.
-Out (do NOT do): any product table, auth, page or job (BP-01a onwards); real accounts or keys; any change that lets a later prompt skip a rung.
+Out (do NOT do): any product table, sign-in, page or job (BP-01a onwards); real accounts or keys; any server, paid service or new outside host; any change that lets a later prompt skip a rung.
 Be ambitious inside the scope: prove each rail actually blocks a planted violation, not just that it runs on clean code.
 </scope>
 
@@ -55,7 +59,7 @@ Be ambitious inside the scope: prove each rail actually blocks a planted violati
 6. CI workflow with SHA pinning, least privilege, frozen lockfile, ignore-scripts, gitleaks, audit, new-package check. → Gate: each planted violation fails CI.
 7. Hooks against the real toolchain (demonstrate, do not edit them): test lock and Stop hook. → Gate: editing a committed file in tests/acceptance (by Edit, by `sed -i`, and with different letter case) is blocked; saying "done" without a fresh `.verify/result.json` is blocked, a question to Alicia is not, and after 3 blocks the hook writes a FAILING row itself.
 8. `verify:set-bp`, `.verify/current_bp` and `.verify/FAILING` handling. → Gate: the Stop hook reads the current prompt; FAILING is ignored by git.
-9. Write CLAUDE.md "Commands" (install, dev, verify:fast, verify:full, e2e, db test, mutation) and update docs/BUILD_LOG.md header to include "tests-first commit". → Gate: validator PASS.
+9. Write CLAUDE.md "Commands" (install, dev, verify:fast, verify:full, e2e on three engines, db test on PGlite, mutation, static export) and update docs/BUILD_LOG.md header to include "tests-first commit". → Gate: validator PASS.
 10. **Human task (Alicia):** on GitHub, protect `bp-*-tests-first` and `rails-locked` tags, require the CI check on `main`, and add CODEOWNERS for `.github/`, `tooling/` and `.claude/` (click-by-click guide). → Gate: pushing a moved tag is refused; a PR without CI can't merge.
 </steps>
 
@@ -77,8 +81,11 @@ Not applicable: no product UI in this prompt. The harness is proven with planted
 - Given an e2e test that logs a console error or hydration warning on the production build When `verify:full` runs Then the test fails (rail BR-4).
 - Given a new dependency that does not exist on npm, is under 14 days old, or is not on the approved list When CI runs Then CI fails (CC-07, SEC-25, SEC-30).
 - Given a workflow using an action by tag instead of commit SHA, or `pull_request_target` When CI lints workflows Then it fails (SEC-23, SEC-24).
-- Given a planted fake secret in a fixture or a `NEXT_PUBLIC_` variable named like a key When CI runs Then gitleaks or the env check fails (SEC-20, SEC-21 re-test).
-- Given APP_ENV=preview with a production Trigger.dev key When the app boots Then it refuses to start and names the mismatch (SEC-27, rail BR-6).
+- Given a planted fake secret in a fixture or a `NEXT_PUBLIC_` variable named like a key When CI runs Then gitleaks or the env check fails (SEC-20, SEC-21).
+- Given a staging build using the production Google OAuth client id, or a staging send to an address not in the test-recipient list When it runs Then it refuses and names the mismatch (SEC-27, JOB-11, rail BR-6).
+- Given a planted server route, a fetch to an unlisted host, or an `sk-ant-` string in the built site When CI runs Then it fails (D118, SEC-50, SEC-52).
+- Given any e2e test When CI runs Then it runs on Chromium, WebKit and Firefox and a failure on one engine fails the build (CC-35).
+- Given a fake (Gmail, Drive, sign-in, Anthropic) whose behaviour differs from a recorded real response When the contract tests run Then they fail and name the difference (CC-36).
 - Given a server error in production mode When the error page renders Then no stack trace, file path or secret appears (SEC-44).
 - Given a prompt marked passing in BUILD_LOG When a bug-register row homed there has no test file Then `verify:full` fails (rail BR-4).
 </acceptance_tests>
@@ -95,7 +102,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 15/15 — pasted output.
+- Acceptance tests passed: 18/18 — pasted output.
 - Planted violations caught by their rail: 100% — fixture run.
 - `verify:fast` duration: under 3 minutes — timing output.
 </kpis>
