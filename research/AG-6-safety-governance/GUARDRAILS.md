@@ -30,7 +30,7 @@ G19 Near 5,000/day → one-click List-Unsubscribe is mandatory (bulk rule) (C10�
 
 ## E. Opt-out and do-not-contact
 G20 One global suppression list (person, email, domain) checked before research, before drafting and at send (C15, C16).
-G21 Honor opt-outs within 48h (product default; legal limit 10 business days), target immediately; "remove me / stop / not interested / wrong person" auto-suppressed (C11, C14b, C18).
+G21 Honor opt-outs within 48h (product default; legal limit 10 business days), target immediately; "remove me / stop / not interested / wrong person" auto-suppressed (C11, C14b, C18). *(Wrong person: per D80/D81, steps pause at once; suppressed when the ask-for-owner reply is sent or after 48h.)*
 G22 Suppressed records never deleted; keep minimum data (C15).
 G23 Every email has a working plain-language opt-out live ≥30 days (C14b).
 

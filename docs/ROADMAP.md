@@ -19,6 +19,15 @@
 ## Build slices (P6, each shippable and tested)
 S1 Foundation + onboarding + first value (paste site → 3 evidenced accounts) · S2 Research engine (accounts, people, evidence cards, scoring) · S3 Drafting (voice, tone, writing standard, reviewer) + daily review queue · S4 Sending + guardrails + GTM setup tracker (inbox wizard, caps, opt-out, suppression) · S5 Replies + booking (triage, suggested replies, booking link, reminders) · S6 Meeting kits + pipeline through close (stage kits, slip alarm, deals) · S7 Learning loop + improvement suggestions · S8 Roles, teams, agency workspaces, viewer · S9 Open-source hardening (self-host, BYOK, cost meter, docs).
 
+## Post-beta backlog (R34 — nothing deferred is dropped)
+Source: docs/design/FEATURES.md v2. Rule: build during/after P7 in this order; any removal needs Alicia's OK and a D#.
+- **Build during P7 beta (Should, incl. Should parts of split rows, 37):** F-S1-02 · F-S1-03 · F-S1-09 · F-S1-11 · F-S1-12 · F-S2-05 · F-S2-10 · F-S2-14 · F-S3-05 · F-S3-08 · F-S3-12 · F-S3-13b · F-S4-01 · F-S4-14 · F-S5-04 · F-S5-05 · F-S5-06 · F-S5-07 · F-S5-08 · F-S5-09 · F-S5-11 · F-S6-01 · F-S6-05 · F-S6-08 · F-S6-11 · F-S7-04 · F-S7-06 · F-S7-07 · F-S7-08 · F-S8-07 · F-S8-08 · F-S8-10 · F-S8-12 · F-S9-01 · F-S9-04 · F-S9-08 · F-S9-09
+- **Added v2.2 (flow audit):** Should F-S4-17 · F-S8-07b · F-S8-15b · F-S8-16.
+- **Added v2.1 (flows):** Should F-S2-15 · F-S3-16 · F-S6-12 · F-S8-14; Later F-S6-13.
+- **Build after P7 (Later, 6):** F-S2-12 · F-S6-10 · F-S8-09 · F-S8-11 · F-S9-06 · F-S9-07
+- **Also logged:** F-S9-01 self-host becomes Must for P8 launch; Thompson-sampling allocation (AG-5 §3); several mailboxes per workspace; FEATURES_AUDIT optional items not yet applied.
+- **Check:** P4c build plan assigns every ID above to a build prompt; validator of P4c fails if one is missing.
+
 ## Critical path
 P4a validation → P4b → P4c → P6 S1–S9 → P7 → P8. P4b and P4c may start while founder testers are recruited (D76).
 

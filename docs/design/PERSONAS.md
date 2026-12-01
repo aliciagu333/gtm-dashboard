@@ -19,9 +19,9 @@
 ## Archetypes (cover all combinations)
 | ID | Archetype | Example | Biggest need |
 |---|---|---|---|
-| A | Pre-PMF technical founder | Lane | Find which segment pulls; discovery meetings; design partners |
+| A | Pre-PMF technical founder | dev-tools founder pre-launch | Find which segment pulls; discovery meetings; design partners |
 | B | Seed founder with traction | — | Repeatable meetings without hiring sales |
-| C | Founding GTM operator | Alicia | Speed, proof, the founder's voice, approvals routed to the founder |
+| C | Founding GTM operator | chief of staff running outbound | Speed, proof, the founder's voice, approvals routed to the founder |
 | D | Non-technical solo founder (services / SMB) | agency, local B2B | Zero-setup start; plain language; no Google Cloud steps |
 | E | Enterprise / regulated seller | selling to banks | Long cycles, many stakeholders, security reviews, slip alarms |
 | F | Agency / fractional GTM | runs 3–10 clients | Many workspaces, separate voices/data, client approval links |

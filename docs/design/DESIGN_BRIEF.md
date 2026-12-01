@@ -2,9 +2,9 @@
 > Purpose: who we design for, the jobs, first value, success metrics, principles — approved before any screens · Load: warm · Updated: 2026-11-30 · Format: PRODUCT_DESIGN_PLAYBOOK D2 (1 page)
 
 ## Personas (summary — full coverage matrix in PERSONAS.md: 9 dimensions, 8 archetypes A–H)
-- **A. Pre-PMF technical founder** (e.g. Lane): has a product, unsure which segment buys; sells part-time between building. Needs discovery meetings and design partners. (N1, N7)
+- **A. Pre-PMF technical founder** (e.g. a dev-tools founder pre-launch): has a product, unsure which segment buys; sells part-time between building. Needs discovery meetings and design partners. (N1, N7)
 - **B. Seed founder with early traction**: knows a segment that works; needs repeatable meetings without hiring sales yet. (N1, N2, N6)
-- **C. Founding GTM operator** (chief of staff / first GTM hire, like Alicia): runs outbound for a founder; needs speed, proof and the founder's voice. (N3, N5, N8)
+- **C. Founding GTM operator** (chief of staff / first GTM hire): runs outbound for a founder; needs speed, proof and the founder's voice. (N3, N5, N8)
 - **D–H:** non-technical solo founder, enterprise/regulated seller, agency/fractional GTM, first sales hire on a team, read-only stakeholder — see PERSONAS.md.
 
 ## Jobs

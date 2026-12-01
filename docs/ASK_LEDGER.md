@@ -106,3 +106,11 @@
 | M31.2 | No founder sessions until the dashboard is finished | Decide | R29 | D77 | done | D77 |
 | M31.3 | Do all research needed to plan + outline the dashboard design | Research | R29, R30 | AG-13 + AG-14 FINDINGS + AUDIT | done | research/AG-13, AG-14 (both audits PASS WITH FIXES, fixes applied, D79) |
 | M31.4 | Is research targeting the design? Best way to research, plan features, outline design | Report | R13, R30 | Judgment + method in chat; D78 | done | D78 |
+| M32.1 | Go for step 2: feature list | Plan | R29, R30 | docs/design/FEATURES.md (journey × archetypes, must/should/later per slice, acceptance criteria) + audit | done | docs/design/FEATURES.md |
+| M32.2 | Confirm: after the feature list, research + build the user workflow | Report | R30 | Answer in chat; workflows = step 3 (IA + user flows) | done | chat |
+| M32.3 | Commit + push done | Verify | R12 | Logged | done | git |
+| M32.4 | Keep researching + outlining against current setup/goals | Plan | R33 | Feature list traced to R#, guardrails, tech stack, slices | in-progress | docs/design/FEATURES.md |
+| M33.1 | Feature list approved (gate 1) | Decide | R29 | Logged; step 3 starts | done | D80 |
+| M33.2 | Don't forget to build/log everything after the beta | Plan | R34 | R34 + ROADMAP post-beta backlog listing every Should/Later ID; P4c must map each to a build prompt | done | ROADMAP |
+| M33.3 | Continue: step 3 user flows + IA + permissions | Plan | R29, R30 | docs/design/IA.md, FLOWS.md, PERMISSIONS.md + AG-15 gap research + audit | done | docs/design |
+

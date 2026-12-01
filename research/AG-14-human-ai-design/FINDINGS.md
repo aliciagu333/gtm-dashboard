@@ -14,19 +14,19 @@
    - Never show a decorative "Sources (5)" badge.
    - This builds on AG-7 C23/C24.
 
-3. **Do not show a numeric AI confidence score** (C4, C6, C9, C10, C12 — High).
-   - Users rarely spot a miscalibrated score: only 26–29% did in one study (n=252). Overconfident scores raised misuse from about 28% to 41% (C6).
-   - Uncertainty highlighting lowered trust whatever the level shown (C9).
-   - Microsoft's own reliance research warns that mitigations can backfire (C12).
+3. **Do not show a numeric AI confidence score** (C6 + C9 — High; C4 guidance High*; C10 Med).
+   - Users rarely spot a miscalibrated score unaided: 26–29% did without support, about 74–76% with support, but the support caused spillover distrust (C6, n=252). Overconfident scores raised misuse from about 28% to 41% (C6).
+   - Displaying AI confidence, high or low, lowered trust and sharing (C9).
+   - Microsoft's reliance research separately warns that any mitigation can backfire and must be tested (C12).
    - What works better:
      - categorical labels with a stated action per level (PAIR, C4);
      - first-person uncertainty in words: "I couldn't confirm their headcount" improved accuracy, n=404 (C10);
      - highlighting the spans the user is most likely to need to edit, rather than spans the model was unsure about (C11, n=30).
 
-4. **Explanations increase acceptance of wrong suggestions too** (C7, AG-7 C24 — High). A "why this account" explanation is evidence for the user to check, not a persuasion device. Pair it with the sourced facts and an obvious "this is wrong" control (HAX G9 and G15).
+4. **Explanations increase acceptance of wrong suggestions too** (C7 — Med; AG-7 C24 likely includes the same study, so not independent). A "why this account" explanation is evidence for the user to check, not a persuasion device. Pair it with the sourced facts and an obvious "this is wrong" control (HAX G9 and G15).
 
-5. **Review quality decays with volume, and the product must measure that** (C13, C14, C15 — High that the decay exists; Medium on the remedies).
-   - In 11,429 reviews of AI-agent code, approval rose 30.1% → 36.8% and inline comments fell 22% over 7 months. Human-written code did not show the same shift (C13).
+5. **Review quality decays over time, and the product must measure that** (C13 — Med that the decay exists, one workshop paper; C14 model and C15 anecdote — Med/L on the remedies).
+   - In 11,429 reviews of AI-agent code, approval rose 30.1% → 36.8% and inline comments fell 22% over 7 months, while review latency rose about 3.5×. Human-written code did not show the same shift (C13).
    - Modelling suggests that escalating everything can make a system less safe (C14).
    - Product rules:
      - show each user their acceptance rate, edit rate and time per review;
@@ -55,7 +55,7 @@
      - 3.3.7 Redundant Entry;
      - 3.3.8 Accessible Authentication.
    - Chart elements are exempt from 1.4.11 only if the same values appear as visible labels or in a table (C22).
-   - EAA legal exposure is probably low: it covers consumer-facing services, not B2B, and service microenterprises are exempt (C23, Medium; needs a legal check). The bar should still be 2.2 AA, because the brief names users with accessibility needs. Treat this as High* on standard and L on legal scope.
+   - EAA legal exposure is probably low: it covers consumer-facing services, not B2B, and service microenterprises are exempt; mixed internal/external systems can still be in scope (C23, Medium; needs a legal check). The bar should still be 2.2 AA, because the brief names users with accessibility needs. Treat this as High* on standard and L on legal scope.
 
 9. **Multi-role IA** (C31 — Medium; mostly practitioner-level and L).
    - Use a small fixed role set: Owner, Admin, Member (can approve), Viewer (read-only), Guest (agency client or single-workspace).
@@ -85,16 +85,16 @@
 | C3 | PAIR chapters: User Needs, Mental Models, Explainability+Trust, Data Collection, Feedback+Control, Errors+Graceful Failure; GenAI update announced Nov 2023 | S5 | 2023-11-22 | T1 | n/a | Stated | High* |
 | C4 | PAIR: test whether confidence displays help, and skip them if they mislead. Prefer categorical levels with a defined action per level; numeric % is risky; offer N-best alternatives when confidence is low; give partial explanations with progressive disclosure | S4 | undated (v2 era) | T1 | n/a | Stated | High* |
 | C5 | PAIR: be open when missing data lowers quality; add explanation detail as stakes rise; give a recovery path and a way to teach the system | S4 | undated | T1 | n/a | Stated | High* |
-| C6 | Miscalibrated confidence: overconfident AI raised misuse (~28%→41%); underconfident raised disuse; only ~26–29% of users detected miscalibration; telling users about it caused spillover distrust | S6 | 2024 (arXiv v4) | T1 | 252 (2 exps) | Stated | High (with C9, C12) |
-| C7 | Explanations did not improve human+AI team accuracy; they raised acceptance of AI recommendations whether right or wrong | S7 | 2021 (CHI) | T1 | 3 datasets, n not in abstract | Stated | High (with AG-7 C24) |
+| C6 | Miscalibrated confidence: overconfident AI raised misuse (28.2%→41.3%); underconfident raised disuse; 26–29% detected miscalibration without support, ~74–76% with support; the support caused spillover distrust | S6 | 2024 (arXiv v4) | T1 | 252 (2 exps) | Stated | High with C9 for "confidence numbers are risky"; Med for the specific figures |
+| C7 | Explanations did not improve human+AI team accuracy; they raised acceptance of AI recommendations whether right or wrong | S7 | 2021 (CHI) | T1 | 3 datasets, n not in abstract | Stated | Med (AG-7 C24 review likely includes this study; not independent) |
 | C8 | Trust rose with citations even when they were random; trust fell when users checked them | S8 | 2025 (AAAI) | T1 | n not in abstract | Stated | High (with C9) |
-| C9 | Reference links raised trust in GenAI search even when hallucinated; uncertainty highlighting lowered trust and sharing at both high and low confidence | S9 | 2025-04 (preprint) | T1 | US-representative RCT + 12k-query audit | Stated | High (with C8) |
-| C10 | First-person uncertainty wording ("I'm not sure") reduced agreement with wrong answers and raised accuracy; general-perspective wording was weaker and not significant | S10 | 2024 (FAccT) | T1 | 404 | Stated | High (with C11, C4) |
+| C9 | Reference links raised trust in GenAI search even when hallucinated; displaying AI confidence (high or low) lowered trust and sharing | S9 | 2025-04 (preprint) | T1 | US-representative RCT + 12k-query audit | Stated | High (with C8) |
+| C10 | First-person uncertainty wording ("I'm not sure") reduced agreement with wrong answers and raised accuracy; general-perspective wording was weaker and not significant | S10 | 2024 (FAccT) | T1 | 404 | Stated | Med (single study; C11 and C4 test different things) |
 | C11 | Highlighting tokens likely to be edited sped up tasks and targeted edits; highlighting by generation probability gave no benefit | S11 | 2023–24 (ACM) | T1 | 30 programmers | Stated | Med |
-| C12 | Microsoft research: overreliance mitigations can backfire, so test them in user research before shipping | S12 | 2025 (MSR-TR-2025-4) | T1 | synthesis of multiple studies | Stated | High (with C6, C9) |
-| C13 | Reviewers of AI-agent code approved more over time (30.1%→36.8%), with 22% fewer inline comments; not explained by PR size; human-authored PRs did not show the same shift | S13 | 2026-06-21 | T1 (workshop) | 400 reviewers, 11,429 reviews, 7 months | Stated | High (with C15) |
+| C12 | Microsoft research: overreliance mitigations can backfire, so test them in user research before shipping (says nothing on confidence displays) | S12 | 2025 (MSR-TR-2025-4) | T1 | synthesis of multiple studies | Stated | Med |
+| C13 | Reviewers of AI-agent code approved more over time (30.1%→36.8%), with 22% fewer inline comments; not explained by PR size; review latency rose ~3.5×; human-authored PRs did not show the same shift | S13 | 2026-06-21 | T1 (KDD 2026 SE 3.0 workshop) | 400 reviewers, 11,429 reviews, 7 months | Stated | Med (single paper) |
 | C14 | Modelled: with a fatiguing reviewer, safety is inverted-U in escalation rate, so full escalation is not optimal | S14 | 2026-06-08 | T1 (preprint, model) | 125 labelled actions + model | Stated | Med |
-| C15 | Practitioner: always-ask approval trains reflexive approval. Use queues with batched review, keep rejects, and show rejection rate and oldest-item age; gate irreversible actions individually | S15 | 2026-08-27 | T3 | anecdote | Stated | Med (High combined with C13) |
+| C15 | Practitioner: always-ask approval trains reflexive approval. Use queues with batched review, keep rejects, and show rejection rate and oldest-item age; gate irreversible actions individually | S15 | 2026-08-27 | T3 | anecdote | Stated | Med (T3 anecdote) |
 | C16 | Users rely on simple shortcuts (visual distance) and ignore uncertainty; adding mean markers biased decisions; quantile dotplots gave the least biased effect-size estimates | S16 | 2020 (TVCG) | T1 | MTurk, n not retrieved | Stated | Med |
 | C17 | Visualisation authors value uncertainty but usually omit it | S17 | 2019 (VIS) | T1 | 90 surveyed + 13 interviewed | Stated | Med |
 | C18 | Natural frequencies were understood better than percentages (SMD 0.69) | S18 | 2011 (Cochrane) | T1 | 7 comparisons, 642 participants | Stated | Med (single meta-analysis; health context) |
@@ -102,10 +102,10 @@
 | C20 | Few: dashboards fail on single screen, context, decoration and colour; support overview → attention → detail → action | S20 | 2007 | T3 (expert) | n/a | Stated | Med |
 | C21 | WCAG 2.2 new AA criteria: 2.4.11, 2.5.7, 2.5.8 (24×24), 3.3.8; new A criteria: 3.2.6, 3.3.7; 4.1.1 removed; Recommendation 5 Oct 2023 | S21 | 2023-10-05 | T1 | n/a | Stated | High* |
 | C22 | 1.4.11: graphics needed for understanding require 3:1; exempt if visible labels carry the same information; disabled controls exempt; 2.999:1 fails | S22 | live | T1 | n/a | Stated | High* |
-| C23 | EAA enforced 28 Jun 2025; excludes B2B and employee-facing systems; service microenterprises (<10 staff and/or ≤€2M) exempt; EN 301 549 references WCAG 2.1 AA | S23 | 2025 | T2 (vendor) | n/a | Stated | Med |
-| C24 | shadcn/ui made Base UI its default in July 2026; Radix not deprecated; init with `-b radix`; agent skill migrates component by component | S24 | 2026-07 | T2 | n/a | Stated | High (with C26) |
-| C25 | shadcn charts use Recharts v3; `accessibilityLayer` adds keyboard and screen-reader support | S25 | live | T2 | n/a | Stated | High (with C26, C28) |
-| C26 | npm (accessed 2026-12-01): @base-ui/react 1.9.0 (2026-10-09, MIT); radix-ui 1.8.1 (2026-10-12, MIT); shadcn CLI 4.23.1 (2026-11-25); @mantine/core 9.8.3 (2026-11-28, MIT); @chakra-ui/react 3.38.0 (2026-11-03, MIT); @headlessui/react 2.2.10 (2026-04-07, MIT); recharts 3.11.3 (2026-11-29, MIT); @tanstack/react-table 9.3.1 (2026-10-12, MIT); @tremor/react 3.18.7 (2025-01-13, Apache-2.0) | S26 | 2026-12-01 | T1 (registry data) | registry | Stated | High |
+| C23 | EAA enforced 28 Jun 2025; excludes B2B and employee-facing systems (mixed internal/external systems can be in scope); service microenterprises (<10 staff and/or ≤€2M) exempt; EN 301 549 references WCAG 2.1 AA | S23 | 2025 | T2 (vendor) | n/a | Stated | Med |
+| C24 | shadcn/ui made Base UI its default in July 2026; Radix not deprecated; init with `-b radix`; agent skill migrates component by component | S24 | 2026-07 | T2 | n/a | Stated | High* (vendor changelog) |
+| C25 | shadcn charts use Recharts v3; `accessibilityLayer` adds keyboard and screen-reader support | S25 | live | T2 | n/a | Stated | High* for Recharts v3; Med for the accessibility claim (C28 contradicts) |
+| C26 | npm (accessed 2026-12-01): @base-ui/react 1.9.0 (2026-10-09, MIT); radix-ui 1.8.1 (2026-10-12, MIT); shadcn CLI 4.23.1 (2026-11-25); @mantine/core 9.8.3 (2026-11-28, MIT); @chakra-ui/react 3.38.0 (2026-11-03, MIT); @headlessui/react 2.2.10 (2026-04-07, MIT); recharts 3.11.3 (2026-11-29, MIT); @tanstack/react-table 9.3.1 (2026-10-12, MIT); @tremor/react 3.18.7 (2025-01-13, Apache-2.0) | S26 | 2026-12-01 | T1 (registry data) | registry | Stated | High* (authoritative registry) |
 | C27 | Tremor's focus moved to copy-paste "Tremor Raw" (Radix + Tailwind); Tremor joined Vercel | S27 | 2025 | T2 | n/a | Stated | Med (with C26) |
 | C28 | Recharts accessibility gaps (2024): arrow-key navigation is opt-in; vertical and funnel charts lacked keyboard support; behaviour inconsistent | S28 | 2024-05 | T3 | maintainer thread | Stated | Med (may be fixed in v3) |
 | C29 | Batching notifications 3×/day improved attention, productivity, mood and stress against control; hourly gave few benefits; no-alerts increased anxiety | S29 | 2019 (CHB) | T1 | >200, 2 weeks, India | Stated | Med |
@@ -124,7 +124,7 @@
 
 ## Surprises
 - Random or hallucinated citations still raise trust (C8, C9).
-- Uncertainty highlighting lowered trust even when confidence was high (C9).
+- Displaying AI confidence lowered trust even when confidence was high (C9).
 - Turning notifications off raised anxiety (C29). An "off" switch is not the humane default; a digest is.
 - shadcn/ui switched its default from Radix to Base UI in July 2026 (C24).
 - The Tremor npm package has had no release since Jan 2025 (C26).
