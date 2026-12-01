@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accounts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1200px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Accounts</h2><p class="s" style="margin:4px 0 0">FL-12 (discovery), FL-16 (pipeline mode). Plain-language reasons only — no scores or grades. Stale reasons greyed and never used in new drafts.</p></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-11 Segments board</span><span>F-S2-01 · J6 · FL-12</span></div><div class="c">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div class="bx"><b>[Segment A]</b><br>We believe: [hypothesis]<br>Kill if: [signal]<br>Contacted 24 · replied 3 · meetings 1 · commitments 0<br><span class="chip">Testing</span><br><button class="btn">Keep</button> <button class="btn">Kill</button></div>
+<div class="bx"><b>[Segment B]</b><br>We believe: [hypothesis]<br>Kill if: [signal]<br>Contacted 12 of 40 · Too early to tell — about 8 more sends (≈ Fri)</div>
+<div class="bx"><b>[Segment C]</b><br>We believe: [hypothesis]<br>Contacted 0 · Not started<br><button class="btn">Start testing</button></div>
+</div>
+<div class="row"><button class="btn">Add segment</button><span class="s">Keep/Kill offered once a segment passes 20 sends.</span></div>
+<div class="n">Commitments appear → "Switch to pipeline mode" (Settings › Workspace). Viewer read-only.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-12 Account list</span><span>F-S2-02/03/07/10, F-S8-07a, F-S4-17 · J5–J6</span></div><div class="c">
+<div class="row"><span class="chip">Segment ▾</span><span class="chip">Owner ▾</span><span class="chip">Evidence ▾</span><span class="chip">Status ▾</span><button class="btn">Add accounts</button><span class="s">Bulk: set region (S) · snooze</span></div>
+<div class="bx" style="background:#fff;padding:0;overflow-x:auto"><div style="display:grid;grid-template-columns:1.2fr 2fr 1fr 1fr 1fr;font-size:11px">
+<div style="padding:6px;border-bottom:1px solid #DADAD4"><b>Account</b></div><div style="padding:6px;border-bottom:1px solid #DADAD4"><b>Reason to reach out</b></div><div style="padding:6px;border-bottom:1px solid #DADAD4"><b>Evidence</b></div><div style="padding:6px;border-bottom:1px solid #DADAD4"><b>Last contact</b></div><div style="padding:6px;border-bottom:1px solid #DADAD4"><b>Owner</b></div>
+<div style="padding:6px">[Company]</div><div style="padding:6px">Hired [role] 12 days ago</div><div style="padding:6px">Strong</div><div style="padding:6px">—</div><div style="padding:6px">[You]</div>
+<div style="padding:6px">[Company]</div><div style="padding:6px">Raised [round] · 3 months</div><div style="padding:6px">Some</div><div style="padding:6px">Mon</div><div style="padding:6px">[Teammate]</div>
+<div style="padding:6px;color:#5E5E58">[Company]</div><div style="padding:6px;color:#5E5E58">Reason stale (120 days)</div><div style="padding:6px">None</div><div style="padding:6px">—</div><div style="padding:6px">—</div>
+</div></div>
+<div class="n">Empty: "No more matching accounts in [segment] — broaden it or add a segment". Table scrolls sideways on small screens.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-13 Account page</span><span>F-S2-04/05/06/11, F-S9-03 · J6</span></div><div class="c">
+<div class="row" style="justify-content:space-between"><b style="font-size:14px">[Company]</b><div class="row"><button class="btn">Follow (S)</button><button class="btn">Snooze</button><button class="btn">Reject</button></div></div>
+<div class="bx" style="background:#fff"><b>Why now:</b> [trigger] · source · 12 days<br><b>Why them:</b> [fit reason] · source · 2 months<br><b>Best person:</b> [Name, title] · because [reason]</div>
+<div class="row" style="align-items:stretch"><div class="bx" style="flex:1"><b>People (3)</b><br>[Name] · [title] · verified email<br>[Name] · [title]<br>[Name] · [title]</div><div class="bx" style="flex:1"><b>Evidence (5)</b><br>Claim · snippet · source · age · Flag wrong<br>"I couldn't confirm their headcount"</div></div>
+<div class="row" style="align-items:stretch"><div class="bx" style="flex:1"><b>Signals</b><br>[Hiring] [date] · [Launch] [date]</div><div class="bx" style="flex:1"><b>Timeline</b><br>Sent · Replied · Meeting · Stage moves</div></div>
+<div class="row"><button class="btn pb">Draft now</button><span class="s">Evidence None → "I couldn't find evidence" + Draft anyway</span></div>
+<div class="n">Viewer: header + timeline only, no reasoning or drafts.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-14 Person panel</span><span>F-S2-05/09/13, F-S4-09/13/16 · J6</span></div><div class="c">
+<b style="font-size:13px">[Name], [Title] · [Company]</b>
+<div class="bx">Why this person: [reason] · source<br>Email: verified ✓ · Region: [US ▾] (required for EU/UK/CA) · Sole-trader consent: —</div>
+<div class="bx"><b>Sequence</b> (3 emails in 5 touches)<br>① Sent Mon ② Scheduled Thu (needs approval) ③ LinkedIn (by hand) ④ Email<br><button class="btn">Stop sequence</button></div>
+<div class="bx"><b>Data lineage</b><br>Where each fact came from · every message sent · suppression: none</div>
+<div class="row"><button class="btn pb">Add to outreach</button><button class="btn">Reject with reason</button><button class="btn">Mark replied</button></div>
+<div class="n">Hard bounce → "This address bounced — try [other contact]?" · duplicate person blocked from a second first touch.</div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Send helpers and queue states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:900px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Send helpers + queue states</h2><p class="s" style="margin:4px 0 0">FL-02 (fallback), FL-03 step 5, FL-15. LinkedIn is always sent by hand; manual sends count toward the cap and are logged.</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-08 LinkedIn helper</span><span>F-S4-12/18, F-S4-05 · J11</span></div><div class="c">
+<b style="font-size:13px">LinkedIn message to [Name]</b>
+<div class="bx" style="background:#fff;min-height:90px">[Short message, cites its fact]</div>
+<div class="bx"><b>Assisted send (on)</b>: the agent opens their profile in your browser and pastes this message. You press Send on LinkedIn. <span class="s">Today 4 of 15</span></div>
+<div class="row"><button class="btn pb">Paste into LinkedIn</button><button class="btn">Copy and open instead</button><button class="btn">I sent it</button></div>
+<div class="s">Assisted send is off by default. Turning it on shows a notice: LinkedIn's rules ban automated activity and your account may be restricted.</div>
+<div class="row"><button class="btn">They replied on LinkedIn</button><button class="btn">Skip</button></div>
+<div class="n">The agent never presses Send, never sends invitations, never reads other profiles (D83). "They replied" → paste reply → triage (opt-outs suppressed at once). Doesn't count toward the email cap.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-09 Manual send (no inbox connected)</span><span>F-S4-01 · J7, J11</span></div><div class="c">
+<b style="font-size:13px">Send from your own email</b>
+<div class="bx" style="background:#fff;min-height:90px">To: [email] · Subject: [subject]<br>[Draft]<br>[Legal name] · [address] · opt-out line · unsubscribe link</div>
+<div class="row"><button class="btn pb">Copy email</button><button class="btn">Mark sent</button></div>
+<div class="bx"><b>Daily check: any replies to these?</b><br>[Name] · sent Mon · <button class="btn">Paste reply</button> <button class="btn">None yet</button><br>[Name] · sent Mon · <button class="btn">Paste reply</button> <button class="btn">None yet</button></div>
+<div class="s">The next email to a person waits until you answer for them. Connect your inbox later to skip this.</div>
+<div class="n">Counts toward cap (#11 on day 1 blocked). DNS check warns but doesn't block manual sends.</div>
+</div></div>
+<div class="f"><div class="fh"><span>Today: empty + blocked states</span><span>F-X-05, FL-15</span></div><div class="c">
+<div class="bx"><b>All done for today</b><br>4 sent · 3 scheduled for tomorrow (carry-over) · Tomorrow: ~9 items<br><button class="btn">See what's scheduled</button></div>
+<div class="bx"><b>Cap reached (10 of 10)</b><br>Approved items go out tomorrow. Ramp day 3 of ~9.</div>
+<div class="bx"><b>Setup needed before sending</b><br>Domain check failing · <button class="btn">Fix in Setup</button></div>
+<div class="bx"><b>Research paused — cost cap reached ($[X])</b><br>Owner/Admin: Raise in Settings › Cost · Member: Ask [Owner]</div>
+<div class="bx"><b>Sequences paused — [Owner] away until [date]</b></div>
+<div class="bx"><b>Nothing to review yet</b><br>Research is running for [segment] · <button class="btn">Add accounts</button></div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

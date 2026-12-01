@@ -1,0 +1,217 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-01T02:00:00Z"
+ },
+ "title": "GTM Dashboard \u2014 Wireframes",
+ "launch": {
+  "view": "canvas",
+  "page": "v2"
+ },
+ "pages": [
+  {
+   "id": "v2",
+   "name": "v2 \u2014 3 screens (current)"
+  },
+  {
+   "id": "v1",
+   "name": "v1 \u2014 13 boards (superseded)"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 900,
+   "title": "Overview + screen index",
+   "page": "v1"
+  },
+  "Onboarding.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1600,
+   "h": 1200,
+   "title": "Onboarding \u00b7 SCR-01\u201304",
+   "page": "v1"
+  },
+  "Today.dc.html": {
+   "x": 0,
+   "y": 2340,
+   "w": 1600,
+   "h": 1260,
+   "title": "Daily queue \u00b7 SCR-05\u201307",
+   "page": "v1"
+  },
+  "SendHelpers.dc.html": {
+   "x": 0,
+   "y": 3720,
+   "w": 1600,
+   "h": 900,
+   "title": "Send helpers + queue states \u00b7 SCR-08, 09",
+   "page": "v1"
+  },
+  "Replies.dc.html": {
+   "x": 0,
+   "y": 4740,
+   "w": 1600,
+   "h": 820,
+   "title": "Replies \u00b7 SCR-10",
+   "page": "v1"
+  },
+  "Accounts.dc.html": {
+   "x": 0,
+   "y": 5680,
+   "w": 1600,
+   "h": 1200,
+   "title": "Accounts \u00b7 SCR-11\u201314",
+   "page": "v1"
+  },
+  "Pipeline.dc.html": {
+   "x": 0,
+   "y": 7000,
+   "w": 1600,
+   "h": 980,
+   "title": "Pipeline \u00b7 SCR-15\u201316",
+   "page": "v1"
+  },
+  "Meetings.dc.html": {
+   "x": 0,
+   "y": 8100,
+   "w": 1600,
+   "h": 1160,
+   "title": "Meetings \u00b7 SCR-17\u201319",
+   "page": "v1"
+  },
+  "Lessons.dc.html": {
+   "x": 0,
+   "y": 9380,
+   "w": 1600,
+   "h": 1100,
+   "title": "Lessons \u00b7 SCR-20\u201324",
+   "page": "v1"
+  },
+  "SettingsA.dc.html": {
+   "x": 0,
+   "y": 10600,
+   "w": 1600,
+   "h": 1200,
+   "title": "Settings 1 \u00b7 SCR-25\u201329",
+   "page": "v1"
+  },
+  "SettingsB.dc.html": {
+   "x": 0,
+   "y": 11920,
+   "w": 1600,
+   "h": 1100,
+   "title": "Settings 2 \u00b7 SCR-30\u201334",
+   "page": "v1"
+  },
+  "Roles.dc.html": {
+   "x": 0,
+   "y": 13140,
+   "w": 1600,
+   "h": 1100,
+   "title": "Agency, Owner home, Viewer, sign-off \u00b7 SCR-35\u201337b, 41",
+   "page": "v1"
+  },
+  "System.dc.html": {
+   "x": 0,
+   "y": 14360,
+   "w": 1600,
+   "h": 1100,
+   "title": "Activity log, digest, public page, errors \u00b7 SCR-38\u201340",
+   "page": "v1"
+  },
+  "V2-Overview.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 900,
+   "title": "How it works \u2014 5 jobs, 3 screens",
+   "page": "v2"
+  },
+  "V2-Today.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1600,
+   "h": 1100,
+   "title": "Today \u2014 what needs me now",
+   "page": "v2"
+  },
+  "V2-Approve.dc.html": {
+   "x": 0,
+   "y": 2240,
+   "w": 1600,
+   "h": 1100,
+   "title": "Approve an account (whole sequence)",
+   "page": "v2"
+  },
+  "V2-Accounts.dc.html": {
+   "x": 0,
+   "y": 3460,
+   "w": 1600,
+   "h": 1000,
+   "title": "Accounts \u2014 what do I know about X",
+   "page": "v2"
+  },
+  "V2-Meetings.dc.html": {
+   "x": 0,
+   "y": 4580,
+   "w": 1600,
+   "h": 1060,
+   "title": "Meetings \u2014 what's next, what do I say",
+   "page": "v2"
+  },
+  "V2-Settings.dc.html": {
+   "x": 0,
+   "y": 5760,
+   "w": 1600,
+   "h": 1000,
+   "title": "Settings \u2014 Basics \u00b7 Rules \u00b7 Advanced \u00b7 Jobs",
+   "page": "v2"
+  },
+  "V2-Setup.dc.html": {
+   "x": 0,
+   "y": 6880,
+   "w": 1600,
+   "h": 1000,
+   "title": "Setup + Monday plan",
+   "page": "v2"
+  },
+  "V2-Email.dc.html": {
+   "x": 0,
+   "y": 8000,
+   "w": 1600,
+   "h": 900,
+   "title": "Weekly email + daily summary",
+   "page": "v2"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Onboarding.dc.html",
+  "Today.dc.html",
+  "SendHelpers.dc.html",
+  "Replies.dc.html",
+  "Accounts.dc.html",
+  "Pipeline.dc.html",
+  "Meetings.dc.html",
+  "Lessons.dc.html",
+  "SettingsA.dc.html",
+  "SettingsB.dc.html",
+  "Roles.dc.html",
+  "System.dc.html",
+  "V2-Overview.dc.html",
+  "V2-Today.dc.html",
+  "V2-Approve.dc.html",
+  "V2-Accounts.dc.html",
+  "V2-Meetings.dc.html",
+  "V2-Settings.dc.html",
+  "V2-Setup.dc.html",
+  "V2-Email.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

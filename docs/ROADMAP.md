@@ -26,6 +26,7 @@ Source: docs/design/FEATURES.md v2. Rule: build during/after P7 in this order; a
 - **Added v2.1 (flows):** Should F-S2-15 · F-S3-16 · F-S6-12 · F-S8-14; Later F-S6-13.
 - **Build after P7 (Later, 6):** F-S2-12 · F-S6-10 · F-S8-09 · F-S8-11 · F-S9-06 · F-S9-07
 - **Also logged:** F-S9-01 self-host becomes Must for P8 launch; Thompson-sampling allocation (AG-5 §3); several mailboxes per workspace; FEATURES_AUDIT optional items not yet applied.
+- **P4c research task:** LinkedIn assisted-send implementation path (D83): Claude in Chrome vs own extension vs desktop agent; detection risk; consent copy.
 - **Check:** P4c build plan assigns every ID above to a build prompt; validator of P4c fails if one is missing.
 
 ## Critical path

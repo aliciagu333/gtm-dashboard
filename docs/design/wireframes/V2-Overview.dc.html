@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How it works</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+.k{font-size:30px;font-weight:700;line-height:1.1;color:#1F1F1C}
+.card{background:#fff;border:1px solid #BDBDB6;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #E4E4DF;font-size:13px}
+</style>
+</helmet>
+<div style="width:1600px;height:900px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="margin:0;font-size:34px">How it works</h1><p class="s" style="font-size:14px;margin:6px 0 0">The agents do the work in the background. You make five kinds of decisions, on three screens.</p></div><span class="chip">v2 · D82–D84 · AG-16/17/18</span></div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px">
+<div class="card"><span class="s">Monday · 2 min</span><b>Accept the plan</b><span class="s">Which customer types, how many accounts, which angles, send pace</span></div>
+<div class="card"><span class="s">Daily · 10–20 min</span><b>Clear Today</b><span class="s">Approve accounts, answer replies, send LinkedIn, answer quick questions</span></div>
+<div class="card"><span class="s">Before a meeting · 3 min</span><b>Read "say this"</b><span class="s">On the meeting card</span></div>
+<div class="card"><span class="s">After a meeting · 30 s</span><b>Confirm the outcome</b><span class="s">One tap</span></div>
+<div class="card"><span class="s">Friday · 3 min</span><b>Read the weekly email</b><span class="s">What worked, what changed, Keep or Undo</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+<div class="card"><b style="font-size:16px">Today</b><span class="s">What needs me now?</span><span class="n">Replies · accounts to approve · LinkedIn to send · questions · meetings in 24 h</span><a href="V2-Today.dc.html">Open board →</a></div>
+<div class="card"><b style="font-size:16px">Accounts</b><span class="s">What do I know about this company?</span><span class="n">Research list by customer type · why · facts · sequence status</span><a href="V2-Accounts.dc.html">Open board →</a></div>
+<div class="card"><b style="font-size:16px">Meetings</b><span class="s">What's next, and what do I say?</span><span class="n">Calendar cards · prep kit · one-tap outcome · stage tag</span><a href="V2-Meetings.dc.html">Open board →</a></div>
+<div class="card"><b style="font-size:16px">⚙ Settings</b><span class="s">Set once, change any time</span><span class="n">Basics · Rules in plain words · Advanced · Jobs</span><a href="V2-Settings.dc.html">Open board →</a></div>
+</div>
+<div class="card"><b>Runs in the background (shown only through "why" links, the activity log, and warnings)</b>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px" class="s">
+<div>Research agents: ICP per stage, accounts, people, public signals, fact checks</div>
+<div>Writing: expert messages in your voice, reviewer agent, evidence gate</div>
+<div>Sending: schedule, follow-ups, stop on reply/bounce/opt-out, caps, region rules</div>
+<div>Learning: what worked, proposed changes, "did last week's change work?"</div>
+</div></div>
+<div class="row"><span class="chip">Approve once per account (whole sequence)</span><span class="chip">Every reply needs your OK</span><span class="chip">You press Send on LinkedIn</span><span class="chip">≤30 emails/day, starts at 10</span><span class="chip">Opt-outs stop everything at once</span></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

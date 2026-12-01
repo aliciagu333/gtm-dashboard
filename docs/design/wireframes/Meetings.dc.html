@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meetings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1160px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Meetings</h2><p class="s" style="margin:4px 0 0">FL-06 · kit ready by the day before (same-day booking ≤15 min); outcome confirmed in ≤60 s of interaction, within 24 h. Our app sends nothing on booking — the founder's booking tool sends confirmations and reminders.</p></div>
+<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:18px">
+<div style="display:flex;flex-direction:column;gap:18px">
+<div class="f"><div class="fh"><span>SCR-17 Meetings</span><span>F-S5-10, F-S6-03 · J13</span></div><div class="c">
+<div class="row"><button class="btn">Upcoming</button><button class="btn">Past</button><button class="btn">Mark a meeting booked</button></div>
+<div class="bx" style="background:#fff">Tomorrow 10:00 · [Company] · Discovery · <span class="chip">Kit ready</span></div>
+<div class="bx">Thu 14:00 · [Company] · First call · <span class="chip">Public sources only</span></div>
+<div class="bx">Fri · [Company] · <span class="chip">Rescheduled</span> (from booking tool)</div>
+<div class="bx">Unmatched meeting: [email] booked — <button class="btn">Link to account</button></div>
+<div class="bx">Past: [Company] Mon · <span class="chip">Outcome not confirmed</span> <button class="btn">Confirm</button></div>
+<div class="n">Prep delivered: digest the day before + alert 2 h before. Cancel webhook marks cancelled and archives the kit. No-show → task with 2 new slots (S).</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-19 After the call</span><span>F-S6-06 · J15</span></div><div class="c">
+<b style="font-size:13px">How did [Company] go?</b>
+<div class="bx" style="background:#fff">Prefilled by AI from your notes — confirm or edit:<br>Stage: Discovery → <b>Demo</b> ▾<br>Qualified meeting? ☑ problem confirmed ☑ right person ☐ timeline ☐ budget asked<br>Next step: [Demo with team] · date [ ] (required)<br>Objections heard: [price vs current tool]<br>Commitment (discovery mode): design partner / pilot / none</div>
+<label class="s" for="nt">Notes or transcript (optional)</label><textarea id="nt" class="btn" style="height:50px;font-size:12px">Paste here</textarea>
+<div class="row"><button class="btn pb">Confirm outcome</button><button class="btn">Close deal: won / lost + reason</button></div>
+<div class="n">Only confirmed outcomes feed learning; your edits are never overwritten; kit version logged. Follow-up draft goes to Today for approval.</div>
+</div></div>
+</div>
+<div class="f"><div class="fh"><span>SCR-18 Meeting kit (Discovery)</span><span>F-S6-01/04/05, F-S8-12, F-X-11 · J14</span></div><div class="c">
+<div class="row" style="justify-content:space-between"><b style="font-size:14px">[Company] · Tomorrow 10:00 · Discovery</b><span class="chip">Kit v3 · readable on phone (320 px)</span></div>
+<div class="bx" style="background:#fff"><b>Say this (≤120 words)</b><br>They took the call because [trigger]. Open with [question]. Listen for [pain]. If they mention [objection], use [proof]. Ask for [next step: demo with their team on a date].</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div class="bx"><b>Who's coming</b><br>[Name] · [title] · why they matter<br>People involved: 1 of ~3 for this deal size</div>
+<div class="bx"><b>Why they took it</b><br>[their reply, quoted short] · [trigger] · source</div>
+<div class="bx"><b>Their likely pains + how to handle</b><br>① [pain] → [handling] · source<br>② [pain] → [handling]</div>
+<div class="bx"><b>Talk track</b><br>Open · confirm problem · show fit · ask</div>
+<div class="bx"><b>Questions to ask</b><br>[3–5 questions]; budget question by meeting 2</div>
+<div class="bx"><b>Objections + proof</b><br>[objection] → [answer] · [proof link]</div>
+<div class="bx"><b>The ask</b><br>[Specific next step with a date]</div>
+<div class="bx"><b>Qualification</b> (checklist, never a number)<br>☐ pain ☐ owner ☐ timeline ☐ budget</div>
+</div>
+<div class="bx">First call, no history: "Built from public sources only" banner; sections fill from public evidence. Ask the kit (S) · Rehearsal (Later) · Enterprise packs for stages 3 and 7 (S) · Coaching notes for a sales hire (S)</div>
+<div class="n">Viewer: agenda + outcome only. Discovery mode kit = interview guide + commitment ask. Later stages after Demo are Should.</div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

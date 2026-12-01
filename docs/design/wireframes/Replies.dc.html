@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Replies</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:820px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Replies</h2><p class="s" style="margin:4px 0 0">FL-05 · positive replies answered ≤2 working hours after capture. Replies arrive by forwarding filter, "Replied" button, paste, or "They replied on LinkedIn".</p></div>
+<div class="f"><div class="fh"><span>SCR-10 Replies by intent</span><span>F-S5-01–09, F-S4-05, F-S5-12 · J12</span></div><div class="fb"><div class="sb">Acme ▾ [Owner]
+Today 14
+Replies 3
+Accounts
+Pipeline
+Meetings
+Lessons
+
+Settings</div><div class="c" style="flex-direction:row;gap:12px">
+<div style="width:220px;display:flex;flex-direction:column;gap:6px">
+<div class="bx" style="background:#fff"><b>Needs you (1)</b></div>
+<div class="bx">Meeting requests (1)</div><div class="bx">Interested (1)</div><div class="bx">Questions / objections (0)</div><div class="bx">Referrals (0)</div><div class="bx">Not now (0)</div><div class="bx">Out of office (2)</div><div class="bx">Opted out (1) · 48h confirm ✓</div>
+<div class="s">Capture: On · last reply 2 h ago</div>
+</div>
+<div style="width:300px;display:flex;flex-direction:column;gap:6px">
+<div class="bx" style="background:#fff"><b>[Name] · [Company]</b><br>"Sure — next week works…" · 2 h ago · Meeting request</div>
+<div class="bx">[Name] · "Not sure this is for us, but…" · Needs you</div>
+<div class="bx">[Name] · Auto-reply until [date] · Out of office</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0">
+<div class="bx" style="background:#fff"><b>Their reply</b> (shown as plain text)<br>"Sure — next week works. What did you have in mind?"</div>
+<div class="row"><span class="chip">Meeting request</span><button class="btn">Change label</button></div>
+<div class="bx" style="background:#fff;min-height:90px"><b>Suggested reply</b><br>Great — here's my calendar: [booking link]. 20 minutes on [their trigger]. [Legal name] · [address] · Unsubscribe</div>
+<div class="row"><button class="btn pb">Send (Owner)</button><button class="btn">Fix</button><button class="btn">Propose for approval</button></div>
+<div class="bx">Per intent: Wrong person → one ask-for-owner reply, steps paused now, suppressed when sent or after 48h · Not interested / unsubscribe → no draft, suppressed everywhere at once, alert · Out of office → paused to return date (S) · Unsure → label it</div>
+<div class="n">Empty states: "No replies yet" vs "Reply capture is off — replies and opt-outs won't be seen · Fix in Settings › Sending". Health: "Sends but no replies captured in 3 days — check forwarding". Viewer: counts only.</div>
+</div>
+</div></div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":820}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

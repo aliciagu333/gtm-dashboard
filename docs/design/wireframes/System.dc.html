@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System screens and banners</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1100px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Activity log, digest, public page, error banners</h2><p class="s" style="margin:4px 0 0">FL-15 · every message says what happened, why, and what to do next. Reversible actions have Undo in the activity log.</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-38 Activity log</span><span>F-X-04, F-S7-01</span></div><div class="c">
+<div class="bx">[time] You skipped a draft to [Name] (wrong person) · <button class="btn">Undo</button></div>
+<div class="bx">[time] You moved [Company] to Demo · <button class="btn">Undo</button></div>
+<div class="bx">[time] Send to [Name] scheduled for 9:42 · <button class="btn">Cancel</button></div>
+<div class="bx">[time] System blocked an instruction found in a reply from [email] (no action taken)</div>
+<div class="n">Owner sees everyone's actions; others see their own. Event log view for learning (append-only).</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-39 Daily digest (email + in-app)</span><span>F-S9-04, F-S6-03, F-S7-07</span></div><div class="c">
+<div class="bx" style="background:#fff"><b>Today: 14 items</b> (~14 min — estimate S)<br>3 replies need you · 6 drafts · 2 LinkedIn · 1 risk</div>
+<div class="bx"><b>Tomorrow's meetings</b><br>10:00 [Company] · open kit</div>
+<div class="bx"><b>Needs attention</b><br>Oldest proposal waiting 2 days · No replies captured in 3 days — check forwarding</div>
+<div class="bx"><b>What changed</b> (weekly): lessons kept or undone · agent changes</div>
+<div class="n">Each line deep-links to the exact item.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-40 Public page + README (S)</span><span>F-S1-12, F-S9-01 · J1</span></div><div class="c">
+<div class="bx" style="background:#fff"><b>Find who to contact, approve every email, walk into meetings knowing what to say.</b><br>Open source · you approve every send · no LinkedIn automation</div>
+<div class="row"><button class="btn pb">Join the beta</button><button class="btn">View on GitHub</button></div>
+<div class="bx">How it works (3 steps) · What it never does · Privacy policy · Compliance responsibilities (self-host)</div>
+</div></div>
+</div>
+<div class="f"><div class="fh"><span>Banner and error patterns</span><span>FL-15 · F-S4-11/15/16, F-S5-12, F-S8-15a/b, F-X-09</span></div><div class="c">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<div class="bx"><b>Bounces rising (≥1%)</b><br>Check list quality · <a href="#">see bounced</a></div>
+<div class="bx"><b>Sending paused (bounce ≥2% / complaints ≥0.1%)</b><br>Why · checklist · Resume (Owner) · ramp restarts at 10</div>
+<div class="bx"><b>Failed — not sent</b><br>[reason] · Retry (never double-sends)</div>
+<div class="bx"><b>This address bounced</b><br>Sequence stopped · try [other contact]?</div>
+<div class="bx"><b>Reply capture is off</b><br>Replies and opt-outs won't be seen · Fix</div>
+<div class="bx"><b>Mailbox disconnected</b><br>Scheduled sends held · Reconnect (Owner)</div>
+<div class="bx"><b>Sequences paused — [Owner] away</b><br>Resumes [date]</div>
+<div class="bx"><b>Owner seat locked</b><br>Start recovery (support, logged) (S)</div>
+<div class="bx"><b>Link expired</b><br>Ask [sender] for a new one</div>
+<div class="bx"><b>Opt-out received</b><br>[email] suppressed everywhere · confirm in 48h ✓</div>
+<div class="bx"><b>Booking cancelled</b><br>Kit archived · meeting removed</div>
+<div class="bx"><b>Couldn't read that site</b><br>Describe it in 3 sentences instead</div>
+</div>
+</div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

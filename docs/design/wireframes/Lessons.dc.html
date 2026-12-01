@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lessons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1100px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Lessons</h2><p class="s" style="margin:4px 0 0">FL-08 · weekly digest first, detail second. Counts before rates; under 20 sends or 5 events → "Too early to tell". Ranges, never a bare %. (S) = during the beta.</p></div>
+<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px">
+<div class="f"><div class="fh"><span>SCR-20 Lessons digest</span><span>F-S7-02/03/05/09, F-X-02 · J17</span></div><div class="c">
+<div class="bx" style="background:#fff"><b>North star (this month)</b><br>4 qualified meetings held from 60 accounts contacted · likely 2–13% · target [set in Settings]<br>Commitments: 1 · Deals: 0</div>
+<div class="bx"><b>Lesson 1 · Provisional</b><br>Opening with their hiring trigger got more replies than opening with funding.<br>12 of 80 vs 5 of 78 replied · ranges 9–22% vs 3–12% · period Nov 1–28 · metric: human replies per delivered email<br><button class="btn">Keep</button> <button class="btn">Undo</button> <span class="s">Owner (or delegated Admin)</span></div>
+<div class="bx"><b>Lesson 2 · Too early to tell</b><br>[Segment B] vs [Segment A]: 3 of 14 vs 2 of 19 · about 30 more sends to know (≈ Dec 12)</div>
+<div class="bx"><b>What changed this week</b><br>Learned: "you remove exclamation marks" · Keep / Undo<br>Applied to new drafts only</div>
+<div class="row"><button class="btn">View as table</button><span class="s">Charts always have a table view.</span></div>
+<div class="n">Viewer: read-only, no Keep/Undo. Lessons below threshold cannot be applied (P ≥ 0.90, n ≥ 40/arm, auditor pass).</div>
+</div></div>
+<div style="display:flex;flex-direction:column;gap:18px">
+<div class="f"><div class="fh"><span>SCR-21 Variant detail (S)</span><span>F-S7-04/08</span></div><div class="c">
+<div class="bx">Variant A vs B · segment · period · n per arm<br>Verdict: <b>ahead / no clear difference / behind</b> + range (no probability shown)</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-22 Improvement proposals (S)</span><span>F-S7-06/07</span></div><div class="c">
+<div class="bx">Proposal: "Shorten first-touch emails to ≤60 words"<br>Diff · evidence (lesson ID) · expected effect · guardrail<br>Canary: ≤20% of sends · auto-rollback on bounce &gt;1%, complaints ≥0.1%<br><button class="btn pb">Approve</button> <button class="btn">Reject</button></div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-23 Rejected drafts (S)</span><span>F-S3-12</span></div><div class="c">
+<div class="bx">Filter by reason: wrong person · wrong fact · tone · timing<br>[Name] · wrong fact · [date] · view draft</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-24 Review health</span><span>F-S3-13a (Must) / 13b panel (S)</span></div><div class="c">
+<div class="bx">Must: nudge when accept-as-is rises and edits fall over 2+ weeks — "You've sent most drafts unchanged lately. Spot-check today's 'ready' items."<br>Should: panel — accept / edit / skip counts, time per review, oldest item age. Visible to you and the Owner only (stated on screen).</div>
+</div></div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

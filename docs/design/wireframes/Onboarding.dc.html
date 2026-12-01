@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding screens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1200px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Onboarding → first value</h2><p class="s" style="margin:4px 0 0">FL-01 · target: submit on SCR-02 → third preview draft, p90 &lt;5 min, ≤6 screens. No sidebar until first value.</p></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-01 Sign-up</span><span>F-S1-01 · J2</span></div><div class="c" style="align-items:center;padding:28px">
+<p class="t">Find the right accounts and know what to say.</p>
+<p class="s">Free and open source. You approve every email.</p>
+<label class="s" for="em" style="align-self:stretch">Work email</label>
+<input id="em" class="btn" style="align-self:stretch;padding:8px" placeholder="you@company.com">
+<button class="btn pb" style="align-self:stretch;padding:8px">Email me a sign-in link</button>
+<button class="btn" style="align-self:stretch;padding:8px">Use a passkey</button>
+<div class="s">Didn't get it? Resend · Invited? Open your invite link</div>
+<div class="n">Role pick at sign-up is Should (F-S1-02); beta users are Owners</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-02 Describe your product</span><span>F-S1-04 · J3</span></div><div class="c" style="padding:20px">
+<p class="t">What do you sell?</p>
+<label class="s" for="u">Your website</label><input id="u" class="btn" style="padding:8px" placeholder="https://yourproduct.com">
+<div class="s" style="text-align:center">— or —</div>
+<label class="s" for="d">Describe it in 3 sentences</label><textarea id="d" class="btn" style="padding:8px;height:70px;font-size:12px">What it does. Who uses it. What changes for them.</textarea>
+<div class="bx">After submit: "Here's what I understood: [2-line summary]" · Looks right / Edit</div>
+<div class="row"><button class="btn pb">Continue</button><span class="s">Site behind a login? Use the 3 sentences.</span></div>
+<div class="n">Site read by the quarantined reader (F-X-09) · clock starts on submit</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-03 Stage + sales cycle</span><span>F-S1-05, F-S1-13 · J4</span></div><div class="c" style="padding:20px">
+<p class="t">Where are you today?</p>
+<div class="row"><button class="btn" style="flex:1;padding:10px;text-align:left">Still finding who buys<br><span class="s">Discovery mode: test segments, book learning calls</span></button><button class="btn" style="flex:1;padding:10px;text-align:left">Have paying customers<br><span class="s">Pipeline mode: meetings → deals</span></button></div>
+<p class="t" style="font-size:13px">How long does a deal usually take?</p>
+<div class="row"><span class="chip">Under 1 month</span><span class="chip">1–3 months</span><span class="chip">3–6 months</span><span class="chip">6+ months</span></div>
+<div class="s">This sets when a deal is flagged as stalling. You can change it later in Settings.</div>
+<div class="row"><button class="btn pb">Find my first accounts</button></div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-04 First value</span><span>F-S1-06/07/08, F-S2-07 · J5</span></div><div class="c">
+<div class="bx">While it works: "Finding companies → checking sources → writing drafts" + card <b>What I do / never do</b>: find accounts, draft, prepare meetings · never send without your OK · never touch LinkedIn · data-use notice (sources, storage, delete)</div>
+<div class="row"><b style="font-size:13px">3 accounts worth contacting first</b><span class="chip">Segment: [segment A]</span></div>
+<div class="bx"><b>1. [Company] — Strong evidence</b><br>Why now: [hired a head of finance] · source · 12 days old<br>Why them: [uses X, which we replace] · source · 3 months old<br>Best person: [Name, title] · why this person</div>
+<div class="bx">Preview draft (cites its facts) … footer: [your legal name and address — added at setup]</div>
+<div class="row"><button class="btn pb">Send this</button><button class="btn">Copy and send from my email</button><button class="btn">Show me more accounts</button></div>
+<div class="n">&lt;3 found → shows "Some" + "here's why" · 0 found → "Try a broader description" · more → cost estimate first (≤10)</div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

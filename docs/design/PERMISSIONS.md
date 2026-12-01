@@ -20,6 +20,7 @@
 |---|---|---|---|---|---|
 | Sending | Approve and send email (item by item, incl. replies, follow-ups) | ✓ | – | – | – |
 | Sending | Approve LinkedIn item / Mark sent | ✓ | – | – | – |
+| Sending | Turn on LinkedIn assisted send for own account (after risk notice) / run assisted paste | ✓ | – | – | – |
 | Sending | Manual-send fallback / Mark sent / answer "Any replies?" | ✓ | – | – | – |
 | Sending | Propose draft "ready for founder" | ✓ | ✓ | ✓ | – |
 | Sending | Propose suggested reply for approval | ✓ | ✓ | ✓ (own) | – |

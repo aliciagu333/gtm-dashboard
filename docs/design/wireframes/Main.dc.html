@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview and screen index</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:900px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div class="row" style="justify-content:space-between;align-items:flex-end">
+<div>
+<h1 style="margin:0;font-size:34px;font-weight:700">GTM Dashboard — Wireframes</h1>
+<p class="s" style="font-size:14px;margin:6px 0 0">Step 4 of the design plan (D78). Low-detail layout of every screen in IA.md. Grey boxes = content areas; blue buttons = the one main action; blue small text = notes (feature IDs, rules). Sample text only — no real companies.</p>
+</div>
+<div class="row"><span class="chip">41 screens</span><span class="chip">16 flows</span><span class="chip">FEATURES v2.2</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+<div class="f"><div class="fh">Fixed rules shown on every screen</div><div class="c">
+<div class="s">• Only the Owner (founder) approves sends, item by item<br>• LinkedIn: copy → send by hand → Mark sent<br>• Send meter "{n} of {today's cap}" — 10/day ramping to 30<br>• Opt-outs suppressed at once, confirmed ≤48h<br>• No numbers for match or confidence — words only (Strong / Some / None)<br>• Every fact links to its source + age<br>• Every action has a visible button; keys are shortcuts</div></div></div>
+<div class="f"><div class="fh">App shell (every signed-in screen)</div><div class="fb"><div class="sb">Workspace ▾ [Owner]
+Today 14
+Replies 3
+Accounts
+Pipeline
+Meetings
+Lessons
+
+Settings</div><div class="c"><div class="bx">Top bar: page title · breadcrumb · activity log · Pause sending</div><div class="bx" style="flex:1;min-height:90px">Page content</div><div class="n">F-S1-11 sidebar (⌘K Should) · F-S8-02 switcher · counts only when action is needed</div></div></div></div>
+<div class="f"><div class="fh">Home by role (IA §5)</div><div class="c"><div class="s">Owner → Today<br>Admin (operator, agency) → Today: my drafts + proposals / client switcher<br>Member (sales hire) → Today: owned accounts<br>Owner of agency-managed workspace → Light Owner home (SCR-36)<br>Viewer → Pipeline + Lessons (SCR-37)<br>Sign-off guest → Sign-off page (SCR-41)</div></div></div>
+</div>
+<div class="f"><div class="fh">Screen index → board</div><div class="c">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<div class="bx"><b>Onboarding</b><br>01 Sign-up · 02 Describe product · 03 Stage + sales cycle · 04 First value</div>
+<div class="bx"><b>Daily queue</b><br>05 Today · 06 Draft review · 07 Send hold</div>
+<div class="bx"><b>Send helpers</b><br>08 LinkedIn helper · 09 Manual send + reply check · Today empty states</div>
+<div class="bx"><b>Replies</b><br>10 Replies by intent</div>
+<div class="bx"><b>Accounts</b><br>11 Segments · 12 Account list · 13 Account page · 14 Person panel</div>
+<div class="bx"><b>Pipeline</b><br>15 Board · 16 Deal page</div>
+<div class="bx"><b>Meetings</b><br>17 Meetings · 18 Meeting kit · 19 After the call</div>
+<div class="bx"><b>Lessons</b><br>20 Digest · 21 Variant (S) · 22 Proposals (S) · 23 Rejected (S) · 24 Review health</div>
+<div class="bx"><b>Settings 1</b><br>25 Workspace · 26 Setup tracker · 27 Sending · 28 Voice · 29 Do-not-contact</div>
+<div class="bx"><b>Settings 2</b><br>30 Members · 31 Notifications · 32 Cost · 33 Data &amp; privacy · 34 Audit log</div>
+<div class="bx"><b>Roles</b><br>35 Switcher · 36 Light Owner home · 37 Viewer home · 37b Cross-client (S) · 41 Sign-off page</div>
+<div class="bx"><b>System</b><br>38 Activity log · 39 Digest · 40 Public page · error banners</div>
+</div>
+<div class="s">(S) = Should — built during the beta. Every board lists each screen's feature IDs and the flows (FL-nn) that use it. Annotated index: docs/design/WIREFRAMES.md.</div>
+</div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

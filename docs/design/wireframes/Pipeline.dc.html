@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pipeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:980px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Pipeline</h2><p class="s" style="margin:4px 0 0">FL-07 · no open deal without a dated next step for &gt;7 days unflagged. Stages depend on mode. Every move works by menu and keyboard (no drag-only).</p></div>
+<div class="f"><div class="fh"><span>SCR-15 Pipeline board (pipeline mode)</span><span>F-S6-07/08, F-X-02 · J16</span></div><div class="c">
+<div class="row"><span class="chip">Owner ▾</span><span class="chip">Segment ▾</span><button class="btn">Board</button><button class="btn">View as table</button><span class="s">Discovery mode stages: Contacted → Conversation held → Commitment → Pipeline deal</span></div>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
+<div class="bx"><b>Discovery (3)</b><br><div class="bx" style="background:#fff;margin-top:6px">[Company]<br>Next: demo Thu</div><div class="bx" style="background:#fff;margin-top:6px">[Company]<br><span class="chip">No meeting in 7 days</span></div></div>
+<div class="bx"><b>Demo (2)</b><br><div class="bx" style="background:#fff;margin-top:6px">[Company]<br>Next: send pilot plan</div></div>
+<div class="bx"><b>Technical / security (1)</b><br><div class="bx" style="background:#fff;margin-top:6px">[Company]<br><span class="chip">Close date moved</span></div></div>
+<div class="bx"><b>Pilot (0)</b></div>
+<div class="bx"><b>Proposal (0)</b></div>
+<div class="bx"><b>Negotiation → Close (0)</b><br><span class="s">Procurement/legal, Close, Handoff columns scroll right</span></div>
+</div>
+<div class="n">Flags name their reason; thresholds default from the sales cycle (Must), editing them is Should. A scheduled meeting counts as activity. Viewer: read-only with stage counts.</div>
+</div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-16 Deal page</span><span>F-S6-05/06/11 · J15–J16</span></div><div class="c">
+<div class="row" style="justify-content:space-between"><b style="font-size:14px">[Company] — Demo</b><button class="btn">Move to stage ▾</button></div>
+<div class="bx" style="background:#fff"><b>Next step:</b> [Send pilot plan] · due [date] · owner [You] <button class="btn">Edit</button></div>
+<div class="row" style="align-items:stretch"><div class="bx" style="flex:1"><b>Stage history</b><br>Discovery [date] → Demo [date]</div><div class="bx" style="flex:1"><b>Meetings</b><br>[date] Discovery · outcome confirmed<br>[date] Demo · kit ready</div></div>
+<div class="row" style="align-items:stretch"><div class="bx" style="flex:1"><b>People involved</b><br>[Name] champion · [Name] budget<br>2 of ~4 roles found (contact count vs deal size)</div><div class="bx" style="flex:1"><b>Artifacts (S)</b><br>Mutual plan · AI-perception rebuttals · security pack (E)</div></div>
+<div class="n">Close: won/lost + reason required → feeds learning.</div>
+</div></div>
+<div class="f"><div class="fh"><span>Slip flags + move menu (detail)</span><span>F-S6-08 · FL-07</span></div><div class="c">
+<div class="bx"><b>Our own reasons</b> (not a score)<br>No dated next step · No meeting in 7 days · Close date moved · Only one contact for a large deal · No reply after a proposal</div>
+<div class="bx"><b>Move to stage</b> menu: lists stages, current one checked; Enter to move; logs who and when. Next stage's kit prepared for Discovery and Demo; later stages say "No kit yet — notes only" until built (S).</div>
+<div class="bx"><b>Empty board:</b> "No deals yet — deals start when a meeting is confirmed." · <a href="Meetings.dc.html">Go to meetings</a></div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":980}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

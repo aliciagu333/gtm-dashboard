@@ -1,12 +1,12 @@
 # Feature list (P4b step 2)
-> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v2.2: FLOWS_AUDIT fixes, D81 agency model) · Format: D78 step 2; IDs F-S#-nn
+> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v2.3: D83 LinkedIn assisted send) · Format: D78 step 2; IDs F-S#-nn
 
 ## How to read this
 - **Priority.** Must = needed before the private beta (P7). Should = during the beta. Later = after the beta (P8+). A split row ("Must; X Should") names the Should part explicitly.
 - **Archetypes** (PERSONAS.md): A pre-PMF technical founder · B seed founder · C GTM operator · D non-technical solo founder · E enterprise/regulated seller · F agency · G first sales hire · H read-only viewer.
 - **Test.** Pass/fail, checkable by an automated test or a fresh reviewer agent. Later rows say "test set at promotion".
 - **Source codes.** R# = REQUIREMENTS · J# = JOURNEY_MAP step · D# = DECISIONS · GR# = AG-6 guardrail · GAP# = AG-8 gap · HAX G# = Microsoft HAX guideline · rule # = AG-14 DESIGN_RULES · PL § = AG-13 PATTERN_LIBRARY · UX # = AG-7 UX_PRINCIPLES · AG-n §/C = other research.
-- **Fixed rules (D79, D80, D81):** only the Owner approves sends, item by item; the Owner is always the founder of the sending company (agency client workspaces: client founder = Owner, agency = Admin, D81); LinkedIn by hand; cap 30/day per mailbox across all workspaces, ramping from 10; opt-outs suppressed at once, confirmed within 48h; no number shown for match, score or AI confidence; every fact links to its source; WCAG 2.2 AA; beta runs hosted Phase A (gmail.send only).
+- **Fixed rules (D79, D80, D81):** only the Owner approves sends, item by item; the Owner is always the founder of the sending company (agency client workspaces: client founder = Owner, agency = Admin, D81); LinkedIn sent by the founder's own click (assisted paste optional, D83); cap 30/day per mailbox across all workspaces, ramping from 10; opt-outs suppressed at once, confirmed within 48h; no number shown for match, score or AI confidence; every fact links to its source; WCAG 2.2 AA; beta runs hosted Phase A (gmail.send only).
 
 ## S1 Foundation, onboarding, first value (J1–J5)
 | ID | Feature | Archetypes | Priority | Test (pass/fail) | Source |
@@ -78,7 +78,8 @@
 | F-S4-09 | Recipient region field (unknown → warning). EU/UK: notice text, no tracking pixel; UK sole traders blocked unless consented; Canada blocked without CASL proof; other EU states blocked until researched | E, any region | Must | Each gate has a passing and a blocked test case | PERSONAS, GR32 |
 | F-S4-10 | Pause sending: whole workspace and per mailbox; checked at send time | Owner | Must | Pause stops queued sends within 1 min | GR4, HAX G17 |
 | F-S4-11 | Health guard: alert at bounce ≥1%; auto-pause at bounce ≥2% or complaints ≥0.1%; only the Owner resumes after a checklist; ramp restarts at 10 | All | Must | Simulated 1% and 2% bounce spikes alert and pause; non-Owner resume returns 403 | GR17, GR18, AG-5 METRICS |
-| F-S4-12 | LinkedIn: Approve copies text and opens profile; founder sends by hand, clicks "Mark sent" | All | Must | No LinkedIn API or automation call in code | D3, GR36, UX 26, rule 41 |
+| F-S4-12 | LinkedIn: Approve copies text and opens profile; founder sends by hand, clicks "Mark sent" | All | Must | Copy-and-open always available; no code path presses LinkedIn's Send | D3, GR36, UX 26, rule 41 |
+| F-S4-18 | LinkedIn assisted send (D83): after Owner approval, a browser agent opens the profile in the founder's own browser, opens the message box and pastes the approved text; the founder presses Send, then the app logs it. Off by default; turned on per user after an explicit LinkedIn-rules risk notice; daily cap (default 15, L); human pace; never presses Send, never sends invitations, never scrapes; every paste logged; falls back to copy-and-open | Owner | Must | Agent cannot press Send (test); disabled until the notice is accepted; cap enforced; audit row per paste | D83, AG-16 B1–B7 |
 | F-S4-13 | Sequence: 3–4 emails within 4–7 touches; each step approved | All | Must | Follow-ups enter the queue; none send unapproved | D67 |
 | F-S4-14 | Other channels in the tracker: warm intros, events/dinners, group chats, demo slots | A, B, D | Should | Each track has its own checklist and next step | R3, R24, D68, D75, UX 21–25 |
 | F-S4-15 | Send scheduling: after the hold, approved sends go to a spaced slot in the recipient's work hours; just before hand-off re-check suppression, replies, staleness, region, pause; any reply from a person cancels their queued steps; statuses scheduled / sent / failed — not sent; idempotent retry | All | Must | A reply arriving after approval cancels the scheduled send; a forced API error shows "failed — not sent" and retry never double-sends | D66, GR4, FLOWS_AUDIT §5 |
@@ -193,7 +194,7 @@ Moved out of the list: F-S2-08 merged into F-S2-06; F-S6-02 merged into F-S6-01;
 | H | F-S8-05 | — |
 
 ## Counts
-Must 87 · Should 36 · Later 7 = 130 rows (v2.2). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
+Must 88 · Should 36 · Later 7 = 131 rows (v2.3, D83). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
 
 ## Open items carried to step 3 (flows + structure)
 - Build PERMISSIONS.md (role × action matrix) for F-S8-01.

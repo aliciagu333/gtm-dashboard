@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+.k{font-size:30px;font-weight:700;line-height:1.1;color:#1F1F1C}
+.card{background:#fff;border:1px solid #BDBDB6;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #E4E4DF;font-size:13px}
+</style>
+</helmet>
+<div style="width:1600px;height:1000px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div class="f" style="flex:1"><div class="fh"><span>⚙ Settings — Basics · Rules · Jobs · Advanced</span><span>AG-18 P3/P6/P7 · F-S4-04/06/10, F-S9-02/04, F-S8-*</span></div><div class="fb">
+<div class="sb" style="width:150px;font-size:13px;line-height:2.2">Basics
+Rules
+Jobs
+Advanced
+Setup checklist</div>
+<div class="c" style="padding:22px">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<div class="card"><b>Basics (everything most people change)</b>
+<div class="li">Pause all sending<button class="btn" style="margin-left:auto">Pause</button></div>
+<div class="li">Emails per day<span class="s" style="margin-left:auto">15 (ramping to 30)</span></div>
+<div class="li">Minutes I have each day<span class="s" style="margin-left:auto">20</span></div>
+<div class="li">Daily summary at<span class="s" style="margin-left:auto">8:00</span></div>
+<div class="li">Tone<span class="s" style="margin-left:auto">Plain · short</span></div>
+<div class="li">Do not contact<span class="s" style="margin-left:auto">14 entries</span></div></div>
+<div class="card"><b>Rules (type in plain words)</b>
+<input class="btn" style="padding:8px" aria-label="New rule" placeholder="e.g. Never contact agencies">
+<div class="li">Never contact agencies<span class="chip" style="margin-left:auto">you · Nov 30</span><button class="btn">Undo</button></div>
+<div class="li">Lead with hiring news when it's under 30 days old<span class="chip" style="margin-left:auto">learned · kept</span><button class="btn">Undo</button></div>
+<div class="li">Re-check job titles older than 90 days<span class="chip" style="margin-left:auto">fix after 2 errors</span><button class="btn">Undo</button></div></div>
+<div class="card"><b>Jobs (everything the agent does on its own)</b>
+<div class="li">Find 25 accounts a week from my plan<span class="s" style="margin-left:auto">Mondays</span><button class="btn">Pause</button></div>
+<div class="li">Watch my accounts for new signals<span class="s" style="margin-left:auto">daily</span><button class="btn">Pause</button></div>
+<div class="li">Prep me 1 day and 2 h before meetings<span class="s" style="margin-left:auto">always</span><button class="btn">Edit</button></div>
+<div class="li">+ Add a job in plain words</div></div>
+<div class="card"><b>Advanced</b>
+<div class="s">Autonomy per step (research · people · drafts · prep): reviewing each → batch → automatic. Sending approval never changes.<br>Stall limits per stage · cost cap · inbox, domain, reply capture, booking link · LinkedIn assisted paste (off) · team &amp; roles · agency clients · data &amp; privacy · audit log export</div></div>
+</div></div></div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

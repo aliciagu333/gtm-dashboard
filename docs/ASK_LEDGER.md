@@ -113,4 +113,20 @@
 | M33.1 | Feature list approved (gate 1) | Decide | R29 | Logged; step 3 starts | done | D80 |
 | M33.2 | Don't forget to build/log everything after the beta | Plan | R34 | R34 + ROADMAP post-beta backlog listing every Should/Later ID; P4c must map each to a build prompt | done | ROADMAP |
 | M33.3 | Continue: step 3 user flows + IA + permissions | Plan | R29, R30 | docs/design/IA.md, FLOWS.md, PERMISSIONS.md + AG-15 gap research + audit | done | docs/design |
+| M34.1 | Continue: step 4 wireframes for every screen | Design | R29, R30 | Wireframes artifact (all SCR) + docs/design/WIREFRAMES.md index + review | done | docs/design/WIREFRAMES.md |
+| M35.1 | Dashboard sends LinkedIn messages on my behalf via browser agent (Claude/Claude Code) | Decide | R11→R33, D3 | Research LinkedIn rules + risk; options + recommendation; Alicia decides; log D# | done | chat |
+| M35.2 | Too text-heavy; bucket screens so detail is on click; snapshot view | Design | R29, R30 | Evidence + method; revise wireframes to glance-first | in-progress | docs/design |
+| M35.3 | Find research supporting the concern | Research | R13 | Cited evidence in chat + research note | done | research/AG-16-glance-linkedin |
+| M35.4 | How to design around proven expert principles | Report | R30 | Method in chat; D82 | done | D82 |
+| M36.1 | Connect LinkedIn DM sending through a free third-party tool | Research | D83 | Identify the tool(s), price, how they send, LinkedIn rule status, integration options; recommendation | done | chat |
+| M37.1 | Browser agent pastes the LinkedIn message; founder presses Send | Decide | R2, R33 | D83 + FEATURES F-S4-18 + PERMISSIONS + SCR-08 wireframe; implementation research in P4c | done | D83 |
+| M38.1 | Recap the walk-through of each feature; current setup in plain words | Report | R16 | Plain recap in chat | done | chat |
+| M38.2 | Make the setup cleaner without reducing anything: fewer pages, processes in the back end, easy to use | Design | R29, R30 | 3-screen proposal approved via M39 (D84); feature map in step below | done | chat |
+| M38.3 | Core model: thorough ICP research → account list → curated email + LinkedIn sequences with stop rules → meetings visual | Plan | R1, R2, R32 | Mapped into the 3-screen proposal | done | chat |
+| M38.4 | Any questions? | Report | R13 | One question on approval granularity | done | chat |
+| M39.1 | Approval per account | Decide | R2 | D84 | done | D84 |
+| M39.2 | Scour the internet for current products like ours; similarities and differences | Research | R13, R33 | AG-17 competitor scan (FINDINGS, SOURCES, COMPARISON) + audit | done | research/AG-17 |
+| M39.3 | Best design principles to organise our features into how a user wants to use it: easy, yet shows what is happening and why | Research | R29, R30 | AG-18 design principles (FINDINGS, SOURCES, PRINCIPLES) + audit | done | research/AG-18 |
+| M39.4 | Agent can be proactive | Design | R29 | Proactive-agent patterns in AG-18; proactive rules in the redesign | done | research/AG-18 |
+| M39.5 | Think through everything; coherent, easy, simple design with lots of customization | Design | R29, R30 | Feature map → 3 screens + back end + settings; redesigned wireframes; gate 2 | in-progress | docs/design (awaiting gate 2) |
 

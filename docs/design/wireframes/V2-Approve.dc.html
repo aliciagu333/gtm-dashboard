@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Approve an account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+.k{font-size:30px;font-weight:700;line-height:1.1;color:#1F1F1C}
+.card{background:#fff;border:1px solid #BDBDB6;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #E4E4DF;font-size:13px}
+</style>
+</helmet>
+<div style="width:1600px;height:1100px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Approve an account — the whole sequence at once</h2><p class="s" style="margin:4px 0 0">Opens from Today. One decision covers every email and LinkedIn message for this account. Replies always come back to you. D84 · AG-17 copy a/c/d · AG-18 P1</p></div>
+<div style="display:grid;grid-template-columns:1fr 1.5fr;gap:18px;flex:1">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div class="card"><span class="s">Account</span><b style="font-size:20px">[Company]</b><div class="row"><span class="chip">Customer type: [H2 seed fintech]</span><span class="chip">Strong evidence</span></div></div>
+<div class="card"><b>Why them, why now</b>
+<div class="s">• Hired a head of finance · source · 12 days old</div>
+<div class="s">• Uses [old tool] we replace · source · 3 months old</div>
+<div class="s">• Picked [Name, VP Finance] over the CEO — owns billing · source</div>
+<a href="#" class="s">How we got here (4 decisions) →</a></div>
+<div class="card"><b>Plan for this account</b><div class="s">Email 1 today · LinkedIn day 3 (you press Send) · Email 2 day 5 · Email 3 day 10 · stop on any reply, bounce or opt-out</div></div>
+<div class="card"><span class="s">"Check this one": first message to a C-level — open the facts once to enable Approve.</span></div>
+</div>
+<div class="card" style="gap:10px">
+<div class="row" style="justify-content:space-between"><b>The sequence (4 messages)</b><span class="s">Edit any message inline</span></div>
+<div class="bx" style="background:#fff"><b>Email 1 · today, their morning</b><br>Subject: [subject]<br>[≤80 words, cites ① and ②, one ask]</div>
+<div class="bx" style="background:#fff"><b>LinkedIn · day 3</b><br>[short note, cites ①]</div>
+<div class="bx" style="background:#fff"><b>Email 2 · day 5</b><br>[new angle, ≤100 words]</div>
+<div class="bx" style="background:#fff"><b>Email 3 · day 10</b><br>[short break-up note]</div>
+<div class="row"><input class="btn" style="flex:1;padding:7px" aria-label="Regenerate instruction" placeholder="Regenerate with an instruction, e.g. shorter, mention their launch"><button class="btn">Regenerate</button></div>
+<div class="row"><button class="btn pb" style="padding:8px 16px">Approve sequence</button><button class="btn">Skip — reason ▾</button><button class="btn">Not now</button><span class="s" style="margin-left:auto">Approved = queued: sends in their work hours, within today's cap. Cancel anytime.</span></div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

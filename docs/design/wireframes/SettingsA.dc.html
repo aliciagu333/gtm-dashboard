@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings part 1</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1200px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Settings 1 — workspace, setup, sending, voice, do-not-contact</h2><p class="s" style="margin:4px 0 0">FL-02, FL-11, FL-15. Settings is pinned at the bottom of the sidebar; each section is one page. Controls a role can't use are greyed with "Needs Owner — ask [name]".</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-25 Workspace</span><span>F-S1-05/10/13, F-S4-09, F-S6-08, F-S8-05/15a</span></div><div class="c">
+<div class="bx">Mode: Discovery / <b>Pipeline</b> · switch keeps commitments as Discovery-stage deals</div>
+<div class="bx">Typical sales cycle: 1–3 months ▾<br>Slip thresholds per reason (defaults from cycle; editing S)</div>
+<div class="bx">Default recipient region: US ▾ · EU/UK/CA rules on</div>
+<div class="bx">Viewers see drafts: Hidden ▾</div>
+<div class="bx">I'm away: [from] – [to] · sequences pause</div>
+<div class="bx">My time budget: 5 / <b>20</b> / 60 min (every user sets their own)</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-26 Setup tracker</span><span>F-S4-07/08/14, F-S5-12 · J9</span></div><div class="c">
+<div class="bx">✓ Product described · ✓ Voice profile</div>
+<div class="bx"><b>✗ Domain check</b> — SPF / DKIM / DMARC ("proves the email is really from you")<br>Fix steps · Check again · new domain → warm-up 14–28 days</div>
+<div class="bx"><b>✗ Reply capture</b> — add a Gmail filter forwarding replies to [inbound address]<br><button class="btn">Send test email</button> waiting… (done only when it arrives)</div>
+<div class="bx"><b>✗ Legal identity</b> — legal name · postal address · privacy notice URL (<a href="#">use template</a>) · keep data for 12 months (default)</div>
+<div class="bx">Region rules · ICP · Other channels: warm intros, events, group chats (S)</div>
+<div class="n">Sending blocked until domain check, reply capture and legal identity pass (manual fallback: warned only).</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-27 Sending</span><span>F-S4-01/02/04/10/11/13, F-S5-04/10/12 · J7, J11</span></div><div class="c">
+<div class="bx"><b>Mailbox</b> you@yourdomain.com · authorized by [Owner] · gmail.send only<br>Health: bounces 0.4% · complaints 0 · warm-up day 9<br><button class="btn">Pause this mailbox</button> <button class="btn">Disconnect</button></div>
+<div class="bx">Admin: <button class="btn">Send connect link to mailbox holder</button></div>
+<div class="bx"><b>Daily cap</b> 15 of max 30 (ramping +5 every 3 clean days) · lower only ▾<br>Every email counts; LinkedIn doesn't</div>
+<div class="bx"><b>Reply capture:</b> On · last test [date] · <button class="btn">Test again</button></div>
+<div class="bx"><b>Sequences:</b> 3 emails in 5 touches ▾ · <b>Booking link:</b> [cal link] · booking webhook connected</div>
+<div class="bx"><b>Auto-paused</b> (bounce ≥2%): checklist → Resume (Owner only); ramp restarts at 10</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-28 Voice</span><span>F-S3-01 · J8</span></div><div class="c">
+<div class="bx">Founder's voice · built from 4 sent emails · <button class="btn">Add more</button></div>
+<div class="bx">Tone: Plain ▬▬●▬ Warm · Short ●▬▬▬ Detailed</div>
+<div class="bx">Named editors: [operator] (can edit, never approve)</div>
+<div class="bx">My own profile (team members, agency clients each have theirs)</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-29 Do-not-contact</span><span>F-S4-05/06 · J11</span></div><div class="c">
+<div class="row"><button class="btn">Add person / email / domain</button><button class="btn">Import</button><button class="btn">Export</button></div>
+<div class="bx">[email] · opted out [date] via reply · in every workspace · 48h confirm ✓ (no queued items left)</div>
+<div class="bx">[domain] · added by [name] · reason: competitor</div>
+<div class="n">Opt-outs can never be removed. Members add only. Checked before research, drafting and sending.</div>
+</div></div>
+<div class="f"><div class="fh"><span>Settings nav</span><span>IA §3</span></div><div class="c">
+<div class="bx" style="white-space:pre-line">Workspace
+Setup tracker
+Sending
+Voice
+Do-not-contact
+Members &amp; roles
+Notifications
+Cost
+Data &amp; privacy
+Audit log</div>
+<div class="s">Settings 2 board covers the last five.</div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

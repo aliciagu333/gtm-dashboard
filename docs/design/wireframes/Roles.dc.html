@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agency, Owner home, Viewer, sign-off</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1100px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Agency, Owner home, Viewer, sign-off</h2><p class="s" style="margin:4px 0 0">FL-09, FL-10 · D81: in a client workspace the client founder is Owner and approves every send; the agency is Admin. Nothing sends while the Owner seat is pending or before sign-off is logged.</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-35 Workspace switcher</span><span>F-S8-02/03/04 · J18</span></div><div class="c">
+<div class="bx" style="background:#fff">Your workspaces<br>• [Agency] · Owner<br>• [Client A] · Admin · <span class="chip">Live</span><br>• [Client B] · Admin · <span class="chip">Owner pending</span><br>• [Client C] · Admin · <span class="chip">Sign-off needed</span></div>
+<div class="row"><button class="btn pb">New client workspace</button></div>
+<div class="bx">New client: name → describe product (FL-01 steps 2–5) → invite the client founder as Owner → sign-off link → mailbox connect link</div>
+<div class="n">Data, voice, lessons and suppression stay inside each workspace; only opt-outs and mailbox caps cross. Keyboard reachable; role shown as text.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-36 Light Owner home (agency-managed)</span><span>F-S8-04/10</span></div><div class="c">
+<div class="bx" style="background:#fff">[Client A] · managed by [Agency]<br>Sent today 6 of 15</div>
+<div class="bx"><b>Ready for you to approve (5)</b><br>[Name] · proposed by [Agency] · Send / Fix / Skip<br>(no AI recommendation buckets shown)</div>
+<div class="bx"><b>Replies (1)</b> · <b>Meetings (1)</b> kit ready</div>
+<div class="bx"><b>Weekly report (S)</b>: contacted · replies · meetings · hidden categories excluded</div>
+<div class="row"><a href="Today.dc.html" class="btn" style="text-decoration:none">Open full app</a></div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-41 Sign-off page (external link)</span><span>F-S8-13</span></div><div class="c">
+<div class="bx" style="background:#fff">[Agency] asks you to approve the approach for [Client A]. Password required · link expires [date].</div>
+<div class="bx"><b>Who we'll contact</b> (ICP) · Approve / Reject + note</div>
+<div class="bx"><b>Sample of 10 accounts</b> · Approve / Reject + note</div>
+<div class="bx"><b>Message angles (3)</b> · Approve / Reject + note</div>
+<div class="n">Logged. This never approves sends. No approval on silence or a deadline. Expired → "Ask [sender] for a new link".</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-37 Viewer home</span><span>F-S8-05 · J16–J17</span></div><div class="c">
+<div class="bx" style="background:#fff"><span class="chip">View only</span> [Company]</div>
+<div class="bx"><b>North star</b>: 4 qualified meetings from 60 accounts contacted</div>
+<div class="bx"><b>Pipeline</b>: Discovery 3 · Demo 2 · Technical 1 · named risks listed · View as table</div>
+<div class="bx"><b>Lessons</b> digest (read-only) · Replies: counts only · Drafts: hidden (Owner setting)</div>
+<div class="n">No agent, approve or edit controls are shown. Optional weekly viewer digest.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-37b Cross-client attention (S)</span><span>F-S8-16</span></div><div class="c">
+<div class="bx">[Client A] · 5 approvals waiting 2 days · 1 reply<br>[Client B] · Owner pending 4 days · resend invite<br>[Client C] · sign-off link expires tomorrow</div>
+<div class="n">Counts and links only; no content crosses workspaces.</div>
+</div></div>
+<div class="f"><div class="fh"><span>Agency invariants</span><span>D81, PERMISSIONS tests</span></div><div class="c">
+<div class="s">1. No role but Owner can approve a send.<br>2. No send while the Owner seat is pending or sign-off is missing.<br>3. The mailbox used was authorized by that workspace's Owner.<br>4. Admins can't remove or replace the Owner.</div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+.k{font-size:30px;font-weight:700;line-height:1.1;color:#1F1F1C}
+.card{background:#fff;border:1px solid #BDBDB6;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #E4E4DF;font-size:13px}
+</style>
+</helmet>
+<div style="width:1600px;height:1100px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div class="f" style="flex:1"><div class="fh"><span>Today — what needs me now</span><span>P10 task-based · D84 · AG-18 P2/P3/P4/P11</span></div><div class="fb">
+<div class="sb" style="width:150px;font-size:13px;line-height:2.2">Acme ▾
+<b>Today 11</b>
+Accounts
+Meetings
+
+⚙ Settings</div>
+<div class="c" style="padding:22px;gap:16px">
+<div class="row" style="justify-content:space-between"><div><b style="font-size:22px">Good morning — 11 things need you (~12 min)</b><div class="s">Since you left: 6 emails sent · 2 replies · 1 meeting booked</div></div><div class="row"><span class="chip">2 jobs running</span><span class="chip">Sent 6 of 15 today</span><span class="chip">All systems OK</span></div></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div class="card"><span class="k">2</span><span>replies to answer</span></div>
+<div class="card"><span class="k">5</span><span>accounts to approve</span></div>
+<div class="card"><span class="k">3</span><span>LinkedIn to send</span></div>
+<div class="card"><span class="k">1</span><span>meeting tomorrow · ready</span></div>
+</div>
+<div class="card" style="padding:0;gap:0">
+<div class="li" style="background:#F5F5F2"><b>Quick question</b><span>Is [Company] a fit? They sell to agencies, not founders.</span><span style="margin-left:auto" class="row"><button class="btn">Yes</button><button class="btn">No</button><button class="btn">Skip</button></span></div>
+<div class="li"><span class="chip">Reply</span><b>[Name] · [Company]</b><span class="s">"Next week works" · suggested reply ready</span><button class="btn pb" style="margin-left:auto">Review</button></div>
+<div class="li"><span class="chip">Reply</span><b>[Name] · [Company]</b><span class="s">Asked about pricing</span><button class="btn pb" style="margin-left:auto">Review</button></div>
+<div class="li"><span class="chip">Approve</span><b>[Company]</b><span class="s">Hired a head of finance 12 days ago · 3 emails + 1 LinkedIn</span><a class="btn pb" style="margin-left:auto;text-decoration:none" href="V2-Approve.dc.html">Review</a></div>
+<div class="li"><span class="chip">Approve</span><b>[Company]</b><span class="s">Raised a seed round · 3 emails + 1 LinkedIn</span><button class="btn" style="margin-left:auto">Review</button></div>
+<div class="li"><span class="chip">LinkedIn</span><b>[Name] · [Company]</b><span class="s">Step 2 of approved sequence</span><button class="btn" style="margin-left:auto">Paste into LinkedIn</button></div>
+<div class="li"><span class="chip">Meeting</span><b>Tomorrow 10:00 · [Company]</b><span class="s">Discovery · say-this ready</span><a class="btn" style="margin-left:auto;text-decoration:none" href="V2-Meetings.dc.html">Open</a></div>
+<div class="li"><span class="chip">From your jobs</span><span>"Watch my accounts": [Company] just posted a job for [role]</span><button class="btn" style="margin-left:auto">See</button></div>
+</div>
+<div class="s">Order is fixed: questions → replies → approvals → LinkedIn → meetings → job results (≤3). Warnings appear at the top only when you must act. When the list is empty: "All done — tomorrow: ~8 items."</div>
+</div></div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

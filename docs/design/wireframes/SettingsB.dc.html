@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings part 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+</style>
+</helmet>
+<div style="width:1600px;height:1100px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Settings 2 — members, notifications, cost, data, audit</h2><p class="s" style="margin:4px 0 0">FL-13, FL-14, FL-15, FL-11. Who can do what: docs/design/PERMISSIONS.md.</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+<div class="f"><div class="fh"><span>SCR-30 Members &amp; roles</span><span>F-S8-01/07a/07b · J18</span></div><div class="c">
+<div class="bx">[Founder] · <b>Owner</b> · approves every send · can't be removed by Admins</div>
+<div class="bx">[Operator] · Admin · runs setup, drafts, proposes · <span class="s">delegated: Keep/Undo</span></div>
+<div class="bx">[Sales hire] · Member · owns 12 accounts</div>
+<div class="bx">[Co-founder] · Viewer</div>
+<div class="bx">Pending: [email] · Member · invite expires in 6 days · Resend</div>
+<div class="row"><button class="btn pb">Invite</button><span class="s">Roles: Admin · Member · Viewer</span></div>
+<div class="bx">Assign account owners (Must) · hand off on reassign (S)</div>
+<div class="n">Owner hand-off only by the Owner; lost access → support recovery (S).</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-31 Notifications (per user)</span><span>F-S9-04</span></div><div class="c">
+<div class="bx"><b>Daily digest</b> at 8:00 ▾ (today's items, tomorrow's meetings, what changed)</div>
+<div class="bx"><b>Right away, always on:</b><br>Positive reply · meeting booked or changed · meeting in 2 h · opt-out received · send failure or bounce spike</div>
+<div class="bx">Per-type toggles · "Pause real-time, keep digest" (S)</div>
+<div class="n">There is no single "all off" switch.</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-32 Cost</span><span>F-S9-02 · J18</span></div><div class="c">
+<div class="bx">This month: $[x] · per qualified meeting: $[y] · cap $[z] <button class="btn">Change cap</button></div>
+<div class="bx">Before any bulk run: "Researching 10 accounts will cost about $[x]" · first run capped at 10</div>
+<div class="bx">Runs: [date] · research · [n] accounts · $[x]</div>
+<div class="n">Cap hit → research stops and says why. Members see "Ask [Owner]".</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-33 Data &amp; privacy</span><span>F-S9-05/08, F-S1-08</span></div><div class="c">
+<div class="bx"><b>Export workspace</b> (Owner)</div>
+<div class="bx"><b>Person requests</b> · <button class="btn">Log a request</button><br>[Name] · delete · received [date] · due in 23 days · <button class="btn">Complete</button></div>
+<div class="bx">Delete workspace (Owner) · removes everything except do-not-contact records</div>
+<div class="bx">Retention: 12 months (purge job S) · what we store and where (data-use notice)</div>
+</div></div>
+<div class="f"><div class="fh"><span>SCR-34 Audit log</span><span>F-S8-06</span></div><div class="c">
+<div class="bx" style="background:#fff;padding:0"><div style="display:grid;grid-template-columns:1fr 1.2fr 1.6fr 0.8fr;font-size:11px">
+<div style="padding:5px;border-bottom:1px solid #DADAD4"><b>When</b></div><div style="padding:5px;border-bottom:1px solid #DADAD4"><b>Who</b></div><div style="padding:5px;border-bottom:1px solid #DADAD4"><b>What</b></div><div style="padding:5px;border-bottom:1px solid #DADAD4"><b>Rule v.</b></div>
+<div style="padding:5px">[time]</div><div style="padding:5px">[Owner]</div><div style="padding:5px">Approved send to [Name]</div><div style="padding:5px">v12</div>
+<div style="padding:5px">[time]</div><div style="padding:5px">System</div><div style="padding:5px">Suppressed [email] (opt-out)</div><div style="padding:5px">—</div>
+<div style="padding:5px">[time]</div><div style="padding:5px">[Admin]</div><div style="padding:5px">Lowered cap to 15</div><div style="padding:5px">—</div>
+</div></div>
+<div class="row"><button class="btn">Export CSV</button><span class="s">Opens in Google Sheets</span></div>
+</div></div>
+<div class="f"><div class="fh"><span>Greyed control pattern</span><span>rule 35</span></div><div class="c">
+<div class="row"><button class="btn" style="color:#5E5E58;border-color:#BDBDB6">Send</button><span class="s">Needs Owner — ask [name]</span></div>
+<div class="s">Viewers don't see agent, approve or edit controls at all. Everyone else sees a greyed control with the reason, so nothing is a mystery.</div>
+</div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

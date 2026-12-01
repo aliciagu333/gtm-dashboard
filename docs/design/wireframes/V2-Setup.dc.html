@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup and plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}*{box-sizing:border-box}
+a{color:#2457D6}a:hover{color:#163a99}
+.f{border:1px solid #BDBDB6;border-radius:8px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.fh{background:#EDEDE9;padding:6px 10px;font-size:12px;font-weight:600;color:#3A3A35;display:flex;justify-content:space-between;gap:8px}
+.fb{display:flex;flex:1}
+.sb{width:92px;flex-shrink:0;background:#F5F5F2;border-right:1px solid #DADAD4;padding:10px 8px;font-size:11px;line-height:2;color:#55554F;white-space:pre-line}
+.c{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bx{background:#F2F2EF;border:1px dashed #BDBDB6;border-radius:6px;padding:8px;font-size:12px;color:#3A3A35;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #8C8C85;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;color:#1F1F1C;font-family:inherit}
+.pb{background:#2457D6;border-color:#2457D6;color:#fff}
+.t{font-size:15px;font-weight:700;color:#1F1F1C;margin:0}
+.s{font-size:11px;color:#5E5E58;line-height:1.45}
+.n{font-size:11px;color:#1F4FBF;line-height:1.45}
+.chip{border:1px solid #BDBDB6;border-radius:99px;padding:1px 8px;font-size:11px;color:#3A3A35}
+.k{font-size:30px;font-weight:700;line-height:1.1;color:#1F1F1C}
+.card{background:#fff;border:1px solid #BDBDB6;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #E4E4DF;font-size:13px}
+</style>
+</helmet>
+<div style="width:1600px;height:1000px;box-sizing:border-box;padding:36px 40px;background:#FAFAF8;font-family:Inter,system-ui,sans-serif;color:#1F1F1C;display:flex;flex-direction:column;gap:18px">
+<div><h2 class="t" style="font-size:22px">Setup (once) and the Monday plan</h2><p class="s" style="margin:4px 0 0">Onboarding answers create every default (AG-18 P6). First value in under 5 minutes, before connecting anything. The plan is approved once a week (P8).</p></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+<div class="card"><span class="s">Step 1</span><b>What do you sell?</b><span class="s">Website or 3 sentences</span></div>
+<div class="card"><span class="s">Step 2</span><b>Where are you?</b><span class="s">Finding who buys / have paying customers · typical deal length</span></div>
+<div class="card"><span class="s">Step 3 · under 5 min</span><b>Your first 3 accounts</b><span class="s">With the facts and a full sequence each</span></div>
+<div class="card"><span class="s">Step 4 · when you're ready to send</span><b>Connect and check</b><span class="s">Inbox (send only) · domain check · reply forwarding · your legal footer · booking link · voice</span></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<div class="card"><b>What I do, what I never do, what I get wrong</b>
+<div class="s">I do: find accounts and the facts behind them, write sequences in your voice, prepare meetings.</div>
+<div class="s">I never: send without your approval of the account, press Send on LinkedIn, contact anyone who opted out.</div>
+<div class="s">I sometimes get wrong: job titles that changed recently, the right person at very small companies, news older than I think. Flag it and I'll fix the rule.</div></div>
+<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:16px">This week's plan</b><span class="chip">Monday · needs you</span></div>
+<div class="li">Customer types<span class="s" style="margin-left:auto">[H2 seed fintech] 60% · [H6 dev tools] 40%</span></div>
+<div class="li">New accounts<span class="s" style="margin-left:auto">25</span></div>
+<div class="li">Angles<span class="s" style="margin-left:auto">hiring trigger · tool switch · cost</span></div>
+<div class="li">Send pace<span class="s" style="margin-left:auto">15/day → 20/day Thu</span></div>
+<div class="li">Last week's change worked?<span class="s" style="margin-left:auto">Shorter first email: 6 of 40 vs 3 of 38 replied — likely better</span></div>
+<div class="row"><button class="btn pb">Accept plan</button><button class="btn">Edit</button></div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
