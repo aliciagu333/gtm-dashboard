@@ -15,6 +15,8 @@ INDEX.md · PROTOCOL.md · REQUIREMENTS.md · STATUS.md
 - playbooks/ — PRODUCT_DESIGN_PLAYBOOK, WRITING_STANDARD, HACKATHON_PLAN (retired, D75). Research deliverables used as playbooks (not copied, D57): AG-10 AGENT_DESIGN_PLAYBOOK, AG-6 GUARDRAILS, AG-4 REPLY_PLAYBOOK, AG-11 MEETING_KIT_SPEC + CLOSING_PLAYBOOK, AG-2 ACCOUNT_SCORING, AG-5 LEARNING_LOOP_SPEC + METRICS, AG-7 UX_PRINCIPLES, AG-12 TECH_DESIGN, AG-8 COMPETITOR_MATRIX
 - TRACEABILITY.md — every R# → evidence + decisions
 - BUILD_PLAN.md — P4c map: every F-/GC- ID → slice → BP, in run order (validator checks coverage)
+- OPS_COST.md — cost caps, model-use, ops and incident defaults, P7 targets · content/TIPS.md — tip library (BP-24) · PROMPT_REVIEW_2026-12-01.md — close-out review (D115)
+- spec/EVALS.md — eval sets E1–E10 · spec/TOOL_CHOICES.md — vendor choices (D113)
 - **Build references (source of truth, D102):** listed in CLAUDE.md "Build references" — design/SCREENS_SPEC, DESIGN_V2, FEATURES, STAGE_PLAYBOOKS, UI_COPY, STYLE_TOKENS + tokens.css, PERMISSIONS, style-preview-v11.html; spec/DATA_MODEL, AGENTS, GUARDRAILS_CODE, BUG_PREVENTION, LEARNING, LINKEDIN_HELPER, SPEC_AUDIT; design/ROUND0_REVIEW
 - design/ history (superseded where they conflict): NEEDS, DESIGN_BRIEF, PERSONAS, JOURNEY_MAP, IA, FLOWS(_AUDIT), FEATURE_MAP, FEATURES_AUDIT, WIREFRAMES, TEST_PLAN, archive/
 

@@ -1,7 +1,7 @@
 # BP-01b: Sign-in, session refresh and the shared action wrapper
-Serves: R1, R9, R12, R23 | Decisions: D105, D107, D108 | Phase: P6 | Depends on: BP-01a (passing in docs/BUILD_LOG.md)
+Serves: R1, R9, R12, R23 | Decisions: D105, D107, D108, D115 | Phase: P6 | Depends on: BP-01a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M65, D110) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M65, D110), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Mail scanners open links: no link may sign anyone in, accept anything or change data by being opened (GET); only a button press (POST) does.
@@ -38,7 +38,7 @@ In:
 - Session refresh in `proxy.ts` per the current @supabase/ssr guide; cache headers on every response that sets cookies.
 - The shared action wrapper (rail BR-3) in `src/server/action.ts`: verified user, workspace membership, role from one permissions map generated from PERMISSIONS.md, idempotency key, record version check, `audit_append()`, typed result with no raw rows; origin check. Turn on the BP-00a lint that requires it and activate the mutation rung on the wrapper and permissions map.
 - API test that calls every action as every role and compares with PERMISSIONS.md (grows as prompts add actions).
-Out (do NOT do): app shell (BP-02); invites and setup (BP-04); production email sender (BP-09b); any other outbound email.
+Out (do NOT do): app shell (BP-02); invites and setup (BP-04a); transactional sender (BP-09/BP-09b, D116); any prospect-facing email.
 Be ambitious inside the scope: handle expired and reused codes, a link opened on another device, rate-limited email, passkey not supported, offline and two tabs, not just the happy path.
 </scope>
 

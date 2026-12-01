@@ -14,7 +14,7 @@
 ## Agency client workspaces (D81)
 1. Created by the agency (Admin) and flagged "agency-managed".
 2. Owner seat is **pending** until the invited client founder accepts; **no sending is possible while pending** and until sign-off (F-S8-13) is logged.
-3. The client founder grants gmail.send on their own mailbox via a connect link the agency sends (approval follows the mailbox).
+3. The client founder connects their own inbox (read + send through the mail adapter, D109) via a connect link the agency sends (approval follows the mailbox).
 4. Client founder lands on a lightweight Owner home (SCR-36): approvals, replies, kits, weekly report; full app one click away.
 5. The Owner may hand Owner-only **non-send** actions (Keep/Undo, proposals, Unverified acknowledgement) to an Admin per workspace. Send approval is never delegable.
 
@@ -32,7 +32,7 @@
 | Sending | Resume after a health auto-pause (after checklist) | ✓ | – | – | – |
 | Sending | Lower daily cap | ✓ | ✓ | – | – |
 | Sending | Raise cap above the ramp schedule or above 30 | – | – | – | – |
-| Sending | Authorize own mailbox (gmail.send) | ✓ | – | – | – |
+| Sending | Authorize own mailbox (read + send through the mail adapter, D109) | ✓ | – | – | – |
 | Sending | Send mailbox connect link to the mailbox holder | ✓ | ✓ | – | – |
 | Sending | Set up reply forwarding / run capture test | ✓ | ✓ | – | – |
 | Drafts | Create / edit / regenerate draft | ✓ | ✓ | ✓ (own) | – |
@@ -57,7 +57,7 @@
 | Pipeline | Reassign owner / hand-off | ✓ | ✓ | – | – |
 | Lessons | View Last week / Lessons tab / weekly email | ✓ | ✓ | ✓ | ✓ |
 | Lessons | Suggest a change to the Owner | – | ✓ | ✓ | – |
-| Lessons | Keep / Undo learned rule | ✓ | – | – | – |
+| Lessons | Keep / Undo learned rule | ✓ | delegable | – | – |
 | Lessons | Approve improvement proposal | ✓ | delegable | – | – |
 | AI view | See raw AI reasoning / recommendation buckets (bucket hiding is report-only; the Owner still sees and approves every reply) | ✓ | ✓ | ✓ | – |
 | Review health | See own panel | ✓ | ✓ | ✓ | – |
@@ -70,6 +70,8 @@
 | Settings | Do-not-contact list edit | ✓ | ✓ | Add only | – |
 | Settings | Remove a suppression entry | – (opt-outs never removed) | – | – | – |
 | Settings | Members & roles (except Owner seat) | ✓ | ✓ | – | – |
+| Settings | Give or remove the compliance-reviewer flag (D117; a flag on an Admin or Member, not a role) | ✓ | – | – | – |
+| Drafts | Compliance review: "Claims OK" / "Needs change" (only with the compliance-reviewer flag; never approves sends) | – | flag | flag | – |
 | Settings | Remove or replace the Owner | – (Owner hands off themself) | – | – | – |
 | Settings | Cost cap | ✓ | ✓ | – | – |
 | Data | Export workspace | ✓ | – | – | – |

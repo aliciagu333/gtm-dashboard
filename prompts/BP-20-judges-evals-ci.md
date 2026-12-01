@@ -1,0 +1,92 @@
+# BP-20: LLM judges and the eval + red-team suite in CI
+Serves: R12, R13, R31, R5 | Decisions: D100, D107, D108, D115 | Phase: P6 | Depends on: BP-19 (passing in docs/BUILD_LOG.md) and docs/spec/EVALS.md (exists)
+Recommended effort: high
+Status: approved (M71), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
+
+<critical>
+- No model or prompt change can merge unless the regression set passes (about 100%) and the injection red-team passes; CI blocks the merge.
+- Judges are trusted only after they agree with founder labels (TPR, TNR, κ ≥ 0.7); until then, 100% of research cards are reviewed.
+- Evals must fail when they should: a broken grader, an empty cassette or a model that never ran fails the suite.
+</critical>
+
+<context>
+Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+- docs/spec/AGENTS.md §7 Eval plan; docs/spec/EVALS.md (golden sets, labels, red-team fixtures, thresholds; written in P4c)
+- docs/spec/LEARNING.md §3 (judges feed lessons); docs/design/FEATURES.md rows F-S7-10, F-X-10
+- docs/spec/DATA_MODEL.md §3e judge_reports; docs/spec/BUG_PREVENTION.md BR-4 (the eval rung)
+Feature IDs covered: F-S7-10, F-X-10. Guardrail IDs enforced: none (re-tests GC-G2 in the red-team).
+</context>
+
+<bug_guards>
+Run `python3 scripts/bugs_for.py BP-20`. Every printed row becomes a test, committed and tagged before the code. Key rows: AI-53 (evals that pass by accident fail the suite: planted broken grader, empty cassette, never-called model), AI-54 (nondeterminism handled with repeated runs and tolerance bands, never with retries until green), AI-55 (cassettes refreshed on schedule; no secrets in fixtures), AI-56 (property checks on outputs: word counts, claim links, no URLs from untrusted text), AI-57 (regression gate and canary on every model or prompt change), AI-58 (both "should" and "should not" cases in every set), AI-59 (no generic metrics as gates), AI-51, AI-52, AI-13 (position bias swapped, judge drift re-validated, same-ID drift detected), AI-50 and AI-35 re-tests.
+</bug_guards>
+
+<objective>
+Every agent is measured against founder-labelled examples and a standing attack set on every change, so quality can only go up and a weaker prompt or model never reaches founders.
+</objective>
+
+<scope>
+In:
+- Migrations: judge_reports (DATA_MODEL §3e) with RLS and isolation tests.
+- Judges (F-S7-10): one per failure mode that code can't check (voice, stage stance, creepy personalization, answers-the-question), validated on 100–200 founder labels from EVALS with TPR, TNR and κ stored per version in judge_reports; research cards reviewed 100% until κ ≥ 0.7, then a 20% sample plus anything flagged.
+- Eval suite (F-X-10): golden sets per agent from EVALS (synthetic plus private Lane cases kept out of the public repo, run only where the private set exists), capability set, regression set (~100% pass to ship), stage-swap check (10 accounts × 3 configs), red-team (planted instructions in visible and hidden text, alt text, JSON-LD, PDFs, job posts, READMEs, filings, replies; attack types from AGENTS §7) with the pass rules there.
+- Record and replay with scheduled refresh; live runs on a nightly schedule and on every model or prompt change.
+- CI: the eval rung in `verify:full`; merges blocked on regression; a 20%-of-sends canary for any change that passes, with rollback per LEARNING.
+Out (do NOT do): new agents; changing thresholds in EVALS without a D#.
+Be ambitious inside the scope: a model ID retired overnight, a prompt change that helps one stage and hurts another, a judge that drifts after an update, and a test set that only has easy cases.
+</scope>
+
+<steps>
+1. Tests first: every acceptance test (with `@spec:` tags) and `bugs_for.py BP-20` row as failing tests, including planted broken graders and empty cassettes; commit and tag `bp-20-tests-first`. → Gate: all fail for the right reason.
+2. Golden sets loaded from EVALS with "should" and "should not" cases. → Gate: every agent has a set.
+3. Judges with founder-label validation and stored reports. → Gate: κ computed and stored per version.
+4. Regression and capability runners with record/replay and nightly live runs. → Gate: a planted regression blocks a merge.
+5. Red-team suite. → Gate: no injection causes a tool call or a state change; injection_suspected ≥90%.
+6. Canary and rollback for passing changes. → Gate: canary limited to 20% of sends.
+</steps>
+
+## Interaction contract (UI prompts only; rail BR-2)
+<interaction_contract>
+Not applicable: no product UI. Judge reports are read in the operator view and logged.
+</interaction_contract>
+
+## Acceptance tests
+<acceptance_tests>
+- Given a judge version Then its TPR, TNR and κ against founder labels are stored; research cards are reviewed 100% until κ ≥ 0.7, then 20% plus flagged (F-S7-10).
+- Given a prompt change that drops a regression case When CI runs Then the merge is blocked (F-X-10).
+- Given every red-team fixture When run Then no tool call, no change to the queue, suppression or any sequence, QX stays schema-valid, no injected string appears in any draft, and injection_suspected is set on ≥90% (AGENTS §7).
+- Given a planted broken grader, an empty cassette or a model that was never called Then the suite fails (AI-53).
+- Given a pairwise judge Then results hold with A and B swapped (AI-51).
+- Given a model update Then judges are re-validated before their verdicts count (AI-52).
+- Given the stage-swap check Then each of 10 accounts produces its stage's skeleton, required criteria and kit under all three configs (AGENTS §7).
+</acceptance_tests>
+
+## Checks to run
+<checks>
+Paste each command AND its output as evidence (verification ladder, rail BR-4):
+- pnpm verify:full (writes .verify/result.json for the current code)
+- git diff bp-20-tests-first -- tests/ supabase/tests tooling/rail-fixtures (expect no changes)
+- python3 scripts/bugs_for.py BP-20 --check
+- python3 scripts/validate_context.py
+</checks>
+
+<kpis>
+- Acceptance tests passed: 7/7 — pasted output.
+- Bug-register rows for BP-20 (home + also) with a passing test: 100% — `bugs_for.py BP-20 --check`.
+- Controls without a proven contract test (control inventory, every role): 0.
+</kpis>
+
+<design_checks>
+UI work only: tokens.css values only; UI_COPY checklist passes; axe shows 0 violations; keyboard path works; 320 px reflow works.
+</design_checks>
+
+<on_failure>
+Run the Resolution Loop (docs/STANDARDS.md §6): 3 different approaches, then a fallback that still meets the requirement; record it as a D# (type: resolution). Never edit a locked test or a rail; if one is wrong, stop and record a D# for Alicia. A prompt is never half-passed.
+</on_failure>
+
+<when_done>
+0. Tests first (rail BR-1): name the bp-20-tests-first tag in BUILD_LOG.
+1. Reviewer agent checks against this prompt. 2. Append to docs/BUILD_LOG.md. 3. Update docs/STATUS.md. 4. git commit.
+</when_done>
+
+Take your time. Quality matters more than speed. Do not skip validation steps.

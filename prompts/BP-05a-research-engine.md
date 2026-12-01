@@ -1,19 +1,19 @@
 # BP-05a: Research engine: step 0, stage rubric, researcher and verifier, tiers, dedupe
-Serves: R2, R4, R28, R31, R35 | Decisions: D86, D97, D98, D100, D101, D104, D108 | Phase: P6 | Depends on: BP-04 (passing in docs/BUILD_LOG.md)
+Serves: R2, R4, R28, R31, R35 | Decisions: D86, D97, D98, D100, D101, D104, D108, D115 | Phase: P6 | Depends on: BP-04b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M67), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - "Meets N of 10" is counted by code from per-criterion checks with a resolving, dated source inside the criterion's window; never from a number the model reports, and never shown as a percentage or score.
 - No research batch runs before the stage's step 0 is complete, and nothing researched here can reach a send: this prompt only fills criteria, tiers and evidence.
-- All untrusted text goes through the BP-03c quarantine; the cost reservation (BP-03a) wraps every model and search call.
+- All untrusted text goes through the BP-03c quarantine; the cost reservation (BP-03d) wraps every model and search call.
 </critical>
 
 <context>
 Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
 - docs/design/STAGE_PLAYBOOKS.md §2 (criteria, disqualifiers, step 0, tiers), §3 (research method), §8 (scale)
 - docs/spec/AGENTS.md §0, §1 (EvidenceCard, CriterionResult), §3 agents 3 (account researcher), 4 (criteria verifier), 16 (step-0 pattern extractor), §4 (stage configs), §5 (pipeline steps 1–4, rate limits)
-- docs/spec/DATA_MODEL.md §3b (segments, step0_inputs, agent_configs, icp_rubrics, icp_criteria, accounts, account_status_history, sources, evidence_claims, criterion_checks, workspace_dnc), the `account_fit` view, §4 Account state machine
+- docs/spec/DATA_MODEL.md §3b (segments, step0_inputs, accounts, account_status_history, criterion_checks, workspace_dnc, people; agent_configs, icp_rubrics, icp_criteria from BP-04b; sources, evidence_claims from BP-03b), §3d (suppression_global), §5 is_suppressed(), the `account_fit` view, §4 Account state machine
 - docs/spec/GUARDRAILS_CODE.md GC-J3, GC-C5; docs/design/SCREENS_SPEC.md §2 step 4 (step 0 screens); docs/DECISIONS.md D104 (fresh trigger vs stage window)
 Feature IDs covered: F-S2-13, F-S2-16, F-S2-18, F-S2-20. Guardrail IDs enforced: GC-J3, GC-C5.
 </context>
@@ -33,8 +33,9 @@ For any stage, the agents turn the founder's step 0 into a ranked set of account
 
 <scope>
 In:
-- Migrations for the §3b tables above (RLS, isolation test, backfills per DB-102), the `account_fit` integer view, the Account state machine trigger with history rows.
-- Step 0 (F-S2-18) as a setup step registered in the BP-04 wizard: pre-seed hypothesis form with the example template; seed "mark 3–5 best and 3 lost customers" by typing names or CSV import, then agent 16 shows shared facts to confirm; Series A+ closed-won import (≥3 wins) and pattern. A trigger blocks any research batch without step 0 for the current stage.
+- Migrations: segments, step0_inputs, accounts, account_status_history, criterion_checks, workspace_dnc, people, suppression_global and `is_suppressed()` (RLS, isolation test, backfills per DB-102); extend sources and evidence_claims only if needed (created in BP-03b); the `account_fit` integer view; the Account state machine trigger with history rows. Agent questions use the BP-03a service.
+- Suppression check before research (GC-D3): `is_suppressed()` is called before any research of a person or domain; suppress() and its endpoints come in BP-11b and BP-13.
+- Step 0 (F-S2-18) as a setup step registered in the BP-04a wizard: pre-seed hypothesis form with the example template; seed "mark 3–5 best and 3 lost customers" by typing names or CSV import, then agent 16 shows shared facts to confirm; Series A+ closed-won import (≥3 wins) and pattern. A trigger blocks any research batch without step 0 for the current stage.
 - Rubric engine (F-S2-16): criterion checks per account per criterion (met / not met / unknown, unknown_stale when expired), freshness windows from the stage config, required criteria, disqualifier gates shown separately, founder override with a note (audited).
 - Agent 3 (account researcher) with the three stage configs (AGENTS §4: order, sources, budgets, required criteria, tie-break), at least 2 counter-evidence searches, stop reasons, partial results never half-written to review.
 - Agent 4 (criteria verifier): re-fetch, quote check (BP-03b), date in window, a Small-model yes / no / can't tell judge; mismatches become unknown and re-tier.
@@ -83,6 +84,8 @@ Be ambitious inside the scope: handle dead links, pages that change, conflicting
 - Given a planted card whose quote no longer appears on the page When the verifier runs Then the criterion becomes unknown and the account is re-tiered (agent 4).
 - Given a CSV with a BOM, semicolons, a formula cell and 50,000 rows When imported Then it is streamed, the formula is stored as text and every rejected row is listed with a reason (DB-96, SEC-32).
 - Given the budget runs out mid-account When the researcher stops Then partial results are saved with a stop reason, the account keeps its previous tier, and nothing reaches review (agent 3).
+- Given two records for the same person (same email) When both are added to segments Then they are one person and only one first touch can ever be created for them (F-S2-13; re-tested at send in BP-12b).
+- Given a suppressed email or domain When research is requested for that person Then it is refused before any fetch or model call (GC-D3).
 </acceptance_tests>
 
 ## Checks to run
@@ -95,7 +98,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 12/12 — pasted output.
+- Acceptance tests passed: 14/14 — pasted output.
 - Bug-register rows for BP-05a (home + also) with a passing test: 100% — `bugs_for.py BP-05a --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

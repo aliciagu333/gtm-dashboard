@@ -1,7 +1,7 @@
 # BP-05b: Accounts screens: segment board, account list, ranking in words, bulk research start
-Serves: R1, R2, R4, R28, R35 | Decisions: D79, D86, D99, D108, D111 | Phase: P6 | Depends on: BP-05a (passing in docs/BUILD_LOG.md)
+Serves: R1, R2, R4, R28, R35 | Decisions: D79, D86, D99, D108, D111, D115 | Phase: P6 | Depends on: BP-05a (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: draft (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M67), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Fit is always "Meets N of 10" (plus "Required n of n" at pre-seed); no percentage, score, probability or confidence anywhere, including chart axes and tooltips.
@@ -31,7 +31,7 @@ In:
 - Segment board (F-S2-01): hypothesis, kill signal and pull-signal counts with denominators (replies, meetings, commitments — zero until later prompts feed them); pre-seed header with the keep/kill rule and, past the floor (2 batches, about 80 accounts), Keep / Reframe / Kill.
 - Account list (F-S2-02): company, "Meets N of 10", reason to reach out, signal, evidence strength word, last contacted, owner, stage track; sort and filter on every column; default sort by fit; Members get Mine / All (default Mine); Series A+ tier filter.
 - Ranking (F-S2-03): order from verified count, then freshness and triggers (stage tie-break), adjusted by outcomes later (BP-19 hook); each row's "Why this rank" shows its top 3 reasons in words.
-- "Research more accounts" button replacing the BP-03a test-only route: estimate, first run capped at 10, then the run.
+- "Research more accounts" button replacing the BP-03d test-only route: estimate, first run capped at 10, then the run.
 - Empty, loading and error states for every list; 320 px stacking.
 Out (do NOT do): account page and people (BP-06); lessons content (BP-19); universe at scale (BP-25); exports (BP-23).
 Be ambitious inside the scope: thousands of rows, long names, right-to-left names, ties, and a stage switch while the list is open.
@@ -59,7 +59,7 @@ Be ambitious inside the scope: thousands of rows, long names, right-to-left name
 | LIST.mine | Mine / All toggle | Members | List shown | Switches | Only owned accounts, or all | Preference saved | – |
 | LIST.row | Account row | All | List shown | Opens a row | Account page (BP-06; until then a placeholder) | None | – |
 | LIST.rank.why | "Why this rank" disclosure | All | Row shown | Expands | Top 3 reasons in words | None | – |
-| RESEARCH.more | "Research more accounts" → estimate → Start / Cancel | Owner, Admin | Step 0 done | Presses it, then Start | Run starts; status line announces it | Cost reserved; run rows | Over the cap or first run over 10: capped or refused with the reason; step 0 missing: "Finish step 0 first" |
+| RESEARCH.more | "Research more accounts" → estimate → Start / Cancel | Owner, Admin, Member | Step 0 done | Presses it, then Start | Run starts; status line announces it | Cost reserved; run rows | Over the cap or first run over 10: capped or refused with the reason; step 0 missing: "Finish step 0 first" |
 </interaction_contract>
 
 ## Acceptance tests

@@ -80,7 +80,7 @@ Order, top to bottom. A section is hidden when it is empty, except Needs you, wh
   - **Admin and Member:** Send to {Owner}, plus "{Owner} notified · waiting 40 min".
 - **Rules:**
   - Opt-outs never appear here: they are already handled, and the strip says "1 opt-out handled".
-  - "Not interested" suppresses automatically and only asks you to confirm the wording of the closing note, if one is sent.
+  - "Not interested" suppresses automatically and sends no closing note (D101); it shows in the strip as handled.
 
 ### 3b. LinkedIn to send
 A list of rows, each with the person, the message, a "Copy and open LinkedIn" button and a "Sent" toggle. With assisted send turned on, the button becomes "Paste for me". You always press Send yourself (D83). Each row also shows the daily count against the limit.

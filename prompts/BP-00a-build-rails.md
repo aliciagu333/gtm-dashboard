@@ -1,7 +1,7 @@
 # BP-00a: Build rails: scaffold, CI gates, hooks, verification ladder, test lock, supply chain
-Serves: R12, R20, R25, R34 | Decisions: D7, D34, D105, D107, D108 | Phase: P6 | Depends on: BP-00 (passing in docs/BUILD_LOG.md)
+Serves: R12, R20, R25, R34 | Decisions: D7, D34, D105, D107, D108, D115 | Phase: P6 | Depends on: BP-00 (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M65, D110) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M65, D110), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - These rails exist so later prompts cannot claim "done" without proof. Never weaken a rail to get green; a rail that blocks real work is changed only through a D# with Alicia's OK.
@@ -40,6 +40,7 @@ In:
 - Locking the rails: when this prompt passes, create the git tag `rails-locked`; from then on the hook blocks edits to `.github/`, `tooling/` and the test-runner configs. CI computes a hash manifest of `tests/`, `supabase/tests/` and `tooling/rail-fixtures/` at each `bp-NN-tests-first` tag and fails if a file from an earlier tag changed. **Human task (Alicia):** on GitHub, add a tag rule protecting `bp-*-tests-first` and `rails-locked`, require the CI check before merge, and add CODEOWNERS for `tests/**`, `.claude/**`, `.github/**` (click-by-click guide).
 - CI (GitHub Actions): every action pinned to a full commit SHA, `permissions: contents: read` by default, no `pull_request_target` or `workflow_run` on untrusted code, `pnpm install --frozen-lockfile --ignore-scripts` (allowlist packages that truly need scripts), gitleaks on the diff and history, dependency audit, a new-package check (the package exists on the npm registry, is at least 14 days old, is on the approved list in `tooling/approved-packages.json`, and matches the name in the prompt), Playwright traces uploaded with secrets masked, `verify:full` required for merge.
 - Production error pages show no stack traces or secrets.
+- Prompt tracking for the hooks: `pnpm verify:set-bp BP-NN` writes `.verify/current_bp` (the prompt in progress, read by the Stop hook and the execute-build-prompt skill); the Stop hook's `.verify/FAILING` marker is listed in `.gitignore` with the rest of `.verify/`. `.claude/settings.json` and `.claude/hooks/*.py` already exist (installed by Alicia, D108) and are read-only for Claude Code.
 - Hooks: confirm the PreToolUse test lock and the Stop hook (`.claude/hooks/*.py`) work with this toolchain; add `verify:fast` timing under 3 minutes.
 Out (do NOT do): any product table, auth, page or job (BP-01a onwards); real accounts or keys; any change that lets a later prompt skip a rung.
 Be ambitious inside the scope: prove each rail actually blocks a planted violation, not just that it runs on clean code.
@@ -53,7 +54,9 @@ Be ambitious inside the scope: prove each rail actually blocks a planted violati
 5. Environment isolation and production error pages. → Gate: boot with a production key in preview fails; an error page shows no stack trace.
 6. CI workflow with SHA pinning, least privilege, frozen lockfile, ignore-scripts, gitleaks, audit, new-package check. → Gate: each planted violation fails CI.
 7. Hooks against the real toolchain (demonstrate, do not edit them): test lock and Stop hook. → Gate: editing a committed file in tests/acceptance (by Edit, by `sed -i`, and with different letter case) is blocked; saying "done" without a fresh `.verify/result.json` is blocked, a question to Alicia is not, and after 3 blocks the hook writes a FAILING row itself.
-8. Write CLAUDE.md "Commands" (install, dev, verify:fast, verify:full, e2e, db test, mutation) and update docs/BUILD_LOG.md header to include "tests-first commit". → Gate: validator PASS.
+8. `verify:set-bp`, `.verify/current_bp` and `.verify/FAILING` handling. → Gate: the Stop hook reads the current prompt; FAILING is ignored by git.
+9. Write CLAUDE.md "Commands" (install, dev, verify:fast, verify:full, e2e, db test, mutation) and update docs/BUILD_LOG.md header to include "tests-first commit". → Gate: validator PASS.
+10. **Human task (Alicia):** on GitHub, protect `bp-*-tests-first` and `rails-locked` tags, require the CI check on `main`, and add CODEOWNERS for `.github/`, `tooling/` and `.claude/` (click-by-click guide). → Gate: pushing a moved tag is refused; a PR without CI can't merge.
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)

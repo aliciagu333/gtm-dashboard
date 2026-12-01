@@ -142,7 +142,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 | lost or ended sequence → watch | new dated trigger ≥90 days later; never if suppressed |
 
 **Sequence step**
-- **Email path:** draft → ready (reviewer agent + code checks) → approved → scheduled (recipient work hours) → preflight (internal: the `canSend` check, ≤60 s; there is no cancellable hold, D84) → sending → sent, failed_not_sent, or send_unknown (timeout or 5xx: never retried automatically; proof comes from the Bcc capture copy or the Owner's decision; a manual resend reuses send_key and message_id, D108).
+- **Email path:** draft → ready (reviewer agent + code checks) → approved → scheduled (recipient work hours) → preflight (internal: the `canSend` check, ≤60 s; there is no cancellable hold, D84) → sending → sent, failed_not_sent, or send_unknown (timeout or 5xx: never retried automatically; proof comes from the Sent folder, found by Message-ID through the mail adapter (D109), or the Owner's decision; a manual resend reuses send_key and message_id, D108).
 - **Edits after approval** void approval for all unsent steps (→ blocked); the Owner re-approves version n+1 (GC-A2).
 - **Before sent, a step can also move to:**
   - cancelled: reply, opt-out, bounce or Undo
@@ -155,7 +155,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 - prepared by an Admin or Member: needs_owner → waiting_owner → returned, or approved
 - once approved: → scheduled → sent, or failed_not_sent
 - if the Owner chooses not to answer: needs_owner → dont_reply
-- wrong person: steps pause at capture. The contact is suppressed when the ask-for-owner reply sends, or at 48h.
+- wrong person: steps pause at capture. The contact is added to this workspace's do-not-contact list (workspace_dnc, not the global suppression, D101) when the ask-for-owner reply sends, or at 48h.
 
 **Meeting**
 - booked → rescheduled → held / no_show / cancelled

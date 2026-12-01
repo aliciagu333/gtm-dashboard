@@ -1,7 +1,7 @@
 # BP-03b: Agent platform 2: safe fetch, sources and evidence, quote checker
-Serves: R2, R4, R12, R23, R31 | Decisions: D100, D105, D107, D108 | Phase: P6 | Depends on: BP-03a (passing in docs/BUILD_LOG.md)
+Serves: R2, R4, R12, R23, R31 | Decisions: D100, D105, D107, D108, D115 | Phase: P6 | Depends on: BP-03d (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M65, D110) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M65, D110), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Every web request goes through one safe fetch: addresses are checked when the connection is made, so no page can make the app reach internal or cloud-metadata addresses.
@@ -11,6 +11,7 @@ Status: approved (M65, D110) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <context>
 Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then:
+- docs/OPS_COST.md (free-source rate limits)
 - docs/spec/AGENTS.md §0 rules 4–6, §1 EvidenceCard, §5 Rate limits
 - docs/spec/DATA_MODEL.md §3b rows sources and evidence_claims
 - docs/spec/GUARDRAILS_CODE.md GC-G1, GC-F4
@@ -43,10 +44,11 @@ Be ambitious inside the scope: test redirects to blocked hosts, DNS that changes
 
 <steps>
 1. Tests first: every acceptance test (with `@spec:` tags) and `bugs_for.py BP-03b` row as failing tests; commit and tag `bp-03b-tests-first`. → Gate: all fail for the right reason.
-2. Safe fetch and network recorder. → Gate: address, redirect, scheme and port tests pass.
-3. Limits, content handling, robots.txt, politeness, source rate-limit settings. → Gate: limit tests pass.
-4. sources and evidence_claims migrations. → Gate: constraints and isolation pass.
-5. Quote checker and "couldn't read" outcomes. → Gate: GC-F4 tests pass.
+2. **Human task (Alicia):** create a free Companies House API key and a GitHub personal access token (read-only, public data), each with a click-by-click guide; she puts them in `.env.local` and the staging secret settings herself, never in chat. → Gate: a test fetch from each source succeeds within its rate limit.
+3. Safe fetch and network recorder. → Gate: address, redirect, scheme and port tests pass.
+4. Limits, content handling, robots.txt, politeness, source rate-limit settings. → Gate: limit tests pass.
+5. sources and evidence_claims migrations. → Gate: constraints and isolation pass.
+6. Quote checker and "couldn't read" outcomes. → Gate: GC-F4 tests pass.
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)

@@ -38,7 +38,7 @@ This builds on research/AG-6 GUARDRAILS.md (G1–G39). Where they differ, D79–
 | GC-C1 | Any human reply from anyone at the account, on any channel, stops all of the account's automated steps | DB trigger, W | Policy | Step 2 scheduled; human reply arrives; step 2 cancelled before hand-off |
 | GC-C2 | Auto-replies and OOO are not replies only when code finds auto-reply headers (Auto-Submitted, X-Autoreply, Precedence); a model "out of office" label without those headers is treated as a human reply and stops the account (D108). The contact pauses until the return date + 2 days (L), or 7 days if no date (L) | W | Policy | OOO back Monday; account not stopped; contact resumes Wednesday |
 | GC-C3 | A booked meeting stops the sequence. A hard bounce marks the address invalid forever | W, DB | Provider | Bounced address; queue a send; rejected |
-| GC-C4 | Wrong person: steps pause at once. The contact is suppressed when the ask-for-owner reply goes out or after 48h, whichever is first | W, J | Policy | No reply sent; 48h pass; suppressed |
+| GC-C4 | Wrong person: steps pause at once. The contact is added to this workspace's do-not-contact list (workspace_dnc, not the global suppression, D101) when the ask-for-owner reply goes out or after 48h, whichever is first | W, J | Policy | No reply sent; 48h pass; on the workspace do-not-contact list; other workspaces unaffected |
 | GC-C5 | Recontact only after a new verified trigger at least 90 days later (L), never if suppressed | API | Policy | Sequence ended 30 days ago; re-queue; rejected |
 
 ## D. Opt-out and suppression

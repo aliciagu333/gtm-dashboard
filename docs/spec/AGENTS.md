@@ -384,14 +384,14 @@ Warm paths (seed #8, Series A+ #6) count only from founder-given data.
 - **Regression suite:** about 100% pass to ship; a canary of 20% of sends or fewer; rollback per LEARNING.md.
 
 ## 8. Open questions
-1. **Tier A trigger window:** AG-22 says 30 days or less; the stage rubrics allow up to 90. Proposal: the stage window governs (L).
+1. **Tier A trigger window:** AG-22 says 30 days or less; the stage rubrics allow up to 90. **Resolved (D104):** tier A and bulk approve need a fresh trigger ≤30 days (90 for regulation); the stage window decides only whether a criterion counts toward N.
 2. **Required criteria for seed and Series A+** (§4) are our proposal; founders may want none.
 3. **Hosted use:** shared Companies House and GitHub keys pool their limits across workspaces. Should each workspace bring its own key?
 4. **Lever and Ashby:** posting API limits and terms are unverified.
-5. **Email verification:** no vendor chosen and no price.
-6. **After a stage switch:** should approved sequences keep running or pause for the question?
+5. **Email verification:** **Resolved (D113):** ZeroBounce on its EU endpoint, Bouncer as fallback (docs/spec/TOOL_CHOICES.md row 2).
+6. **After a stage switch:** **Resolved (D104):** approved sequences keep running; the Owner gets one "Keep or redraft" question per active account.
 7. **Reviewer cost:** the Large-tier reviewer doubles review cost. Test whether Mid with a different prompt catches the same seeded faults.
-8. **Tip library:** who writes and dates the first 100 tips?
+8. **Tip library:** **Resolved:** 138 sourced and dated tips in docs/content/TIPS.md (P4c close-out, D115).
 
 ## 9. Audit fixes (D100) and decisions (D101)
 - **Names follow DATA_MODEL:**

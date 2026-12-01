@@ -211,4 +211,15 @@
 | M66.1 | Assume unlimited time; make the product perfect | Decide | R36 | D# records no deadline and quality gates before the demo | done | D112 |
 | M66.2 | Don't ask Alicia to pick tools or cost plans | Decide | R13, R20 | Tool choices made by Claude with evidence, recorded, not escalated | done | D112 |
 | M66.3 | Continue P4c: write S2 build prompts (BP-05, BP-06) | Build | R34, R35, R4 | Prompts from _TEMPLATE with IDs, bug guards, contracts, tests; validator PASS | done | prompts/BP-05a, BP-05b, BP-06 (BP-05 split by size, prompt rule 8) |
-
+| M67.1 | Approve S2 prompts (BP-05a, BP-05b, BP-06) | Decide | R34 | Prompts marked approved | done | prompts/BP-05a, BP-05b, BP-06 |
+| M67.2 | Continue P4c: write S3 prompts (BP-07, BP-08, BP-09, BP-09b, BP-10) | Build | R34, R36 | Prompts from _TEMPLATE with IDs, bug guards, contracts, tests; validator PASS | done | prompts/BP-07…BP-10 |
+| M68.1 | Approve S3 prompts (BP-07, BP-08, BP-09, BP-09b, BP-10) | Decide | R34 | Prompts marked approved | done | prompts/BP-07…BP-10 |
+| M68.2 | Continue P4c: write S4 prompts (BP-11, BP-12, BP-13, BP-14) | Build | R34, R23 | Prompts from _TEMPLATE with IDs, bug guards, contracts, tests; validator PASS | done | prompts/BP-11…BP-14 |
+| M69.1 | Approve S4 prompts (BP-11…BP-14) | Decide | R34 | Prompts marked approved | done | prompts/BP-11…BP-14 |
+| M69.2 | Continue P4c: write S5–S6 prompts (BP-15, BP-16, BP-17, BP-18) | Build | R34, R21, R32 | Prompts from _TEMPLATE with IDs, bug guards, contracts, tests; validator PASS | done | prompts/BP-15…BP-18; SCREENS_SPEC §3a aligned to D101 |
+| M70.1 | Approve S5–S6 prompts (BP-15…BP-18) | Decide | R34 | Prompts marked approved | done | prompts/BP-15…BP-18 |
+| M70.2 | Continue P4c: write S7–S9 core prompts (BP-19…BP-23) | Build | R34, R5, R23 | Prompts from _TEMPLATE with IDs, bug guards, contracts, tests; validator PASS | done | prompts/BP-19…BP-23; FEATURES F-S7-11 wording and PERMISSIONS agency item 3 aligned to D109 |
+| M71.1 | Approve S7–S9 core prompts (BP-19…BP-23) | Decide | R34 | Prompts marked approved | done | prompts/BP-19…BP-23 |
+| M71.2 | Continue P4c: write P6b/P6c prompts (BP-24…BP-31), with tests for "Later" rows defined now (R36) | Build | R34, R36 | All 37 prompts written; validator coverage F 154/154, GC 49/49, prompts 37/37 | done | prompts/BP-24…BP-31 |
+| M71.3 | Remaining P4c groundwork (Claude only, D112): docs/spec/EVALS.md, docs/content/TIPS.md, tool-choice D# rows, internal cost + ops defaults, close-out audit | Specify | R12, R13, R36 | Files exist, decisions logged, independent review of the full prompt set | done | docs/spec/EVALS.md, docs/content/TIPS.md, docs/spec/TOOL_CHOICES.md (D113), docs/OPS_COST.md, D114–D117, docs/PROMPT_REVIEW_2026-12-01.md; 33 fixes applied (D115), 42 prompts |
+| M72.1 | Approve P6b/P6c prompts (BP-24…BP-31) | Decide | R34, R36 | Prompts marked approved | done | prompts/BP-24…BP-31 (BP-24, 30, 31 later amended by D115) |

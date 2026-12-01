@@ -1,7 +1,7 @@
 # BP-02: App shell and shared design components
-Serves: R2, R29, R30, R33 | Decisions: D84, D89, D90, D92–D96, D99, D102, D105, D107, D108 | Phase: P6 | Depends on: BP-01b (passing in docs/BUILD_LOG.md)
+Serves: R2, R29, R30, R33 | Decisions: D84, D89, D90, D92–D96, D99, D102, D105, D107, D108, D111, D115 | Phase: P6 | Depends on: BP-01b (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M65, D110) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M65, D110), amended by the close-out review (D115) (rules: docs/BUILD_PLAN.md "Prompt rules")
 
 <critical>
 - Style values come only from docs/design/tokens.css (via shadcn/ui themed by it): no hex codes, px font sizes or ad-hoc shadows in components. No serif or italic type, no thick left-edge accent bars, at most one filled blue button per screen region.
@@ -41,25 +41,26 @@ In:
 - App shell: left rail (Today · Accounts · Meetings · Settings), workspace name with a role badge in words, workspace switcher component, page title "{Workspace} · Today", hidden h1 per page; bottom tab bar under 860 px; layouts at ≤480 px per SCREENS_SPEC §8.
 - Today page skeleton in the SCREENS_SPEC §1 order with sections hidden when empty and Needs you showing "All clear".
 - Components: glance cell (label, number, status line with icon, one action, ⓘ); status word with color + icon (fixed words); Decision panel; Evidence list with source chips; disclosures "Show sequence" and "All 10 criteria" (in place, aria-expanded); ⓘ definition; "Do first" pill; empty state (status, teach in place, one action); Undo toast plus one `role="status"` line; activity log; chart frame with "View as table" (Recharts accessibilityLayer on); table that stacks into labelled rows; meeting card labels "Say this" / Background.
-- A term dictionary (`term('sequence')` etc., UI_COPY §3 rule 10) so plain-language mode (F-S9-09, BP-29) can switch words later without touching screens.
+- A term dictionary (`term('sequence')` etc., UI_COPY §3 rule 10) so plain-language mode (F-S9-09, BP-04b, D111) can switch words later without touching screens.
 - A non-production component gallery route showing every component in every state, used by the axe and reflow tests.
 - Undo framework: reversible actions register an undo handler and write an audit row (BP-01a). The activity log shows the caller's visible actions; if DATA_MODEL has no read path for non-Owner roles, add a SECURITY DEFINER function returning only the caller's own rows and record a D#.
 - CI lints: tokens only (stylelint), no `font-style: italic` or serif families, no left border wider than 1px, no raw hex in components.
 - The plain-text renderer for untrusted or model-written text (rail BR-8); security headers and CSP; the new-version banner.
 - Contract registry entries and `data-contract` attributes for every shell and gallery control.
-Out (do NOT do): real data on Today, accounts, queue or meetings (their own prompts); multi-workspace switching behaviour and Viewer home (BP-21); ⌘K menu and "?" sheet (BP-24); plain-language mode toggle (BP-29); visual polish beyond tokens.css (pre-launch pass, D85).
+Out (do NOT do): real data on Today, accounts, queue or meetings (their own prompts); multi-workspace switching behaviour and Viewer home (BP-21); ⌘K menu and "?" sheet (BP-24); plain-language mode toggle (BP-04b); visual polish beyond tokens.css (pre-launch pass, D85).
 Be ambitious inside the scope: handle empty, error and edge states, not just the happy path.
 </scope>
 
 <steps>
-1. Install shadcn/ui themed by tokens.css; load Geist and JetBrains Mono as tokens.css does. → Gate: gallery renders with tokens only; stylelint passes.
-2. Shell: rail, role badge, switcher component, mobile tab bar, page titles, hidden h1, focus outline, reduced motion. Rail items per role come from one permissions map that matches PERMISSIONS.md. → Gate: role test passes for Owner, Admin, Member, Viewer.
-3. Components in the Scope list, each matching style-preview-v11.html, each in the gallery with empty, loading, error and long-text states. → Gate: each component has a gallery entry and a unit test.
-4. Disclosures and ⓘ: keyboard, click, tap, hover, focus; Esc closes ⓘ; ≥24×24 px targets; ⓘ tied with aria-describedby. → Gate: keyboard e2e passes.
-5. Undo framework + `role="status"` line + activity log. → Gate: undo test passes and writes audit rows.
-6. Chart frame with "View as table" and the stacking table. → Gate: toggle test passes; the table holds the same numbers as the chart.
-7. Today skeleton with SCREENS_SPEC §1 order and empty behaviour; term dictionary. → Gate: empty workspace shows only header and "All clear".
-8. CI: axe on every gallery state and page; reflow at 320 px and 200% zoom on the queue card, approval card and kit card; the four style lints with failing fixtures. → Gate: all pass; each lint fails on its fixture.
+1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-02` row as failing tests; commit and tag `bp-02-tests-first`. → Gate: all fail for the right reason.
+2. Install shadcn/ui themed by tokens.css; load Geist and JetBrains Mono as tokens.css does. → Gate: gallery renders with tokens only; stylelint passes.
+3. Shell: rail, role badge, switcher component, mobile tab bar, page titles, hidden h1, focus outline, reduced motion. Rail items per role come from one permissions map that matches PERMISSIONS.md. → Gate: role test passes for Owner, Admin, Member, Viewer.
+4. Components in the Scope list, each matching style-preview-v11.html, each in the gallery with empty, loading, error and long-text states. → Gate: each component has a gallery entry and a unit test.
+5. Disclosures and ⓘ: keyboard, click, tap, hover, focus; Esc closes ⓘ; ≥24×24 px targets; ⓘ tied with aria-describedby. → Gate: keyboard e2e passes.
+6. Undo framework + `role="status"` line + activity log. → Gate: undo test passes and writes audit rows.
+7. Chart frame with "View as table" and the stacking table. → Gate: toggle test passes; the table holds the same numbers as the chart.
+8. Today skeleton with SCREENS_SPEC §1 order and empty behaviour; term dictionary. → Gate: empty workspace shows only header and "All clear".
+9. CI: axe on every gallery state and page; reflow at 320 px and 200% zoom on the queue card, approval card and kit card; the four style lints with failing fixtures. → Gate: all pass; each lint fails on its fixture.
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)
@@ -68,7 +69,7 @@ Be ambitious inside the scope: handle empty, error and edge states, not just the
 |---|---|---|---|---|---|---|---|
 | SHELL.rail.today / .accounts / .meetings / .settings | Rail links | Per PERMISSIONS (Viewer: no Settings) | Signed in | Clicks or presses Enter | That page; page title and hidden h1 update; rail item marked current | None | Forbidden route typed in the address bar: "You don't have access" page, no data |
 | SHELL.tabbar.* | Bottom tab bar (under 860 px) | Same as rail | Narrow screen | Taps a tab | Same as rail | None | Same as rail |
-| SHELL.switcher | Workspace switcher | Users with 2+ workspaces | Two memberships | Picks the other workspace | Title, role badge and data switch | Last-used workspace saved | One workspace: shows the name only, no control |
+| SHELL.switcher | Workspace switcher component (gallery only; switching data is BP-21 SWITCH.ws) | All roles | Gallery entry with one and with two workspace names | Opens it | Lists the names; one workspace shows the name only, no control | None (gallery) | One workspace: name only, no control |
 | SHELL.newversion.reload | "Reload" on the new-version banner | All | A deploy happened while the tab was open | Presses Reload | Fresh page, no lost input warning skipped | None | – |
 | CMP.disclosure.sequence / .criteria | "Show sequence" / "All 10 criteria" | Per card | Card shown | Click, Enter or Space | Expands in place; aria-expanded true; focus stays | None | Long content: scrolls inside, no layout break at 320 px |
 | CMP.info | ⓘ | All | Card shown | Click, tap, hover or focus | Definition ≤35 words; Esc closes; focus returns | None | – |

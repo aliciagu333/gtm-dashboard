@@ -4,7 +4,7 @@ Open-source, self-learning outbound GTM dashboard for any founder. Demo founder:
 
 ## CRITICAL
 - Read docs/INDEX.md first; load hot files, others only when needed.
-- Never send an email, LinkedIn message or any outbound message. Drafts only; product code must route every send through human approval. Only exception: the daily reply-capture test email to the founder's own address, on its own code path (GC-J1).
+- Never send an email, LinkedIn message or any outbound message. Drafts only; product code must route every prospect-facing send through human approval. Exceptions, each on its own code path: the daily reply-capture test email to the founder's own address (GC-J1), and transactional email to the workspace's own users (sign-in, invites, connect links, notifications, digests, exports) through one separate transactional sender that can never address a person in `people`, enforced by a lint and a test (D116).
 - Repo is PUBLIC: never commit private/, .env or secrets.
 - "Done" requires evidence: the command and its output.
 - Errors: resolve yourself with docs/STANDARDS.md §6; record the conclusion in docs/DECISIONS.md. Don't hand the user raw errors.
