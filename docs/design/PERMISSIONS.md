@@ -37,7 +37,7 @@
 | Sending | Set up reply forwarding / run capture test | ✓ | ✓ | – | – |
 | Drafts | Create / edit / regenerate draft | ✓ | ✓ | ✓ (own) | – |
 | Drafts | Reject with reason | ✓ | ✓ | ✓ (own) | – |
-| Drafts | "Draft anyway" at evidence None | ✓ | ✓ | ✓ | – |
+| Drafts | "Draft anyway" at evidence None (the account still cannot enter review without a sourced Why them and Why now; founder-input cards count) | ✓ | ✓ | ✓ | – |
 | Drafts | Acknowledge "Unverified" fact | ✓ | delegable | – | – |
 | Research | Run research / add accounts / bulk run (within cost cap) | ✓ | ✓ | ✓ | – |
 | Research | Edit segments; Keep/Kill segment | ✓ | ✓ | – | – |

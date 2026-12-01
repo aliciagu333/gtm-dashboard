@@ -106,7 +106,7 @@ Stop rules for every stage (locked):
 | ICP | Criteria wording, which are required, windows, weights, disqualifiers, ACV floor, best-customer set | Dated source per criterion; never a %; no LinkedIn-derived evidence |
 | Research | Batch size, warm/cold mix, contact count and roles, tier cutoffs | Free/paid source list excludes LinkedIn-derived vendors |
 | Messages | Wording, skeleton choice, offer terms, proof naming level (with permission) | No false claims; no naming without permission |
-| Sequence | Steps, spacing, channel order, recycle window 60–180 days | Owner approval per account + every reply; founder presses LinkedIn Send; any-reply stop; opt-out/bounce rules |
+| Sequence | Steps, spacing, channel order, recycle window 90–180 days (GC-C5) | Owner approval per account + every reply; founder presses LinkedIn Send; any-reply stop; opt-out/bounce rules |
 | Volume | Lower only | ≤30/day per mailbox ramping from 10; per-domain count; no rotation to evade limits |
 | Meeting | Length, qualification fields, kit sections | App sends nothing on booking |
 | Metrics | Every decision threshold | Learning counts human replies only; L tag shown on judgment thresholds |
