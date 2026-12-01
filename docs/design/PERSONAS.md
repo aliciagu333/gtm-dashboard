@@ -1,5 +1,7 @@
 # Persona coverage
 > Purpose: make sure the design works for every kind of person who uses it (M29), not just one founder type · Load: warm (design + test recruiting) · Updated: 2026-12-01 · Format: dimensions → archetypes → journey adaptations → test coverage
+> **Superseded where it conflicts (D99, D102):** current build references are docs/design/SCREENS_SPEC.md, DESIGN_V2.md, UI_COPY.md, STYLE_TOKENS.md + tokens.css, STAGE_PLAYBOOKS.md, FEATURES.md and docs/spec/*. Kept for history and rationale.
+
 
 "Every persona" can't be listed one by one, so coverage is built from the dimensions that change what a user needs. Every combination must map to an archetype the journey handles, and usability tests must include each archetype at least once across the two rounds.
 

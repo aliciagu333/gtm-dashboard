@@ -185,4 +185,6 @@
 | M55.1 | Start Phase 1: round 0 expert review of the design for archetypes A–H | Design | R29 | Fresh-agent reviews (heuristics + task walkthroughs) → fixes → ROUND0_REVIEW.md | done | docs/design/ROUND0_REVIEW.md, SCREENS_SPEC.md (D99) |
 | M56.1 | 'Try again': finish round 0 and report | Report | R16 | Consolidated 4 reviews (30 merged issues), wrote SCREENS_SPEC, fixed docs, FEATURES v3.0, summary in chat | done | D99 |
 | M57.1 | Continue: Phase 2 blueprint (data model, stage agents, guardrails in code, learning loop, LinkedIn paste helper) | Plan | R31, R35 | Spec docs + audit | done | docs/spec/ (D100, D101) |
-| M57.2 | Alicia approves the Phase 2 blueprint (or overrides D101 defaults) | Decide | R30 | Await approval, then Phase 3 build plan | pending | awaiting Alicia |
+| M57.2 | Alicia approves the Phase 2 blueprint (or overrides D101 defaults) | Decide | R30 | Await approval, then Phase 3 build plan | done | M58: approved |
+| M58.1 | Audit this chat's decisions and processes against every doc; make docs current, efficient, accurate | Review | R25, R26 | Stale-term sweep, INDEX/HANDOFF/ROADMAP/STATUS refresh, UI_COPY and STYLE_TOKENS restructured to current rules | done | docs/AUDIT_2026-12-01.md (D102) |
+| M58.2 | Start a new chat for Phase 3 using best practices | Plan | R16 | HANDOFF.md + start prompt; Phase 3 begins in the new chat | in-progress | docs/HANDOFF.md (Alicia opens the new chat) |

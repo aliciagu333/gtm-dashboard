@@ -8,9 +8,9 @@
 | P1 Research pilot | AG-3 writing + voice audit + audit | Claims tagged; audit done; template revised | done |
 | P2 Full research | AG-1, 2, 4–12 + audits | FINDINGS + AUDIT each; conflicts resolved | done |
 | P3 Synthesis | Playbooks, TRACEABILITY, targets | Every R# traced | done |
-| P4a Founder journey | NEEDS, DESIGN_BRIEF, PERSONAS (8 archetypes), JOURNEY_MAP, prototype, TEST_PLAN; round 0 expert review (D76); 2 founder rounds | Core tasks ≥80% unaided, SUS ≥80, 0 critical; Alicia approves | design done; validation pending |
-| P4b Feature spec | Every journey step → features with acceptance criteria; data model; agent design (AG-10); guardrails (AG-6); learning loop (AG-5); integrations (AG-12) | Every step + R# maps to features; Alicia approves | next |
-| P4c Build plan | Release slices S1–S9, build prompts BP-01…NN, eval sets (Lane research as example data), cost + ops plan | Every feature in a slice with tests; Alicia approves | after P4b |
+| P4a Founder journey | NEEDS, DESIGN_BRIEF, PERSONAS (8 archetypes), JOURNEY_MAP, prototype, TEST_PLAN; round 0 expert review (D76); founder rounds at P7 (D77) | Core tasks ≥80% unaided, UX-Lite ≥80 / SUS ≥68 floor, 0 critical; Alicia approves | design locked (D98); round 0 done (D99); founder rounds at P7 |
+| P4b Feature spec | FEATURES v3.0 (154), SCREENS_SPEC, docs/spec/ (DATA_MODEL, AGENTS, GUARDRAILS_CODE, LEARNING, LINKEDIN_HELPER) + SPEC_AUDIT | Every step + R# maps to features; Alicia approves | done (D100, D101; approved M58) |
+| P4c Build plan | Release slices S1–S9, build prompts BP-01…NN, eval sets (Lane research as example data), cost + ops plan | Every feature ID and guardrail ID in a prompt with tests; Alicia approves | next (new chat, D102) |
 | P6 Build | Slices in Claude Code, one BP at a time, reviewer + tests each | All BPs pass acceptance + evals | after P4a gate + P4c |
 | P7 Private beta | 5–10 real founders across archetypes A–H use it for 30 days | North-star + guardrail targets (set in P4c) | after core slices |
 | P8 Open-source launch | Public README, self-host wizard, docs, contribution guide | Install-to-first-value <15 min for a new user | after P7 |
@@ -33,7 +33,7 @@ Source: docs/design/FEATURES.md v2. Rule: build during/after P7 in this order; a
 - **Check:** P4c build plan assigns every ID above to a build prompt; validator of P4c fails if one is missing.
 
 ## Critical path
-P4a validation → P4b → P4c → P6 S1–S9 → P7 → P8. P4b and P4c may start while founder testers are recruited (D76).
+P4c → P6 S1–S9 → P7 (incl. founder usability rounds) → pre-launch design pass (D85) → P8. P4b and P4c may start while founder testers are recruited (D76).
 
 ## Metric tree (every action names the node it moves)
 Closed deals = qualified meetings × stage-to-stage conversion (discovery → pilot/proposal → close) (R32)

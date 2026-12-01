@@ -1,5 +1,7 @@
 > Audit note (D67): grounded evaluation is a design rationale, not a proven fix (C20); thresholds, uniform floor, deal weights and rollback triggers are judgment (L).
 # Learning loop spec (AG-5)
+> **Build spec (D100, D102):** the buildable version of this research is docs/spec/LEARNING.md. Where they differ, the spec wins.
+
 > Serves: R5, R6, R22 · Run: 2026-11-30 · Claim IDs refer to FINDINGS (AG-5)
 
 ## 1. Data captured per event

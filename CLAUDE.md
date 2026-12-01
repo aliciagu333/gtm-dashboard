@@ -9,6 +9,12 @@ Open-source, self-learning outbound GTM dashboard for any founder. Demo founder:
 - "Done" requires evidence: the command and its output.
 - Errors: resolve yourself with docs/STANDARDS.md §6; record the conclusion in docs/DECISIONS.md. Don't hand the user raw errors.
 
+## Build references (source of truth, D102)
+- Screens: docs/design/SCREENS_SPEC.md + DESIGN_V2.md; features: FEATURES.md; stages: STAGE_PLAYBOOKS.md; roles: PERMISSIONS.md; visual: docs/design/tokens.css (the only style values) + STYLE_TOKENS.md, reference docs/design/style-preview-v11.html; words: docs/design/UI_COPY.md (run its checklist).
+- Data: docs/spec/DATA_MODEL.md. Agents: docs/spec/AGENTS.md. Safety: docs/spec/GUARDRAILS_CODE.md (every rule has a test; never weaken). Learning: docs/spec/LEARNING.md. LinkedIn: docs/spec/LINKEDIN_HELPER.md.
+- Fixed rules: only the workspace Owner approves sends (account sequence once + every reply; gated bulk approve; replies never bulk); the founder presses LinkedIn Send; ≤30 emails/day per mailbox (and per domain), ramp from 10; opt-outs immediate everywhere; no LinkedIn-derived data; fit shown as "Meets N of 10", never a %; untrusted text only via the quarantined extractor; no serif/italic type, no thick left accent bars, light calm design.
+- Older design docs (IA, FLOWS, JOURNEY_MAP, wireframes) are history: where they conflict, the references above win.
+
 ## Workflow
 - Build work = numbered prompts in prompts/ (BP-00, BP-01 …), one at a time, via the execute-build-prompt skill.
 - After each: reviewer agent → docs/BUILD_LOG.md → docs/STATUS.md → git commit. Use /clear between prompts.

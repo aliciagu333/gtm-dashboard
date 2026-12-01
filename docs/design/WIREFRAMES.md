@@ -1,5 +1,7 @@
 # Wireframes (P4b step 4)
 > Purpose: low-detail layout of every screen in IA.md, with where each lives on the canvas · Load: warm · Updated: 2026-12-01 · Format: D78 step 4; canvas https://claude.ai/artifact/HUctnqkzWpzZKi6pGcukFp ; sources mirrored in docs/design/wireframes/
+> **Superseded where it conflicts (D99, D102):** current build references are docs/design/SCREENS_SPEC.md, DESIGN_V2.md, UI_COPY.md, STYLE_TOKENS.md + tokens.css, STAGE_PLAYBOOKS.md, FEATURES.md and docs/spec/*. Kept for history and rationale.
+
 
 ## How to read
 Grey boxes = content areas; one blue button = the main action; small blue text = notes (F-IDs, rules). Sample text only (brackets), no real companies. (S) = Should, built during the beta (R34). Fixed rules (D79–D81) shown on the Overview board.

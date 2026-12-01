@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Today preview v11</title>
+<title>Today preview v11 (final reference; content per SCREENS_SPEC)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
 :root{
-  --paper:#ffffff; --canvas:#f7f7f5; --ink:#0b0b0c; --ink-2:#55565b; --ink-3:#8b8c91;
+  --paper:#ffffff; --canvas:#f7f7f5; --ink:#0b0b0c; --ink-2:#55565b; --ink-3:#68696e;
   --line:#e6e6e3; --line-2:#d9d9d5;
   --blue:#1201ff; --blue-soft:#8b80ff; --blue-tint:#1201ff12;
   --amber:#b45309; --amber-tint:#fff3e2; --green:#1f7a00; --red:#c81e1e;
@@ -23,7 +23,7 @@ html,body{margin:0}
 body{font:400 15px/1.5 var(--sans);color:var(--ink);background:var(--canvas);-webkit-font-smoothing:antialiased}
 button{font:inherit}
 p{margin:0}
-:focus-visible{outline:none;box-shadow:0 0 0 3px #1201ff47;border-radius:2px}
+*:focus-visible{outline:2px solid var(--blue)!important;outline-offset:2px;box-shadow:none}
 
 /* ---------- shell ---------- */
 .shell{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
@@ -36,7 +36,7 @@ p{margin:0}
 .nav a{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:4px;color:var(--ink-2);text-decoration:none;font:500 14px/1 var(--sans)}
 .nav a:hover{background:var(--canvas);color:var(--ink)}
 .nav a.on{background:var(--ink);color:#fff}
-.nav a span{font:500 11px/1 var(--mono);opacity:.7}
+.nav a span{font:500 11px/1 var(--mono)}
 .rail .foot{margin-top:auto;display:grid;gap:8px}
 .eyebrow{font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
 .stage{display:inline-flex;align-items:center;gap:8px;font:500 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;border:1px solid var(--line-2);border-radius:4px;color:var(--ink)}
@@ -93,7 +93,7 @@ section{margin-bottom:40px}
 
 /* ---------- info tip ---------- */
 .iw{position:relative;display:inline-flex}
-.info{width:22px;height:22px;min-width:22px;border-radius:50%;border:1px solid var(--line-2);background:#fff;color:var(--ink-3);font:600 11px/1 var(--mono);cursor:pointer;display:grid;place-items:center;padding:0}
+.info{width:24px;height:24px;min-width:24px;border-radius:50%;border:1px solid var(--line-2);background:#fff;color:var(--ink-3);font:600 11px/1 var(--mono);cursor:pointer;display:grid;place-items:center;padding:0}
 .info:hover,.info[aria-expanded="true"]{color:var(--blue);border-color:var(--blue)}
 .tip{position:absolute;top:30px;right:0;z-index:20;width:250px;padding:12px 14px;background:var(--ink);color:#f3f3f1;border-radius:6px;font:400 13px/1.45 var(--sans);box-shadow:0 12px 32px #0000002e}
 .tip.left{right:auto;left:0}
@@ -106,7 +106,7 @@ section{margin-bottom:40px}
 .co h3{font:600 19px/1.1 var(--sans);letter-spacing:-.015em;margin:0}
 .co .eyebrow{margin-top:4px;display:block}
 .fit{display:flex;align-items:center;gap:10px}
-.fit .n{font:400 30px/1 var(--sans);letter-spacing:-.04em} .fit .d{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.fit .n{font:400 22px/1 var(--sans);letter-spacing:-.02em} .fit .d{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 
 .move{margin:0 10px;background:var(--ink);color:#fff;border-radius:6px;padding:22px 24px 20px;display:grid;gap:18px;position:relative;overflow:hidden}
 .move::after{content:"";position:absolute;right:-40px;top:-40px;width:220px;height:220px;background-image:radial-gradient(#ffffff26 1px,transparent 1.3px);background-size:10px 10px;-webkit-mask-image:radial-gradient(circle,#000,transparent 70%);mask-image:radial-gradient(circle,#000,transparent 70%);pointer-events:none}
@@ -272,7 +272,7 @@ section{margin-bottom:40px}
           <div><button class="btn blue">Reply <span class="ar">→</span></button></div>
         </div>
         <div class="cell">
-          <div class="hd"><span class="l"><span class="idx">02</span><span class="eyebrow">Meetings today</span></span>
+          <div class="hd"><span class="l"><span class="idx">02</span><span class="eyebrow">Next 24 hours</span></span>
             <span class="iw"><button class="info" aria-label="What does prep ready mean?" aria-expanded="false" aria-controls="t2">i</button><span class="tip" id="t2" role="note" hidden>Your meeting kit is complete: who is coming, why they booked, and what to say first.</span></span></div>
           <div class="big num">1</div>
           <div class="status s-green"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.5 8.2l2.3 2.3 4.7-4.8" stroke="#fff" stroke-width="1.8" fill="none"/></svg>2:00 pm, prep ready</div>
@@ -369,14 +369,14 @@ const data=[
 let i=0;const total=5;
 const $=id=>document.getElementById(id);
 function render(){const d=data[i%data.length],n=data[(i+1)%data.length];
- $('lg').textContent=d.lg;$('nm').textContent=d.nm;$('ab').textContent=d.ab;$('ct').firstChild.textContent=`All 10 criteria (${d.ft} confirmed) `;$('ft').innerHTML=d.ft+'<span style="color:var(--ink-3)">/10</span>';
+ $('lg').textContent=d.lg;$('nm').textContent=d.nm;$('ab').textContent=d.ab;$('ct').firstChild.textContent=`All 10 criteria (${d.ft} confirmed) `;$('ft').innerHTML='Meets '+d.ft+' <span style="color:var(--ink-3)">of 10</span>';
  $('dc').textContent=d.dc;$('av').textContent=d.av;$('pn').textContent=d.pn;$('pr').textContent=d.pr;$('se').textContent=d.se;$('sl').textContent=d.sl;$('sd').textContent=d.sd;
  $('hy').textContent=d.hy;
  $('evl').innerHTML=d.ev.map(e=>`<li><span class="k">${e[0]}</span><span class="fact">${e[1]}</span><a class="src" href="#"><i></i>${e[2]}</a></li>`).join('');
  const CN=['Same use case as your best customers','Size within your best-customer band','Uses the stack your best customers share','Named person in the champion role','Missing the capability your customers lacked','Dated evidence of the pain you solve','Trigger in the last 90 days','Warm path or shared connection','Budget at least your smallest customer’s','Region and compliance you already sell into'];
  $('cr').innerHTML=d.cr.map((c,k)=>`<li class="${c?'':'no'}"><span class="${c?'m':'u'}">${c?'✓':'?'}</span><span>${CN[k]}</span><span class="src ${c?'':'none'}"><i></i>${c?'Source':'Unknown'}</span></li>`).join('');
  $('sq').innerHTML=d.sq.map(s=>`<li><span class="day">${s[0]}</span><span class="ch">${s[1]}</span><span>${s[2]}</span></li>`).join('');
- $('count').textContent=`${i+1} of ${total}`;$('n1').textContent=n.nm;$('n1f').textContent=n.ft+'/10';
+ $('count').textContent=`${i+1} of ${total}`;$('n1').textContent=n.nm;$('n1f').textContent='Meets '+n.ft+' of 10';
  $('card').setAttribute('aria-label',`${d.nm}, account ${i+1} of ${total}`);
  if(i>=total-1){document.querySelector('.peek.p1').style.visibility='hidden';document.querySelector('.peek.p2').style.visibility='hidden'}}
 function next(){if(i>=total-1)return;const c=$('card');c.classList.add('out');setTimeout(()=>{i++;render();c.classList.remove('out');c.classList.add('in');requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.remove('in')))},300)}

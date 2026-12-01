@@ -7,7 +7,8 @@ Recommended effort: [medium | high]
 </critical>
 
 <context>
-Read docs/INDEX.md, then: [specific files]
+Read docs/INDEX.md and CLAUDE.md "Build references", then: [specific files, e.g. docs/design/SCREENS_SPEC.md §n, docs/spec/DATA_MODEL.md §n, docs/spec/GUARDRAILS_CODE.md IDs]
+Feature IDs covered: [F-…]. Guardrail IDs enforced: [GC-…].
 </context>
 
 <objective>
@@ -38,6 +39,10 @@ Paste each command AND its output as evidence:
 <kpis>
 - [metric]: [target] — measured by [how]
 </kpis>
+
+<design_checks>
+UI work only: tokens.css values only; UI_COPY checklist passes; axe shows 0 violations; keyboard path works; 320 px reflow works.
+</design_checks>
 
 <on_failure>
 Run the Resolution Loop (docs/STANDARDS.md §6): 3 different approaches, then a fallback that still meets the requirement; record it as a D# (type: resolution).

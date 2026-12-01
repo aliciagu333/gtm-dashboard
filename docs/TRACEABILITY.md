@@ -1,5 +1,5 @@
 # Traceability
-> Purpose: every requirement → its evidence and decisions, so nothing is built on guesswork · Load: warm · Updated: 2026-11-30 · Format: | R# | evidence (research/AG-N) | decisions | status |
+> Purpose: every requirement → its evidence and decisions, so nothing is built on guesswork · Load: warm · Updated: 2026-12-01 · Format: | R# | evidence (research/AG-N) | decisions | status |
 
 | R# | Evidence | Decisions | Status |
 |---|---|---|---|
@@ -31,7 +31,10 @@
 | R26 | all playbooks | D67 | in force |
 | R27 | assumption register (ROADMAP) | D42 | in force |
 | R28 | AG-1 conclusions 1–2, 8, INTERVIEW_GUIDE | D61 | evidenced; interviews pending |
-| R29 | PRODUCT_DESIGN_PLAYBOOK | D71 | P4a in progress |
+| R29 | PRODUCT_DESIGN_PLAYBOOK, AG-13–AG-18, round0 reviews | D71, D82, D84, D85, D88–D99 | design locked (D98); round 0 done (D99); founder rounds at P7 |
 | R30 | PRODUCT_DESIGN_PLAYBOOK | D55 | in force |
-| R31 | AG-10, AG-12 | D58, D68 | evidenced |
+| R31 | AG-10, AG-12, docs/spec/AGENTS.md | D58, D68, D100 | specified |
 | R32 | AG-11 kit + playbook, AG-4 | D59, D62, D68 | evidenced |
+| R33 | AG-17 market scan | D75 | in force |
+| R34 | FEATURES v3.0, ROADMAP backlog | D85 | in force (every Should/Later logged) |
+| R35 | AG-19, AG-20, AG-21, AG-22 (+ audits), STAGE_PLAYBOOKS | D86, D87, D97, D98, D100, D101 | specified |

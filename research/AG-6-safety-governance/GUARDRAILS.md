@@ -1,5 +1,7 @@
 # GUARDRAILS — non-negotiable rules for the build (AG-6)
 > Serves: R2, R23 · Run: 2026-11-30 · Rules cite FINDINGS claim IDs; (L) = judgment
+> **Build spec (D100, D102):** the buildable version of this research is docs/spec/GUARDRAILS_CODE.md. Where they differ, the spec wins.
+
 
 ## A. Human control
 G1 No email or LinkedIn message leaves without explicit founder approval (C1, C2, C6, C7).

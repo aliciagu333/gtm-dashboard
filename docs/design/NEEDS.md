@@ -1,5 +1,7 @@
 # Founder needs (P4a D1 Discover)
 > Purpose: evidenced founder pains the dashboard must solve · Load: warm (design work) · Updated: 2026-11-30 · Format: PRODUCT_DESIGN_PLAYBOOK D1 (≥3 sources per top pain)
+> **Superseded where it conflicts (D99, D102):** current build references are docs/design/SCREENS_SPEC.md, DESIGN_V2.md, UI_COPY.md, STYLE_TOKENS.md + tokens.css, STAGE_PLAYBOOKS.md, FEATURES.md and docs/spec/*. Kept for history and rationale.
+
 
 Gap: no founder interviews yet (founder demand unmeasured, AG-1 conclusion 4). Interviews (INTERVIEW_GUIDE) will confirm, re-rank or kill these.
 

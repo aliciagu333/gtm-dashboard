@@ -1,5 +1,7 @@
 # Journey map (P4a D3)
 > Purpose: every step of the user's journey → screen, job, persona variations, requirement, evidence · Load: warm · Updated: 2026-12-01 · Format: PRODUCT_DESIGN_PLAYBOOK D3
+> **Superseded where it conflicts (D99, D102):** current build references are docs/design/SCREENS_SPEC.md, DESIGN_V2.md, UI_COPY.md, STYLE_TOKENS.md + tokens.css, STAGE_PLAYBOOKS.md, FEATURES.md and docs/spec/*. Kept for history and rationale.
+
 
 | # | Step | Screen | Job | Persona variations (PERSONAS.md) | R# | Evidence |
 |---|---|---|---|---|---|---|

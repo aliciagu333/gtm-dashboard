@@ -1,5 +1,7 @@
 # AG-16 Glance-first design + LinkedIn automation — Findings
 > Serves: R2, R29, R30, R33 · Run: 2026-12-01 · Orchestrator research (8 searches) for M35 · Labels: High* = rule-setting authority / author's own work; L = judgment
+> **Build spec (D100, D102):** the buildable version of this research is docs/spec/LINKEDIN_HELPER.md. Where they differ, the spec wins.
+
 
 ## A. "Too text-heavy" — evidence
 | C# | Claim | Source | Tier | Conf |

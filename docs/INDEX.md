@@ -1,5 +1,5 @@
 # Index
-> Purpose: map of every file and when to load it · Load: hot · Updated: 2026-11-30 · Format: STANDARDS.md §1
+> Purpose: map of every file and when to load it · Load: hot · Updated: 2026-12-01 · Format: STANDARDS.md §1
 
 ## Hot — read at every chat start (≤2,000 words total)
 INDEX.md · PROTOCOL.md · REQUIREMENTS.md · STATUS.md
@@ -9,12 +9,13 @@ INDEX.md · PROTOCOL.md · REQUIREMENTS.md · STATUS.md
 - DECISIONS.md — every decision/resolution (conclusion + why)
 - ASK_LEDGER.md — every ask, done-test, status
 - ROADMAP.md — phases, gates, dependencies, metric tree
-- RESEARCH_PLAN.md — agents AG-1…9 and output contract
+- RESEARCH_PLAN.md — research agents and output contract (AG-1…AG-22 done; round0 reviews in research/round0/)
 - PRODUCT_SCOPE.md — everything the dashboard will do
 - HANDOFF.md — first message for a new chat
 - playbooks/ — PRODUCT_DESIGN_PLAYBOOK, WRITING_STANDARD, HACKATHON_PLAN (retired, D75). Research deliverables used as playbooks (not copied, D57): AG-10 AGENT_DESIGN_PLAYBOOK, AG-6 GUARDRAILS, AG-4 REPLY_PLAYBOOK, AG-11 MEETING_KIT_SPEC + CLOSING_PLAYBOOK, AG-2 ACCOUNT_SCORING, AG-5 LEARNING_LOOP_SPEC + METRICS, AG-7 UX_PRINCIPLES, AG-12 TECH_DESIGN, AG-8 COMPETITOR_MATRIX
 - TRACEABILITY.md — every R# → evidence + decisions
-- design/ — NEEDS, DESIGN_BRIEF, PERSONAS, JOURNEY_MAP (P4a; prototype, test plan, findings follow)
+- **Build references (source of truth, D102):** listed in CLAUDE.md "Build references" — design/SCREENS_SPEC, DESIGN_V2, FEATURES, STAGE_PLAYBOOKS, UI_COPY, STYLE_TOKENS + tokens.css, PERMISSIONS, style-preview-v11.html; spec/DATA_MODEL, AGENTS, GUARDRAILS_CODE, LEARNING, LINKEDIN_HELPER, SPEC_AUDIT; design/ROUND0_REVIEW
+- design/ history (superseded where they conflict): NEEDS, DESIGN_BRIEF, PERSONAS, JOURNEY_MAP, IA, FLOWS(_AUDIT), FEATURE_MAP, FEATURES_AUDIT, WIREFRAMES, TEST_PLAN, archive/
 
 ## Cold — open only for a specific need
 - private/USER_MESSAGES_VERBATIM.md — Alicia's exact words (gitignored)

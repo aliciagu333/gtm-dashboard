@@ -31,7 +31,7 @@ On 2026-12-01 Alicia asked to use the look of a public marketing site she likes.
 8. Dark mode comes from `.dark` and follows the system setting. Motion honours reduced-motion.
 9. Words follow docs/design/UI_COPY.md v2 (D89, D90). Text is in three layers: glance, decide and details.
    - **ⓘ definitions:** `.info` and `.info-panel`.
-   - **Show details:** `.disclosure`.
+   - **Show sequence / All 10 criteria:** `.disclosure`.
    - **Source chips:** `.src-chip`.
    - **Decision and Evidence labels:** `.section-label`.
 10. **Hierarchy (D92):**
@@ -48,7 +48,7 @@ On 2026-12-01 Alicia asked to use the look of a public marketing site she likes.
 | Blue #1201ff on white | 8.5 | Primary buttons, links |
 | White on blue | 8.5 | Button text |
 | #5c5c5c on smoke #f6f6f6 | 6.2 | Secondary text |
-| #6b7280 on white | 4.8 | Tertiary text (white only; 4.47 on smoke fails) |
+| #68696e on white / smoke | ≥5.0 | Tertiary text (D99; replaced #6b7280) |
 | #999999 on white | 2.85 | Not for text |
 | Success #1f7a00 on white | 5.5 | Success text (the site's lime #2cae00 is 2.9 and fails, so it is used as a fill only) |
 | Warning #b45309 / danger #dc2626 on white | 5.0 / 4.8 | Status text |

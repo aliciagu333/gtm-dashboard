@@ -1,5 +1,7 @@
 # FLOWS / IA / PERMISSIONS audit (P4b step 3)
 > Purpose: independent check of the step-3 design package · Load: cold · Updated: 2026-12-01 · Format: fresh-context reviewer, read-only, no web calls; coverage checked by script
+> **Superseded where it conflicts (D99, D102):** current build references are docs/design/SCREENS_SPEC.md, DESIGN_V2.md, UI_COPY.md, STYLE_TOKENS.md + tokens.css, STAGE_PLAYBOOKS.md, FEATURES.md and docs/spec/*. Kept for history and rationale.
+
 
 ## Verdict: PASS WITH FIXES
 Well structured; core send path safe. Seven blocking problems:

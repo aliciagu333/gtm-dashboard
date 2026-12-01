@@ -56,7 +56,7 @@ Defaults come from onboarding answers; Basics covers what most people ever chang
 
 ## 5b. Stage is always visible (D86, D87)
 - A stage chip sits in the header ("Seed · change"); clicking it opens Settings → Basics → Stage. Switching keeps history and shows what defaults will change before confirming.
-- The stage drives defaults everywhere: Accounts shows "Meets N of 10" against that stage's rubric; Today's approval card shows the stage's skeleton and sequence; Meetings opens the stage's kit (commitment ladder at pre-seed, qualified-opp checklist at seed, exit criteria at Series A+); the weekly email uses the stage's decision rules with L tags.
+- The stage drives defaults everywhere: Accounts shows "Meets N of 10" against that stage's rubric; Today's approval card shows the stage's skeleton and sequence; Meetings opens the stage's kit (commitment ladder at pre-seed, qualified-opp checklist at seed, exit criteria at Series A+); the weekly email uses the stage's decision rules with "our estimate" labels.
 - Every default is editable in Settings → Rules in plain words; locked safety rules are shown greyed with the reason.
 
 ## 5c. Read less, find everything (D89, D90, docs/design/UI_COPY.md v2)
@@ -64,7 +64,7 @@ Defaults come from onboarding answers; Basics covers what most people ever chang
   1. **Glance:** label, number, status and one action, at most 12 words.
   2. **Decide:** a labelled **Decision** of at most 12 words with the verb first, and **Evidence** of at most 2 short facts, each with a source-and-date chip.
   3. **Details:** everything else, opened in place.
-- **Show details** is used for evidence and plans, because they are needed to approve. The ⓘ button only defines terms and is never needed to act.
+- **Show sequence** and **All 10 criteria** are used for plans and evidence, because they are needed to approve. The ⓘ button only defines terms and is never needed to act.
 - Phrases are short but complete: no fragment chains and no internal codes.
 
 ## 6. What changes from the earlier wireframes

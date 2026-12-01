@@ -1,5 +1,7 @@
 # Design brief (P4a D2 Define)
 > Purpose: who we design for, the jobs, first value, success metrics, principles — approved before any screens · Load: warm · Updated: 2026-11-30 · Format: PRODUCT_DESIGN_PLAYBOOK D2 (1 page)
+> **Superseded where it conflicts (D99, D102):** current build references are docs/design/SCREENS_SPEC.md, DESIGN_V2.md, UI_COPY.md, STYLE_TOKENS.md + tokens.css, STAGE_PLAYBOOKS.md, FEATURES.md and docs/spec/*. Kept for history and rationale.
+
 
 ## Personas (summary — full coverage matrix in PERSONAS.md: 9 dimensions, 8 archetypes A–H)
 - **A. Pre-PMF technical founder** (e.g. a dev-tools founder pre-launch): has a product, unsure which segment buys; sells part-time between building. Needs discovery meetings and design partners. (N1, N7)

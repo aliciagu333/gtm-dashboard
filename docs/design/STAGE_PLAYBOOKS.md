@@ -65,7 +65,7 @@ Every stage: always offer an async option, since 67% of B2B buyers prefer a rep-
 
 Stop rules for every stage (locked):
 - Owner approves each account's whole sequence once and every reply individually (D84); only the Owner's approval releases a send (D79/D81).
-- Founder presses LinkedIn Send; a browser agent may paste (D83).
+- Founder presses LinkedIn Send; default is "Copy message and open LinkedIn", optional own extension pastes into the focused box (D83, D100, docs/spec/LINKEDIN_HELPER.md).
 - Any human reply stops all automated steps on the account. Auto-replies/out-of-office don't count; pause until return +2 days (L).
 - Opt-out: automatic, suppressed at once, no override, confirmed ≤48h; minimal hashed suppression record kept.
 - "Not interested" → suppress (D80). Bounce → stop and re-verify. Meeting booked → stop.
@@ -109,7 +109,7 @@ Stop rules for every stage (locked):
 | Sequence | Steps, spacing, channel order, recycle window 90–180 days (GC-C5) | Owner approval per account + every reply; founder presses LinkedIn Send; any-reply stop; opt-out/bounce rules |
 | Volume | Lower only | ≤30/day per mailbox ramping from 10; per-domain count; no rotation to evade limits |
 | Meeting | Length, qualification fields, kit sections | App sends nothing on booking |
-| Metrics | Every decision threshold | Learning counts human replies only; L tag shown on judgment thresholds |
+| Metrics | Every decision threshold | Learning counts human replies only; judgment thresholds labelled "our estimate" in the UI |
 
 ## 10. What the research could not settle (shown honestly in the product)
 No public benchmarks for pre-seed commitment rate or time to first design partner; nothing seed-specific with a disclosed n; Series A reply/meeting rates absent; most effect sizes are vendor data. The dashboard labels these L and replaces them with the founder's own numbers as data accumulates.

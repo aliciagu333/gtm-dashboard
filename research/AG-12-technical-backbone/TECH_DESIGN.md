@@ -1,5 +1,7 @@
 # GTM Dashboard — Tech design (for a non-technical owner)
 > Serves: R9, R12, R23, R31, R32 · Evidence: AG-12 FINDINGS (C#) · L = judgment
+> **Build spec (D100, D102):** the buildable version of this research is docs/spec/DATA_MODEL.md (schema; §3 superseded) and docs/spec/AGENTS.md. Where they differ, the spec wins.
+
 
 ## 1. Stack
 | Piece | Pick | What it is | Why | Cost |

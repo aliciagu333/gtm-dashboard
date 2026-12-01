@@ -1,5 +1,7 @@
 # Agent Design Playbook — outbound GTM dashboard
 > Serves: R2, R5, R31 · From AG-10 FINDINGS (C#) · L = judgment
+> **Build spec (D100, D102):** the buildable version of this research is docs/spec/AGENTS.md. Where they differ, the spec wins.
+
 
 ## Rules
 R1 Code first, AI second, agent last: known sequence → fixed workflow; agent only for open-ended research.

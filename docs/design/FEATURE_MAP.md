@@ -1,5 +1,7 @@
 # Feature map — where every feature lives (D84)
 > Purpose: show that the 3-screen design keeps all 131 features, and where each one goes · Load: warm · Updated: 2026-12-01 (draft; finalised after AG-17/AG-18) · Format: home → F-IDs; (S) Should, (L) Later
+> **Superseded where it conflicts (D99, D102):** current build references are docs/design/SCREENS_SPEC.md, DESIGN_V2.md, UI_COPY.md, STYLE_TOKENS.md + tokens.css, STAGE_PLAYBOOKS.md, FEATURES.md and docs/spec/*. Kept for history and rationale.
+
 
 ## The product in one line
 Research agents find the right accounts and the facts behind them → the dashboard writes each account's email + LinkedIn sequence → you approve each account once → it sends, follows up and stops on its own → replies and meetings come to you → it learns every week.

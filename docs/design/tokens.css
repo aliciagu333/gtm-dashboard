@@ -168,7 +168,7 @@ h1, h2, h3 { font-weight: var(--weight-regular); letter-spacing: var(--tracking-
 .info-panel { max-width: 320px; padding: var(--space-3) var(--space-4); background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-overlay); font-size: var(--text-sm); line-height: var(--leading-normal); }
 /* Source chip next to a short evidence fact (UI_COPY v2 rule 3) */
 .src-chip { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.02em; color: var(--muted-foreground); background: var(--secondary); border-radius: var(--radius-sm); padding: 2px 6px; white-space: nowrap; }
-/* "Show details" disclosure: expands in place, never a tooltip (UI_COPY v2 rule 4) */
+/* Disclosure ("Show sequence", "All 10 criteria"): expands in place, never a tooltip (UI_COPY rule 5) */
 .disclosure { background: none; border: 0; padding: 0; color: var(--primary); font: 500 var(--text-sm)/1.4 var(--font-sans); cursor: pointer; min-height: 24px; }
 .disclosure::after { content: " ▾"; } .disclosure[aria-expanded="true"]::after { content: " ▴"; }
 /* Section labels inside judged cards: DECISION / EVIDENCE */
