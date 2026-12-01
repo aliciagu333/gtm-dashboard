@@ -48,10 +48,19 @@ Everything is still there; only the first layer is always on screen.
 7. **Buttons are 1–3 words, verb first, and specific to the card.** Write "Approve sequence", "Edit", "Skip" or "Review 5". Sending actions confirm what goes to whom inside Show details.
 8. **Status words are fixed**: Ready, Needs you, Waiting, Paused, Stopped, Done. Each always comes with a color and an icon.
 9. **One idea per card, and one primary (blue) button per card.**
+10. **Write for the founder's goal.** The goal is getting customers, so every visible word must help decide or act. If it doesn't, move it to Layer 3 or cut it.
 11. **Say it once (D95).**
    - Each fact appears in exactly one place on screen. "Show more" layers add new information and never restate what is already visible.
    - Facts with the same shape go in a structured row (who, plus numbers with labels), not in a sentence.
-10. **Write for the founder's goal.** The goal is getting customers, so every visible word must help decide or act. If it doesn't, move it to Layer 3 or cut it.
+12. **Round 0 wording (D99).**
+   - Fit always reads "Meets 8 of 10" (never "8/10" or "fits").
+   - Buttons: "Approve", "Show sequence", "Later" and "Send to {Owner}".
+   - Status words: Ready, Needs you, Waiting, Paused, Stopped, Stalled, Done.
+   - "·" only inside chips and source tags, never in descriptions.
+   - Plain-language mode is on by default for "No customers yet" or services founders: "follow-up emails" not "sequence", "daily limit" not "cap", "recent news" not "trigger", "customer type" not "segment".
+   - Copy names the approver ("Dana approves each account once; each reply separately; any reply stops the sequence").
+   - Judgment numbers say "our estimate", never "L".
+13. **v7 serif proposal rejected (D94):** no serif or italic type.
 
 ## Audit of the current preview (M44)
 The 2026-12-01 preview showed **228 visible words**. The new version shows **≈105** (about 55% fewer), with the same information reachable.

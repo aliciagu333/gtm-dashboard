@@ -2,7 +2,7 @@
 > Purpose: where the project is right now · Load: hot · Updated: 2026-12-01 · Format: STANDARDS.md §1
 
 Phase: P4a Founder journey — design done, validation pending (round 0 expert review next, D76). Product, not hackathon (R33, D75)
-Now: Design locked (v11, D98). Next: P4a round 0 expert review → P4b spec gaps (data model, agents, guardrails) → P4c build plan + build prompts
+Now: Phase 1 (round 0 expert review) done, D99: ROUND0_REVIEW.md + SCREENS_SPEC.md. Next: Phase 2 blueprint gaps (data model, stage research agents, guardrails in code, learning loop, LinkedIn paste helper)
 Next:
 1. P4a round 0: fresh-agent expert review of the prototype for archetypes A–H → fix
 2. P4b feature spec (then P4c build plan)

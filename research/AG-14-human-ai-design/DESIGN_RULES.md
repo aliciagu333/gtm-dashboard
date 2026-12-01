@@ -1,5 +1,7 @@
 # AG-14 Design Rules — review-first AI outbound + meeting-to-close dashboard
 > Serves: R1, R2, R29, R30, R33 · Run: 2026-11-30 · Revised 2026-12-01 after AUDIT.md · Claim IDs refer to AG-14 FINDINGS (AG-7 C#, AG-6 G#, AG-12 where noted). "L" = judgment.
+> **Note (D99):** rules 33 (named delegate), 37 (item-by-item approval) and 45 (client Guest approves sends, per-client caps) are superseded by D81/D84/D97/D98: only the Owner approves sends, per account once plus every reply; Admins and Members "Send to {Owner}"; caps are per mailbox. See docs/design/SCREENS_SPEC.md §7.
+
 
 Project rules these design rules must never break: the founder (Owner) approves every send; LinkedIn is sent by hand; hard cap 30 sends/day per mailbox, ramping from 10 (AG-6 G5); opt-outs honoured within 48h, target immediately (AG-6 G21); sending uses gmail.send only in hosted Phase A (AG-12); no numeric AI confidence.
 

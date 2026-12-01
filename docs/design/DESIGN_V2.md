@@ -15,6 +15,7 @@ Everything else runs in the background.
 
 ## 3. Three screens, three questions (P10)
 ### Today — "what needs me now?" (task-based)
+> D99: the full section order, role and stage variants are specified in SCREENS_SPEC.md §1 (blockers → since you left → Needs you: Replies, LinkedIn to send, Next 24 hours, Approve → Agent asks → Review deck → Deals that need attention → Last week → status strip). style-preview-v11.html is the visual reference for components, not the full content.
 Glance row (≤4 cards, one number + one verb each): **Approve 5 accounts · Answer 2 replies · Send 3 on LinkedIn · 1 meeting tomorrow**. Below: one list in this fixed order —
 1. Agent asks (one-tap questions, ≤5/day, expire to a safe default that is never "send"; uncertainty in words, never numbers) (P4)
 2. Replies that need you (every reply needs approval) (D84)
@@ -34,7 +35,7 @@ Week calendar of company cards: company · time · stage tag · prep status (rea
 - **Basics (≤7):** pause all · daily cap · digest time · tone · do-not-contact · minutes per day · jobs.
 - **Rules:** type plain instructions ("never contact agencies", "lead with hiring news") → shown as editable rules with source and Keep/Undo.
 - **Advanced:** thresholds, autonomy per stage, booking/inbox/LinkedIn connections, team & roles, agency clients, cost, data, audit export.
-Setup (once, guided): product, **stage picker** (pre-seed / seed / Series A+, each with a one-line plain description; loads STAGE_PLAYBOOKS defaults), stage step 0 (hypothesis, or best/lost customers, or closed-won pattern), sales cycle, voice, inbox, domain check, reply capture, legal identity, booking link.
+Setup (once, guided; full steps in SCREENS_SPEC §2, first question "Who approves sends?"): product, **stage picker** (pre-seed / seed / Series A+, each with a one-line plain description; loads STAGE_PLAYBOOKS defaults), stage step 0 (hypothesis, or best/lost customers, or closed-won pattern), sales cycle, voice, inbox, domain check, reply capture, legal identity, booking link.
 
 ## 4. How the agent behaves
 - **Plan first** (P8): Monday plan card; items reference the plan version.

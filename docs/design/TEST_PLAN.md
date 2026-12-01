@@ -8,14 +8,14 @@ Recruit per PERSONAS.md: round 1 = archetypes A, B, C, D, E; round 2 = F, G, H +
 1. Intro (2 min): "We're testing the design, not you. Think out loud. There are no wrong answers."
 2. Background (3 min): How do you find and reach new customers today? How much time a week? What tools?
 3. Tasks (15 min) — say each task, then stay quiet:
-   T1 "Set it up for your company, as if you had 20 minutes a day." (screen 1)
-   T2 "Find your best accounts and tell me why each one fits." (screen 2)
-   T3 "Deal with today's queue." (screen 3) — watch: do they read the proof before approving?
-   T4 "You have a meeting tomorrow. Get ready for it." (screen 4)
-   T5 "Find out what worked last week and decide what to change." (screen 5)
-   For F, G, H: switch "Viewing as" to agency / sales hire / viewer first.
+   T1 "Set it up for your company, as if you had 20 minutes a day." (Setup)
+   T2 "Find your best accounts and tell me why each one fits." (Accounts)
+   T3 "Deal with today's queue." (Today) — watch: do they read the proof before approving?
+   T4 "You have a meeting tomorrow. Get ready for it." (Meetings)
+   T5 "Find out what worked last week and decide what to change." (Last week card / weekly email)
+   For F, G, H: sign in with the agency Admin / Member / Viewer test accounts (real roles, no "Viewing as" switch). Prototype: docs/design/style-preview-v11.html for Today; other screens per SCREENS_SPEC.md (D99).
 4. SUS (5 min): the 10 standard System Usability Scale statements, 1–5.
 5. Close (3 min): What was most valuable? What was least valuable or confusing?
 
 ## Scoring (Claude does from transcripts)
-Task success per task (unaided / with a hint / failed), time on task, errors, quotes; SUS score; issues by severity (critical = blocks the task, major = slows or misleads, minor = cosmetic). Gate: core-task success ≥80%, SUS ≥80, 0 critical issues.
+Task success per task (unaided / with a hint / failed), time on task, errors, quotes; SUS score; issues by severity (critical = blocks the task, major = slows or misleads, minor = cosmetic). Gate: core-task success ≥80%, UX-Lite ≥80 with SUS ≥68 floor (DESIGN_V2 §7), 0 critical issues.

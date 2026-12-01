@@ -2,6 +2,8 @@
 > Purpose: who can do what, per workspace — the pass/fail test for F-S8-01 · Load: warm · Updated: 2026-12-01 (v2 after FLOWS_AUDIT; agency model D81) · Format: role × action; ✓ allowed · own = items they created or own (F-S8-07a) · – not allowed (Viewer: control hidden; others: greyed with "Needs Owner — ask {name}", rule 35)
 > Rules: D79 + D81 — **only the Owner approves sends, and the Owner is always the founder of the company that sends** (in agency client workspaces the client founder is Owner; the agency is Admin). Send approval can never be delegated. D80 (no delegate), rule 33 (highest permission wins), rule 36 (Viewer hides agent/approval controls).
 
+> D99: rows updated after round 0; role behaviour on screen is in SCREENS_SPEC §7.
+
 ## Roles
 - **Owner** — the founder of the sending company. One per workspace. Approves every send; owns the mailbox authorization; controls data rights. Cannot be removed or replaced by an Admin; hand-off needs the current Owner's action or a logged support recovery (F-S8-15b).
 - **Admin** — runs setup, members and research. An agency is Admin in each client workspace. A GTM operator (C) is Admin by default. Never approves sends.
@@ -18,13 +20,14 @@
 
 | Area | Action | Owner | Admin | Member | Viewer |
 |---|---|---|---|---|---|
-| Sending | Approve and send email (item by item, incl. replies, follow-ups) | ✓ | – | – | – |
-| Sending | Approve LinkedIn item / Mark sent | ✓ | – | – | – |
+| Sending | Approve an account's whole sequence once (emails + LinkedIn) and every reply individually (D84) | ✓ | – | – | – |
+| Sending | Bulk approve gated accounts (7+ of 10, fresh trigger, required criteria met; held back: new segment, edited by others, compliance unknown in regulated) (D97/D98) | ✓ | – | – | – |
+| Sending | Mark LinkedIn message sent (Send always pressed by the founder, D83) | ✓ | – | – | – |
 | Sending | Turn on LinkedIn assisted send for own account (after risk notice) / run assisted paste | ✓ | – | – | – |
 | Sending | Manual-send fallback / Mark sent / answer "Any replies?" | ✓ | – | – | – |
-| Sending | Propose draft "ready for founder" | ✓ | ✓ | ✓ | – |
+| Sending | Send a prepared account or reply to the Owner ("Send to {Owner}"), nudge once a day | – | ✓ | ✓ (own) | – |
 | Sending | Propose suggested reply for approval | ✓ | ✓ | ✓ (own) | – |
-| Sending | Cancel a send during the hold | ✓ | – | – | – |
+| Sending | Undo an approval before the first send | ✓ | – | – | – |
 | Sending | Pause sending (workspace / mailbox) | ✓ | ✓ | – | – |
 | Sending | Resume after a health auto-pause (after checklist) | ✓ | – | – | – |
 | Sending | Lower daily cap | ✓ | ✓ | – | – |
@@ -46,15 +49,17 @@
 | Replies | Re-label reply intent | ✓ | ✓ | ✓ (own) | – |
 | Replies | Mark "They replied on LinkedIn" / paste a reply | ✓ | ✓ | ✓ (own) | – |
 | Meetings | Mark meeting booked | ✓ | ✓ | ✓ | – |
-| Meetings | View meeting kit | ✓ | ✓ | ✓ | Agenda + outcome only |
+| Meetings | View meeting kit | ✓ | ✓ | ✓ | Agenda + outcome; full kit if the Owner turns on "Can read meeting kits" for that Viewer |
 | Meetings | Confirm outcome / after-call | ✓ | ✓ | ✓ (own) | – |
-| Pipeline | View board | ✓ | ✓ | ✓ | ✓ (read-only) |
+| Pipeline | View board (Meetings → Pipeline filter; stalled deals on Today) | ✓ | ✓ | ✓ | ✓ (read-only) |
+| Research | See account reasoning (hypothesis, Why rows, criteria) | ✓ | ✓ | ✓ | ✓ |
 | Pipeline | Move stage | ✓ | ✓ | ✓ (own) | – |
 | Pipeline | Reassign owner / hand-off | ✓ | ✓ | – | – |
-| Lessons | View digest | ✓ | ✓ | ✓ | ✓ |
-| Lessons | Keep / Undo learned rule | ✓ | delegable | – | – |
+| Lessons | View Last week / Lessons tab / weekly email | ✓ | ✓ | ✓ | ✓ |
+| Lessons | Suggest a change to the Owner | – | ✓ | ✓ | – |
+| Lessons | Keep / Undo learned rule | ✓ | – | – | – |
 | Lessons | Approve improvement proposal | ✓ | delegable | – | – |
-| AI view | See raw AI reasoning / recommendation buckets | ✓ (agency-managed Owner home hides buckets) | ✓ | ✓ | – |
+| AI view | See raw AI reasoning / recommendation buckets (bucket hiding is report-only; the Owner still sees and approves every reply) | ✓ | ✓ | ✓ | – |
 | Review health | See own panel | ✓ | ✓ | ✓ | – |
 | Review health | See team panel | ✓ | – | – | – |
 | Settings | Workspace mode, regions, slip thresholds | ✓ | ✓ | – | – |

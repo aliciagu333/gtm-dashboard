@@ -40,6 +40,8 @@ On 2026-12-01 Alicia asked to use the look of a public marketing site she likes.
    - The Decision sits in a calm, light, rounded panel (#f6f7fb, soft border, no texture). Blue appears only in the arrow, the avatar initials and Approve. Never use a dark panel for decisions (Alicia, M52); the tone is calm and trustworthy, like Notion's soft callouts.
    - **No thick left-edge bars anywhere** (Alicia, M48). To make something stand out, use a full tinted box, a round icon badge, a small pill ("Do first"), or a full 1px colored border.
 
+> D99 accessibility fixes: tertiary text is `--ink-500` #68696e (≥5:1 on white, smoke, the decision panel and amber tint); never lower text opacity; focus is a solid 2px blue outline with 2px offset on every control (the old 3px translucent ring was 1.83:1). D88's Inter is superseded by Geist (D94).
+
 ## Contrast check (WCAG 2.2 AA, 4.5:1 for text)
 | Pair | Ratio | Use |
 |---|---|---|

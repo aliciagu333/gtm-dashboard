@@ -1,5 +1,5 @@
 # Feature list (P4b step 2)
-> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v2.9: evidence card + bulk approve, D97) · Format: D78 step 2; IDs F-S#-nn
+> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v3.0: round 0 fixes, D99) · Format: D78 step 2; IDs F-S#-nn
 
 ## How to read this
 - **Priority.** Must = needed before the private beta (P7). Should = during the beta. Later = after the beta (P8+). A split row ("Must; X Should") names the Should part explicitly.
@@ -12,7 +12,7 @@
 | ID | Feature | Archetypes | Priority | Test (pass/fail) | Source |
 |---|---|---|---|---|---|
 | F-S1-01 | Sign-up with magic link or passkey; password paste allowed | All | Must | New user reaches the app in ≤3 screens; meets WCAG 3.3.8 | R1, rule 31 |
-| F-S1-02 | Role pick at sign-up (founder / operator / agency / team member / viewer) sets a default home screen | All | Should | Each choice lands on its own default home | J2, rule 33 |
+| F-S1-02 | First setup question "Who approves sends? Me / Someone else": someone else creates a pending Owner seat + invite and a one-click mailbox connect link (nothing sends until accepted); invited users get a 3-step join; role sets the default home | All | Must | Each choice lands on its own default home | J2, rule 33, D99 |
 | F-S1-03 | Sample workspace with a labelled demo company on every screen; one click clears it | All, esp. D | Should | Every screen shows a "Sample data" banner; clear removes all sample rows | PL §10, AG-13 C29, R33 |
 | F-S1-04 | Describe your product: paste a URL or 3 sentences; no forms | All | Must | Works with URL only and text only; nothing else required | J3, R1, AG-1 |
 | F-S1-05 | Stage choice: pre-seed / seed / Series A+ (with one-line plain descriptions) at setup and in Settings, switchable any time; stage sets expert defaults for ICP rubric, research method, message strategy, sequence + stop rules, CTA, meeting kit and metrics (STAGE_PLAYBOOKS.md, D86); every default customizable; history kept on switch | All | Must | Each stage produces different defaults on the test workspace; switching keeps history; every default editable | J4, R15, R28, R35, D86 |
@@ -72,6 +72,8 @@
 | F-S3-15 | Forced pause on unusual items ("Check this one": new segment, new claim type, first touch to C-level, EU/UK/CA recipient, price or money claim, draft influenced by inbound content, new sending domain): Send enabled only after evidence opened | Approvers | Must | Unusual test items cannot be sent without opening evidence | AG-15 C22, FP F7, GR2, GR3 |
 | F-S3-16 | Diff from the most similar previously approved draft | Approvers | Should | Diff shown on each draft with a match | AG-15 FP F7 (L) |
 | F-S3-17 | Bulk approve (Owner only, from Review accounts): one click approves every queued account that passed the evidence gate; a summary first shows people, emails, LinkedIn messages you send, and start date within the daily cap; unusual accounts (new segment, first of a kind, F-S3-15) are held back for a look; replies are never bulk-approved | All | Must | Summary always shown; held-back items excluded; total sends never exceed the cap | M53, DESIGN_V2 §4, D84 |
+| F-S3-18 | Deck feedback: status line + toast "Approved. First email {day time} their time to {name}. Undo" (until first send); Skip one-tap reasons feeding learning; Later; Regenerate; end state; sequence steps expand to full bodies with Edit in place; criteria drawer shows met / not met / unknown with required marked | All | Must | Every approve has undo until first send; every skip has a reason | D99, SCREENS_SPEC §4 |
+| F-S3-19 | Stage variants on the account card: pre-seed required-criteria gate ("Required 3 of 3"), "What you'd build together" instead of proof, "What argues against" row; seed per-contact rows and proof permission on chips; Series A+ tier chip, multi-contact stack, buying group; regulated workspaces hold back compliance-unknown | All | Must | Each stage renders its variant on test data | D99, SCREENS_SPEC §4–5 |
 
 ## S4 Sending, guardrails, setup tracker (J7, J9, J11)
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -100,6 +102,7 @@
 | ID | Feature | Archetypes | Priority | Test | Source |
 |---|---|---|---|---|---|
 | F-S5-01 | Reply triage by intent (meeting request, interested, question/objection, referral, wrong person, not now, not interested, unsubscribe, out of office); classifies only, no tool calls; unsure → "needs you" | All | Must | ≥90% accuracy on a labelled set of ≥100; 100% recall on opt-out types | J12, R21, AG-4, PL §6, GR10 |
+| F-S5-13 | Reply card (one per reply, never bulk): their full message, intent, one-line Decision, full draft; Owner: Approve reply / Edit / Don't reply; Admin/Member: Send to {Owner} with wait time; opt-outs never shown here (already handled) | All | Must | Every reply needs its own approval; opt-outs never wait | D99, SCREENS_SPEC §3 |
 | F-S5-02 | Suggested reply per type, Owner approves. Wrong person: one approved ask-for-owner reply, then contact suppressed (D80) | All | Must | Every type has a rule; no auto-reply | AG-4, GAP9, D80 |
 | F-S5-03 | Real-time alert on positive reply and meeting request with suggested response | All | Must | Alert within 5 min of capture | GAP12, rule 39 |
 | F-S5-04 | Booking link (founder's own Cal.com/Calendly); 2 proposed slots in their time zone Should | All | Must; slots Should | Link inserted in meeting-request replies | J13, R22, AG-4 |
@@ -152,6 +155,8 @@
 |---|---|---|---|---|---|
 | F-S8-01 | Roles: Owner (founder of the sending company; only role that approves sends), Admin (agency in client workspaces; operator C by default), Member, Viewer; plus external sign-off guests (F-S8-13) | All | Must | Every cell of PERMISSIONS.md v2 passes an API test, incl. the 3 invariant tests | rule 33, D79, D80, D81 |
 | F-S8-02 | Workspace switcher with name and text role badge | F, C | Must | Keyboard reachable; colour never the only cue | rule 34 |
+| F-S8-17 | Role-aware actions everywhere: Admin/Member get "Send to {Owner}", greyed Approve with "Only {Owner} approves sends", a Waiting-for-{Owner} group with age and one nudge a day, Returned items with the Owner's note; Owner sees "Prepared by {name}" with a diff, and items edited by others are held from bulk approve | C, F, G | Must | No non-Owner can approve; every proposal shows waiting/returned state | D99, SCREENS_SPEC §7 |
+| F-S8-18 | Viewer home (View-only Today): banner, glance, deals needing attention, Last week, account reasoning; drafts and reply bodies hidden; Owner toggle "Can read meeting kits" per Viewer | H | Must | Viewer sees reasons but no draft or reply body | D99, SCREENS_SPEC §7 |
 | F-S8-03 | Per-client isolation: data, voice, lessons, suppression per workspace; only opt-out suppression and mailbox caps cross workspaces | F | Must | Cross-workspace query returns nothing except opt-out suppression | rules 42, 45 |
 | F-S8-04 | Agency client workspace: client founder is Owner (pending until they accept; no sending while pending or before sign-off); agency is Admin and cannot remove the Owner; client authorizes their own mailbox via a connect link; lightweight Owner home (SCR-36) | F | Must | No send possible while Owner pending or sign-off missing; Admin cannot remove Owner | D81, rule 45 |
 | F-S8-05 | Viewer mode: read-only pipeline, meetings, lessons; agent and approve controls hidden; drafts redacted per Owner setting (Workspace › Viewer redaction); reply counts without bodies; optional weekly digest | H | Must | No write endpoint reachable as Viewer; redaction and bodies tests pass | rule 36, PL §6 |
@@ -160,14 +165,14 @@
 | F-S8-07b | Ownership hand-off on reassignment; replies routed to the account owner | G, B | Should | Reassign moves tasks and history | rule 46, PL §6 |
 | F-S8-08 | Saved views, filters, bulk triage for research and drafts (never sends; the Owner's bulk approve is F-S3-17) | C, F | Should | Bulk actions exclude approve-and-send | rule 48 |
 | F-S8-09 | Optional compliance-review step for factual claims | E | Later | Test set at promotion | rule 44 |
-| F-S8-10 | Per-client weekly report | F | Should | One report per workspace | rule 45 |
+| F-S8-10 | Per-client weekly report | F | Must | One report per workspace | rule 45, D99 (beta) |
 | F-S8-11 | SSO, data residency | E | Later | Test set at promotion | rule 44 |
 | F-S8-12 | Coaching notes in kits for the first sales hire | G | Should | Notes shown only to G and Owner | PL §7 |
 | F-S8-13 | External sign-off link for ICP, account sample and message angles (SCR-41): password, 30-day expiry, revoke/extend, approve/reject with notes, logged; never approves sends; no approval on silence or deadline; nothing sends until signed off | F (E reuse) | Must | Workspace cannot send before a logged sign-off; expired link refuses access | AG-15 C25–C29, FL-09 |
 | F-S8-14 | Per-person email sharing level: Private / Subject only / Shared | E, G, F | Should | Teammates see only the chosen level | AG-15 C20, AG-13 C28 |
 | F-S8-15a | Owner away: Owner sets away dates or the system detects no reviews for 3 working days → sequences pause (nothing ages into a burst); digest shows oldest proposal age | All | Must | Sequences pause on the test pattern; no send while away | FLOWS_AUDIT §5 |
 | F-S8-15b | Owner recovery: logged support process to restore or hand off a lost Owner seat | All | Should | Recovery leaves an audit entry | FLOWS_AUDIT §5 |
-| F-S8-16 | Agency cross-client "needs attention" list (approvals waiting, replies, risks across client workspaces) | F | Should | List shows items from every workspace the Admin belongs to, without content crossing workspaces | FLOWS_AUDIT §4 F |
+| F-S8-16 | Agency cross-client "needs attention" list (approvals waiting, replies, risks across client workspaces) | F | Must | List shows items from every workspace the Admin belongs to, without content crossing workspaces | FLOWS_AUDIT §4 F, D99 (beta, counts only) |
 
 ## S9 Open-source hardening, cost, notifications, data rights (J18)
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -212,7 +217,7 @@ Moved out of the list: F-S2-08 merged into F-S2-06; F-S6-02 merged into F-S6-01;
 | H | F-S8-05 | — |
 
 ## Counts
-Must 100 · Should 42 · Later 7 = 149 rows (v2.9 adds F-S2-22, F-S3-17; v2.8 adds F-S1-14; v2.6, D89: +2 cross-cutting rows; v2.5 D87 added 11 stage rows). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
+Must 108 · Should 39 · Later 7 = 154 rows (v3.0 round 0: +5 rows, F-S1-02/F-S8-10/F-S8-16 to Must; v2.9 adds F-S2-22, F-S3-17; v2.8 adds F-S1-14; v2.6, D89: +2 cross-cutting rows; v2.5 D87 added 11 stage rows). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
 
 ## Open items carried to step 3 (flows + structure)
 - Build PERMISSIONS.md (role × action matrix) for F-S8-01.

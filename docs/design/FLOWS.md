@@ -1,5 +1,7 @@
 # User flows (P4b step 3)
 > Purpose: how every type of user moves through the dashboard, step by step, including what goes wrong · Load: warm · Updated: 2026-12-01 (v2 after FLOWS_AUDIT) · Format: D78 step 3; FL-nn = flow; SCR-nn = IA.md screen; F-IDs = FEATURES.md v2.2; PL/FP = AG-13 / AG-15 patterns
+> **Superseded where it conflicts (D99, round 0):** current source of truth is DESIGN_V2.md + SCREENS_SPEC.md + DECISIONS D84–D99. In particular: approval is per account once plus every reply (D84, bulk approve D97/D98, no hold); navigation is 3 screens + Settings (D84); stages are pre-seed / seed / Series A+ (D86); the founder or client founder is Owner, set by the first setup question (SCREENS_SPEC §2); lessons live in the weekly email and the Last week card/Lessons tab (SCREENS_SPEC §6).
+
 > Fixed rules (D79, D80, D81): only the Owner approves sends, and the Owner is always the founder of the sending company (agency client workspaces: client founder = Owner, agency = Admin); LinkedIn by hand; ≤30 emails/day per mailbox across workspaces, ramping from 10 (LinkedIn doesn't count); opt-outs suppressed at once and confirmed within 48h; hosted beta sends via gmail.send only; replies come in by forwarding filter, "Replied" button or paste; no numbers for match/confidence; every fact cites its source; WCAG 2.2 AA. "(Should)" marks steps that arrive during the beta.
 
 ## Flow index

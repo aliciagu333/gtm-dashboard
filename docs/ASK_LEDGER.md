@@ -182,3 +182,5 @@
 | M53.4 | Alicia decides bulk-approve bar and whether she wants automatic sending | Decide | R35 | Await answers | done | M54: 7+ of 10; bulk approve only, no automatic sending (D98) |
 | M54.1 | Confirm 7+ bar and bulk approve only; no new preview | Decide | R35 | D98; v11 is the final design reference | done | D98 |
 | M54.2 | Outline the entire remaining plan | Report | R16 | Plan in chat: P4a round 0 → P4b spec → P4c build plan → P6 build S1–S9 → P7 beta → launch design pass → P8 launch | done | chat |
+| M55.1 | Start Phase 1: round 0 expert review of the design for archetypes A–H | Design | R29 | Fresh-agent reviews (heuristics + task walkthroughs) → fixes → ROUND0_REVIEW.md | done | docs/design/ROUND0_REVIEW.md, SCREENS_SPEC.md (D99) |
+| M56.1 | 'Try again': finish round 0 and report | Report | R16 | Consolidated 4 reviews (30 merged issues), wrote SCREENS_SPEC, fixed docs, FEATURES v3.0, summary in chat | done | D99 |

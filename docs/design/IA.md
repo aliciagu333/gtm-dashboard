@@ -1,5 +1,7 @@
 # Information architecture (P4b step 3)
 > Purpose: what the product tracks, how it's organised, how people move around, and every screen · Load: warm · Updated: 2026-12-01 (v2 after FLOWS_AUDIT) · Format: D78 step 3 — object model → sitemap → navigation → screen list
+> **Superseded where it conflicts (D99, round 0):** current source of truth is DESIGN_V2.md + SCREENS_SPEC.md + DECISIONS D84–D99. In particular: approval is per account once plus every reply (D84, bulk approve D97/D98, no hold); navigation is 3 screens + Settings (D84); stages are pre-seed / seed / Series A+ (D86); the founder or client founder is Owner, set by the first setup question (SCREENS_SPEC §2); lessons live in the weekly email and the Last week card/Lessons tab (SCREENS_SPEC §6).
+
 > Inputs: FEATURES.md v2.2 (F-IDs), JOURNEY_MAP (J#), PERSONAS (A–H), AG-13 PATTERN_LIBRARY (PL §), AG-14 DESIGN_RULES (rule #), D79, D80, D81. Flows live in FLOWS.md; who can do what lives in PERMISSIONS.md.
 
 ## 1. Object model (what the product tracks)
