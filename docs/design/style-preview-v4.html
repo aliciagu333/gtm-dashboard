@@ -1,0 +1,251 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Today preview v4</title><style>[hidden]{display:none!important}/*
+ * Placeholder design tokens (D88). The ONLY place colors, fonts, spacing, radii and
+ * shadows are defined. Every component uses these variables; no hard-coded values.
+ * The pre-launch visual design pass (D85) replaces this file only.
+ *
+ * Look inspired by a public marketing site Alicia likes (measured 2026-12-01):
+ * white/smoke surfaces, near-black text, one electric-blue accent, monospace
+ * uppercase labels and square buttons. No third-party logos, names, images,
+ * illustrations or licensed font files are used. Fonts are open-licensed (OFL).
+ * Variable names follow shadcn/ui so the theme drops into the stack (AG-12/AG-14).
+ * Contrast checked against WCAG 2.2 AA (see STYLE_TOKENS.md).
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@350;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap");
+
+:root {
+  /* ---------- Fonts ---------- */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* ---------- Raw palette ---------- */
+  --ink: #000000;          /* primary text */
+  --ink-700: #5c5c5c;      /* secondary text: 6.7:1 on white, 6.2:1 on smoke */
+  --ink-500: #6b7280;      /* tertiary text on white only (4.8:1); not on smoke */
+  --ink-300: #999999;      /* non-text only: icons beside a label, disabled fills */
+  --line: #e4e4e4;         /* default border */
+  --line-strong: #d9d9d9;  /* inputs, table rules */
+  --smoke: #f6f6f6;        /* secondary surface, quiet buttons */
+  --paper: #ffffff;        /* page */
+  --blue: #1201ff;         /* accent: primary actions, links, focus (8.5:1 on white) */
+  --blue-tint: #1201ff1a;  /* selected rows, accent backgrounds */
+  --green: #1f7a00;        /* success text (5.5:1) */
+  --green-fill: #55ff00;   /* success dot / chip fill, decorative only, never text */
+  --green-tint: #e4ffdb;   /* success background */
+  --amber: #b45309;        /* warning text (5.0:1) */
+  --amber-tint: #fff4e5;
+  --red: #dc2626;          /* danger text (4.8:1) */
+  --red-tint: #fdecec;
+
+  /* ---------- Semantic (shadcn/ui names) ---------- */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--blue);
+  --primary-foreground: #ffffff;
+  --secondary: var(--smoke);
+  --secondary-foreground: var(--ink);
+  --muted: var(--smoke);
+  --muted-foreground: var(--ink-700);
+  --accent: var(--blue-tint);
+  --accent-foreground: var(--ink);
+  --destructive: var(--red);
+  --destructive-foreground: #ffffff;
+  --success: var(--green);
+  --success-background: var(--green-tint);
+  --warning: var(--amber);
+  --warning-background: var(--amber-tint);
+  --danger-background: var(--red-tint);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--blue);
+
+  /* Charts (Recharts): accent + neutrals; status colors keep their meaning */
+  --chart-1: var(--blue);
+  --chart-2: #000000;
+  --chart-3: #8a8a8a;
+  --chart-4: #c4c4c4;
+  --chart-5: #7a6bff;
+
+  /* ---------- Type scale (px; rem = /16) ---------- */
+  --text-xs: 0.75rem;    /* 12: labels, chips (mono, uppercase) */
+  --text-sm: 0.875rem;   /* 14: body in dense tables, buttons */
+  --text-base: 1rem;     /* 16: body */
+  --text-lg: 1.25rem;    /* 20: card titles */
+  --text-xl: 1.5rem;     /* 24: section headings */
+  --text-2xl: 2rem;      /* 32: screen titles */
+  --text-3xl: 2.75rem;   /* 44: one-number glance stats */
+  --leading-tight: 1.1;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.04em;  /* headings ≥24px */
+  --tracking-label: 0.08em;   /* mono uppercase labels and buttons */
+  --weight-light: 350;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --content-max: 1300px;
+  --reading-max: 760px;
+
+  /* ---------- Shape, depth, motion ---------- */
+  --radius-none: 0px;     /* buttons */
+  --radius-sm: 4px;       /* chips, inputs */
+  --radius: 6px;          /* cards, panels (shadcn --radius) */
+  --radius-lg: 12px;      /* dialogs */
+  --radius-full: 9999px;  /* status dots, avatars */
+  --shadow-raised: 0 1px 3px #0000001a, 0 1px 2px -1px #0000001a;
+  --shadow-overlay: 0 8px 24px #0000001a;
+  --focus-ring: 0 0 0 3px #1201ff47;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 120ms;
+  --dur-slow: 240ms;
+
+  /* ---------- Components ---------- */
+  --button-height: 40px;
+  --button-padding: 12px 24px;
+  --button-font: var(--font-mono);
+  --button-size: var(--text-sm);
+  --button-tracking: var(--tracking-label);
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --card: #151517;
+  --card-foreground: #ededed;
+  --popover: #151517;
+  --popover-foreground: #ededed;
+  --primary: #8b80ff;            /* lighter accent for dark: 6.3:1 */
+  --primary-foreground: #000000;
+  --secondary: #1f1f22;
+  --secondary-foreground: #ededed;
+  --muted: #1f1f22;
+  --muted-foreground: #a1a1aa;   /* 7.7:1 */
+  --accent: #8b80ff26;
+  --accent-foreground: #ededed;
+  --border: #ffffff24;
+  --input: #ffffff33;
+  --ring: #8b80ff;
+  --success: #6be03a;
+  --warning: #f5a524;
+  --destructive: #f87171;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-slow: 0ms; }
+}
+
+/* Base rules every screen inherits */
+body { font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--leading-normal); color: var(--foreground); background: var(--background); }
+h1, h2, h3 { font-weight: var(--weight-regular); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); }
+.label { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-foreground); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Info button + panel (UI_COPY rule 3): click/tap, hover and focus open; Esc closes */
+.info { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--input); border-radius: var(--radius-full); background: var(--card); color: var(--muted-foreground); font: 600 12px/1 var(--font-sans); cursor: pointer; vertical-align: middle; }
+.info:hover, .info[aria-expanded="true"] { color: var(--primary); border-color: var(--primary); }
+.info-panel { max-width: 320px; padding: var(--space-3) var(--space-4); background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-overlay); font-size: var(--text-sm); line-height: var(--leading-normal); }
+/* Source chip next to a short evidence fact (UI_COPY v2 rule 3) */
+.src-chip { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.02em; color: var(--muted-foreground); background: var(--secondary); border-radius: var(--radius-sm); padding: 2px 6px; white-space: nowrap; }
+/* "Show details" disclosure: expands in place, never a tooltip (UI_COPY v2 rule 4) */
+.disclosure { background: none; border: 0; padding: 0; color: var(--primary); font: 500 var(--text-sm)/1.4 var(--font-sans); cursor: pointer; min-height: 24px; }
+.disclosure::after { content: " ▾"; } .disclosure[aria-expanded="true"]::after { content: " ▴"; }
+/* Section labels inside judged cards: DECISION / EVIDENCE */
+.section-label { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--foreground); }
+
+*{box-sizing:border-box} body{margin:0;padding:var(--space-8)} p{margin:0}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:var(--space-5)}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--space-4);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:var(--text-xs);letter-spacing:var(--tracking-label);text-transform:uppercase;padding:4px 10px;border:1px solid var(--input);border-radius:var(--radius-sm);background:var(--card);white-space:nowrap}
+.row{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap} .between{justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-5);box-shadow:var(--shadow-raised);display:grid;gap:var(--space-3);align-content:start}
+.card.urgent{border-left:3px solid var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-4)}
+.stat{font-family:var(--font-mono);font-size:var(--text-3xl);letter-spacing:var(--tracking-tight);line-height:1}
+.btn{height:var(--button-height);padding:var(--button-padding);font-family:var(--button-font);font-size:var(--button-size);letter-spacing:var(--button-tracking);text-transform:uppercase;font-weight:500;border:0;border-radius:var(--radius-none);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.sm{height:32px;padding:6px 12px;font-size:12px}
+.btn.primary{background:var(--primary);color:var(--primary-foreground)} .btn.quiet{background:var(--secondary);color:var(--secondary-foreground)}
+kbd{font-family:var(--font-mono);font-size:10px;padding:1px 5px;border:1px solid currentColor;border-radius:3px;opacity:.6}
+.status{font-size:var(--text-sm);display:flex;gap:6px;align-items:center}
+.s-amber{color:var(--warning)} .s-green{color:var(--success)} .s-red{color:var(--destructive)} .s-grey{color:var(--muted-foreground)}
+.info-wrap{position:relative;display:inline-block} .info-panel{position:absolute;top:30px;z-index:10;width:260px} .info-panel.right{right:0} .info-panel.left{left:0}
+.muted{color:var(--muted-foreground);font-size:var(--text-sm)}
+.goal{display:grid;gap:var(--space-2);min-width:260px} .bar{height:8px;background:var(--secondary);border-radius:var(--radius-full);overflow:hidden} .bar span{display:block;height:100%;background:var(--primary)}
+h2.sec{font-size:var(--text-base);font-weight:600;margin:0;letter-spacing:0}
+.dl{display:grid;grid-template-columns:96px 1fr;gap:var(--space-2) var(--space-3);align-items:baseline}
+.fact{display:flex;align-items:baseline;gap:var(--space-3);flex-wrap:wrap} a.src-chip{text-decoration:none} a.src-chip:hover{color:var(--primary)}
+.fitdots{display:inline-flex;gap:3px} .fd{width:8px;height:8px;border-radius:2px;border:1px solid var(--line-strong)} .fd.met{background:var(--primary);border-color:var(--primary)} .fd.unk{background:repeating-linear-gradient(45deg,var(--line-strong) 0 2px,transparent 2px 4px)}
+.details{border-top:1px solid var(--border);padding-top:var(--space-3);display:grid;gap:var(--space-2);font-size:var(--text-sm)} .details a{color:var(--primary)}
+table{width:100%;border-collapse:collapse;font-size:var(--text-sm)} th{text-align:left} th,td{padding:var(--space-3);border-bottom:1px solid var(--border)} .r{text-align:right}
+.block{display:grid;gap:4px}
+.facts{margin:0;padding:0;list-style:none;display:grid;gap:6px} .facts li{display:flex;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
+.acct .actions{padding-top:var(--space-1)}
+th:first-child,td:first-child{padding-left:0} th:last-child,td:last-child{padding-right:0}
+</style></head><body><div class="wrap">
+
+<header>
+ <div style="display:grid;gap:4px"><div class="row"><h1 style="font-size:var(--text-2xl);margin:0">Today</h1><span class="chip">Seed</span></div></div>
+ <div class="goal"><div class="row between"><span class="label">Meetings this week</span><span class="row"><span class="num">2 of 3</span><span class="info-wrap"><button class="info" aria-label="What is the weekly goal?" aria-expanded="false" aria-controls="ig">i</button><span class="info-panel right" id="ig" role="note" hidden>Your target for booked meetings this week. Change it in Settings. It sets how many accounts we research.</span></span></span></div><div class="bar" role="img" aria-label="2 of 3 meetings booked"><span style="width:66%"></span></div></div>
+</header>
+
+<h2 class="sec">Needs you <span class="muted">(3)</span></h2>
+<div class="grid">
+ <div class="card urgent"><div class="row between"><span class="label">Replies</span><span class="info-wrap"><button class="info" aria-label="What are replies?" aria-expanded="false" aria-controls="i1">i</button><span class="info-panel right" id="i1" role="note" hidden>Real replies from people, not auto-replies. We draft an answer; nothing goes out until you approve it.</span></span></div><span class="stat num">2</span>
+  <div class="status s-amber"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><rect x="7.2" y="3.5" width="1.6" height="6" fill="#fff"/><rect x="7.2" y="11" width="1.6" height="1.6" fill="#fff"/></svg><span>1 needs you</span></div><div><button class="btn primary">Reply</button></div></div>
+ <div class="card"><div class="row between"><span class="label">Meetings today</span><span class="info-wrap"><button class="info" aria-label="What does prep ready mean?" aria-expanded="false" aria-controls="i3">i</button><span class="info-panel right" id="i3" role="note" hidden>Your meeting kit is complete: who is coming, why they booked, and what to say first.</span></span></div><span class="stat num">1</span>
+  <div class="status s-green"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.5 8.2l2.3 2.3 4.7-4.8" stroke="#fff" stroke-width="1.8" fill="none"/></svg><span>2:00 pm, prep ready</span></div><div><button class="btn quiet">Open prep</button></div></div>
+ <div class="card"><div class="row between"><span class="label">Approve</span><span class="info-wrap"><button class="info" aria-label="What does approve mean?" aria-expanded="false" aria-controls="i2">i</button><span class="info-panel right" id="i2" role="note" hidden>New accounts our research found. Each fits 7 or more of your 10 criteria. You approve each account’s emails once before anything sends.</span></span></div><span class="stat num">5</span>
+  <div class="status s-grey"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5V8l2.5 1.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span>Fit 7+ of 10</span></div><div><button class="btn quiet">Review 5</button></div></div>
+</div>
+
+<div class="card acct" aria-label="Account 1 of 5">
+ <div class="row between"><span class="label">Approve</span><span class="muted num">1 of 5</span></div>
+ <div class="row between"><h2 style="font-size:var(--text-xl);margin:0">Example Co.</h2>
+  <span class="row"><span class="chip">Fits 8 of 10</span><span class="info-wrap"><button class="info" aria-label="What does fits 8 of 10 mean?" aria-expanded="false" aria-controls="i4">i</button><span class="info-panel right" id="i4" role="note" hidden>How many of your 10 criteria we confirmed with a dated source. Unknown means no source either way.</span></span></span></div>
+ <div class="block"><span class="section-label">Decision</span><p>Contact Jane Doe, Head of Operations, this week.</p></div>
+ <div class="block"><span class="section-label">Evidence</span>
+  <ul class="facts">
+   <li>Hiring a second ops analyst <a class="src-chip" href="#" title="Job post, 20 Nov 2026">Job post · 11 days ago</a></li>
+   <li>Uses your best customers’ billing tool <a class="src-chip" href="#" title="Docs page, checked 28 Nov 2026">Docs · 3 days ago</a></li></ul></div>
+ <div class="row between actions"><div class="row"><button class="btn primary">Approve</button><button class="btn quiet">Edit</button><button class="btn quiet">Skip</button></div>
+  <button class="disclosure" aria-expanded="false" aria-controls="d1">Show details</button></div>
+ <div class="details" id="d1" hidden>
+  <p><strong>What we’ll send:</strong> 4 emails over 15 days to Jane. You’ll press Send on 2 LinkedIn messages.</p>
+  <p><strong>Evidence:</strong> They posted a job for a second operations analyst on 20 November 2026 (<a href="#">careers page</a>). Their documentation, checked 28 November, shows the same billing tool your two best customers use (<a href="#">docs page</a>).</p>
+  <p><strong>Unknown:</strong> We couldn’t confirm their budget.</p></div>
+</div>
+
+<div class="card"><div class="row between"><h2 class="sec">Pipeline</h2><span class="info-wrap"><button class="info" aria-label="What does days mean?" aria-expanded="false" aria-controls="i5">i</button><span class="info-panel right" id="i5" role="note" hidden>How long the deal has been at its current stage. Past your stall limit, it is marked Stalled.</span></span></div>
+<table><thead><tr><th class="label">Company</th><th class="label">Stage</th><th class="label">Next step</th><th class="label r">Days</th></tr></thead>
+<tbody>
+<tr><td>Demo Inc.</td><td><span class="status s-red"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><rect x="5" y="7.2" width="6" height="1.6" fill="#fff"/></svg>Stalled</span></td><td><button class="btn quiet sm">Suggest next step</button></td><td class="num r">31</td></tr>
+<tr><td>Example Co.</td><td>Discovery</td><td>Demo on Fri 4 Dec</td><td class="num r">6</td></tr>
+<tr><td>Sample Labs</td><td>Qualified</td><td>Tech review on Wed 9 Dec</td><td class="num r">14</td></tr>
+</tbody></table></div>
+</div>
+<script>
+const btns=[...document.querySelectorAll('.info')];
+function set(b,o){b.setAttribute('aria-expanded',o);document.getElementById(b.getAttribute('aria-controls')).hidden=!o;}
+function closeAll(ex){btns.forEach(b=>{if(b!==ex)set(b,false)})}
+btns.forEach(b=>{b.addEventListener('click',e=>{e.stopPropagation();const o=b.getAttribute('aria-expanded')!=='true';closeAll(b);set(b,o);});
+b.parentElement.addEventListener('mouseenter',()=>{closeAll(b);set(b,true)});
+b.parentElement.addEventListener('mouseleave',()=>{if(document.activeElement!==b)set(b,false)});
+b.addEventListener('focus',()=>{closeAll(b);set(b,true)});b.addEventListener('blur',()=>set(b,false));});
+document.addEventListener('click',()=>closeAll());document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+document.querySelectorAll('.disclosure').forEach(d=>d.addEventListener('click',()=>{const o=d.getAttribute('aria-expanded')!=='true';d.setAttribute('aria-expanded',o);d.textContent=o?'Hide details':'Show details';document.getElementById(d.getAttribute('aria-controls')).hidden=!o;}));
+</script></body></html>

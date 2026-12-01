@@ -1,5 +1,5 @@
 # Feature list (P4b step 2)
-> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v2.5: STAGE_PLAYBOOKS, D87) · Format: D78 step 2; IDs F-S#-nn
+> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v2.9: evidence card + bulk approve, D97) · Format: D78 step 2; IDs F-S#-nn
 
 ## How to read this
 - **Priority.** Must = needed before the private beta (P7). Should = during the beta. Later = after the beta (P8+). A split row ("Must; X Should") names the Should part explicitly.
@@ -24,6 +24,7 @@
 | F-S1-11 | App shell: left sidebar (Today · Replies · Accounts · Pipeline · Meetings · Lessons · Settings) with role-based items; ⌘K menu and "?" sheet Should | All | Must; ⌘K Should | Every action has a visible button; sidebar items match the permissions matrix | PL §1 |
 | F-S1-12 | Public page, README and privacy policy | All | Should | Page states value in one line; privacy policy linked from sign-up and every email footer | J1, AG-12 TECH §5 |
 | F-S1-13 | Sales-cycle question at onboarding (<1 mo / 1–3 / 3–6 / 6+) sets per-reason slip-flag defaults (F-S6-08) | All | Must | Answer changes default thresholds on the pipeline | AG-15 C1–C3, FL-01 |
+| F-S1-14 | Tip of the day on Today: one sentence tied to that day's top Needs-you item (fact, research finding or practical nudge), each with a source chip; drawn from a vetted library (every entry has a source, a date and the Needs-you type it fits); no repeat within 30 days; can be turned off in Settings | All | Should | Tip always matches today's top item type; every tip has a resolving source; off switch works | M50 |
 
 ## S2 Research engine: ICP, accounts, people, evidence (J5–J6)
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -48,6 +49,7 @@
 | F-S2-19 | Champion graph from own data: users/champions at customers who change jobs, detected from the founder's CRM/product user records, bounces/new-domain signups, team pages or press only (never LinkedIn-derived); a move into an ICP account creates a top-priority account | B, E | Should | Every detected move cites a non-LinkedIn source | AG-20 E1, AG-21 C7 |
 | F-S2-20 | Account tiers: A (gates pass, N ≥ 7, fresh trigger → sequence queued for Owner approval ≤7 days) · B (spare capacity) · C (watch list) · D (universe only); Series A+ adds 1:1 / 1:few / 1:many research depth | All | Must | Tier A never sends without Owner approval (D84) | AG-22, AG-21 |
 | F-S2-21 | Disconfirming-evidence field on every evidence card (what argues against this account/hypothesis) | A | Should | Field filled or marked "none found" before approval | AG-19 C20 |
+| F-S2-22 | Evidence card structure: a one-sentence hypothesis ("Their billing work is outgrowing their team") plus three sourced rows, Why them (fit/pain), Why now (trigger in window) and Why you (matched proof from the proof library, used with permission); "All 10 criteria" drawer shows each criterion as confirmed (with source) or unknown; an account cannot enter the review queue without a sourced Why them and Why now | All | Must | No queued account lacks a sourced Why them and Why now; drawer lists all 10 | M53, STAGE_PLAYBOOKS §2, AG-20 |
 
 ## S3 Drafting, voice, daily review queue (J8, J10)
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -69,6 +71,7 @@
 | F-S3-14 | Independent reviewer agent checks each draft before the queue | All | Must | Catches 100% of the seeded bad-draft set | AG-10, AG-5 §4, R31 |
 | F-S3-15 | Forced pause on unusual items ("Check this one": new segment, new claim type, first touch to C-level, EU/UK/CA recipient, price or money claim, draft influenced by inbound content, new sending domain): Send enabled only after evidence opened | Approvers | Must | Unusual test items cannot be sent without opening evidence | AG-15 C22, FP F7, GR2, GR3 |
 | F-S3-16 | Diff from the most similar previously approved draft | Approvers | Should | Diff shown on each draft with a match | AG-15 FP F7 (L) |
+| F-S3-17 | Bulk approve (Owner only, from Review accounts): one click approves every queued account that passed the evidence gate; a summary first shows people, emails, LinkedIn messages you send, and start date within the daily cap; unusual accounts (new segment, first of a kind, F-S3-15) are held back for a look; replies are never bulk-approved | All | Must | Summary always shown; held-back items excluded; total sends never exceed the cap | M53, DESIGN_V2 §4, D84 |
 
 ## S4 Sending, guardrails, setup tracker (J7, J9, J11)
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -155,7 +158,7 @@
 | F-S8-06 | Approval audit log (who, when, rule version) with CSV export | E, F, all | Must | Every send has a log row; export opens in Google Sheets | rule 44, GR13 |
 | F-S8-07a | Basic account ownership: assign an owner, filter by owner; "own" permissions use it | G, B, C | Must | Member sees and acts on owned accounts only where the matrix says "own" | rule 46, FLOWS_AUDIT fix 18 |
 | F-S8-07b | Ownership hand-off on reassignment; replies routed to the account owner | G, B | Should | Reassign moves tasks and history | rule 46, PL §6 |
-| F-S8-08 | Saved views, filters, bulk triage for research and drafts (never sends) | C, F | Should | Bulk actions exclude approve-and-send | rule 48 |
+| F-S8-08 | Saved views, filters, bulk triage for research and drafts (never sends; the Owner's bulk approve is F-S3-17) | C, F | Should | Bulk actions exclude approve-and-send | rule 48 |
 | F-S8-09 | Optional compliance-review step for factual claims | E | Later | Test set at promotion | rule 44 |
 | F-S8-10 | Per-client weekly report | F | Should | One report per workspace | rule 45 |
 | F-S8-11 | SSO, data residency | E | Later | Test set at promotion | rule 44 |
@@ -184,7 +187,9 @@
 |---|---|---|---|---|
 | F-X-01 | WCAG 2.2 AA: axe in CI; contrast (1.4.3, 1.4.11); 200% zoom and reflow; manual keyboard + screen-reader pass per release; 24×24 targets; focus not hidden | Must | 0 axe violations; manual checklist complete | AG-14 §E |
 | F-X-02 | Every chart has "View as table"; Recharts accessibilityLayer on | Must | Toggle on every chart | rule 29 |
-| F-X-03 | Plain language: short sentences, "cannot" in warnings, no jargon in labels | Must | Copy review passes WRITING_STANDARD | rule 32 |
+| F-X-03 | Short, plain, complete language (D89–D90, UI_COPY v2): three layers (glance ≤12 words; Decision ≤12 words verb-first; ≤2 evidence facts ≤8 words with source chips; details on demand); no fragment chains or internal codes | Must | Copy review passes UI_COPY v2 checklist; Today 5-second test 4/5 | rule 32, M43, M44 |
+| F-X-12 | ⓘ definitions: only on scores and metrics whose label isn't self-explanatory; 1–2 sentences ≤35 words; click, tap, hover, keyboard; Esc closes; 24×24 px; never holds information needed to act | Must | No ⓘ repeats its label; nothing needed to approve lives only in an ⓘ; WCAG 1.4.13 and 2.5.8 pass | M43, M44, UI_COPY v2 rule 5 |
+| F-X-13 | Labelled Decision / Evidence on every judged item, with "Show details" disclosure (in place, aria-expanded) holding the full evidence, plan and unknowns; meeting cards use What to say / Background | Must | No approval card ships without both labels and a working Show details | M43, M44, UI_COPY v2 rules 3–4 |
 | F-X-04 | Undo over confirm for reversible actions; persistent activity log | Must | Every reversible action has undo in the log | rule 11 |
 | F-X-05 | Empty states: status, teach in place, one action (can show one sample card) | Must | Every list has a defined empty state | AG-13 C29 |
 | F-X-07 | Agent runs traced (Langfuse) with model and prompt version | Must | Each draft links to its run | AG-12, AG-5, R31 |
@@ -207,7 +212,7 @@ Moved out of the list: F-S2-08 merged into F-S2-06; F-S6-02 merged into F-S6-01;
 | H | F-S8-05 | — |
 
 ## Counts
-Must 96 · Should 41 · Later 7 = 144 rows (v2.5, D87: +11 stage rows). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
+Must 100 · Should 42 · Later 7 = 149 rows (v2.9 adds F-S2-22, F-S3-17; v2.8 adds F-S1-14; v2.6, D89: +2 cross-cutting rows; v2.5 D87 added 11 stage rows). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
 
 ## Open items carried to step 3 (flows + structure)
 - Build PERMISSIONS.md (role × action matrix) for F-S8-01.

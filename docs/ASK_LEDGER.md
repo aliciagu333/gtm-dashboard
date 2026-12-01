@@ -137,4 +137,48 @@
 | M40.6 | Stage obvious and configurable in the dashboard; expert foundational basics; customizable | Design | R35, R30 | Stage selector in setup + settings; stage-driven defaults; FEATURES update | done | FEATURES v2.5, DESIGN_V2 §5b, F-S1-05 (D87) |
 | M40.7 | Tens of thousands of 10/10 accounts (true goal) | Plan | R35 | AG-22 scale + data-source plan; cost/caps noted | done | AG-22 (audited); STAGE_PLAYBOOKS §8; F-S2-17 (D87) |
 | M40.8 | Thoughts + recap + plan before executing | Report | R16 | Plan in chat | done | chat |
-
+| M41.1 | Was design (colors, fonts, structure) supposed to come before the build plan, or inside the prompts? Thoughts | Report | R29 | Explain D85 layers (structure done, principles done, visual system deferred) + recommend design tokens before P4c | done | chat |
+| M41.2 | Decide when the visual system (colors, fonts) is made | Decide | R29 | Alicia chooses: tokens now vs full visual design now vs keep D85 | done | M42: placeholder tokens now (D88) |
+| M42.1 | Placeholder style file now | Build | R29 | docs/design/tokens.css + STYLE_TOKENS.md + style-preview.html (D88) | done | docs/design |
+| M42.2 | Copy the admired site's colors, fonts, spacing | Research | R29 | Measured live computed styles; palette, spacing, radii, motion and open fonts (JetBrains Mono; Inter for the paid headline face) adopted | done | STYLE_TOKENS.md |
+| M42.3 | Copy their entire assets and branding | Decide | R29 | Declined: public repo, impersonation/trademark risk, standing no-naming rule; feel kept, no logo/name/images/licensed font | done | D88 |
+| M42.4 | Search the founder's LinkedIn for colors and posts | Research | R29 | Declined: standing rule, no LinkedIn scraping by Claude | done | D88 |
+| M43.1 | Explanations behind a clickable info icon instead of inline text | Design | R29 | UI_COPY rule 3; .info/.info-panel in tokens.css; F-X-12; preview | done | D89 |
+| M43.2 | Label Decision and Evidence on judged items (e.g. account card with 8 of 10) | Design | R29 | UI_COPY rule 4; F-X-13; DESIGN_V2 §5c; preview | done | D89 |
+| M43.3 | Coherent full sentences everywhere, no shorthand chains | Design | R29 | docs/design/UI_COPY.md standard + checklist; F-X-03 rewritten | done | D89 |
+| M43.4 | Update into every file | Plan | R29 | STYLE_TOKENS, tokens.css, DESIGN_V2, FEATURES v2.6, WIREFRAMES note, preview; build prompts will include UI_COPY checklist | done | D89 |
+| M44.1 | Identify which text to hide, shorten or reorganize in the preview | Design | R29 | Component audit table in UI_COPY v2 (228 → ~105 visible words) | done | docs/design/UI_COPY.md |
+| M44.2 | Find research/principles and make a new plan for organizing the UI text | Research | R29 | NN/g scanning + concise (124%), F-pattern/first 2 words, progressive disclosure, tooltip guidelines, sentence-length comprehension, Few; three-layer plan | done | D90 |
+| M44.3 | Fewer words but full information, reasons and evidence on demand | Design | R29 | Glance / Decide / Details layers; Show details disclosure; ⓘ definitions only; preview rebuilt; FEATURES v2.7 | done | D90 |
+| M45.1 | Restore the ⓘ on the glance cards (Approve 5, Replies) | Design | R29 | ⓘ on every glance card; UI_COPY rule 5 revised; v3 preview | done | D91 |
+| M45.2 | One more assessment of text, formatting and structure, then implement | Design | R29 | 11 changes in style-preview-v3.html + UI_COPY v3 candidate table; disclosure bug fixed | done | docs/design/style-preview-v3.html |
+| M45.3 | Alicia compares v2 vs v3 and picks what she likes before build prompts | Decide | R29 | Await her picks; then fold into UI_COPY/FEATURES and start P4c | done | M46: prefers v3 base, simpler → v4 |
+| M46.1 | Remove the fit squares (progress-bar look) from the approval card | Design | R29 | Removed in v4 | done | style-preview-v4.html |
+| M46.2 | Align the approval card's text to one coherent block | Design | R29 | Labels above text, single left edge, recipient folded into Decision | done | UI_COPY v4 |
+| M46.3 | Cut 1–2 more things; keep v3 setup and icons | Design | R29 | Removed since-yesterday line, arrows and key badges | done | UI_COPY v4 |
+| M46.4 | Alicia reviews v4 | Decide | R29 | Await feedback, then lock into UI_COPY/FEATURES and start P4c | done | M47: too plain, hard to find what matters → v5 |
+| M47.1 | Make the approval card clearly say what to do (lines, bold, emphasis) | Design | R29 | Decision box with blue bar, bold sentence, ticked evidence with bold key words, footer action strip | done | style-preview-v5.html |
+| M47.2 | Find more design principles and make the whole preview easy to read | Research | R29 | Visual hierarchy, layer-cake headings, common region, spotted pattern → v5 + UI_COPY v5 table + semibold token | done | D92 |
+| M47.3 | Alicia reviews v5 | Decide | R29 | Await feedback, then lock in and start P4c | done | M48: remove left bars → v6 |
+| M48.1 | Remove the thick left bars (urgent card, Decision box) and make things pop another way | Design | R29 | Urgent: full amber border + 'Do first' pill; Decision: rounded tint box + round blue arrow badge; rule 'no left bars' | done | style-preview-v6.html |
+| M48.2 | Alicia reviews v6 | Decide | R29 | Await feedback, then lock in and start P4c | done | M49: looks AI-generated → v7 |
+| M49.1 | Creative, sleek, professional redesign that doesn't look AI-generated | Design | R29 | v7: nav rail, editorial serif headline and numerals, joined numbered strip, dark Decision panel with actions, numbered evidence rows, stage tracks, texture + motion; font pairing proposed | done | style-preview-v7.html |
+| M49.2 | Alicia reviews v7 (incl. font change and pipeline stage track) | Decide | R29 | Await feedback; if approved update tokens.css fonts and lock UI_COPY/FEATURES, then P4c | done | M50: keep all but approval card; no serif/italic |
+| M50.1 | Redesign the approval card, keep it prominent; compare light vs dark | Design | R29 | v8 decision panel with Light/Dark preview toggle, grotesk headline | done | style-preview-v8.html |
+| M50.2 | Make the next card obvious | Design | R29 | Deck: next account peeks under the card; Approve/Skip advances | done | style-preview-v8.html |
+| M50.3 | No cursive anywhere, numbers in Lane-style grotesk | Design | R29 | Serif removed; Geist adopted in tokens.css (D94) | done | D94 |
+| M50.4 | Header shows a daily, relevant tip/fact/motivation tied to Needs-you items | Design | R29 | Tip of the day card + F-S1-14 (vetted, sourced library) | done | D94 |
+| M50.5 | Delete 'most urgent first' | Design | R29 | Removed (and 'stalled first') | done | v8 |
+| M50.6 | Ask questions to help Alicia understand her preferences; she reviews v8 | Decide | R29 | Questions in chat + light/dark toggle | done | M51 feedback; light/dark still open |
+| M51.1 | Delete the '3 things need you today' headline | Design | R29 | Removed in v9 | done | style-preview-v9.html |
+| M51.2 | Reorganize the Decision card; no one-line packed sentence | Design | R29 | Headline + person row + labelled numbers (Emails/LinkedIn/Over) + actions | done | style-preview-v9.html |
+| M51.3 | Text appears once; Show details must not repeat | Design | R29 | 'Say it once' rule (UI_COPY rule 11); Show sequence holds only the step plan; unknown moved into Evidence | done | D95 |
+| M51.4 | Alicia reviews v9 (and light vs dark) | Decide | R29 | Await feedback, then lock and start P4c | done | M52 answers |
+| M52.1 | Light Decision panel, calm and trustworthy, Notion-like; keep stage bars | Design | R29 | v10: light-only calm panel, toggle removed, stage bars kept | done | style-preview-v10.html |
+| M52.2 | Alicia sends further feedback on v10 | Decide | R29 | Await; then lock and start P4c | done | M53: likes design |
+| M53.1 | Is the surfaced evidence comprehensive and compelling? | Report | R35 | Honest answer: preview data is placeholder; product shows hypothesis + Why them/now/you + all 10 criteria; gate requires sourced Why them + Why now | done | chat; F-S2-22 |
+| M53.2 | Bulk accept accounts without reviewing each | Design | R35 | One-click bulk approve with summary, unusual held back, replies never bulk (F-S3-17); fully automatic sending conflicts with Alicia's own 'every send needs approval' rule | done | D97 |
+| M53.3 | Hypothesis '99% correct' and perfect timing per stage | Report | R35 | Honest: no research reaches 99%; we maximize via gates, fresh triggers, stage rubrics and learning from outcomes | done | chat |
+| M53.4 | Alicia decides bulk-approve bar and whether she wants automatic sending | Decide | R35 | Await answers | done | M54: 7+ of 10; bulk approve only, no automatic sending (D98) |
+| M54.1 | Confirm 7+ bar and bulk approve only; no new preview | Decide | R35 | D98; v11 is the final design reference | done | D98 |
+| M54.2 | Outline the entire remaining plan | Report | R16 | Plan in chat: P4a round 0 → P4b spec → P4c build plan → P6 build S1–S9 → P7 beta → launch design pass → P8 launch | done | chat |

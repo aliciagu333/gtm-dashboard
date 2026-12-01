@@ -2,7 +2,7 @@
 > Purpose: where the project is right now · Load: hot · Updated: 2026-12-01 · Format: STANDARDS.md §1
 
 Phase: P4a Founder journey — design done, validation pending (round 0 expert review next, D76). Product, not hackathon (R33, D75)
-Now: D87 stage playbooks adopted (AG-19–22 audited → STAGE_PLAYBOOKS.md; FEATURES v2.5 +11 stage rows; DESIGN_V2 §5b stage chip). Next: V2 Setup/Settings boards get the stage picker, then P4c build plan
+Now: Design locked (v11, D98). Next: P4a round 0 expert review → P4b spec gaps (data model, agents, guardrails) → P4c build plan + build prompts
 Next:
 1. P4a round 0: fresh-agent expert review of the prototype for archetypes A–H → fix
 2. P4b feature spec (then P4c build plan)

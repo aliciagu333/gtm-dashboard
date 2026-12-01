@@ -31,3 +31,5 @@ Coverage: all 42 IA screen IDs appear on the canvas (script check 2026-12-01).
 5. After the call is a single prefilled card with one Confirm button.
 6. Settings is one page per section; blockers in the Setup tracker each carry their own fix action.
 7. The light Owner home (agency-managed) shows only approvals, replies, meetings and the weekly report, with "Open full app".
+
+> Update 2026-12-01 (D89): the rough boards still show shorthand text and inline explanations. The launch design pass rebuilds them to docs/design/UI_COPY.md v2: three text layers, short Decision and Evidence sections, and Show details. docs/design/style-preview.html is the current reference for both.

@@ -42,7 +42,7 @@ Setup (once, guided): product, **stage picker** (pre-seed / seed / Series A+, ea
 - **Quiet / ask / act** (P4): acts silently on reversible research; asks one-tap questions when unsure; sends only through approval.
 - **Earned autonomy, never for sends or replies** (P7): non-send stages (research, people, drafts, prep) move per item → per batch → automatic + log after 3 clean batches (judgment — no study tests this yet); one click back; a bad batch drops it back.
 - **Opt-outs are automatic** (P13): any opt-out stops the account's queued steps at once, everywhere, and is confirmed within 48h — never a question.
-- **Bulk approve** (AG-17 copy i): only for account sequences that passed the evidence gate; replies are always approved one by one.
+- **Bulk approve** (AG-17 copy i, F-S3-17): the Owner can approve every gated account in one click after a summary (people, emails, LinkedIn, start date within the cap). Unusual accounts are held back, and replies are always approved one by one.
 - **Honest about mistakes** (P9): "What I get wrong" card at setup; a repeated mistake creates a visible fix rule.
 - **Checks itself** (AG-17 copy b): the weekly email starts with "did last week's change work?"
 - **Approved = queued** (AG-17 copy d): sends go out in the recipient's work hours within the cap (≤30/day, ramping from 10); cancel anytime.
@@ -57,6 +57,14 @@ Defaults come from onboarding answers; Basics covers what most people ever chang
 - A stage chip sits in the header ("Seed · change"); clicking it opens Settings → Basics → Stage. Switching keeps history and shows what defaults will change before confirming.
 - The stage drives defaults everywhere: Accounts shows "Meets N of 10" against that stage's rubric; Today's approval card shows the stage's skeleton and sequence; Meetings opens the stage's kit (commitment ladder at pre-seed, qualified-opp checklist at seed, exit criteria at Series A+); the weekly email uses the stage's decision rules with L tags.
 - Every default is editable in Settings → Rules in plain words; locked safety rules are shown greyed with the reason.
+
+## 5c. Read less, find everything (D89, D90, docs/design/UI_COPY.md v2)
+- There are three layers:
+  1. **Glance:** label, number, status and one action, at most 12 words.
+  2. **Decide:** a labelled **Decision** of at most 12 words with the verb first, and **Evidence** of at most 2 short facts, each with a source-and-date chip.
+  3. **Details:** everything else, opened in place.
+- **Show details** is used for evidence and plans, because they are needed to approve. The ⓘ button only defines terms and is never needed to act.
+- Phrases are short but complete: no fragment chains and no internal codes.
 
 ## 6. What changes from the earlier wireframes
 - 7 pages → 3 screens + gear. Replies → Today. Pipeline → Meetings filter + stage tag. Lessons → weekly email (+ Lessons view inside Accounts tabs). Segments → Accounts tabs.
