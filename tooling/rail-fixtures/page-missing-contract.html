@@ -1,0 +1,7 @@
+<!-- VIOLATION (BR-2/CC-11): an interactive control with no data-contract, and a
+     clickable <div> with no role — the control inventory must flag both. -->
+<main>
+  <button type="button">Approve</button>
+  <button type="button" data-contract="queue.pause">Pause</button>
+  <div onclick="doThing()">Clickable div with no role</div>
+</main>

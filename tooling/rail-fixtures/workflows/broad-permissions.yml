@@ -1,0 +1,10 @@
+# VIOLATION (SEC-22): write-all permissions / no least-privilege default.
+name: bad-perms
+on: [pull_request]
+permissions: write-all
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000
+      - run: echo "token=${{ secrets.GITHUB_TOKEN }}"

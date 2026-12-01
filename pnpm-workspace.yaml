@@ -1,0 +1,14 @@
+# Single-package repo. This file is also the source of truth for the supply-chain
+# policy (BR-9 / SEC-25), asserted by tooling/checks/supply-chain.mjs.
+packages:
+  - "."
+
+# No dependency may be installed until its version is at least this old (minutes).
+# 1440 = 24h is pnpm's floor; the new-package CI check additionally enforces the
+# 14-day rule for packages a PR *adds* (tooling/checks/new-packages.mjs).
+minimumReleaseAge: 1440
+
+# Block ALL dependency install/build scripts except this allowlist (strictDepBuilds).
+# A fresh malicious postinstall (Shai-Hulud class) therefore cannot run.
+onlyBuiltDependencies:
+  - esbuild

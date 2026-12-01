@@ -9,6 +9,14 @@ node_modules/
 __pycache__/
 .DS_Store
 .claude/settings.local.json
+# Next.js / toolchain build outputs
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.stryker-tmp/
+playwright-report/
+test-results/
 
 .claude/.stop_blocks
 .verify/

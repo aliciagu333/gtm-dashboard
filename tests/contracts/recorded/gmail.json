@@ -1,0 +1,39 @@
+{
+  "service": "gmail",
+  "note": "Representative shapes of the Gmail API (browser-direct with the founder's own sign-in: send + read). The fake must reproduce every field path (CC-36).",
+  "cases": [
+    {
+      "case": "send",
+      "request": { "op": "messages.send", "raw": "<base64url-RFC2822>" },
+      "response": { "id": "18f1", "threadId": "18f1", "labelIds": ["SENT"] }
+    },
+    {
+      "case": "history_list",
+      "request": { "op": "history.list", "startHistoryId": "1000" },
+      "response": {
+        "historyId": "1042",
+        "history": [{ "id": "1041", "messages": [{ "id": "18f2", "threadId": "18f2" }] }]
+      }
+    },
+    {
+      "case": "search",
+      "request": { "op": "messages.list", "q": "subject:unsubscribe" },
+      "response": {
+        "messages": [{ "id": "18f3", "threadId": "18f3" }],
+        "resultSizeEstimate": 1
+      }
+    },
+    {
+      "case": "labels_list",
+      "request": { "op": "labels.list" },
+      "response": { "labels": [{ "id": "SENT", "name": "SENT", "type": "system" }] }
+    },
+    {
+      "case": "error_rate_limit",
+      "request": { "op": "messages.send", "raw": "x", "scenario": "rate_limit" },
+      "response": {
+        "error": { "code": 429, "message": "User-rate limit exceeded", "status": "RESOURCE_EXHAUSTED" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "service": "drive",
+  "note": "Representative shapes of the Google Drive API appDataFolder round trip (encrypted backups in the founder's own Drive). The fake must reproduce every field path (CC-36).",
+  "cases": [
+    {
+      "case": "upload",
+      "request": { "op": "files.create", "name": "backup-0001.enc", "parents": ["appDataFolder"] },
+      "response": {
+        "id": "drv_1",
+        "name": "backup-0001.enc",
+        "mimeType": "application/octet-stream",
+        "parents": ["appDataFolder"]
+      }
+    },
+    {
+      "case": "list",
+      "request": { "op": "files.list", "spaces": "appDataFolder" },
+      "response": {
+        "files": [{ "id": "drv_1", "name": "backup-0001.enc", "mimeType": "application/octet-stream" }],
+        "incompleteSearch": false
+      }
+    },
+    {
+      "case": "download",
+      "request": { "op": "files.get", "fileId": "drv_1", "alt": "media" },
+      "response": { "fileId": "drv_1", "data": "<bytes>" }
+    },
+    {
+      "case": "quota_error",
+      "request": { "op": "files.create", "name": "backup-0002.enc", "parents": ["appDataFolder"], "scenario": "quota" },
+      "response": {
+        "error": {
+          "code": 403,
+          "message": "The user's Drive storage quota has been exceeded.",
+          "errors": [{ "reason": "storageQuotaExceeded", "domain": "global" }]
+        }
+      }
+    }
+  ]
+}

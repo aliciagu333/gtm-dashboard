@@ -1,0 +1,4 @@
+{
+  "comment": "Recorded hash of 0001_init.sql as first applied. The file's current contents hash differently (it was edited), so the append-only checker must report a mismatch (CC-24).",
+  "0001_init.sql": "0000000000000000000000000000000000000000000000000000000000000000"
+}
