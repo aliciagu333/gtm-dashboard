@@ -80,7 +80,7 @@ describe("BR-1 locked tests + BR-5 stop hook", () => {
 
     // Three blocked attempts in one session → the hook writes a FAILING row itself.
     let last = blocked;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       last = runHook("verify_stop.py", {
         cwd: repo.dir, env,
         stdin: { session_id: "accfail", last_assistant_message: "done, all checks pass" },

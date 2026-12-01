@@ -251,3 +251,9 @@
 | M88.2 | Branch per prompt + PR merged after CI; keep all protections; code-owner review off; CODEOWNERS as record; record D# | Decide | R12, R16 | D121 written; CLAUDE.md, skill and BP-00a match | done | D121, CLAUDE.md, execute-build-prompt 1.6.0, BP-00a |
 | M88.3 | Fix brief items 1, 4, 5, 6 and run the validator | Execute | R16 | Hot words have headroom; stale lines fixed; 42 status lines approved; BP-00a one GitHub list; validator PASS | done | D122 |
 | M88.4 | Have Alicia commit + push; give exact BP-00a steps and command | Execute | R12 | Commands and BP-00a steps given in chat | done | chat reply |
+| M89.1 | What can I do while BP-00a runs? | Plan | R16 | Prep tasks listed (GitHub 2FA, BP-01b Google setup, credits org choice) | done | chat reply |
+| M90.1 | Do the prep on my behalf, safely | Execute | R37, R12 | Google project made with no billing, APIs on, sign-in set up to the policy step; 2FA left to Alicia | done | private/SETUP_NOTES.md |
+| M91.1 | Agree to Google's User Data Policy; tell me when GitHub 2FA is needed | Decide | R37 | Policy agreed; localhost client + test user created; 2FA timed to BP-00a step 10 | done | private/SETUP_NOTES.md |
+| M92.1 | Why is this slower than PaperVoice; is it overcomplicated? | Research | R13 | Honest comparison given with an alternative plan | done | chat reply |
+| M93.1 | Let BP-00a finish | Decide | R12 | BP-00a left running | done | chat reply |
+| M94.1 | Keep the approved plan; make no changes (question only) | Decide | R36 | No plan change; demo-first not adopted | done | chat reply |
