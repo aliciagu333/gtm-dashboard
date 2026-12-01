@@ -102,3 +102,7 @@
 | M30.1 | No drafting or customer use cases; plan the whole build; we are building our own product | Decide | R33 | R33 + D75 recorded; roadmap rewritten | done | D75, ROADMAP |
 | M30.2 | No usability transcripts yet | Decide | R29 | Round 0 expert review planned; gate kept | done | D76 |
 | M30.3 | Recap the entire plan against every goal component | Report | R16 | Recap in chat mapped to goal components + stages | done | chat |
+| M31.1 | Commit + push done | Verify | R12 | Logged | done | git |
+| M31.2 | No founder sessions until the dashboard is finished | Decide | R29 | D77 | done | D77 |
+| M31.3 | Do all research needed to plan + outline the dashboard design | Research | R29, R30 | AG-13 + AG-14 FINDINGS + AUDIT | done | research/AG-13, AG-14 (both audits PASS WITH FIXES, fixes applied, D79) |
+| M31.4 | Is research targeting the design? Best way to research, plan features, outline design | Report | R13, R30 | Judgment + method in chat; D78 | done | D78 |
