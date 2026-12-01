@@ -1,11 +1,55 @@
 {
   "permissions": {
-    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(./secrets/**)"],
-    "ask": ["Bash(git push *)"]
+    "deny": [
+      "Edit(./.claude/**)",
+      "Edit(./.verify/**)",
+      "Edit(./docs/spec/BUG_PREVENTION.md)",
+      "Edit(./scripts/bugs_for.py)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Write(./.claude/**)",
+      "Write(./.verify/**)"
+    ],
+    "ask": [
+      "Bash(git push *)"
+    ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/lock_tests.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "python3 scripts/validate_context.py 1>&2 || exit 2" } ] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify_stop.py\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "matcher": "project_settings|local_settings|skills",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_config_change.py\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

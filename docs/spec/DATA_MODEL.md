@@ -22,7 +22,7 @@
 | criterion_state | met, not_met, unknown |
 | evidence_strength (derived) | strong, some, none |
 | channel | email, linkedin_connect_note, linkedin_message |
-| step_status | draft, ready, approved, scheduled, preflight, sent, failed_not_sent, cancelled, blocked, to_paste, pasted, marked_sent |
+| step_status | draft, ready, approved, scheduled, preflight, sending, sent, failed_not_sent, send_unknown, cancelled, blocked, to_paste, pasted, marked_sent (send_unknown: D107) |
 | reply_intent | meeting_request, interested, question_objection, referral, wrong_person, not_now, not_interested, unsubscribe, out_of_office, unsure |
 | reply_status | captured, handled, needs_owner, waiting_owner, returned, approved, scheduled, sent, failed_not_sent, dont_reply |
 | meeting_status | booked, rescheduled, cancelled, held, no_show, outcome_confirmed |
@@ -41,14 +41,14 @@
 ### 3a. Tenancy, roles, agency
 | Table | Purpose; key columns | Constraints |
 |---|---|---|
-| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, regulated, booking_url, cost_cap_usd, paused_at, viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
+| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
 | workspace_stage_history | Stage history; stage, started_at, ended_at, changed_by | T: a switch closes the old row; partial unique: one open row |
-| memberships | Role per user; user_id (null while pending), invite_email, role, status, time_budget_min, notif_prefs, can_read_kits, data_notice_ack_at | C: partial unique (workspace_id) where role = owner and status ≠ removed. T: an Admin cannot change an owner row; hand-off only via transfer_owner() F |
+| memberships | Role per user; user_id (null while pending), invite_email, invite_token_hash, invite_expires_at (7 days, L), invite_sent_count, invite_last_sent_at (resend at most 3 a day, L), role, status, time_budget_min, notif_prefs, can_read_kits, data_notice_ack_at, agent_card_seen_at, last_used_at | C: partial unique (workspace_id) where role = owner and status ≠ removed. T: an Admin cannot change an owner row; hand-off only via transfer_owner() F |
 | owner_delegations | Non-send actions granted to an Admin; grantee, action ∈ {keep_undo, proposals, unverified_ack} | C: the list cannot include send approval |
 | owner_away | Away dates, or detected 3-day no-review | Read by the send gate |
 | agencies, agency_members | Agency org; members hold Admin seats in clients | No client data |
 | signoff_links, signoff_decisions | Guest sign-off; token_hash, password_hash, expires_at, revoked_at; item, verdict, notes | C: expires_at ≤ created_at + 30 days |
-| user_settings | Per user: li_notice_accepted_at, li_daily_cap (default 15), key remaps | C: li_daily_cap 0–30 |
+| user_settings | Per user: li_notice_accepted_at, li_daily_cap (default 15), key remaps, plain_language (D111) | C: li_daily_cap 0–30 |
 | legal_identity | Footer identity; legal_entity, postal_address, privacy_url, retention_months (12), edgar_user_agent | The send gate needs all of them |
 
 ### 3b. Research and evidence
@@ -84,11 +84,11 @@ The view `account_fit` returns integers only:
 | bulk_batches | Approve-all summary; summary, held_back | Held back: new segment, edited by others, required criterion missing, compliance unknown |
 | owner_requests | "Send to {Owner}"; prepared_by, status (waiting/returned/approved/withdrawn), owner_note, last_nudged_at | T: one nudge a day |
 | review_actions | Approve/edit/reject/skip; reason_code, edit_diff, seconds, opened_evidence | Feeds the edit-rate nudge |
-| mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address |
+| mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status, capture_test_last_ok_at, inbound_token_hash (unguessable per-mailbox inbound address, manual path), mail_provider, provider_grant_ref (Vault), sync_status, last_sync_at (D109) | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address |
 | workspace_mailboxes | Link table | T: the mailbox's authorized_by = that workspace's Owner |
 | sending_domains (global) | domain, spf/dkim/dmarc, paused_at, halted_at, daily_cap | — |
 | send_counters | Emails per mailbox and per domain per day (LinkedIn not counted); scope, scope_id, day, count | C: unique (scope, scope_id, day) |
-| sends | Every email out, including manual Mark sent; mailbox_id, domain_id, step or reply, kind, status, idempotency_key | Insert only via reserve_and_send() F |
+| sends | The send outbox (D107, D108): every email out, including manual Mark sent; mailbox_id, domain_id, step or reply, kind, status (queued, sending, sent, failed_not_sent, send_unknown), send_key = approval content hash + step number, message_id (fixed at creation), attempted_at, proof_source (sent_folder, bcc_copy, owner_confirmed, none) | C: unique send_key. Insert only via reserve_and_send() F; the Gmail call runs once per row, never retried automatically |
 | reply_checks | Manual-path "Any replies?"; send_id, answer, answered_at | T: every unsent step for that account stays blocked until it is answered |
 | linkedin_actions | Log of copied / pasted / marked_sent | Assisted paste needs user_settings.li_notice_accepted_at; li_daily_cap 15 |
 | health_events | Bounce and complaint rates; scope, metric, action (alert/pause/halt) | A pause resets the ramp |
@@ -142,7 +142,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 | lost or ended sequence → watch | new dated trigger ≥90 days later; never if suppressed |
 
 **Sequence step**
-- **Email path:** draft → ready (reviewer agent + code checks) → approved → scheduled (recipient work hours) → preflight (internal: the `canSend` check, ≤60 s; there is no cancellable hold, D84) → sent, or failed_not_sent. A retry reuses the idempotency key.
+- **Email path:** draft → ready (reviewer agent + code checks) → approved → scheduled (recipient work hours) → preflight (internal: the `canSend` check, ≤60 s; there is no cancellable hold, D84) → sending → sent, failed_not_sent, or send_unknown (timeout or 5xx: never retried automatically; proof comes from the Bcc capture copy or the Owner's decision; a manual resend reuses send_key and message_id, D108).
 - **Edits after approval** void approval for all unsent steps (→ blocked); the Owner re-approves version n+1 (GC-A2).
 - **Before sent, a step can also move to:**
   - cancelled: reply, opt-out, bounce or Undo

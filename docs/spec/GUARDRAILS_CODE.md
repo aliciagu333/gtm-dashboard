@@ -30,13 +30,13 @@ This builds on research/AG-6 GUARDRAILS.md (G1–G39). Where they differ, D79–
 | GC-B3 | Volume is also counted per sending domain. A new mailbox starts its own ramp at 10 | W | Policy | Second mailbox on a domain, day 1: cap 10 |
 | GC-B4 | No rotation. A sequence is pinned to one mailbox; if it is capped or paused, items wait | DB, W | Policy | Mailbox A at cap; its item due; never sent from B |
 | GC-B5 | Sends go out in the recipient's local work hours, Mon–Fri 08:00–18:00 (L), randomly spaced. If the time zone is unknown, use HQ; if that is unknown too, wait and ask | W | Policy | London recipient, due 03:00 London; sent ≥08:00 |
-| GC-B6 | Retries never double-send (idempotency key). After a health pause, the ramp restarts at 10 | W, DB | Policy | Forced API error, then retry: exactly one message |
+| GC-B6 | Retries never double-send. Each send goes through a `sends` outbox row (queued → sending → sent / failed_not_sent / send_unknown); the Gmail call runs once (no automatic retry); a timeout or 5xx becomes send_unknown, which is never resent automatically and needs proof of send (the message found in the Sent folder by its Message-ID, D109) or the Owner's decision (D107). After a health pause, the ramp restarts at 10 | W, DB | Policy | Gmail accepts, then the worker crashes before saving: exactly one message, step shows "Couldn't confirm this sent" |
 
 ## C. Stop rules
 | ID | Rule | Where | Type | Test |
 |---|---|---|---|---|
 | GC-C1 | Any human reply from anyone at the account, on any channel, stops all of the account's automated steps | DB trigger, W | Policy | Step 2 scheduled; human reply arrives; step 2 cancelled before hand-off |
-| GC-C2 | Auto-replies and OOO are not replies (headers + classifier). The contact pauses until the return date + 2 days (L), or 7 days if no date (L) | W | Policy | OOO back Monday; account not stopped; contact resumes Wednesday |
+| GC-C2 | Auto-replies and OOO are not replies only when code finds auto-reply headers (Auto-Submitted, X-Autoreply, Precedence); a model "out of office" label without those headers is treated as a human reply and stops the account (D108). The contact pauses until the return date + 2 days (L), or 7 days if no date (L) | W | Policy | OOO back Monday; account not stopped; contact resumes Wednesday |
 | GC-C3 | A booked meeting stops the sequence. A hard bounce marks the address invalid forever | W, DB | Provider | Bounced address; queue a send; rejected |
 | GC-C4 | Wrong person: steps pause at once. The contact is suppressed when the ask-for-owner reply goes out or after 48h, whichever is first | W, J | Policy | No reply sent; 48h pass; suppressed |
 | GC-C5 | Recontact only after a new verified trigger at least 90 days later (L), never if suppressed | API | Policy | Sequence ended 30 days ago; re-queue; rejected |
@@ -49,14 +49,14 @@ This builds on research/AG-6 GUARDRAILS.md (G1–G39). Where they differ, D79–
 | GC-D3 | Suppression is checked before research, before drafting and at send | DB, W | Legal | Suppressed email; draft insert fails |
 | GC-D4 | No role can remove an opt-out. A minimal hashed record survives every deletion. Re-labelling a reply may add a suppression, never remove one | RLS (no DELETE/UPDATE), T | Legal/Policy | Owner DELETEs a suppression row: denied. Owner re-labels an unsubscribe reply as interested: suppression stays |
 | GC-D5 | 48h is a confirmation, not the deadline. A job checks no item to that person remains in any workspace and logs it. If any remain, the workspace's sending blocks and an alert fires | J | Policy (law allows 10 business days) | A leftover held item; the 48h check runs; workspace blocks and alert fires |
-| GC-D6 | The unsubscribe link needs no login, takes one click and works for ≥30 days | API | Legal | Email sent 31 days ago; click; suppressed |
+| GC-D6 | The unsubscribe link needs no login, takes one click and never expires (CASL requires at least 60 days; opt-outs are processed at once). The header one-click POST (RFC 8058) suppresses at once; the footer link opens a page with one "Unsubscribe" button, because mail scanners open links (GET never suppresses, D107) | API | Legal | Email sent 61 days ago; click; suppressed. A GET or HEAD alone changes nothing |
 | GC-D7 | Manual path: copied text always includes the footer and the hosted link. A blocking daily check, "Did anyone reply or ask you to stop?", asks about each item; all sends to that account wait until it is answered | API, UI | Legal + Policy | 3 manual sends, check unanswered; Copy is disabled and the check shows first |
 
 ## E. Deliverability
 | ID | Rule | Where | Type | Test |
 |---|---|---|---|---|
 | GC-E1 | Bounces: alert at ≥1%, pause the mailbox at >2% (rolling 7 days, after ≥50 sends, L) | J, W | Policy on Provider | 51 sends, 2 bounces; pause |
-| GC-E2 | Spam complaints ≥0.1% pause the mailbox; ≥0.3% halt every mailbox on the domain | J, W | Provider + Policy | Postmaster shows 0.3%; the whole domain stops |
+| GC-E2 | Spam complaints ≥0.1% pause the mailbox; ≥0.3% halt every mailbox on the domain. Postmaster gives no data at low volume, so "no data" is never read as 0%. The app's own signal then counts spam-like replies only ("spam", "reported", abuse wording; opt-outs are normal and do not count): over a rolling 30 days with ≥100 sends the same thresholds apply; below 100 sends, 2 such replies in 7 days pause the mailbox. Opt-out rate above 5% over 100 sends alerts the Owner without pausing (L, D108) | J, W | Provider + Policy | Postmaster shows 0.3%; the whole domain stops. No Postmaster data, 40 sends, 2 spam-like replies in 7 days; mailbox pauses. 1 opt-out in 30 sends; nothing pauses |
 | GC-E3 | Only the Owner resumes, after a checklist. App sending needs SPF/DKIM to pass and DMARC to align (the manual path is warned only). Addresses are verified first | API, W | Provider | Admin resumes: 403. No DKIM: app send blocked |
 
 ## F. Content and law
@@ -64,7 +64,7 @@ This builds on research/AG-6 GUARDRAILS.md (G1–G39). Where they differ, D79–
 |---|---|---|---|---|
 | GC-F1 | Every email carries a footer: sender name and company, postal address, a plain opt-out line, the unsubscribe link and the privacy notice | W render check | Legal (CAN-SPAM; PECR reg. 23) | Footer edited out; blocked "footer missing" |
 | GC-F2 | From and Reply-To are accurate. No "Re:" or "Fwd:" on a first touch. Nothing sends until the legal identity is complete | W, API | Legal | First touch "Re: quick q"; blocked |
-| GC-F3 | Region gates: EU/UK get the notice and no pixel; UK sole traders need consent; Canada needs CASL proof; other EU states block until researched | W | Legal | Canadian recipient, no proof; blocked |
+| GC-F3 | Region gates: EU/UK get the notice and no pixel; UK sole traders need consent; Canada needs CASL proof; other EU states block until researched. Unknown region blocks the send and asks the Owner one question, "Where is {name}?" (US / UK / EU / Canada / Other), unless a sourced fact sets it (D108) | W | Legal | Canadian recipient, no proof; blocked |
 | GC-F4 | Prospect facts come only from logged sources whose URL resolves and whose excerpt is found on the page | W, DB | Policy | Excerpt not on the page; draft cannot be queued |
 
 ## G. Data and AI
@@ -90,7 +90,7 @@ This builds on research/AG-6 GUARDRAILS.md (G1–G39). Where they differ, D79–
 ## J. Added by the spec audit (D100)
 | ID | Rule | Where | Type | Test |
 |---|---|---|---|---|
-| GC-J1 | Reply capture must be healthy (reply_capture_status = ok, no 3-day "no replies seen" alert). Otherwise every unsent step is blocked | W | Policy | Forwarding broken; step 2 due; blocked with "Replies not captured" |
+| GC-J1 | Reply capture must be healthy (reply_capture_status = ok: for a connected inbox, the mail provider reports the mailbox in sync and the daily check read the inbox and Spam folder in the last 24 h (D109); for the manual path, the daily capture test email, sent only to the founder's own address, reached the inbound address within 30 minutes). Otherwise every unsent step is blocked. The capture test is not counted toward the prospect cap. "No replies seen in 3 days" is an alert, not a blocker (D107, D108) | W | Policy | Forwarding broken; step 2 due; blocked with "Replies not captured" |
 | GC-J2 | LinkedIn items obey the same stops as email. `canCopy(item)` runs at render and on click and checks: kill switch, pause, Owner away, suppression, account stopped, open reply check. suppress() cancels scheduled, preflight and to_paste steps | API, UI, DB | Policy | Person unsubscribes; their LinkedIn item disappears from "LinkedIn to send" |
 | GC-J3 | "Fresh trigger" = trigger source ≤30 days old (90 for regulation, L). It is used for tier A and bulk approve; the criterion still counts toward N within its stage window | API | Policy | Trigger 45 days old; account not tier A and not in bulk, still counts as met |
 | GC-J4 | Wrong person: an ask-for-owner reply approved before 48 h still sends; then the contact is added to this workspace's do-not-contact list (D101) | W, J | Policy | Approved at 40 h, scheduled for 9 am; it sends, then the contact is suppressed |

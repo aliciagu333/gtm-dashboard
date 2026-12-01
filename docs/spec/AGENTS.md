@@ -239,6 +239,7 @@ Each spec lists **In** (inputs), **Out** (output fields), **Prompt** (outline), 
 - **Prompt:** QX-style, with two independent runs plus a code keyword net for opt-out phrases.
 - **Pass:** the two runs agree. If either run or the keyword net finds an opt-out signal, it is treated as an opt-out.
 - **Fail:** if the runs disagree, the reply goes to "Needs you" without a draft. Opt-out handling is code and keeps running even past the cost cap.
+- **Code decides stops (D107):** any human reply stops the account whatever the label; the model can only add a stricter label, never remove a stop or a suppression.
 
 **10. Reply drafter**
 - **In:** triage fields (never the raw reply text), the last message sent, cards, booking link, stage CTA.
@@ -327,7 +328,7 @@ Warm paths (seed #8, Series A+ #6) count only from founder-given data.
 6. **Events:**
    - **Reply:** 9 → code routing → 10 → 8 → Owner. Code routing applies these rules:
      - opt-out and not interested suppress at once
-     - out of office pauses until the return date + 2 days
+     - out of office pauses until the return date + 2 days, only when code finds auto-reply headers; otherwise it is a human reply and stops (D108)
      - any human reply stops the account's steps
    - **Booking webhook:** 11 (the day before and 2 h before).
    - **Meeting end:** 17.

@@ -14,7 +14,8 @@ INDEX.md · PROTOCOL.md · REQUIREMENTS.md · STATUS.md
 - HANDOFF.md — first message for a new chat
 - playbooks/ — PRODUCT_DESIGN_PLAYBOOK, WRITING_STANDARD, HACKATHON_PLAN (retired, D75). Research deliverables used as playbooks (not copied, D57): AG-10 AGENT_DESIGN_PLAYBOOK, AG-6 GUARDRAILS, AG-4 REPLY_PLAYBOOK, AG-11 MEETING_KIT_SPEC + CLOSING_PLAYBOOK, AG-2 ACCOUNT_SCORING, AG-5 LEARNING_LOOP_SPEC + METRICS, AG-7 UX_PRINCIPLES, AG-12 TECH_DESIGN, AG-8 COMPETITOR_MATRIX
 - TRACEABILITY.md — every R# → evidence + decisions
-- **Build references (source of truth, D102):** listed in CLAUDE.md "Build references" — design/SCREENS_SPEC, DESIGN_V2, FEATURES, STAGE_PLAYBOOKS, UI_COPY, STYLE_TOKENS + tokens.css, PERMISSIONS, style-preview-v11.html; spec/DATA_MODEL, AGENTS, GUARDRAILS_CODE, LEARNING, LINKEDIN_HELPER, SPEC_AUDIT; design/ROUND0_REVIEW
+- BUILD_PLAN.md — P4c map: every F-/GC- ID → slice → BP, in run order (validator checks coverage)
+- **Build references (source of truth, D102):** listed in CLAUDE.md "Build references" — design/SCREENS_SPEC, DESIGN_V2, FEATURES, STAGE_PLAYBOOKS, UI_COPY, STYLE_TOKENS + tokens.css, PERMISSIONS, style-preview-v11.html; spec/DATA_MODEL, AGENTS, GUARDRAILS_CODE, BUG_PREVENTION, LEARNING, LINKEDIN_HELPER, SPEC_AUDIT; design/ROUND0_REVIEW
 - design/ history (superseded where they conflict): NEEDS, DESIGN_BRIEF, PERSONAS, JOURNEY_MAP, IA, FLOWS(_AUDIT), FEATURE_MAP, FEATURES_AUDIT, WIREFRAMES, TEST_PLAN, archive/
 
 ## Cold — open only for a specific need

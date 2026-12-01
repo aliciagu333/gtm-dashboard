@@ -3,7 +3,7 @@ name: execute-build-prompt
 description: Executes one numbered gtm-dashboard build prompt (prompts/BP-NN-*.md) end to end with validation gates, acceptance tests, evidence, and status updates. Use when the user says "run BP-03", "execute the next build prompt", "continue the build", or pastes a build prompt from the prompts folder. Do NOT use for planning, research, or editing the docs folder.
 metadata:
   author: Alicia Gu
-  version: 1.3.0
+  version: 1.5.0
 ---
 # Execute a build prompt
 
@@ -12,29 +12,35 @@ metadata:
 - CLAUDE.md rules apply (drafts only, evidence for done, self-resolve errors).
 
 ## Step 1: Load context
-Read docs/INDEX.md, docs/STATUS.md, docs/BUILD_LOG.md (if it exists), then the build prompt file.
+Read docs/INDEX.md, docs/STATUS.md, docs/BUILD_LOG.md (if it exists), then the build prompt file. Write the prompt ID to `.verify/current_bp` (through `pnpm verify:set-bp BP-NN`). If `.verify/FAILING` names an earlier prompt, stop: that prompt must be fixed first.
 Gate: you can state the prompt's Objective, Scope-Out list, and acceptance tests in one short paragraph.
 
 ## Step 2: Plan
 List the files you will create or change and why. If anything in the prompt conflicts with docs/REQUIREMENTS.md or docs/DECISIONS.md, resolve it with the Resolution Loop (newer explicit requirement wins unless it breaks a safety rule) and record the D#.
 Gate: plan covers every step and every acceptance test.
 
+## Step 2b: Tests first (rail BR-1, D107)
+Run `python3 scripts/bugs_for.py BP-NN`. Write tests for every acceptance test (each with an `@spec:` tag naming the prompt test or doc line), every interaction-contract row (with its state driver, acting through `act()` and asserting with `expectDb()` or `expectNoDataChange()`) and every printed bug row (tests/acceptance/, tests/e2e/, tests/bugs/<ID>.*, supabase/tests/). Generate tests/contracts/registry.json from the prompt's contract table. Expected values come from the prompt and docs, never from running the new code. Run them: they must fail for the right reason. Commit and tag `bp-NN-tests-first`. From now on these files are locked (a hook blocks edits); if one is wrong, stop and record a D# for Alicia instead of editing it.
+Gate: every acceptance test, contract row and bug row has a failing test in that commit.
+
 ## Step 3: Build
 Follow the prompt's steps in order. Pass each step's validation gate before moving on.
 
 ## Step 4: Verify
-Run every command in "Checks to run". Run each acceptance test. If a check fails: read the error, research it, try a different fix, re-run. After 3 different approaches, switch to a fallback that still meets the requirement, and record it in docs/DECISIONS.md as a D# (type: resolution).
+Run `pnpm verify:full` (verification ladder, BR-4) and every command in "Checks to run". The control inventory must report 0 untested controls; mutation score on the safety core must meet the threshold; the full regression of earlier prompts must pass. Never mock the module under test in an e2e test, never use .only/.skip, never catch-and-ignore errors to pass. If a check fails: read the error, research it, try a different fix, re-run. After 3 different approaches, switch to a fallback that still meets the requirement, and record it in docs/DECISIONS.md as a D# (type: resolution).
 Gate: all acceptance tests pass with evidence.
 
 ## Step 5: Record
-Run the reviewer agent against the prompt. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md. git commit.
+Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md. git commit.
 
 ## Example
-User says: "run BP-03"
+User says: "run BP-03a"
 Actions: load context, confirm BP-02 passing in BUILD_LOG, plan, build, run checks, log.
-Result: BP-03 built, tests passing with pasted output, BUILD_LOG and STATUS updated.
+Result: BP-03a built, tests passing with pasted output, BUILD_LOG and STATUS updated.
 
 ## Troubleshooting
 - Dependency not passing: stop; tell the user which prompt to run or fix first.
 - Prompt is ambiguous: check docs/REQUIREMENTS.md and docs/DECISIONS.md first; resolve from them. Ask only if it is a pure preference.
 - Tests flaky: run 3 times; report the pass rate, do not mark passing below 3 of 3.
+- A locked test seems wrong: do not edit it. Explain why with evidence, record a D# (type: resolution, status pending Alicia), and mark the prompt failing in BUILD_LOG.
+- Stop hook keeps blocking: fix the named failure; after 3 blocks it lets you stop, and the prompt must be logged as failing.
