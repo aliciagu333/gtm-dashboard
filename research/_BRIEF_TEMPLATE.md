@@ -8,7 +8,7 @@ Numbered. Each must end up answered in FINDINGS or listed under "Unanswered / we
 Name the exact outcome each question is judged on (e.g. positive reply rate, meetings booked) and note when sources use different denominators.
 
 ## Evidence bar
-Tiers T1–T4 (§7). High needs ≥2 INDEPENDENT sources (different authors/teams/datasets) incl. one T1/T2. Preprints and vendor data labeled as such. Record n, data period and audience for every number.
+Tiers T1–T4 (§7). High needs ≥2 INDEPENDENT sources (different authors/teams/datasets) incl. one T1/T2. Exception (D67): the rule-setting authority itself (law, regulator, platform policy, vendor's own price/license page) = High*. Same survey/team twice = one source. Preprints and vendor data labeled as such. Record n, data period and audience for every number.
 
 ## Counter-evidence to seek
 At least 2 specific searches for results that contradict the expected answer.

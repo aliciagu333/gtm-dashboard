@@ -1,0 +1,29 @@
+# AG-6 Sources (accessed 2026-11-30)
+
+- S1 — OWASP GenAI, LLM01:2025 Prompt Injection — https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+- S2 — OWASP GenAI, LLM06:2025 Excessive Agency — https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+- S3 — Anthropic, "Mitigating the risk of prompt injections in browser use" (2025-11-24) — https://www.anthropic.com/research/prompt-injection-defenses
+- S4 — Beurer-Kellner et al., "Design Patterns for Securing LLM Agents against Prompt Injections" (arXiv 2506.08837, 2025) — https://arxiv.org/abs/2506.08837
+- S5 — Simon Willison, summary of S4 (2025-06-13) — https://simonwillison.net/2025/Jun/13/prompt-injection-design-patterns/
+- S6 — Simon Willison, "The lethal trifecta for AI agents" (2025-06-16) — https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
+- S7 — OpenAI, "Safety in building agents" (Agent Builder docs; page notes 2026 deprecation) — https://developers.openai.com/api/docs/guides/agent-builder-safety
+- S8 — Google Workspace Admin Help, Email sender guidelines FAQ (undated; references Nov 2025 enforcement) — https://support.google.com/a/answer/14229414
+- S9 — Yahoo Sender Hub, Best practices — https://senders.yahooinc.com/best-practices
+- S10 — Microsoft Tech Community, Outlook requirements for high-volume senders (2025-04-02, upd. 2025-04-30) — https://techcommunity.microsoft.com/blog/exchange/strengthening-email-ecosystem-outlooks-new-requirements-for-high-volume-senders/4399730
+- S11 — FTC, CAN-SPAM Act: A Compliance Guide for Business — https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business
+- S12 — CRTC, CASL Guidance on Implied Consent — https://crtc.gc.ca/eng/com500/guide.htm
+- S13 — Justice Laws Website, CASL s.20 (penalties) — https://laws-lois.justice.gc.ca/eng/acts/e-1.6/section-20-20250620.html
+- S14 — CNIL, "Communications par voie électronique aux prospects et clients" (2026-06-10) — https://www.cnil.fr/fr/communication-electronique-quelles-regles
+- S15 — ICO, Business-to-business marketing (guidance flagged "under review" after DUAA) — https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/business-to-business-marketing/
+- S16 — GDPR Article 14 (text) — https://gdpr-info.eu/art-14-gdpr/
+- S17 — CNIL, "Data scraping: KASPR fined €240,000" (2024-12-19) — https://www.cnil.fr/en/data-scraping-kaspr-fined-eu240000
+- S18 — California Privacy Protection Agency, FAQ — https://cppa.ca.gov/faq.html
+- S19 — Greenberg Traurig, revised CCPA regulations effective 2026-01-01 (2025-09) — https://www.gtlaw.com/en/insights/2025/9/revised-and-new-ccpa-regulations-set-to-take-effect-on-jan-1-2026-summary-of-near-term-action-items
+- S20 — Goodwin, "EU AI Act transparency obligations now in force" (2026-08) — https://www.goodwinlaw.com/en/insights/publications/2026/08/alerts-technology-dpc-eu-ai-act-transparency-obligations-now-in-force
+- S21 — Ropes & Gray, "You talkin' to me? Operationalising the EU AI Act's transparency obligations" (2026) — https://www.ropesgray.com/en/insights/viewpoints/102nfqm/you-talkin-to-me-operationalising-the-eu-ai-acts-transparency-obligations
+- S22 — DLA Piper, "AI disclosure laws on chatbots are on the rise" (2026-01-21) — https://www.dlapiper.com/insights/publications/2026/01/ai-disclosure-laws-on-chatbots-are-on-the-rise-key-takeaways-for-companies
+- S23 — Capgemini (M. Teresik), "Human in the loop or human clicks approve" (2026-10-14) — https://www.capgemini.com/insights/expert-perspectives/human-in-the-loop-or-human-clicks-approve/
+- S24 — Instantly, Cold Email Benchmark Report 2026 (data 2025-01-01 to 2025-12-18) — https://instantly.ai/cold-email-benchmark-report-2026
+- S25 — echai.ventures, "Should I let an AI SDR send our cold email…" (undated, secondary aggregator) — https://echai.ventures/gtm/gtm-outbound/should-i-let-an-ai-sdr-send-our-cold-email-and-how-do-i-stop-it-burning-our-domain
+- S26 — ConductAtlas, LinkedIn User Agreement summary (agreement dated 2026-03-24) — https://conductatlas.com/platform/linkedin/linkedin-user-agreement/prohibition-on-scraping-and-automated-data-collection/
+- S27 — LinkedIn Help, "Prohibited software and extensions" — https://www.linkedin.com/help/linkedin/answer/a1341387 (NOT READ: robots-blocked; listed only as primary to verify S26)

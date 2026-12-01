@@ -13,7 +13,7 @@
 | R8 | Emails/DMs sound human, world-class Head-of-GTM quality, highly relevant; structure/tone/formality match the recipient persona. | M4 | active |
 | R9 | Any user connects their own email; open source. | M4 | active |
 | R10 | Free sources for the hackathon; affordable paid tools afterward. | M2 | active |
-| R11 | Judged on meetings booked; 48h clock starts after research; all outreach goes through Alicia (aliciagu333@gmail.com); Lane approved. | M2, M3, M11 | active |
+| R11 | Judged on meetings booked; 48h clock starts after research; all outreach goes through Alicia (aliciagu333@gmail.com, personal Gmail, D70); Lane approved; prep time before the hackathon treated as unlimited (D71). | M2, M3, M11 | superseded by R33 |
 | R12 | No hallucination, no mistakes, nothing lost; Claude writes Claude Code prompts + docs; build happens in VS Code. | M1, M2 | active |
 | R13 | Claude leads as the expert and thinks beyond explicit asks. | M3 | active |
 | R14 | Audit Alicia's Gmail voice; research tones/voices/styles; tone selector + recommended tone. | M5 | active |
@@ -21,7 +21,7 @@
 | R16 | Zero loss of info, goals, criteria, or Alicia's way of working across turns and chats; Claude always knows what to do next. | M6 | active |
 | R17 | Apply Anthropic's skill-building guide to context management in planning and build chats. | M7 | active |
 | R18 | This chat plans; every action has an optimized MECE plan, strategy, KPIs. | M7 | active |
-| R19 | Accounts, evidence and drafts are prepared before the 48h clock; send in hour 1. | M9 | active |
+| R19 | Accounts, evidence and drafts are prepared before the 48h clock; send in hour 1. | M9 | superseded by R33 |
 | R20 | Self-resolve uncertainty and errors; log only conclusions + reasoning. | M9 | active |
 | R21 | Full lifecycle: create, maintain (nurture, re-engage) and close (pipeline after the call). Hackathon prioritizes meetings. | M1 (restored M10) | active |
 | R22 | Define a qualified meeting + no-show handling; set a research-based meetings target; account count is a per-founder setting. | Claude, M10 | active |
@@ -35,3 +35,4 @@
 | R30 | Claude owns the design process (and any new-thing creation) end to end as the expert, with written instructions, so Alicia prompts less and only approves at gates. | M18 | active |
 | R31 | The dashboard's own AI agents (one per specialized job: find accounts, find people, gather evidence, write, learn) are designed from research, not guesswork, so they reliably reach R2: best people to contact, and learning from every result. | M22 | active |
 | R32 | Ultimate goal: the founder only shows up to meetings and knows what to say to move the deal at every pipeline stage through close (brief, talk track, questions, objections, proof, next step); the system learns from each meeting. Hackathon still judged on meetings booked. | M23 | active |
+| R33 | This is our own product, not a hackathon: success = real founders (every archetype) booking qualified meetings and closing deals with it. Plan the entire build before implementing; no live outreach, account-specific drafting or customer use cases until the product exists; Lane research is kept only as an example/test dataset. | M30 | active |

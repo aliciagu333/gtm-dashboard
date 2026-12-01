@@ -76,7 +76,7 @@
 | M20.2 | Paste the handoff prompt; list only human tasks | Report | R30 | Prompt pasted, human steps only | done | chat |
 | M21.1 | Load docs; run handoff test; show result | Verify | R16 | HANDOFF_TEST steps 1–4 all PASS, shown in chat | done | chat |
 | M21.2 | Follow PROTOCOL.md all chat; wait for "go" before new work | Decide | R16 | No new work until "go" | in-progress | chat |
-| M22.1 | Design the dashboard's specialist agents extremely well, from research | Research | R31 | AG-10 FINDINGS + AUDIT; AGENT_DESIGN_PLAYBOOK approved | pending | D58 |
+| M22.1 | Design the dashboard's specialist agents extremely well, from research | Research | R31 | AG-10 FINDINGS + AUDIT; AGENT_DESIGN_PLAYBOOK approved | in-progress | D58 |
 | M22.2 | Does this make sense? Any questions | Report | R13 | Answer + critique + any questions in chat | done | chat |
 | M23.1 | Gap review of the whole plan vs the close-the-deal goal | Verify | R32 | Gaps listed: goal, evidence, technical; proposals in chat | done | chat |
 | M23.2 | Add research for closing gaps | Research | R32 | On go: AG-4 split → AG-4 Replies+booking and AG-11 Pipeline meetings+closing (stage playbooks, methodology evidence, briefs, objections, proof/battlecards, pilots/pricing/procurement, mutual action plans, call capture + consent law, stage benchmarks); dashboard demand interviews with founders in P2 | done | D59, D61 |
@@ -86,5 +86,19 @@
 | M24.1 | Adopt all gap proposals | Decide | R32 | D59–D62 + RESEARCH_PLAN/ROADMAP/SCOPE updated, validator PASS | done | D59–D62 |
 | M24.2 | Build may start now; research AND build full closing scope | Decide | R11, R32 | D62 recorded; scope §6 updated | done | D62 |
 | M24.3 | Begin execution (P1 pilot + BP-00) | Research | R8, R14 | AG-3 BRIEF, FINDINGS, SOURCES, AUDIT; Gmail voice audit in private/; P1 gate checked | done | research/AG-3-writing-persona/ |
-| M25.1 | Go: start P2 research | Research | R1–R32 | AG-1, 2, 4–8, 10–12 FINDINGS + AUDIT, fixes applied; P2 gate checked | in-progress | research/AG-*/ |
+| M25.1 | Go: start P2 research | Research | R1–R32 | AG-1, 2, 4–8, 10–12 FINDINGS + AUDIT, fixes applied; P2 gate checked | done | research/AG-*/ |
 | M25.2 | Do everything; leave only human steps; give BP-00 instructions | Report | R30 | Step-by-step BP-00 instructions in chat; human-task list updated | done | chat |
+| M26.1 | Retry the audits stopped by the usage limit | Verify | R12 | 5 audits (all 10 P2 agents) rerun; fixes applied | done | research/AG-*/AUDIT.md |
+| M27.1 | Send from personal Gmail | Decide | R11 | D70 recorded; HACKATHON_PLAN sending setup | done | D70 |
+| M27.2 | Hackathon is tomorrow | Decide | R11, R19 | Plan compressed, target set | done | D69, HACKATHON_PLAN |
+| M27.3 | Go on P3 synthesis | Specify | R26 | Playbooks + TRACEABILITY + target; P3 gate checked | done | docs/playbooks/, docs/TRACEABILITY.md |
+| M28.1 | Assume unlimited time before the hackathon; plan + do everything before building | Decide | R11, R29 | D71 recorded; sequence restored | done | D71 |
+| M28.2 | BP-00 complete (repo live, private excluded, secret scan 0, validator PASS) | Verify | R9, R12 | Result logged | done | BUILD_LOG.md |
+| M28.3 | Go: start next phase (P4a founder journey; P5 Lane prep alongside) | Specify | R29, R30 | P4a outputs per PRODUCT_DESIGN_PLAYBOOK; gate = founders complete core tasks unaided | in-progress | docs/design/ |
+| M28.4 | P5 Lane prep alongside P4a — pilot 20 H2 accounts before scaling | Research | R4, R19 | Pilot accounts with evidence cards + contacts saved in private/lane/accounts/; method fixed for next 50 | done | private/lane/accounts/ |
+| M29.1 | Approve brief; design must cover every persona | Specify | R1, R29 | PERSONAS.md matrix + adaptations in JOURNEY_MAP; tests recruit all archetypes | done | docs/design/PERSONAS.md, D73 |
+| M29.2 | Start next 50 accounts with method fixes | Research | R4, R19 | 50 accounts saved privately, D72 method | done | private/lane/accounts/ |
+| M29.3 | P4a D3–D4: journey map, clickable prototype, test plan | Specify | R29, R30 | Prototype published; TEST_PLAN with recruiting per archetype | done | docs/design/, prototype link |
+| M30.1 | No drafting or customer use cases; plan the whole build; we are building our own product | Decide | R33 | R33 + D75 recorded; roadmap rewritten | done | D75, ROADMAP |
+| M30.2 | No usability transcripts yet | Decide | R29 | Round 0 expert review planned; gate kept | done | D76 |
+| M30.3 | Recap the entire plan against every goal component | Report | R16 | Recap in chat mapped to goal components + stages | done | chat |

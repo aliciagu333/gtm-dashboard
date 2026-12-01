@@ -2,21 +2,25 @@
 > Purpose: phases, exit gates, dependencies, metric tree · Load: warm · Updated: 2026-11-30 · Format: STANDARDS.md §1
 
 ## Phases
-| Phase | What | Exit gate (pass/fail) | Depends on |
+| Phase | What | Exit gate (pass/fail) | Status |
 |---|---|---|---|
-| P0 Setup | Docs, standards, skills, validator, rails | Validator PASS; handoff test ready | – (done) |
-| P1 Research pilot | AG-3 Writing & persona + Gmail voice audit; audit; fix brief template | 100% claims tagged (§7); audit done; template revised | P0 |
-| P2 Full research | AG-1, 2, 4–12 in parallel + founder demand interviews (D61) + audits | Every agent FINDINGS + AUDIT; conflicts resolved as D# | P1 |
-| P3 Synthesis | Playbooks: WRITING_STANDARD + tone library, STAGE_PLAYBOOKS, CLOSING_PLAYBOOK, PM_TRACKER spec, COMPETITOR_MATRIX; TRACEABILITY; meetings target + forecast | Every R# traced to evidence; target set | P2 |
-| P4a Founder journey | Run docs/playbooks/PRODUCT_DESIGN_PLAYBOOK.md: jobs-to-be-done, journey map (first visit → onboarding → first value → daily review → meetings → learning → scale), storyboard, clickable prototype (Design artifact), 2 rounds of ~5-founder usability tests | Founders complete core tasks unaided; top issues fixed; Alicia approves | P3 |
-| P4b Feature spec | Feature map from the journey (demo-real / mocked / later), agent design from AGENT_DESIGN_PLAYBOOK (AG-10), data model, learning loop, guardrails | Every journey step maps to features; Alicia approves | P4a |
-| P5 Lane prep | ICPs for 4 audiences, accounts ≥ target, contacts, evidence, drafts in recommended tone | Every account has sourced evidence; drafts pass WRITING_STANDARD | AG-1, AG-2, AG-3 audited (can overlap P3–P4) |
-| P6 Build | BP-00 … BP-NN in Claude Code | All prompts pass acceptance tests | P4b (BP-00 anytime) |
-| P7 48h run | Send hour 1, replies, booking, learning loop | Meetings booked (calendar proof) | P5, P6 |
-| P8 After | Open-source release, paid tools, phone | Public README; roadmap | P7 |
+| P0 Setup | Docs, standards, skills, validator, rails, git (BP-00) | Validator PASS; repo live, private excluded | done |
+| P1 Research pilot | AG-3 writing + voice audit + audit | Claims tagged; audit done; template revised | done |
+| P2 Full research | AG-1, 2, 4–12 + audits | FINDINGS + AUDIT each; conflicts resolved | done |
+| P3 Synthesis | Playbooks, TRACEABILITY, targets | Every R# traced | done |
+| P4a Founder journey | NEEDS, DESIGN_BRIEF, PERSONAS (8 archetypes), JOURNEY_MAP, prototype, TEST_PLAN; round 0 expert review (D76); 2 founder rounds | Core tasks ≥80% unaided, SUS ≥80, 0 critical; Alicia approves | design done; validation pending |
+| P4b Feature spec | Every journey step → features with acceptance criteria; data model; agent design (AG-10); guardrails (AG-6); learning loop (AG-5); integrations (AG-12) | Every step + R# maps to features; Alicia approves | next |
+| P4c Build plan | Release slices S1–S9, build prompts BP-01…NN, eval sets (Lane research as example data), cost + ops plan | Every feature in a slice with tests; Alicia approves | after P4b |
+| P6 Build | Slices in Claude Code, one BP at a time, reviewer + tests each | All BPs pass acceptance + evals | after P4a gate + P4c |
+| P7 Private beta | 5–10 real founders across archetypes A–H use it for 30 days | North-star + guardrail targets (set in P4c) | after core slices |
+| P8 Open-source launch | Public README, self-host wizard, docs, contribution guide | Install-to-first-value <15 min for a new user | after P7 |
+| (retired) P5 Lane prep, P7 48h run | Hackathon only (D75) | – | Lane research kept as example dataset |
+
+## Build slices (P6, each shippable and tested)
+S1 Foundation + onboarding + first value (paste site → 3 evidenced accounts) · S2 Research engine (accounts, people, evidence cards, scoring) · S3 Drafting (voice, tone, writing standard, reviewer) + daily review queue · S4 Sending + guardrails + GTM setup tracker (inbox wizard, caps, opt-out, suppression) · S5 Replies + booking (triage, suggested replies, booking link, reminders) · S6 Meeting kits + pipeline through close (stage kits, slip alarm, deals) · S7 Learning loop + improvement suggestions · S8 Roles, teams, agency workspaces, viewer · S9 Open-source hardening (self-host, BYOK, cost meter, docs).
 
 ## Critical path
-P1 → P2 → P3 → P4a → P4b → P6 → P7. Speed-ups: BP-00 runs during P1; P5 starts once AG-1/2/3 are audited.
+P4a validation → P4b → P4c → P6 S1–S9 → P7 → P8. P4b and P4c may start while founder testers are recruited (D76).
 
 ## Metric tree (every action names the node it moves)
 Closed deals = qualified meetings × stage-to-stage conversion (discovery → pilot/proposal → close) (R32)
@@ -32,15 +36,15 @@ Pre-mortem ("it's after the hackathon and we booked almost no meetings — why?"
 ## Assumption register (test, don't trust)
 | # | Assumption | Test | Status |
 |---|---|---|---|
-| A1 | Cold email + LinkedIn is the fastest path to meetings for Lane's audiences | AG-1/AG-2 channel evidence by audience (D43) | open |
-| A2 | 50 accounts can hit a strong meetings target | AG-5 forecast (R22) | open |
-| A3 | Personal Gmail is deliverable at the needed volume | AG-2 deliverability research (D25) | open |
+| A1 | Cold email + LinkedIn is the fastest path to meetings for Lane's audiences | AG-1/AG-2 channel evidence by audience (D43) | weakened: events/warm paths likely higher yield per hour (AG-7 C33, AG-2 C18 — both Low); test in P5 |
+| A2 | 50 accounts can hit a strong meetings target | AG-5 forecast (R22) | not supported cold-only (48h median 1, D68) → add warm/network/event channels |
+| A3 | Personal Gmail is deliverable at the needed volume | AG-2 deliverability research (D25) | holds at ≤30/day from an existing warm mailbox; custom-domain Workspace replies ~2x freemail (AG-2 C19, correlational); decision pending with Alicia |
 | A4 | Desk research finds Lane's real buyers | Compare with Lane's customers/partners (Highnote, a direct bank, Visa) and CTO's ICP view (D44, D46) | open |
 | A6 | Marketing companies are a strong Lane segment | Segment evidence + discovery calls (CTO doubted it; D46) | open |
-| A7 | Founders trust AI-written talk tracks | Founder demand interviews + P4a tests | open |
-| A8 | Buyers accept an AI notetaker on calls | AG-11 evidence + Lane calls | open |
-| A9 | Lane deals close via pilot + compliance review | AG-11 + Lane CTO | open |
-| A10 | Founders want to hand off selling, not get better at it | Founder demand interviews | open |
+| A7 | Founders trust AI-written talk tracks | Founder demand interviews + P4a tests | open — evidence supports founder-in-loop form only (AG-1); interviews pending |
+| A8 | Buyers accept an AI notetaker on calls | AG-11 evidence + Lane calls | no data; default = post-call notes (D68) |
+| A9 | Lane deals close via pilot + compliance review | AG-11 + Lane CTO | partly supported: banks 9–18 months + due diligence (AG-11 C25–C27); startups via paid design-partner pilots |
+| A10 | Founders want to hand off selling, not get better at it | Founder demand interviews | weakened: outsourcing pre-PMF fails per practitioners (AG-1 C5–C7); interviews pending |
 | A5 | The 48h build won't delay hour-1 sending | Runbook: sending uses prepared drafts, independent of the build | open |
 
 ## Chat map (D52)
