@@ -1,5 +1,5 @@
 # Roadmap
-> Purpose: phases, exit gates, dependencies, metric tree · Load: warm · Updated: 2026-11-30 · Format: STANDARDS.md §1
+> Purpose: phases, exit gates, dependencies, metric tree · Load: warm · Updated: 2026-12-01 · Format: STANDARDS.md §1
 
 ## Phases
 | Phase | What | Exit gate (pass/fail) | Status |
@@ -20,17 +20,13 @@
 S1 Foundation + onboarding + first value (paste site → 3 evidenced accounts) · S2 Research engine (accounts, people, evidence cards, scoring) · S3 Drafting (voice, tone, writing standard, reviewer) + daily review queue · S4 Sending + guardrails + GTM setup tracker (inbox wizard, caps, opt-out, suppression) · S5 Replies + booking (triage, suggested replies, booking link, reminders) · S6 Meeting kits + pipeline through close (stage kits, slip alarm, deals) · S7 Learning loop + improvement suggestions · S8 Roles, teams, agency workspaces, viewer · S9 Open-source hardening (self-host, BYOK, cost meter, docs).
 
 ## Post-beta backlog (R34 — nothing deferred is dropped)
-Source: docs/design/FEATURES.md v2. Rule: build during/after P7 in this order; any removal needs Alicia's OK and a D#.
-- **Build during P7 beta (Should, incl. Should parts of split rows, 37):** F-S1-02 · F-S1-03 · F-S1-09 · F-S1-11 · F-S1-12 · F-S2-05 · F-S2-10 · F-S2-14 · F-S3-05 · F-S3-08 · F-S3-12 · F-S3-13b · F-S4-01 · F-S4-14 · F-S5-04 · F-S5-05 · F-S5-06 · F-S5-07 · F-S5-08 · F-S5-09 · F-S5-11 · F-S6-01 · F-S6-05 · F-S6-08 · F-S6-11 · F-S7-04 · F-S7-06 · F-S7-07 · F-S7-08 · F-S8-07 · F-S8-08 · F-S8-10 · F-S8-12 · F-S9-01 · F-S9-04 · F-S9-08 · F-S9-09
-- **Added v2.4 (stages, R35):** Should F-S2-17 (account bank at scale).
-- **Added v2.5 (stage playbooks, D87):** Should F-S2-19 (champion graph, own data), F-S2-21 (disconfirming evidence), F-S6-16 (win/loss call), F-S6-17 (stage-pattern tracker).
-- **P4c research task:** watch-list refresh cost at 2,000 accounts (AG-22 weakness); free-source rate limits as settings (Companies House 600/5 min, EDGAR 10/s with founder User-Agent).
-- **Added v2.2 (flow audit):** Should F-S4-17 · F-S8-07b · F-S8-15b · F-S8-16.
-- **Added v2.1 (flows):** Should F-S2-15 · F-S3-16 · F-S6-12 · F-S8-14; Later F-S6-13.
-- **Build after P7 (Later, 6):** F-S2-12 · F-S6-10 · F-S8-09 · F-S8-11 · F-S9-06 · F-S9-07
-- **Also logged:** F-S9-01 self-host becomes Must for P8 launch; Thompson-sampling allocation (AG-5 §3); several mailboxes per workspace; FEATURES_AUDIT optional items not yet applied.
-- **P4c research task:** LinkedIn assisted-send implementation path (D83): Claude in Chrome vs own extension vs desktop agent; detection risk; consent copy.
-- **Check:** P4c build plan assigns every ID above to a build prompt; validator of P4c fails if one is missing.
+Source: docs/design/FEATURES.md v3.0 (rebuilt from it by script on 2026-12-01, D104). Rule: build during/after P7 in this order; any removal needs Alicia's OK and a D#. The P4c build plan assigns every ID below (and every Must ID and GC- ID) to a build prompt; the P4c validator coverage check fails on any gap.
+- **Build during P7 beta (Should, 39):** F-S1-03 · F-S1-09 · F-S1-12 · F-S1-14 · F-S2-10 · F-S2-14 · F-S2-15 · F-S2-17 · F-S2-19 · F-S2-21 · F-S3-05 · F-S3-12 · F-S3-13b · F-S3-16 · F-S4-14 · F-S4-17 · F-S5-05 · F-S5-06 · F-S5-07 · F-S5-08 · F-S5-09 · F-S5-11 · F-S6-05 · F-S6-11 · F-S6-12 · F-S6-16 · F-S6-17 · F-S7-04 · F-S7-06 · F-S7-07 · F-S7-08 · F-S8-07b · F-S8-08 · F-S8-12 · F-S8-14 · F-S8-15b · F-S9-01 · F-S9-08 · F-S9-09
+- **Split rows (Must part in core slices, Should part in beta, 8):** F-S1-11 (Must; ⌘K Should) · F-S2-05 (Must; group view Should) · F-S3-08 (Must; estimate Should) · F-S4-01 (Must; Outlook Should) · F-S5-04 (Must; slots Should) · F-S6-01 (Must (discovery, demo); Should (later stages)) · F-S6-08 (Must; editing Should) · F-S9-04 (Must; toggles Should)
+- **Build after P7 (Later, 7):** F-S2-12 · F-S6-10 · F-S6-13 · F-S8-09 · F-S8-11 · F-S9-06 · F-S9-07
+- **Also logged:** F-S9-01 self-host becomes Must for P8 launch; several mailboxes per workspace; FEATURES_AUDIT optional items not yet applied.
+- **P4c research tasks:** watch-list refresh cost at 2,000 accounts (AG-22 weakness); free-source rate limits as settings (Companies House 600/5 min, EDGAR 10/s with founder User-Agent).
+- **Done:** LinkedIn assisted-send path (decided in D100, docs/spec/LINKEDIN_HELPER.md); Thompson-sampling allocation (specified in docs/spec/LEARNING.md §3).
 
 ## Critical path
 P4c → P6 S1–S9 → P7 (incl. founder usability rounds) → pre-launch design pass (D85) → P8. P4b and P4c may start while founder testers are recruited (D76).
@@ -61,4 +57,4 @@ Pre-mortem ("it's after the hackathon and we booked almost no meetings — why?"
 | A5 | The 48h build won't delay hour-1 sending | Runbook: sending uses prepared drafts, independent of the build | open |
 
 ## Chat map (D52)
-Chat 1 (this): setup + plan · Chat 2: research P1–P2 · Chat 3: synthesis + journey P3–P4a · Chat 4: feature spec + build prompts P4b/P6 · Chat 5: Lane prep P5 (parallel to chat 4) · Claude Code: build.
+Done: setup + plan · research P1–P2 · synthesis, journey, design, stage research, P4b spec (planning chat ending 2026-12-01, D102). Next: P4c build-plan chat (started from docs/HANDOFF.md; Understanding brief audited, D104) · Claude Code: build (P6). Lane prep P5 retired (D75).
