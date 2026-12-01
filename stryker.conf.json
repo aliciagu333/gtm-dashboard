@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "comment": "Mutation testing on the safety core (rail BR-4, CC-05/CC-27). Break at 80%. The mutate globs mirror tooling/mutation-scope.json; they activate with their prompts (none exist at BP-00a, so the mutation rung is not applicable yet).",
+  "packageManager": "pnpm",
+  "testRunner": "vitest",
+  "coverageAnalysis": "perTest",
+  "thresholds": { "break": 80, "high": 95, "low": 85 },
+  "mutate": [
+    "src/lib/send/action-wrapper.ts",
+    "src/lib/permissions/**/*.ts",
+    "src/lib/send/can-send*.ts",
+    "src/lib/send/outbox*.ts",
+    "src/lib/send/gmail-send*.ts",
+    "src/lib/send/sending-lock*.ts",
+    "src/lib/suppression/**/*.ts",
+    "src/lib/backup/verify*.ts",
+    "src/lib/backup/restore-chooser*.ts",
+    "src/lib/cost/reservation*.ts",
+    "src/lib/compliance/qx*.ts",
+    "src/lib/compliance/quote-checker*.ts",
+    "src/lib/compliance/region-gate*.ts",
+    "src/lib/compliance/footer*.ts",
+    "src/lib/reply/opt-out-net*.ts"
+  ]
+}

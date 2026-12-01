@@ -1,0 +1,4 @@
+{
+  "comment": "Outside production the Gmail adapter may send only to these addresses — Alicia's own (rail BR-6, D116/D118). Never a person in `people`.",
+  "recipients": ["aliciagu333@gmail.com"]
+}

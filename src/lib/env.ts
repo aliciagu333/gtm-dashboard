@@ -33,6 +33,32 @@ export const PRODUCTION_IDENTITY = {
   googleOAuthClientId: "PRODUCTION_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com",
 } as const;
 
+export class MissingEnvError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MissingEnvError";
+  }
+}
+
+/**
+ * Read and validate the public env at boot (CC-17). Fails fast with a named error
+ * when a required NEXT_PUBLIC_ variable is missing or malformed, rather than
+ * running with an undefined value.
+ */
+export function readPublicEnv(source: Record<string, string | undefined>): EnvConfig {
+  const appEnv = source.NEXT_PUBLIC_APP_ENV;
+  const siteOrigin = source.NEXT_PUBLIC_SITE_ORIGIN;
+  const googleOAuthClientId = source.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID;
+  const missing: string[] = [];
+  if (!appEnv) missing.push("NEXT_PUBLIC_APP_ENV");
+  if (!siteOrigin) missing.push("NEXT_PUBLIC_SITE_ORIGIN");
+  if (!googleOAuthClientId) missing.push("NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID");
+  if (missing.length) throw new MissingEnvError(`missing required env: ${missing.join(", ")}`);
+  const parsed = envConfigSchema.safeParse({ appEnv, siteOrigin, googleOAuthClientId });
+  if (!parsed.success) throw new MissingEnvError(`invalid env: ${parsed.error.message}`);
+  return parsed.data;
+}
+
 export class EnvMismatchError extends Error {
   readonly field: string;
   constructor(field: string, message: string) {

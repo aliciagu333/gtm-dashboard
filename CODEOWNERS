@@ -1,0 +1,7 @@
+# A record of who owns the locked rails (D121). "Require review from Code Owners"
+# stays OFF (Alicia is the only owner, so it would deadlock); the real locks are the
+# PreToolUse hook, the CI tests-first hash manifest, and the branch/tag protections.
+tests/**        @aliciagu333
+tooling/**      @aliciagu333
+.github/**      @aliciagu333
+.claude/**      @aliciagu333

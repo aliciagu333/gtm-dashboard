@@ -1,0 +1,21 @@
+{
+  "comment": "The safety core for Stryker mutation testing (rail BR-4, CC-05/CC-27). Each glob names the prompt that creates it; after that prompt is logged passing, a glob matching no file fails verify:full. Break threshold 80% (stryker.conf.json). Nothing here exists yet at BP-00a; globs activate with their prompts.",
+  "break": 80,
+  "modules": [
+    { "glob": "src/lib/send/action-wrapper.ts", "activatedBy": "BP-03a" },
+    { "glob": "src/lib/permissions/**", "activatedBy": "BP-03a" },
+    { "glob": "src/lib/send/can-send*.ts", "activatedBy": "BP-12a" },
+    { "glob": "src/lib/send/outbox*.ts", "activatedBy": "BP-12a" },
+    { "glob": "src/lib/send/gmail-send*.ts", "activatedBy": "BP-12a" },
+    { "glob": "src/lib/send/sending-lock*.ts", "activatedBy": "BP-12a" },
+    { "glob": "src/lib/suppression/**", "activatedBy": "BP-13" },
+    { "glob": "src/lib/backup/verify*.ts", "activatedBy": "BP-01b" },
+    { "glob": "src/lib/backup/restore-chooser*.ts", "activatedBy": "BP-01b" },
+    { "glob": "src/lib/cost/reservation*.ts", "activatedBy": "BP-03a" },
+    { "glob": "src/lib/compliance/qx*.ts", "activatedBy": "BP-03b" },
+    { "glob": "src/lib/compliance/quote-checker*.ts", "activatedBy": "BP-12b" },
+    { "glob": "src/lib/compliance/region-gate*.ts", "activatedBy": "BP-12b" },
+    { "glob": "src/lib/compliance/footer*.ts", "activatedBy": "BP-11" },
+    { "glob": "src/lib/reply/opt-out-net*.ts", "activatedBy": "BP-11" }
+  ]
+}

@@ -15,7 +15,7 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "lint:es": "eslint .",
-    "lint:css": "stylelint \"**/*.css\"",
+    "lint:css": "stylelint \"src/**/*.css\"",
     "lint": "pnpm run lint:es && pnpm run lint:css",
     "test": "vitest run tests/unit",
     "test:bugs": "vitest run tests/bugs",
