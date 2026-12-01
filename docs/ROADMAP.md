@@ -22,6 +22,9 @@ S1 Foundation + onboarding + first value (paste site → 3 evidenced accounts) �
 ## Post-beta backlog (R34 — nothing deferred is dropped)
 Source: docs/design/FEATURES.md v2. Rule: build during/after P7 in this order; any removal needs Alicia's OK and a D#.
 - **Build during P7 beta (Should, incl. Should parts of split rows, 37):** F-S1-02 · F-S1-03 · F-S1-09 · F-S1-11 · F-S1-12 · F-S2-05 · F-S2-10 · F-S2-14 · F-S3-05 · F-S3-08 · F-S3-12 · F-S3-13b · F-S4-01 · F-S4-14 · F-S5-04 · F-S5-05 · F-S5-06 · F-S5-07 · F-S5-08 · F-S5-09 · F-S5-11 · F-S6-01 · F-S6-05 · F-S6-08 · F-S6-11 · F-S7-04 · F-S7-06 · F-S7-07 · F-S7-08 · F-S8-07 · F-S8-08 · F-S8-10 · F-S8-12 · F-S9-01 · F-S9-04 · F-S9-08 · F-S9-09
+- **Added v2.4 (stages, R35):** Should F-S2-17 (account bank at scale).
+- **Added v2.5 (stage playbooks, D87):** Should F-S2-19 (champion graph, own data), F-S2-21 (disconfirming evidence), F-S6-16 (win/loss call), F-S6-17 (stage-pattern tracker).
+- **P4c research task:** watch-list refresh cost at 2,000 accounts (AG-22 weakness); free-source rate limits as settings (Companies House 600/5 min, EDGAR 10/s with founder User-Agent).
 - **Added v2.2 (flow audit):** Should F-S4-17 · F-S8-07b · F-S8-15b · F-S8-16.
 - **Added v2.1 (flows):** Should F-S2-15 · F-S3-16 · F-S6-12 · F-S8-14; Later F-S6-13.
 - **Build after P7 (Later, 6):** F-S2-12 · F-S6-10 · F-S8-09 · F-S8-11 · F-S9-06 · F-S9-07

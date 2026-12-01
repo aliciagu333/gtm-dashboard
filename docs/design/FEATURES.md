@@ -1,5 +1,5 @@
 # Feature list (P4b step 2)
-> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v2.3: D83 LinkedIn assisted send) · Format: D78 step 2; IDs F-S#-nn
+> Purpose: every feature the dashboard needs, by build slice, with priority, archetypes and a pass/fail test · Load: warm · Updated: 2026-12-01 (v2.5: STAGE_PLAYBOOKS, D87) · Format: D78 step 2; IDs F-S#-nn
 
 ## How to read this
 - **Priority.** Must = needed before the private beta (P7). Should = during the beta. Later = after the beta (P8+). A split row ("Must; X Should") names the Should part explicitly.
@@ -15,7 +15,7 @@
 | F-S1-02 | Role pick at sign-up (founder / operator / agency / team member / viewer) sets a default home screen | All | Should | Each choice lands on its own default home | J2, rule 33 |
 | F-S1-03 | Sample workspace with a labelled demo company on every screen; one click clears it | All, esp. D | Should | Every screen shows a "Sample data" banner; clear removes all sample rows | PL §10, AG-13 C29, R33 |
 | F-S1-04 | Describe your product: paste a URL or 3 sentences; no forms | All | Must | Works with URL only and text only; nothing else required | J3, R1, AG-1 |
-| F-S1-05 | Stage check: pre-PMF → discovery mode; traction → pipeline mode; switchable later | A, B | Must | Mode changes home screen, metrics and kit defaults | J4, R15, R28 |
+| F-S1-05 | Stage choice: pre-seed / seed / Series A+ (with one-line plain descriptions) at setup and in Settings, switchable any time; stage sets expert defaults for ICP rubric, research method, message strategy, sequence + stop rules, CTA, meeting kit and metrics (STAGE_PLAYBOOKS.md, D86); every default customizable; history kept on switch | All | Must | Each stage produces different defaults on the test workspace; switching keeps history; every default editable | J4, R15, R28, R35, D86 |
 | F-S1-06 | First value: 3 ranked accounts, each with 2+ sourced reasons and a draft, in under 5 minutes | All | Must | On the 20-company benchmark set in tests/first_value/: p90 <5 min; every reason has a resolving source link | J5, R2, R4, DESIGN_BRIEF |
 | F-S1-07 | "What the agent does / never does" card on first run; standing "AI can be wrong on facts" note in the queue | All | Must | Card lists: finds, drafts, prepares; never sends without approval; never touches LinkedIn. Note visible in queue | HAX G1, UX 6 |
 | F-S1-08 | Data-use notice: sources searched, what is stored, retention, how to delete | All, esp. E | Must | Shown before the first research run; links to export/delete | rule 5 (PAIR), GR29 |
@@ -42,6 +42,12 @@
 | F-S2-13 | Duplicate detection: same domain = same company; same person = email, then LinkedIn URL, then name match | All | Must | A duplicate person cannot get a second first touch | AG-12 TECH §3 |
 | F-S2-14 | Founder input as evidence: existing users, waitlist, past wins and losses | A, B | Should | Imported rows appear as seed evidence with source "founder" | D44 |
 | F-S2-15 | Follow account: updates immediately or in the digest (opposite of snooze) | All | Should | Followed account's new signals appear per the chosen timing | AG-15 C15 |
+| F-S2-16 | Stage ICP rubric: 10 criteria per stage, each verified with a dated source; accounts show "meets N of 10" with per-criterion sources, never a %; ranking uses verified count, then freshness and triggers | All | Must | No account shows 10/10 unless all 10 criteria have a resolving source within its freshness limit | R35, D86, AG-22 |
+| F-S2-17 | Account universe at scale: research runs continuously within the cost cap to build a 10k–50k universe from free sources (registries, EDGAR, job boards, GitHub, press, founder imports; paid optional, never LinkedIn-derived) → 500–2,000 watch list re-checked for triggers → 50–100 active queue that is 10/10 now; plain note that 10/10 expires and sends stay capped | All | Should | Universe grows without exceeding cost cap; watch list re-checked on schedule; active queue never exceeds 4 weeks of sends | R35, AG-22, STAGE_PLAYBOOKS §8 |
+| F-S2-18 | Stage step 0: pre-seed founder writes the hypothesis (segment, problem, keep/kill rule) before a batch; seed founder marks 3–5 best + 3 lost customers and the agent extracts shared facts; Series A+ extracts the closed-won pattern from ≥3 wins | All | Must | No batch is researched without the stage's step 0 complete | R35, STAGE_PLAYBOOKS §2 |
+| F-S2-19 | Champion graph from own data: users/champions at customers who change jobs, detected from the founder's CRM/product user records, bounces/new-domain signups, team pages or press only (never LinkedIn-derived); a move into an ICP account creates a top-priority account | B, E | Should | Every detected move cites a non-LinkedIn source | AG-20 E1, AG-21 C7 |
+| F-S2-20 | Account tiers: A (gates pass, N ≥ 7, fresh trigger → sequence queued for Owner approval ≤7 days) · B (spare capacity) · C (watch list) · D (universe only); Series A+ adds 1:1 / 1:few / 1:many research depth | All | Must | Tier A never sends without Owner approval (D84) | AG-22, AG-21 |
+| F-S2-21 | Disconfirming-evidence field on every evidence card (what argues against this account/hypothesis) | A | Should | Field filled or marked "none found" before approval | AG-19 C20 |
 
 ## S3 Drafting, voice, daily review queue (J8, J10)
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -80,6 +86,7 @@
 | F-S4-11 | Health guard: alert at bounce ≥1%; auto-pause at bounce ≥2% or complaints ≥0.1%; only the Owner resumes after a checklist; ramp restarts at 10 | All | Must | Simulated 1% and 2% bounce spikes alert and pause; non-Owner resume returns 403 | GR17, GR18, AG-5 METRICS |
 | F-S4-12 | LinkedIn: Approve copies text and opens profile; founder sends by hand, clicks "Mark sent" | All | Must | Copy-and-open always available; no code path presses LinkedIn's Send | D3, GR36, UX 26, rule 41 |
 | F-S4-18 | LinkedIn assisted send (D83): after Owner approval, a browser agent opens the profile in the founder's own browser, opens the message box and pastes the approved text; the founder presses Send, then the app logs it. Off by default; turned on per user after an explicit LinkedIn-rules risk notice; daily cap (default 15, L); human pace; never presses Send, never sends invitations, never scrapes; every paste logged; falls back to copy-and-open | Owner | Must | Agent cannot press Send (test); disabled until the notice is accepted; cap enforced; audit row per paste | D83, AG-16 B1–B7 |
+| F-S4-19 | Domain-level guards: volume counted per sending domain; complaint ≥0.1% pauses mailbox, ≥0.3% halts domain, bounce >2% pauses (L policy); extra mailboxes never used to get around limits; async CTA option in every skeleton | All | Must | Guard trips pause sends on test data within one cycle | AG-21 C10–C13 |
 | F-S4-13 | Sequence: 3–4 emails within 4–7 touches; each step approved | All | Must | Follow-ups enter the queue; none send unapproved | D67 |
 | F-S4-14 | Other channels in the tracker: warm intros, events/dinners, group chats, demo slots | A, B, D | Should | Each track has its own checklist and next step | R3, R24, D68, D75, UX 21–25 |
 | F-S4-15 | Send scheduling: after the hold, approved sends go to a spaced slot in the recipient's work hours; just before hand-off re-check suppression, replies, staleness, region, pause; any reply from a person cancels their queued steps; statuses scheduled / sent / failed — not sent; idempotent retry | All | Must | A reply arriving after approval cancels the scheduled send; a forced API error shows "failed — not sent" and retry never double-sends | D66, GR4, FLOWS_AUDIT §5 |
@@ -116,6 +123,10 @@
 | F-S6-11 | Stage artifacts: mutual action plan, "what an AI will tell them about us" + rebuttals, consent script, lookalike accounts fed back to prospecting | B, E | Should | Each artifact linked from its stage kit | AG-11 |
 | F-S6-12 | Ask the kit: questions answered with cited sources | All | Should | Every answer links at least one source | AG-15 C5, C7 |
 | F-S6-13 | Rehearsal mode: practise talk track and objections with an AI buyer | A, B, D, G | Later | Test set at promotion | AG-15 C5 |
+| F-S6-14 | Pre-seed commitment ladder + design-partner tracker: 5 rungs (user call → intro → artifact/data → design-partner agreement → paid pilot), default terms (5–8 teams, ~3 months, biweekly 30 min, pay-or-convert date), red flags, needs extracted by AI and founder independently and merged | A | Must | Each pre-seed meeting outcome records a rung or "none" | AG-19, STAGE_PLAYBOOKS §6 |
+| F-S6-15 | Proof library: after each win capture outcome metric, quote and naming permission (named / logo / anonymized); drafts only use proof at its recorded permission level | B, E | Must | No draft names a customer without recorded permission | AG-20 E2 |
+| F-S6-16 | Win/loss call prompt: 15-min call within 30 days of every decision, 5 questions; answers feed ICP criteria and objection log | B, E | Should | Every closed deal shows a win/loss record or "skipped" | AG-20 C18 |
+| F-S6-17 | Stage-pattern tracker: flags "4 of 5 deals share these stages — write the playbook / consider a first sales hire" | B | Should | Flag appears when the condition is met on test data | AG-1 C5, AG-20 |
 
 ## S7 Learning loop and lessons (J17)
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -130,6 +141,8 @@
 | F-S7-08 | Detail view per variant (n, posterior, segment) | B, C | Should | Matches digest numbers | PL §9 |
 | F-S7-09 | North-star tile: qualified meetings held per accounts contacted, then commitments and deals; settings for meetings target and account count | All | Must | Tile never shows a rate without its count | R22, DESIGN_BRIEF, AG-5 METRICS |
 | F-S7-10 | LLM judges validated on founder labels (TPR/TNR, κ); 100% research-card review until κ ≥ 0.7, then 20% sample | All | Must | Judge report stored per version | AG-5 §4 |
+| F-S7-11 | Stage decision rules: per-stage keep/change/kill thresholds (STAGE_PLAYBOOKS §7) shown in plain words in the weekly email with an "L" tag when judgment-based; founder edits every threshold; founder's own numbers replace references after ~200 accounts or 10 opps | All | Must | Every threshold shows its source or L tag; edits take effect next week | R35, AG-19/20/21 |
+| F-S7-12 | Small-sample honesty: tests limited to one big-swing variable; results below ~750/arm labelled "directional"; learning counts positive human replies, meetings and commitments only (auto-replies excluded) | All | Must | No test result shown without its n and label | AG-20 C15, C20 |
 
 ## S8 Roles, teams, agencies, viewers
 | ID | Feature | Archetypes | Priority | Test | Source |
@@ -194,7 +207,7 @@ Moved out of the list: F-S2-08 merged into F-S2-06; F-S6-02 merged into F-S6-01;
 | H | F-S8-05 | — |
 
 ## Counts
-Must 88 · Should 36 · Later 7 = 131 rows (v2.3, D83). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
+Must 96 · Should 41 · Later 7 = 144 rows (v2.5, D87: +11 stage rows). Split rows (e.g. "Must; ⌘K Should") are counted by their first value. v1 had Must 81 · Should 17 · Later 6 = 104.
 
 ## Open items carried to step 3 (flows + structure)
 - Build PERMISSIONS.md (role × action matrix) for F-S8-01.

@@ -128,5 +128,13 @@
 | M39.2 | Scour the internet for current products like ours; similarities and differences | Research | R13, R33 | AG-17 competitor scan (FINDINGS, SOURCES, COMPARISON) + audit | done | research/AG-17 |
 | M39.3 | Best design principles to organise our features into how a user wants to use it: easy, yet shows what is happening and why | Research | R29, R30 | AG-18 design principles (FINDINGS, SOURCES, PRINCIPLES) + audit | done | research/AG-18 |
 | M39.4 | Agent can be proactive | Design | R29 | Proactive-agent patterns in AG-18; proactive rules in the redesign | done | research/AG-18 |
-| M39.5 | Think through everything; coherent, easy, simple design with lots of customization | Design | R29, R30 | Feature map → 3 screens + back end + settings; redesigned wireframes; gate 2 | in-progress | docs/design (awaiting gate 2) |
+| M39.5 | Think through everything; coherent, easy, simple design with lots of customization | Design | R29, R30 | Feature map → 3 screens + back end + settings; redesigned wireframes; gate 2 | done | docs/design (gate 2 approved, D85) |
+| M40.1 | Rough draft approved; design polish just before public launch | Decide | R29 | D85 | done | D85 |
+| M40.2 | Compelling evidence for a 10/10 ICP for each startup stage | Research | R35 | AG-22 ICP rubric + per-stage rubrics with sources; audit | done | research/AG-22 + AG-19/20/21 rubrics (audited); STAGE_PLAYBOOKS §2 |
+| M40.3 | Pre-seed playbook: implications + how to get prospects into a discovery/demo call | Research | R35 | AG-19 pre-seed playbook (research → message → sequence → meeting) + audit | done | research/AG-19 (audited); STAGE_PLAYBOOKS |
+| M40.4 | Different research, messaging, sequencing per stage (pre-seed, seed, Series A+) | Research | R35 | AG-19/20/21 + STAGE_PLAYBOOKS.md | done | docs/design/STAGE_PLAYBOOKS.md (D87) |
+| M40.5 | Did we already have stage strategies? If not, make it so | Report | R35 | Honest answer in chat (partial: 2 modes) + D86 | done | D86 |
+| M40.6 | Stage obvious and configurable in the dashboard; expert foundational basics; customizable | Design | R35, R30 | Stage selector in setup + settings; stage-driven defaults; FEATURES update | done | FEATURES v2.5, DESIGN_V2 §5b, F-S1-05 (D87) |
+| M40.7 | Tens of thousands of 10/10 accounts (true goal) | Plan | R35 | AG-22 scale + data-source plan; cost/caps noted | done | AG-22 (audited); STAGE_PLAYBOOKS §8; F-S2-17 (D87) |
+| M40.8 | Thoughts + recap + plan before executing | Report | R16 | Plan in chat | done | chat |
 
