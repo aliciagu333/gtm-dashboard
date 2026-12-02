@@ -273,3 +273,4 @@
 | M107.1 | Approve D134 | Decide | R12 | Three fixes applied; BP-01a reruns | done | D134 |
 | M107.2 | Remove the lock machinery if it found no real bugs | Execute | R12 | CI hash-lock step removed now; hook and lock tests removed in the redesign | in-progress | D135 |
 | M107.3 | Diagnose why building takes so long | Research | R12 | Per-check timing in result.json; per-stage times from commits; findings with numbers | in-progress | D135 |
+| M108.1 | BP-01a done: check, open PR, merge | Execute | R12 | Evidence checked (fingerprint, approved-only test diffs, helper speed-only); PR #2 CI 4/4; merged c1516dc | done | PR #2 |
