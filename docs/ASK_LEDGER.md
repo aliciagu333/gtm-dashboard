@@ -257,3 +257,5 @@
 | M92.1 | Why is this slower than PaperVoice; is it overcomplicated? | Research | R13 | Honest comparison given with an alternative plan | done | chat reply |
 | M93.1 | Let BP-00a finish | Decide | R12 | BP-00a left running | done | chat reply |
 | M94.1 | Keep the approved plan; make no changes (question only) | Decide | R36 | No plan change; demo-first not adopted | done | chat reply |
+| M95.1 | Unblock BP-00a: D124 locked-test off-by-one, D125 ledger gap, step 10 | Execute | R12, R16 | Diagnosis checked against hook code; ledger rows added; Alicia ran the approved fix (a68b789); D126 recorded | done | D126 |
+| M96.1 | Check the BP-00a done report and say what's next | Verify | R12 | Evidence checked on disk (fingerprint, 1-line test diff, BUILD_LOG row); gaps closed (.env.example added, rails-locked tag via Alicia); push + PR + step 10 steps given | in-progress | D126 |
