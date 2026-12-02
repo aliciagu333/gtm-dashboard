@@ -21,3 +21,6 @@ test-results/
 
 .claude/.stop_blocks
 .verify/
+
+# Stryker mutation reports (D129)
+reports/

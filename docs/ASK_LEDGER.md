@@ -264,3 +264,4 @@
 | M99.1 | Do everything for me; fix the push | Execute | R12 | Push done with one command from Alicia; workspace login refused as unsafe | done | chat reply |
 | M100.1 | Signed in to GitHub in the app browser: open PR, run CI, step 10 | Execute | R12 | PR #1 open; CI result diagnosed (D127); 2FA status checked; step 10 after CI green | done | PR #1, D127 |
 | M101.1 | 2FA set and CI green: continue (protections, merge) | Execute | R12 | 2FA verified; both rulesets active; PR #1 merged as merge commit; next prompt given | done | D128 |
+| M102.1 | BP-01a blocked by a locked-rail bug (D129): decide how to proceed | Decide | R12 | Rail fixed for all rungs (D130), proven on a scratch copy; Alicia commits; BP-01a reruns top to bottom | in-progress | D130 |
