@@ -226,7 +226,12 @@ function main() {
   const passingBps = [...new Set([...passingBpsFromBuildLog(ROOT), currentBp].filter(Boolean))];
 
   const results = [];
-  for (const rung of ladder(mode)) results.push(runRung(rung, passingBps));
+  for (const rung of ladder(mode)) {
+    const t0 = Date.now();
+    const res = runRung(rung, passingBps);
+    res.seconds = Math.round((Date.now() - t0) / 1000);
+    results.push(res);
+  }
 
   const inactive = checkInactiveRungs(results, passingBps);
   const failed = results.reduce((a, r) => a + (r.failed || 0), 0) + inactive.length;
@@ -241,7 +246,8 @@ function main() {
     failed,
     summary,
     inactive_rungs_after_activation: inactive,
-    rungs: results.map((r) => ({ name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed })),
+    rungs: results.map((r) => ({ name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed, seconds: r.seconds })),
+    totalSeconds: results.reduce((a, r) => a + (r.seconds || 0), 0),
     generatedAt: new Date().toISOString(),
   };
   writeFileSync(rel(".verify", "result.json"), JSON.stringify(resultObj, null, 2));

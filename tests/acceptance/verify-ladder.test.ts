@@ -31,7 +31,8 @@ describe("BR-4 verification ladder", () => {
   // @spec: prompts/BP-00a-build-rails.md "When a bug-register row homed there has no test file Then `verify:full` fails"
   it("fails when a passing prompt has a bug row with no test file", () => {
     expect(checkBugTests({ root: ROOT, bps: ["BP-00a"] }).ok).toBe(true);
-    // BP-01a's rows are not built yet — the presence check must catch the gap.
-    expect(checkBugTests({ root: ROOT, bps: ["BP-01a"] }).ok).toBe(false);
+    // D134 (approved by Alicia, M107): BP-33 is the last prompt, so its rows stay unbuilt the
+    // longest and this keeps proving the gap is caught for the whole build.
+    expect(checkBugTests({ root: ROOT, bps: ["BP-33"] }).ok).toBe(false);
   });
 });

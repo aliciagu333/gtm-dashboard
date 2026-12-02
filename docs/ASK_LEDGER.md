@@ -268,3 +268,8 @@
 | M103.1 | Audit why BP-00a/BP-01a took a whole day; explain with researched facts, not feelings | Research | R12, R13 | Timeline from git, cause breakdown, cited sources, speed-up options that keep every rail | done | chat reply |
 | M104.1 | Do both speed-ups without lowering quality | Execute | R12 | Chromium-only local e2e and incremental local mutation in verify.mjs; CI and merge gate unchanged; D131 | done | D131 |
 | M104.2 | (from M103) Pre-flight each prompt and clean server-era wording | Execute | R12, R16 | BP-01b/BP-02 rows rewritten (D132); pre-flight done before each prompt | in-progress | D132, D133 |
+| M105.1 | BP-01a blocked on 3 locked-file fixes: check and unblock | Decide | R12 | Each fix checked against spec and other locked tests; Alicia approves or rejects each (locked tests need her yes) | done | D134 |
+| M106.1 | Redesign the build so it doesn't take 10+ more hours; cut what slows Claude Code without lowering output quality | Plan | R12, R36 | Scope question answered; new build plan with time estimate approved by Alicia | pending | – |
+| M107.1 | Approve D134 | Decide | R12 | Three fixes applied; BP-01a reruns | done | D134 |
+| M107.2 | Remove the lock machinery if it found no real bugs | Execute | R12 | CI hash-lock step removed now; hook and lock tests removed in the redesign | in-progress | D135 |
+| M107.3 | Diagnose why building takes so long | Research | R12 | Per-check timing in result.json; per-stage times from commits; findings with numbers | in-progress | D135 |
