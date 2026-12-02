@@ -30,7 +30,7 @@ Open-source, self-learning outbound GTM dashboard for any founder. Demo founder:
 - After each: reviewer agent → docs/BUILD_LOG.md → docs/STATUS.md → git commit. Use /clear between prompts.
 
 ## Commands (toolchain pinned by BP-00a; exact versions in package.json, lockfile frozen)
-- Stack: Next.js 16.4.6 static export (`output: 'export'`), React 19.3.1, TypeScript 5.9.3 strict (not 7.x: typescript-eslint peer `<6.1.0`, D123), pnpm 9.15.9, PGlite 0.6.1, Vitest 5.1.2, Playwright 1.65.1 (Chromium/WebKit/Firefox) + @axe-core/playwright, Stryker 10.1.1, fast-check 4.11.0, ESLint 10 + stylelint 18. Node 24 LTS in CI; local dev verified on Node 25.
+- Stack: Next.js 16.4.6 static export (`output: 'export'`), React 19.3.1, TypeScript 5.9.3 strict (not 7.x: typescript-eslint peer `<6.1.0`, D123), pnpm 9.15.9, PGlite 0.5.16, Vitest 5.1.0, Playwright 1.65.1 (Chromium/WebKit/Firefox) + @axe-core/playwright, Stryker 10.1.1, fast-check 4.10.2, ESLint 10 + stylelint 18. Node 24 LTS in CI; local dev verified on Node 25. Pins are re-pinned to versions ≥14 days old and `minimumReleaseAge` is 20160 min (D127, supersedes D123's 24h floor), matching the new-package CI check.
 - Install: `pnpm install` (pnpm only; `preinstall` refuses npm/yarn). pnpm is not preinstalled everywhere — enable with `corepack enable` or `npm i -g pnpm@9.15.9`.
 - Dev / build: `pnpm dev` · `pnpm build` (static export to `out/`).
 - Verify: `pnpm verify:fast` (lint, typecheck, unit, scanners; <3 min) · `pnpm verify:full` (whole BR-4 ladder, writes `.verify/result.json`). Set the active prompt with `pnpm verify:set-bp BP-NN`.
