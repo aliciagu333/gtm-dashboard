@@ -1,0 +1,6 @@
+{
+  "comment": "VIOLATION (JOB-11/BR-6): outside production, a send addressed to a real prospect not on the test-recipient allowlist.",
+  "appEnv": "staging",
+  "to": "prospect@realcompany.example",
+  "subject": "Quick question"
+}

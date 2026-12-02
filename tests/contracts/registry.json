@@ -1,0 +1,5 @@
+{
+  "comment": "Control inventory registry (rail BR-2), generated from each screen prompt's <interaction_contract> table at its tests-first commit by tooling/checks/control-inventory.mjs. BP-00a has NO product UI (its interaction_contract says 'Not applicable'), so the registry is empty. BP-02 onward adds rows.",
+  "generatedFor": "BP-00a",
+  "controls": []
+}

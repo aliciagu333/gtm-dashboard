@@ -1,0 +1,35 @@
+/* Minimal calm base. Real design tokens arrive with BP-02 (docs/design/tokens.css
+   is the only source of style values). No serif or italic type, no thick left
+   accent bars, light background (fixed design rules, CLAUDE.md). */
+
+:root {
+  --color-bg: #fafaf9;
+  --color-text: #1c1917;
+  --space-md: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, "Segoe UI", roboto, helvetica, arial,
+    sans-serif;
+  font-style: normal;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 48rem;
+  padding: var(--space-md);
+  margin: 0 auto;
+}

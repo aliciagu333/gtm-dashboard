@@ -1,0 +1,30 @@
+{
+  "comment": "The only dependencies a PR may ADD (BR-9, CC-07/SEC-25/SEC-30). A name here must still pass the registry-exists and >=14-days-old checks (tooling/checks/new-packages.mjs). The baseline in package.json is grandfathered.",
+  "approved": [
+    "@electric-sql/pglite",
+    "next",
+    "react",
+    "react-dom",
+    "zod",
+    "@axe-core/playwright",
+    "@next/eslint-plugin-next",
+    "@playwright/test",
+    "@stryker-mutator/core",
+    "@stryker-mutator/vitest-runner",
+    "@types/node",
+    "@types/react",
+    "@types/react-dom",
+    "eslint",
+    "eslint-plugin-jsx-a11y",
+    "eslint-plugin-no-only-tests",
+    "eslint-plugin-react-hooks",
+    "fast-check",
+    "globals",
+    "stylelint",
+    "stylelint-config-standard",
+    "tsx",
+    "typescript",
+    "typescript-eslint",
+    "vitest"
+  ]
+}

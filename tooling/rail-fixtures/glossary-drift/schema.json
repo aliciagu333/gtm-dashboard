@@ -1,0 +1,4 @@
+{
+  "comment": "Schema is missing 'suppression_entries' (someone created 'suppressions' instead) — the glossary drift the checker must catch.",
+  "tables": ["people", "sends", "suppressions"]
+}

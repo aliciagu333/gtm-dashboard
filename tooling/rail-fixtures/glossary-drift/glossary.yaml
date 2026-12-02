@@ -1,0 +1,5 @@
+# VIOLATION (CC-10): a spec term whose table does not exist in the schema.
+terms:
+  suppression_entries: suppression_entries
+  people: people
+  sends: sends

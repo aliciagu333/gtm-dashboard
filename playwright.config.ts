@@ -1,0 +1,30 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * E2E runs on three engines (CC-35): Chromium, WebKit and Firefox. A failure on
+ * any one fails the build. Tests run against the production static build served
+ * from `out/` (so console errors / hydration warnings are real — rail BR-4; the
+ * gate logic is tooling/checks/e2e-gate.mjs). The e2e rung activates at BP-01b.
+ */
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: process.env.CI ? [["list"], ["junit", { outputFile: ".verify/junit/e2e.xml" }]] : "list",
+  use: {
+    baseURL: "http://localhost:4319",
+    trace: "retain-on-failure",
+  },
+  webServer: {
+    command: "node tooling/serve-out.mjs 4319",
+    url: "http://localhost:4319",
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  },
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
+});

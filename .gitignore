@@ -1,6 +1,7 @@
 # secrets
 .env
 .env.*
+!.env.example
 secrets/
 # private data: Alicia's messages, voice samples, prospect/contact data, archives (never public)
 private/
@@ -9,6 +10,14 @@ node_modules/
 __pycache__/
 .DS_Store
 .claude/settings.local.json
+# Next.js / toolchain build outputs
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.stryker-tmp/
+playwright-report/
+test-results/
 
 .claude/.stop_blocks
 .verify/

@@ -1,0 +1,5 @@
+{
+  "verify:fast": "node tooling/verify.mjs fast",
+  "verify:full": "node tooling/verify.mjs full",
+  "verify:set-bp": "node tooling/set-bp.mjs"
+}

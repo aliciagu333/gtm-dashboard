@@ -1,0 +1,85 @@
+{
+  "service": "anthropic",
+  "note": "Representative shapes of the Anthropic Messages API (browser-direct, BYOK). The fake must reproduce every field path here (CC-36). Scenario is carried on request.scenario.",
+  "cases": [
+    {
+      "case": "success",
+      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128 },
+      "response": {
+        "id": "msg_01",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-opus-4-8",
+        "content": [{ "type": "text", "text": "ok" }],
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "usage": { "input_tokens": 12, "output_tokens": 6 }
+      }
+    },
+    {
+      "case": "refusal",
+      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128, "scenario": "refusal" },
+      "response": {
+        "id": "msg_02",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-opus-4-8",
+        "content": [{ "type": "text", "text": "" }],
+        "stop_reason": "refusal",
+        "stop_sequence": null,
+        "usage": { "input_tokens": 9, "output_tokens": 0 }
+      }
+    },
+    {
+      "case": "truncation",
+      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 4, "scenario": "max_tokens" },
+      "response": {
+        "id": "msg_03",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-opus-4-8",
+        "content": [{ "type": "text", "text": "truncat" }],
+        "stop_reason": "max_tokens",
+        "stop_sequence": null,
+        "usage": { "input_tokens": 9, "output_tokens": 4 }
+      }
+    },
+    {
+      "case": "web_search",
+      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 256, "scenario": "web_search" },
+      "response": {
+        "id": "msg_04",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-opus-4-8",
+        "content": [
+          { "type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": { "query": "acme corp" } },
+          { "type": "web_search_tool_result", "tool_use_id": "srvtoolu_1", "content": [{ "type": "web_search_result", "url": "https://acme.example", "title": "Acme", "page_age": null }] },
+          { "type": "text", "text": "Acme makes widgets." }
+        ],
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "usage": { "input_tokens": 20, "output_tokens": 15, "server_tool_use": { "web_search_requests": 1 } }
+      }
+    },
+    {
+      "case": "rate_limit_429",
+      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128, "scenario": "rate_limit" },
+      "response": {
+        "type": "error",
+        "error": { "type": "rate_limit_error", "message": "rate limit exceeded" },
+        "http_status": 429,
+        "retry_after_seconds": 30
+      }
+    },
+    {
+      "case": "overloaded_529",
+      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128, "scenario": "overloaded" },
+      "response": {
+        "type": "error",
+        "error": { "type": "overloaded_error", "message": "overloaded" },
+        "http_status": 529
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 # Build log
-> Purpose: record of every build prompt run, pass/fail per test, evidence, open issues · Load: warm · Updated: 2026-11-30 · Format: | BP | date | tests | evidence | open issues |
+> Purpose: record of every build prompt run, pass/fail per test, evidence, open issues · Load: warm · Updated: 2026-12-01 · Format: | BP | date | tests-first commit (tag) | tests | evidence | open issues |
 
-| BP | Date | Tests | Evidence | Open issues |
-|---|---|---|---|---|
-| BP-00 | 2026-11-30 | 3/3 pass | git ls-files: 0 private/ files; validator PASS (1598/2000 hot words); repo public at github.com/aliciagu333/gtm-dashboard; secret scan: 0 hits | none |
+| BP | Date | Tests-first commit | Tests | Evidence | Open issues |
+|---|---|---|---|---|---|
+| BP-00 | 2026-11-30 | — (pre-rails) | 3/3 pass | git ls-files: 0 private/ files; validator PASS (1598/2000 hot words); repo public at github.com/aliciagu333/gtm-dashboard; secret scan: 0 hits | none |
+| BP-00a | 2026-12-01 | bp-00a-tests-first (@ a68b789, incl. D124 owner-approved 1-line fix) | PASS — 18/18 acceptance + all active rungs. `pnpm verify:full`: checks:ok(17), lint:ok(2), typecheck:ok(1), unit:ok(9), acceptance:ok(19), contracts:ok(24), bugs:ok(74); database/e2e/control-inventory/mutation/performance/founder-day n/a (activate BP-01a/01b/02/10) | `.verify/result.json` failed:0, inactive:[], fingerprint 137f102e=`fingerprint.py`. `verify:fast` green in 4.8s (<3 min). `bugs_for BP-00a --check`: "All 37 bug tests exist". `git diff bp-00a-tests-first -- tests tooling/rail-fixtures`: empty. `pnpm build`: static export OK. Every planted rail-fixture caught by its rail. Reviewer (fresh context): no correctness/requirement gaps. D123 toolchain pins; D124/D125 resolved by owner | Step 10 GitHub tag/branch protections = Alicia's manual task (not pushed). CC-07/SEC-25/SEC-30 registry checks run in CI (network). .env.example to be added by Alicia (env Read-deny blocked creation here) |

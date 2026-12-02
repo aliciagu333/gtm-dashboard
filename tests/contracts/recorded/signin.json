@@ -1,0 +1,41 @@
+{
+  "service": "signin",
+  "note": "Representative shapes of Google Identity Services token responses (browser, no refresh tokens — D122). The fake must reproduce every field path (CC-36).",
+  "cases": [
+    {
+      "case": "token",
+      "request": { "op": "requestAccessToken" },
+      "response": {
+        "access_token": "ya29.FAKE",
+        "token_type": "Bearer",
+        "expires_in": 3599,
+        "scope": "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/drive.appdata"
+      }
+    },
+    {
+      "case": "partial_scopes",
+      "request": { "op": "requestAccessToken", "scenario": "partial_scopes" },
+      "response": {
+        "access_token": "ya29.FAKE2",
+        "token_type": "Bearer",
+        "expires_in": 3599,
+        "scope": "https://www.googleapis.com/auth/gmail.readonly"
+      }
+    },
+    {
+      "case": "popup_blocked",
+      "request": { "op": "requestAccessToken", "scenario": "popup_blocked" },
+      "response": { "type": "popup_failed_to_open", "message": "Popup window failed to open." }
+    },
+    {
+      "case": "admin_block",
+      "request": { "op": "requestAccessToken", "scenario": "admin_block" },
+      "response": { "error": "access_denied", "error_description": "Administrator policy blocks this app." }
+    },
+    {
+      "case": "expired",
+      "request": { "op": "useAccessToken", "scenario": "expired" },
+      "response": { "error": { "code": 401, "message": "Invalid Credentials", "status": "UNAUTHENTICATED" } }
+    }
+  ]
+}
