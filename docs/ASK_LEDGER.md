@@ -265,3 +265,6 @@
 | M100.1 | Signed in to GitHub in the app browser: open PR, run CI, step 10 | Execute | R12 | PR #1 open; CI result diagnosed (D127); 2FA status checked; step 10 after CI green | done | PR #1, D127 |
 | M101.1 | 2FA set and CI green: continue (protections, merge) | Execute | R12 | 2FA verified; both rulesets active; PR #1 merged as merge commit; next prompt given | done | D128 |
 | M102.1 | BP-01a blocked by a locked-rail bug (D129): decide how to proceed | Decide | R12 | Rail fixed for all rungs (D130), proven on a scratch copy; Alicia commits; BP-01a reruns top to bottom | in-progress | D130 |
+| M103.1 | Audit why BP-00a/BP-01a took a whole day; explain with researched facts, not feelings | Research | R12, R13 | Timeline from git, cause breakdown, cited sources, speed-up options that keep every rail | done | chat reply |
+| M104.1 | Do both speed-ups without lowering quality | Execute | R12 | Chromium-only local e2e and incremental local mutation in verify.mjs; CI and merge gate unchanged; D131 | done | D131 |
+| M104.2 | (from M103) Pre-flight each prompt and clean server-era wording | Execute | R12, R16 | BP-01b/BP-02 rows rewritten (D132); pre-flight done before each prompt | in-progress | D132, D133 |

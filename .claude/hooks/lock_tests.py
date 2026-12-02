@@ -20,7 +20,7 @@ try:
         return subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, timeout=20)
     rails_locked = bool(git("tag", "-l", "rails-locked").stdout.strip())
 
-    TEST_DIRS = ("tests/acceptance/", "tests/bugs/", "tests/e2e/", "tests/contracts/", "supabase/tests/", "tooling/rail-fixtures/")
+    TEST_DIRS = ("tests/acceptance/", "tests/bugs/", "tests/e2e/", "tests/contracts/", "tests/db/", "supabase/tests/", "tooling/rail-fixtures/")
     ALWAYS = ("scripts/bugs_for.py", "docs/spec/bug_prevention.md", ".verify/", ".git/")
     AFTER_RAILS = (".github/", "tooling/", "vitest.config", "playwright.config", "stryker.conf", "eslint.config", ".eslintrc", "stylelint.config")
 

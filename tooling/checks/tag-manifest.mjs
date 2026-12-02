@@ -8,6 +8,7 @@ const LOCKED = [
   "tests/acceptance",
   "tests/bugs",
   "tests/contracts",
+  "tests/db",
   "tests/e2e",
   "supabase/tests",
   "tooling/rail-fixtures",

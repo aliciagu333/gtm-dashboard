@@ -114,7 +114,11 @@ function runPlaywright(args, tag) {
   const b = sh("pnpm", ["build"]);
   if (b.status) return { testsRun: 0, failed: 1, detail: `build failed before ${tag}:\n` + (b.stdout + b.stderr).slice(-1500) };
   const out = rel(".verify", `playwright-${tag}.json`);
-  const r = sh("pnpm", ["exec", "playwright", "test", ...args, "--reporter=json"], {
+  // D131: on Alicia's Mac (no CI env) run Chromium only for speed; CI (CI=true, set by
+  // GitHub Actions) runs all three engines in verify:full and in the e2e matrix, and
+  // main only accepts merges with all of them green, so no engine is ever skipped.
+  const engines = process.env.CI ? [] : ["--project=chromium"];
+  const r = sh("pnpm", ["exec", "playwright", "test", ...args, ...engines, "--reporter=json"], {
     PLAYWRIGHT_JSON_OUTPUT_NAME: out,
     PLAYWRIGHT_JSON_OUTPUT_FILE: out,
   });
@@ -128,7 +132,11 @@ function runPlaywright(args, tag) {
 }
 
 function runMutation() {
-  const r = sh("pnpm", ["exec", "stryker", "run", "--reporters", "json,clear-text"]);
+  // D131: locally, Stryker's incremental mode re-tests only mutants whose code or tests
+  // changed (cache in reports/, gitignored). CI always runs the full mutation run, so the
+  // score that gates every merge is never taken from the cache.
+  const incremental = process.env.CI ? [] : ["--incremental"];
+  const r = sh("pnpm", ["exec", "stryker", "run", "--reporters", "json,clear-text", ...incremental]);
   const j = readJson(rel("reports", "mutation", "mutation.json"));
   let testsRun = 0;
   for (const f of Object.values(j?.files || {})) testsRun += (f.mutants || []).length;
