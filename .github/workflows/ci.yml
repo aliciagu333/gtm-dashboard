@@ -2,7 +2,7 @@
 # is pinned to a full commit SHA (SEC-23); least-privilege token (SEC-22); fork PRs
 # run with no secrets via pull_request (never pull_request_target, SEC-24); frozen,
 # scriptless install (SEC-25); secret scan, dependency audit and the new-package
-# check (BR-9); the full verification ladder; the tests-first hash manifest (BR-1);
+# check (BR-9); the full verification ladder (tests-first hash manifest removed by Alicia, D134/M107);
 # e2e on Chromium, WebKit and Firefox (CC-35).
 name: CI
 
@@ -48,8 +48,6 @@ jobs:
         run: pnpm run build
       - name: Verify (full ladder, BR-4)
         run: pnpm verify:full
-      - name: Tests-first hash manifest (BR-1)
-        run: node tooling/checks/tag-manifest.mjs
       - name: Upload verify result
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

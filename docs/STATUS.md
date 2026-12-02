@@ -2,11 +2,11 @@
 > Purpose: where the project is right now · Load: hot · Updated: 2026-12-01 · Format: STANDARDS.md §1
 
 Phase: P6 build, browser-first $0 website (R37, D118). Product, not hackathon (R33)
-Now: BP-00a PASS on branch `bp-00a` (D124/D125 resolved); `pnpm verify:full` all rungs green; reviewer: no gaps. Not pushed
+Now: BP-01a PASS on `bp-01a` — `verify:full` all active rungs green 3/3 (database 14/14, bugs 98, acceptance 31; totalSeconds 45). D134 locked-test fixes + D135 CI-hash-lock removal landed (owner commit 7182f35). Ready to push `bp-01a`
 Next:
-1. BP-00a step 10 GitHub protections (D121): protect `bp-*-tests-first` + `rails-locked` tags, require CI + PR on `main`, Code-Owner review OFF
-2. Alicia pushes branch + tags, opens PR, merges after CI; then BP-01a
-Blockers: none (step 10 GitHub rules = Alicia's manual task before push)
-Human tasks (Alicia): BP-00a step 10 GitHub rules, push + PR; then each prompt's human-task step
+1. Push `bp-01a` + tags; open PR; merge after CI (D121)
+2. Then BP-01b: Google client set up (private/SETUP_NOTES.md); client ID in `.env.local`
+Blockers: none
+Human tasks (Alicia): approve push/merge of `bp-01a`; BP-01b sign-in test
 Redirects this phase: 0
 Open asks: see ASK_LEDGER.md (status pending/in-progress)

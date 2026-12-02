@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "generatedBy": "scripts/snapshot-schema.mjs",
+  "migrations": [
+    {
+      "version": 1,
+      "name": "0001_core",
+      "checksum": "34522c7b091a9fde9447dea5b3eb68855241880044d44992ec53fbed9215a95a"
+    }
+  ],
+  "columns": [
+    {
+      "table": "app_meta",
+      "column": "name",
+      "dataType": "text"
+    },
+    {
+      "table": "app_meta",
+      "column": "value",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_heads",
+      "column": "ws",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_heads",
+      "column": "seq",
+      "dataType": "bigint"
+    },
+    {
+      "table": "audit_heads",
+      "column": "head_hash",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_log",
+      "column": "ws",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_log",
+      "column": "seq",
+      "dataType": "bigint"
+    },
+    {
+      "table": "audit_log",
+      "column": "at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "audit_log",
+      "column": "actor_kind",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_log",
+      "column": "actor_id",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_log",
+      "column": "action",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_log",
+      "column": "subject",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_log",
+      "column": "detail",
+      "dataType": "jsonb"
+    },
+    {
+      "table": "audit_log",
+      "column": "prev_hash",
+      "dataType": "text"
+    },
+    {
+      "table": "audit_log",
+      "column": "row_hash",
+      "dataType": "text"
+    },
+    {
+      "table": "diagnostics",
+      "column": "id",
+      "dataType": "uuid"
+    },
+    {
+      "table": "diagnostics",
+      "column": "at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "diagnostics",
+      "column": "correlation_id",
+      "dataType": "text"
+    },
+    {
+      "table": "diagnostics",
+      "column": "code",
+      "dataType": "text"
+    },
+    {
+      "table": "diagnostics",
+      "column": "context",
+      "dataType": "jsonb"
+    },
+    {
+      "table": "idempotency_keys",
+      "column": "id",
+      "dataType": "text"
+    },
+    {
+      "table": "idempotency_keys",
+      "column": "applied_at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "memberships",
+      "column": "id",
+      "dataType": "uuid"
+    },
+    {
+      "table": "memberships",
+      "column": "workspace_id",
+      "dataType": "uuid"
+    },
+    {
+      "table": "memberships",
+      "column": "user_id",
+      "dataType": "uuid"
+    },
+    {
+      "table": "memberships",
+      "column": "role",
+      "dataType": "text"
+    },
+    {
+      "table": "memberships",
+      "column": "status",
+      "dataType": "text"
+    },
+    {
+      "table": "memberships",
+      "column": "created_at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "memberships",
+      "column": "updated_at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "schema_version",
+      "column": "version",
+      "dataType": "integer"
+    },
+    {
+      "table": "schema_version",
+      "column": "name",
+      "dataType": "text"
+    },
+    {
+      "table": "schema_version",
+      "column": "checksum",
+      "dataType": "text"
+    },
+    {
+      "table": "schema_version",
+      "column": "applied_at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "settings_local",
+      "column": "name",
+      "dataType": "text"
+    },
+    {
+      "table": "settings_local",
+      "column": "value",
+      "dataType": "jsonb"
+    },
+    {
+      "table": "settings_local",
+      "column": "updated_at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "workspaces",
+      "column": "id",
+      "dataType": "uuid"
+    },
+    {
+      "table": "workspaces",
+      "column": "name",
+      "dataType": "text"
+    },
+    {
+      "table": "workspaces",
+      "column": "created_at",
+      "dataType": "timestamp with time zone"
+    },
+    {
+      "table": "workspaces",
+      "column": "updated_at",
+      "dataType": "timestamp with time zone"
+    }
+  ]
+}

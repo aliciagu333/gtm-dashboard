@@ -90,6 +90,61 @@ function runVitest(dir, tag) {
   return { testsRun, failed, detail: (r.stdout + r.stderr).slice(-1500) };
 }
 
+// D129: every activatable rung has a real executor that reports its true test count,
+// so an activated rung can never pass with 0 tests and can never be blocked by a stub.
+function readJson(p) {
+  try {
+    return JSON.parse(readFileSync(p, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function runDb() {
+  const d = sh("node", ["tooling/run-db-tests.mjs"]);
+  const j = readJson(rel(".verify", "db.json"));
+  const testsRun = j?.testsRun ?? 0;
+  let failed = j?.failed ?? 0;
+  if (!j || (d.status && failed === 0)) failed = Math.max(failed, 1);
+  return { testsRun, failed, detail: (d.stdout + d.stderr).slice(-1500) };
+}
+
+function runPlaywright(args, tag) {
+  // E2E always runs against a fresh production build (rail BR-4), never a stale out/.
+  const b = sh("pnpm", ["build"]);
+  if (b.status) return { testsRun: 0, failed: 1, detail: `build failed before ${tag}:\n` + (b.stdout + b.stderr).slice(-1500) };
+  const out = rel(".verify", `playwright-${tag}.json`);
+  // D131: on Alicia's Mac (no CI env) run Chromium only for speed; CI (CI=true, set by
+  // GitHub Actions) runs all three engines in verify:full and in the e2e matrix, and
+  // main only accepts merges with all of them green, so no engine is ever skipped.
+  const engines = process.env.CI ? [] : ["--project=chromium"];
+  const r = sh("pnpm", ["exec", "playwright", "test", ...args, ...engines, "--reporter=json"], {
+    PLAYWRIGHT_JSON_OUTPUT_NAME: out,
+    PLAYWRIGHT_JSON_OUTPUT_FILE: out,
+  });
+  const j = readJson(out);
+  const s = j?.stats || {};
+  const testsRun = (s.expected ?? 0) + (s.unexpected ?? 0) + (s.flaky ?? 0);
+  // Flaky counts as failing (Definition of done: 3 of 3 or it fails).
+  let failed = (s.unexpected ?? 0) + (s.flaky ?? 0);
+  if (!j || (r.status && failed === 0)) failed = Math.max(failed, 1);
+  return { testsRun, failed, detail: (r.stdout + r.stderr).slice(-1500) };
+}
+
+function runMutation() {
+  // D131: locally, Stryker's incremental mode re-tests only mutants whose code or tests
+  // changed (cache in reports/, gitignored). CI always runs the full mutation run, so the
+  // score that gates every merge is never taken from the cache.
+  const incremental = process.env.CI ? [] : ["--incremental"];
+  const r = sh("pnpm", ["exec", "stryker", "run", "--reporters", "json,clear-text", ...incremental]);
+  const j = readJson(rel("reports", "mutation", "mutation.json"));
+  let testsRun = 0;
+  for (const f of Object.values(j?.files || {})) testsRun += (f.mutants || []).length;
+  // Stryker exits nonzero when the score is under thresholds.break (stryker.conf.json).
+  const failed = !j || r.status ? 1 : 0;
+  return { testsRun, failed, detail: (r.stdout + r.stderr).slice(-1500) };
+}
+
 function runLint() {
   const es = sh("pnpm", ["exec", "eslint", "."]);
   const css = sh("pnpm", ["exec", "stylelint", "src/**/*.css"]);
@@ -141,11 +196,12 @@ function runRung(rung, passingBps) {
     case "acceptance": r = runVitest("tests/acceptance", "acceptance"); break;
     case "contracts": r = runVitest("tests/contracts", "contracts"); break;
     case "bugs": r = runVitest("tests/bugs", "bugs"); break;
-    case "database": {
-      const d = sh("node", ["tooling/run-db-tests.mjs"]);
-      r = { testsRun: 0, failed: d.status ? 1 : 0, detail: (d.stdout + d.stderr).slice(-800) };
-      break;
-    }
+    case "database": r = runDb(); break;
+    case "e2e": r = runPlaywright([], "e2e"); break;
+    case "founder-day": r = runPlaywright(["tests/e2e/founder-day"], "founder-day"); break;
+    case "control-inventory": r = runVitest("tests/e2e/control-inventory", "control-inventory"); break;
+    case "performance": r = runVitest("tests/perf", "performance"); break;
+    case "mutation": r = runMutation(); break;
     default:
       // An activated rung with no executor yet would be a real gap.
       r = { testsRun: 0, failed: 1, detail: `no executor for active rung ${rung.name}` };
@@ -170,7 +226,12 @@ function main() {
   const passingBps = [...new Set([...passingBpsFromBuildLog(ROOT), currentBp].filter(Boolean))];
 
   const results = [];
-  for (const rung of ladder(mode)) results.push(runRung(rung, passingBps));
+  for (const rung of ladder(mode)) {
+    const t0 = Date.now();
+    const res = runRung(rung, passingBps);
+    res.seconds = Math.round((Date.now() - t0) / 1000);
+    results.push(res);
+  }
 
   const inactive = checkInactiveRungs(results, passingBps);
   const failed = results.reduce((a, r) => a + (r.failed || 0), 0) + inactive.length;
@@ -185,7 +246,8 @@ function main() {
     failed,
     summary,
     inactive_rungs_after_activation: inactive,
-    rungs: results.map((r) => ({ name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed })),
+    rungs: results.map((r) => ({ name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed, seconds: r.seconds })),
+    totalSeconds: results.reduce((a, r) => a + (r.seconds || 0), 0),
     generatedAt: new Date().toISOString(),
   };
   writeFileSync(rel(".verify", "result.json"), JSON.stringify(resultObj, null, 2));

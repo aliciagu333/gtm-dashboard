@@ -258,8 +258,18 @@
 | M93.1 | Let BP-00a finish | Decide | R12 | BP-00a left running | done | chat reply |
 | M94.1 | Keep the approved plan; make no changes (question only) | Decide | R36 | No plan change; demo-first not adopted | done | chat reply |
 | M95.1 | Unblock BP-00a: D124 locked-test off-by-one, D125 ledger gap, step 10 | Execute | R12, R16 | Diagnosis checked against hook code; ledger rows added; Alicia ran the approved fix (a68b789); D126 recorded | done | D126 |
-| M96.1 | Check the BP-00a done report and say what's next | Verify | R12 | Evidence checked on disk (fingerprint, 1-line test diff, BUILD_LOG row); gaps closed (.env.example added, rails-locked tag via Alicia); push + PR + step 10 steps given | in-progress | D126 |
+| M96.1 | Check the BP-00a done report and say what's next | Verify | R12 | Evidence checked on disk (fingerprint, 1-line test diff, BUILD_LOG row); gaps closed (.env.example added, rails-locked tag via Alicia); push + PR + step 10 steps given | done | D126 |
 | M97.1 | Open the BP-00a pull request for me | Execute | R12 | PR open on GitHub with CI running | done | PR #1 |
 | M98.1 | Push rejected: GitHub login lacks workflow scope | Execute | R12 | bp-00a and both tags on GitHub | done | gh login with workflow scope |
 | M99.1 | Do everything for me; fix the push | Execute | R12 | Push done with one command from Alicia; workspace login refused as unsafe | done | chat reply |
-| M100.1 | Signed in to GitHub in the app browser: open PR, run CI, step 10 | Execute | R12 | PR #1 open; CI result diagnosed (D127); 2FA status checked; step 10 after CI green | in-progress | PR #1, D127 |
+| M100.1 | Signed in to GitHub in the app browser: open PR, run CI, step 10 | Execute | R12 | PR #1 open; CI result diagnosed (D127); 2FA status checked; step 10 after CI green | done | PR #1, D127 |
+| M101.1 | 2FA set and CI green: continue (protections, merge) | Execute | R12 | 2FA verified; both rulesets active; PR #1 merged as merge commit; next prompt given | done | D128 |
+| M102.1 | BP-01a blocked by a locked-rail bug (D129): decide how to proceed | Decide | R12 | Rail fixed for all rungs (D130), proven on a scratch copy; Alicia commits; BP-01a reruns top to bottom | in-progress | D130 |
+| M103.1 | Audit why BP-00a/BP-01a took a whole day; explain with researched facts, not feelings | Research | R12, R13 | Timeline from git, cause breakdown, cited sources, speed-up options that keep every rail | done | chat reply |
+| M104.1 | Do both speed-ups without lowering quality | Execute | R12 | Chromium-only local e2e and incremental local mutation in verify.mjs; CI and merge gate unchanged; D131 | done | D131 |
+| M104.2 | (from M103) Pre-flight each prompt and clean server-era wording | Execute | R12, R16 | BP-01b/BP-02 rows rewritten (D132); pre-flight done before each prompt | in-progress | D132, D133 |
+| M105.1 | BP-01a blocked on 3 locked-file fixes: check and unblock | Decide | R12 | Each fix checked against spec and other locked tests; Alicia approves or rejects each (locked tests need her yes) | done | D134 |
+| M106.1 | Redesign the build so it doesn't take 10+ more hours; cut what slows Claude Code without lowering output quality | Plan | R12, R36 | Scope question answered; new build plan with time estimate approved by Alicia | pending | – |
+| M107.1 | Approve D134 | Decide | R12 | Three fixes applied; BP-01a reruns | done | D134 |
+| M107.2 | Remove the lock machinery if it found no real bugs | Execute | R12 | CI hash-lock step removed now; hook and lock tests removed in the redesign | in-progress | D135 |
+| M107.3 | Diagnose why building takes so long | Research | R12 | Per-check timing in result.json; per-stage times from commits; findings with numbers | in-progress | D135 |
