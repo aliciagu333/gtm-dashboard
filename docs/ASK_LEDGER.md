@@ -271,5 +271,13 @@
 | M105.1 | BP-01a blocked on 3 locked-file fixes: check and unblock | Decide | R12 | Each fix checked against spec and other locked tests; Alicia approves or rejects each (locked tests need her yes) | done | D134 |
 | M106.1 | Redesign the build so it doesn't take 10+ more hours; cut what slows Claude Code without lowering output quality | Plan | R12, R36 | Scope question answered; new build plan with time estimate approved by Alicia | pending | – |
 | M107.1 | Approve D134 | Decide | R12 | Three fixes applied; BP-01a reruns | done | D134 |
-| M107.2 | Remove the lock machinery if it found no real bugs | Execute | R12 | CI hash-lock step removed now; hook and lock tests removed in the redesign | in-progress | D135 |
-| M107.3 | Diagnose why building takes so long | Research | R12 | Per-check timing in result.json; per-stage times from commits; findings with numbers | in-progress | D135 |
+| M107.2 | Remove the lock machinery if it found no real bugs | Execute | R12 | CI hash-lock step removed now; hook and lock tests removed in the redesign | done | D135, D140 |
+| M107.3 | Diagnose why building takes so long | Research | R12 | Per-check timing in result.json; per-stage times from commits; findings with numbers | done | D135, D140 |
+| M108.1 | BP-01a done: check, open PR, merge | Execute | R12 | Evidence checked (fingerprint, approved-only test diffs, helper speed-only); PR #2 CI 4/4; merged c1516dc | done | PR #2 |
+| M109.1 | Run BP-01b (Google sign-in, Drive backup/restore, sending lock, action wrapper, "Where your data lives") | Execute | R1,R12,R16,R25,R37 | verify:full green 3/3; reviewer clean; pushed bp-01b with tests-first tag | in-progress | BP-01b |
+| M109.2 | Keep pushing; stop asking so often | Steer | R12 | Decisions owned (D136–D138) instead of asked | done | [[proceed-autonomously]] |
+| M109.3 | Sign in on localhost and see your name (BP-01b step 2 human task) | Execute | R1 | Alicia confirms name shows on localhost:3000 | pending | BP-01b step 2 |
+| M110.1 | Add the `plugins` line to the locked mutation config so the mutation rung runs (D139) | Execute | R12 | verify:full mutation rung green (proven 90-95%) | pending | D139 |
+| M110.2 | (optional) Add the eslint write-ban rule to the locked lint config (D137) | Execute | R12 | rule present; committed scan already enforces it meanwhile | pending | D137 |
+| M109.1 | BP-01b: apply D139 config line; sign-in check; then merge | Execute | R12 | stryker.conf.json plugins line added (enables the mutation check; nothing weakened); Alicia's sign-in check done; PR merged after CI | done | D139 |
+| M110.1 | Stop the check loops; let Claude Code run the rest on its own; give the next prompt | Execute | R12 | D140 applied (hooks, CLAUDE.md, skill); one autonomous run instruction given | done | D140 |

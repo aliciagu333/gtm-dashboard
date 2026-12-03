@@ -1,0 +1,55 @@
+/**
+ * Test bridge (client-only). The app uses REAL Google sign-in and Drive on localhost; it only
+ * routes through the in-browser fakes when Playwright has set window.__GTM_E2E__ before load
+ * (never set in normal use). This keeps the step-2 human sign-in check real while e2e stays
+ * deterministic and offline. Honoured only outside a production build (defense in depth).
+ */
+import { handle as fakeSignin } from "@/fakes/signin";
+import type { DriveTransport } from "@/lib/backup/drive";
+
+export interface E2EConfig {
+  signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
+  email?: string;
+  name?: string;
+  autoSignedIn?: boolean;
+  driveQuota?: boolean;
+}
+
+export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
+  if (typeof window === "undefined") return null;
+  if (appEnv === "production") return null;
+  const c = (window as unknown as { __GTM_E2E__?: unknown }).__GTM_E2E__;
+  return c && typeof c === "object" ? (c as E2EConfig) : null;
+}
+
+export function fakeSignInResponse(scenario?: string): unknown {
+  return fakeSignin({ op: "requestAccessToken", scenario });
+}
+
+/** An in-browser Drive appDataFolder that stores the real backup bytes for round-trip tests. */
+export function fakeDriveTransport(opts: { quota?: boolean } = {}): DriveTransport {
+  const files = new Map<string, Uint8Array>();
+  let seq = 0;
+  return (req: Record<string, unknown>) => {
+    switch (req.op) {
+      case "files.create":
+        if (opts.quota) return { error: { code: 403, errors: [{ reason: "storageQuotaExceeded", domain: "global" }] } };
+        {
+          const id = `drv_${++seq}`;
+          files.set(id, req.bytes as Uint8Array);
+          return { id, name: req.name };
+        }
+      case "files.get": {
+        const b = files.get(req.fileId as string);
+        return b ? { data: b } : { error: { code: 404, message: "not found" } };
+      }
+      case "files.list":
+        return { files: [...files.keys()].map((id) => ({ id, name: `${id}.enc` })) };
+      case "files.delete":
+        files.delete(req.fileId as string);
+        return {};
+      default:
+        return { error: { code: 400, message: "unknown op" } };
+    }
+  };
+}

@@ -7,7 +7,7 @@ import type { PgClient } from "./client";
 import { ReadOnlyError } from "./client";
 import { MIGRATIONS } from "./migrations";
 import { runMigrations, MigrateResult, MigrateOptions } from "./migrate";
-import { safeWrite, writeOnce, SafeWriteOutcome, WriteOnceResult } from "./write";
+import { safeWrite, writeOnce, writeInfra, SafeWriteOutcome, WriteOnceResult } from "./write";
 import { verifyAuditChain } from "./audit";
 
 export interface IntegrityResult {
@@ -42,6 +42,12 @@ export class Db {
   safeWrite<T>(id: string, fn: (tx: PgClient) => Promise<T>): Promise<SafeWriteOutcome<T>> {
     if (this.readOnly) throw new ReadOnlyError();
     return safeWrite(this.raw, id, fn);
+  }
+
+  /** Infra write (backup/device bookkeeping): exactly-once, but not a founder change. */
+  writeInfra<T>(id: string, fn: (tx: PgClient) => Promise<T>): Promise<WriteOnceResult<T>> {
+    if (this.readOnly) throw new ReadOnlyError();
+    return writeInfra(this.raw, id, fn);
   }
 
   async changeCounter(): Promise<number> {

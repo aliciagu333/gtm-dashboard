@@ -18,15 +18,15 @@ Open-source, self-learning outbound GTM dashboard for any founder. Demo founder:
 - Older design docs (IA, FLOWS, JOURNEY_MAP, wireframes) are history: where they conflict, the references above win.
 
 ## Definition of done (D107, docs/spec/BUG_PREVENTION.md §2)
-- Tests first and locked: acceptance, interaction-contract and bug tests (`python3 scripts/bugs_for.py BP-NN`) are committed before feature code and never edited after.
+- Tests first: acceptance, interaction-contract and bug tests (`python3 scripts/bugs_for.py BP-NN`) are committed before feature code. Change a test later only when the test itself is wrong against the prompt/specs, never to fit the code, and record the reason in a D# (D140).
 - Every control has a contract row and an e2e test that checks the screen and the database; the control inventory shows 0 untested controls.
 - Every state change goes through the shared action wrapper; real email only on the production site (fake Gmail or Alicia's own test addresses elsewhere).
 - `pnpm verify:full` passes on the current code (it writes .verify/result.json, which the Stop hook checks), including the regression of every earlier prompt. Flaky = failing until 3 of 3.
-- Hooks, settings, rails and locked tests cannot be changed during a build session; if one is wrong, stop and record a D# for Alicia.
+- Autonomy (D140): if a test, rail or config is wrong, fix it yourself with evidence and record a D#; never weaken a safety rule (GUARDRAILS_CODE) or remove a check. Stop for Alicia only for money/cards/paid plans (R37), creating accounts, or a step only she can do (her sign-in, her approval in an outside service).
 
 ## Workflow
 - Build work = numbered prompts in prompts/ (BP-00, BP-00a, BP-01a, BP-01b, BP-02, BP-03a, BP-03d, BP-03b, BP-03c, BP-03e …; order in docs/BUILD_PLAN.md), one at a time, via the execute-build-prompt skill.
-- Git (D121): each prompt on its own branch `bp-NN` from up-to-date `main`; never commit to `main`. Alicia pushes branch + tags and merges the PR (merge commit, never squash) after CI passes.
+- Git (D121): each prompt on its own branch `bp-NN` from up-to-date `main`; never commit to `main`. Push the branch, open the PR with `gh pr create --fill`, wait with `gh pr checks --watch`, fix any CI failure, then `gh pr merge --merge` (never squash) and continue with the next prompt (D140).
 - After each: reviewer agent → docs/BUILD_LOG.md → docs/STATUS.md → git commit. Use /clear between prompts.
 
 ## Commands (toolchain pinned by BP-00a; exact versions in package.json, lockfile frozen)

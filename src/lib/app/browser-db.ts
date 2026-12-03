@@ -1,0 +1,60 @@
+/**
+ * Browser database bootstrap (client-only). Creates a PGlite instance — in-memory under
+ * Playwright (deterministic, isolated per page), IndexedDB-backed otherwise — runs the
+ * migrations, and exposes the test-restore used by the backup verifier. Only ever called from
+ * a useEffect, never during server prerender (PGlite needs the browser).
+ */
+import { PgliteClient } from "@/lib/db/client";
+import { openDatabase, type Db } from "@/lib/db/open";
+import type { MigrateOptions } from "@/lib/db/migrate";
+
+/**
+ * Force non-streaming WebAssembly compilation. A plain static file server (and the e2e
+ * serve-out) may send PGlite's `.wasm` with a non-`application/wasm` content type, which makes
+ * `WebAssembly.{compile,instantiate}Streaming` reject. Reading the ArrayBuffer first ignores
+ * the content type and compiles the same bytes. Harmless everywhere; installed before PGlite
+ * loads its wasm. (Production hosts already set the right type; this just removes the dependency.)
+ */
+function forceBufferedWasm(): void {
+  const WA = globalThis.WebAssembly as unknown as {
+    __gtmBuffered?: boolean;
+    instantiate: (b: BufferSource, i?: object) => Promise<WebAssembly.WebAssemblyInstantiatedSource>;
+    compile: (b: BufferSource) => Promise<WebAssembly.Module>;
+    instantiateStreaming?: (src: Response | Promise<Response>, i?: object) => Promise<WebAssembly.WebAssemblyInstantiatedSource>;
+    compileStreaming?: (src: Response | Promise<Response>) => Promise<WebAssembly.Module>;
+  };
+  if (!WA || WA.__gtmBuffered) return;
+  WA.__gtmBuffered = true;
+  WA.instantiateStreaming = async (src, imports) => {
+    const resp = await src;
+    return WA.instantiate(await resp.arrayBuffer(), imports);
+  };
+  WA.compileStreaming = async (src) => {
+    const resp = await src;
+    return WA.compile(await resp.arrayBuffer());
+  };
+}
+
+export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: MigrateOptions }): Promise<Db> {
+  forceBufferedWasm();
+  const { PGlite } = await import("@electric-sql/pglite");
+  const pg = opts.e2e ? await PGlite.create() : await PGlite.create("idb://gtm-dashboard");
+  return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
+}
+
+const COUNTED = ["workspaces", "memberships", "settings_local", "audit_log", "diagnostics", "backups", "devices"];
+
+/** Restore a dump into a throwaway database and count its rows (the DB-111 test-restore). */
+export async function restoreAndCount(bytes: Uint8Array): Promise<Record<string, number>> {
+  const client = await PgliteClient.loadFromDump(new Blob([bytes as unknown as BlobPart]));
+  try {
+    const counts: Record<string, number> = {};
+    for (const t of COUNTED) {
+      const r = await client.query<{ n: number }>(`select count(*)::int as n from ${t}`);
+      counts[t] = Number(r.rows[0].n);
+    }
+    return counts;
+  } finally {
+    await client.close();
+  }
+}

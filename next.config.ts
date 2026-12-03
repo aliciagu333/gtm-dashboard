@@ -11,6 +11,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "export",
   reactStrictMode: true,
+  // Emit each route as <route>/index.html so a plain static file server (and the e2e
+  // serve-out) resolves /data to out/data/index.html rather than a payload directory.
+  trailingSlash: true,
   // Static export cannot run the image optimizer (no server).
   images: { unoptimized: true },
 };

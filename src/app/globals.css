@@ -33,3 +33,49 @@ main {
   padding: var(--space-md);
   margin: 0 auto;
 }
+
+/* BP-01b functional styling only (BP-02 restyles with the design tokens). Everything
+   stacks and wraps so the screens reflow cleanly down to 320 px with no horizontal scroll. */
+button {
+  min-height: 1.5rem;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.stack button {
+  max-width: 100%;
+}
+
+.chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--color-text);
+  border-radius: 0.25rem;
+}
+
+input {
+  max-width: 100%;
+}

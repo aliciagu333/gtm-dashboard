@@ -17,6 +17,9 @@ import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { PgliteClient } from "../../src/lib/db/client";
 import { openDatabase, Db } from "../../src/lib/db/open";
+
+// Re-exported so tests can `import { openMemoryDb, type Db } from "../support/db"`.
+export type { Db } from "../../src/lib/db/open";
 import { nowMs } from "../../src/lib/clock";
 import type { StorageEnv } from "../../src/lib/storage/health";
 

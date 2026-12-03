@@ -28,9 +28,7 @@ def run(cmd):
         return 1, f"{cmd}: timed out"
 
 fails = []
-code, o = run("python3 scripts/validate_context.py")
-if code:
-    fails.append("validate_context.py:\n" + o)
+# D140: the planning-docs validator no longer blocks a build session; docs upkeep is not build work.
 claims = bool(re.search(r"\b(done|complete[d]?|all (tests|checks) pass(ed)?|passing|finished|ready for review)\b", msg, re.I))
 _, diff = run("git diff HEAD -- docs/BUILD_LOG.md docs/STATUS.md")
 if re.search(r"^\+.*\b(pass|passing)\b", diff, re.M | re.I):
