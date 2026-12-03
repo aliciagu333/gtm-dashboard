@@ -9,6 +9,7 @@ export interface E2EConfig {
   name?: string;
   autoSignedIn?: boolean;
   driveQuota?: boolean;
+  forceMove?: boolean;
 }
 
 export interface CleanPage {

@@ -1,15 +1,19 @@
-/* Minimal calm base. Real design tokens arrive with BP-02 (docs/design/tokens.css
-   is the only source of style values). No serif or italic type, no thick left
-   accent bars, light background (fixed design rules, CLAUDE.md). */
-
-:root {
-  --color-bg: #fafaf9;
-  --color-text: #1c1917;
-  --space-md: 1rem;
-}
+/* Layout rules for the app shell and design system. Every colour, font, radius and space
+   value comes from docs/design/tokens.css (imported first in layout.tsx); this file holds
+   only structure. No raw colour or font-size values of its own. */
 
 * {
   box-sizing: border-box;
+}
+
+button {
+  cursor: pointer;
+}
+
+html {
+  /* UI-71: keep a focused control clear of the sticky app bar and bottom tab bar. */
+  scroll-padding-top: var(--space-16);
+  scroll-padding-bottom: var(--space-16);
 }
 
 html,
@@ -20,32 +24,72 @@ body {
 
 body {
   min-height: 100vh;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: system-ui, -apple-system, "Segoe UI", roboto, helvetica, arial,
-    sans-serif;
-  font-style: normal;
-  line-height: 1.5;
+}
+
+/* UI-66: long, unbroken text (a 120-char company name) wraps instead of blowing out the
+   layout, and flex children may shrink below their content width. */
+.wrap {
+  overflow-wrap: anywhere;
 }
 
 main {
-  max-width: 48rem;
-  padding: var(--space-md);
+  max-width: var(--reading-max);
+  min-width: 0;
+  padding: var(--space-4);
   margin: 0 auto;
 }
 
-/* BP-01b functional styling only (BP-02 restyles with the design tokens). Everything
-   stacks and wraps so the screens reflow cleanly down to 320 px with no horizontal scroll. */
-button {
-  min-height: 1.5rem;
-  padding: 0.4rem 0.8rem;
-  cursor: pointer;
+/* UI-72: interactive targets are at least 24x24 px (WCAG 2.5.8). */
+.btn,
+.rail-link,
+.tabbar-link,
+.rail-account-btn,
+.toast-close,
+.switcher-trigger,
+.disclosure {
+  min-height: 24px;
 }
 
+.toast-close,
+.btn {
+  min-width: 24px;
+}
+
+/* Buttons and links styled as buttons. */
+.btn {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--button-font);
+  font-size: var(--button-size);
+  letter-spacing: var(--button-tracking);
+  color: var(--foreground);
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-none);
+}
+
+.btn-primary {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn:disabled {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+  background: var(--muted);
+}
+
+/* BP-01b functional classes (kept so the data page still reflows). */
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: flex-start;
 }
 
@@ -56,12 +100,8 @@ button {
 .chip {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-}
-
-.wrap {
-  overflow-wrap: anywhere;
 }
 
 .notice {
@@ -69,13 +109,344 @@ button {
   overflow-wrap: anywhere;
 }
 
-.tag {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--color-text);
-  border-radius: 0.25rem;
-}
-
 input {
   max-width: 100%;
+}
+
+/* ---- Shell ---------------------------------------------------------------- */
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.rail {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 220px;
+  padding: var(--space-4);
+  border-right: 1px solid var(--border);
+}
+
+.rail-ws {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.rail-link,
+.tabbar-link {
+  display: block;
+  padding: var(--space-2);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.rail-link[aria-current="page"],
+.tabbar-link[aria-current="page"] {
+  color: var(--primary);
+  background: var(--accent);
+}
+
+.rail-account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+}
+
+.rail-account-btn {
+  padding: var(--space-2);
+  color: var(--foreground);
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.shell-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.appbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.appbar-name {
+  min-width: 0;
+}
+
+/* Bottom tab bar: hidden on wide screens, shown under the breakpoint. */
+.tabbar {
+  display: none;
+}
+
+.tabbar ul {
+  display: flex;
+  gap: 0;
+  justify-content: space-between;
+  padding: var(--space-1);
+  margin: 0;
+  list-style: none;
+}
+
+.tabbar li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tabbar .tabbar-link {
+  padding: var(--space-2) var(--space-1);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* ---- Cards and components ------------------------------------------------- */
+.card {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  margin: var(--space-3) 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.glance-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.glance {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.glance-num,
+.decision-sentence {
+  font-size: var(--text-lg);
+}
+
+.glance-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.status {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: currentcolor;
+  border-radius: var(--radius-full);
+}
+
+.status-green {
+  color: var(--success);
+}
+
+.status-amber {
+  color: var(--warning);
+}
+
+.status-red {
+  color: var(--destructive);
+}
+
+.status-grey {
+  color: var(--muted-foreground);
+}
+
+.decision-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.decision-person {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-radius: var(--radius-full);
+}
+
+.decision-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.evidence {
+  padding-left: var(--space-5);
+}
+
+.evidence-item {
+  margin-bottom: var(--space-2);
+}
+
+.info-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 100%;
+  padding: var(--space-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.toast-message {
+  min-width: 0;
+}
+
+.toast-close {
+  background: none;
+  border: 0;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+  margin: var(--space-2) 0;
+  background: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.banner-message {
+  min-width: 0;
+}
+
+.activity-list {
+  padding-left: var(--space-5);
+}
+
+/* UI-73: a wide table gets its own horizontal scroll, never the whole page. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.stack-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stack-table th,
+.stack-table td {
+  padding: var(--space-2);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.bars {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+  height: 48px;
+}
+
+.bar {
+  width: 16px;
+  height: 100%;
+  background: var(--chart-1);
+}
+
+.field-error {
+  color: var(--destructive);
+}
+
+.empty-status {
+  font-weight: var(--weight-semibold);
+}
+
+.move {
+  max-width: var(--reading-max);
+  padding: var(--space-8) var(--space-4);
+  margin: 0 auto;
+}
+
+.switcher-list {
+  padding-left: var(--space-4);
+  margin: var(--space-1) 0;
+}
+
+/* UI-73: reflow at 320 px / 400% zoom — one column, the rail becomes the bottom tab bar. */
+@media (max-width: 860px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .tabbar {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    background: var(--background);
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* UI-86: no motion under prefers-reduced-motion, so transitions never flake a test. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

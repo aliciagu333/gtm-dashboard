@@ -1,0 +1,46 @@
+"use client";
+
+/**
+ * The one button (UI-35, UI-38, CC-11). Every button carries a data-contract. A critical
+ * action may set `pendingUntilHydrated` so it renders disabled on the server and enables
+ * only once the app has hydrated — a click before hydration can never be a silent no-op.
+ */
+import { useEffect, useState, type ReactNode } from "react";
+
+export function Button({
+  contract,
+  children,
+  onClick,
+  primary,
+  pendingUntilHydrated,
+  ariaLabel,
+  ariaExpanded,
+  ariaControls,
+}: {
+  contract: string;
+  children?: ReactNode;
+  onClick?: () => void;
+  primary?: boolean;
+  pendingUntilHydrated?: boolean;
+  ariaLabel?: string;
+  ariaExpanded?: boolean;
+  ariaControls?: string;
+}) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const disabled = pendingUntilHydrated ? !hydrated : undefined;
+  return (
+    <button
+      type="button"
+      className={primary ? "btn btn-primary" : "btn"}
+      data-contract={contract}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
+    >
+      {children}
+    </button>
+  );
+}

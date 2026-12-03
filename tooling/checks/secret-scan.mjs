@@ -5,6 +5,7 @@ import { walk, read, lineOf, result } from "./_util.mjs";
 const SECRET_PATTERNS = [
   { name: "Anthropic API key", re: /sk-ant-[0-9A-Za-z_-]{20,}/g },
   { name: "Google API key", re: /AIza[0-9A-Za-z_-]{35}/g },
+  { name: "Google OAuth client secret", re: /GOCSPX-[0-9A-Za-z_-]{20,}/g },
   { name: "service_role JWT claim", re: /"role"\s*:\s*"service_role"/g },
   { name: "private key block", re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g },
 ];

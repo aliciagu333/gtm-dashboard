@@ -10,7 +10,7 @@ describe("UI-21 no secret in the built site", () => {
   it("flags an Anthropic key, a Google client secret and a private key block", () => {
     const antKey = ["sk", "ant", "api03", "A".repeat(40)].join("-");
     const gcs = "GOCSPX-" + "B".repeat(28);
-    const pk = "-----BEGIN PRIVATE KEY-----";
+    const pk = ["-----BEGIN", "PRIVATE KEY-----"].join(" ");
     expect(scanText(antKey).length).toBeGreaterThan(0);
     expect(scanText(gcs).length).toBeGreaterThan(0);
     expect(scanText(pk).length).toBeGreaterThan(0);
