@@ -2,11 +2,11 @@
 > Purpose: where the project is right now · Load: hot · Updated: 2026-12-01 · Format: STANDARDS.md §1
 
 Phase: P6 build, browser-first $0 website (R37, D118). Product, not hackathon (R33)
-Now: BP-00a, BP-01a merged to `main` (PR #1 dd1adf0, PR #2 c1516dc); verify:full ~45-60 s (D135 timing)
+Now: BP-01b built on `bp-01b` (sign-in, Drive backup/restore, lease, action wrapper, trust page). All ladder rungs GREEN except mutation, which is blocked on a 1-line owner fix to the locked mutation config (D139; mutation proven 90-95%). e2e 9/9 on Chromium.
 Next:
-1. BP-01b (Google sign-in, Drive backup) on branch `bp-01b`; `.env.local` has the localhost client ID
-2. Alicia decides the faster-build redesign (parallel sessions, lock hook removal; M106-M107)
-Blockers: none
-Human tasks (Alicia): BP-01b sign-in check on localhost; Allow each push
+1. Alicia: add the `plugins` line to the locked mutation config (D139); sign in on localhost:3000 and confirm your name shows (step 2). Then I rerun verify:full → green and push `bp-01b` + tests-first tag.
+2. Then BP-02 (styled shell, control-inventory + performance rungs activate; registry.json regenerated — D138).
+Blockers: D139 (owner one-liner) before the mutation rung and CI can go green.
+Human tasks (Alicia): add D139 config line; localhost sign-in check; approve the push (D121)
 Redirects this phase: 0
 Open asks: see ASK_LEDGER.md (status pending/in-progress)

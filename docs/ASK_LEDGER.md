@@ -277,3 +277,5 @@
 | M109.1 | Run BP-01b (Google sign-in, Drive backup/restore, sending lock, action wrapper, "Where your data lives") | Execute | R1,R12,R16,R25,R37 | verify:full green 3/3; reviewer clean; pushed bp-01b with tests-first tag | in-progress | BP-01b |
 | M109.2 | Keep pushing; stop asking so often | Steer | R12 | Decisions owned (D136–D138) instead of asked | done | [[proceed-autonomously]] |
 | M109.3 | Sign in on localhost and see your name (BP-01b step 2 human task) | Execute | R1 | Alicia confirms name shows on localhost:3000 | pending | BP-01b step 2 |
+| M110.1 | Add the `plugins` line to the locked mutation config so the mutation rung runs (D139) | Execute | R12 | verify:full mutation rung green (proven 90-95%) | pending | D139 |
+| M110.2 | (optional) Add the eslint write-ban rule to the locked lint config (D137) | Execute | R12 | rule present; committed scan already enforces it meanwhile | pending | D137 |
