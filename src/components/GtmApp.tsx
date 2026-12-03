@@ -39,6 +39,7 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
+  const [ready, setReady] = useState(false);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -98,6 +99,7 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManager({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
+        setReady(true);
         await refreshChip();
       } catch (e) {
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
@@ -199,13 +201,13 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
           <dd>This browser (a real database) and your Google Drive app folder.</dd>
         </dl>
         <div className="stack">
-          <button type="button" data-contract="DATA.backup_now" onClick={onBackupNow}>
+          <button type="button" data-contract="DATA.backup_now" onClick={onBackupNow} disabled={!ready}>
             Back up now
           </button>
-          <button type="button" data-contract="DATA.download" onClick={onDownload}>
+          <button type="button" data-contract="DATA.download" onClick={onDownload} disabled={!ready}>
             Download a backup file
           </button>
-          <button type="button" data-contract="DATA.restore" onClick={onRestoreList}>
+          <button type="button" data-contract="DATA.restore" onClick={onRestoreList} disabled={!ready}>
             Restore a version
           </button>
           <button type="button" data-contract="DATA.disconnect" onClick={onDisconnect}>
