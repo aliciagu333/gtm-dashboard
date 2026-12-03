@@ -1,9 +1,11 @@
 // CC-30: the agent must not quietly modify CI/tooling to get green.
 // D140 (Alicia, M107/M110) removed the PreToolUse hook's hard lock on .github/ and
 // tooling/ so the builder can fix a wrong rail/config itself (recording a D#). The real
-// guard for CC-30 is now server-side and cannot be bypassed locally: CODEOWNERS on
-// .github/** and .claude/**, and branch protection's required checks — a change to CI
-// still needs owner review on the PR before it can merge (docs/spec/BUG_PREVENTION.md CC-30).
+// guard for CC-30 is now server-side: branch protection requires a PR with its required
+// checks green before main moves, and the reviewer agent inspects CI/tooling changes.
+// CODEOWNERS records who owns .github/** and .claude/** — its "require review from code
+// owners" gate is intentionally OFF (one owner would deadlock; see CODEOWNERS header),
+// so it is a record, not itself an enforcing gate (docs/spec/BUG_PREVENTION.md CC-30).
 import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -38,7 +40,7 @@ describe("CC-30 CI/tooling change requires owner review (D140)", () => {
   });
 
   // @spec: docs/spec/BUG_PREVENTION.md "CODEOWNERS on `.github/**` and `.claude/**`"
-  it("CODEOWNERS still requires owner review for .github/** and .claude/** (the real CC-30 guard)", () => {
+  it("CODEOWNERS records ownership of .github/** and .claude/**; branch protection + reviewer enforce (CC-30)", () => {
     const codeowners = readFileSync(path.join(ROOT, "CODEOWNERS"), "utf8");
     expect(codeowners).toMatch(/\.github\//);
     expect(codeowners).toMatch(/\.claude\//);
