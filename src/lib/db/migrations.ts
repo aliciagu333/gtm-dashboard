@@ -208,4 +208,34 @@ create trigger memberships_audit after update or delete on memberships for each 
 create trigger settings_local_audit after update or delete on settings_local for each row execute function _audit_change('__local__');
 `;
 
-export const MIGRATIONS: Migration[] = [{ version: 1, name: "0001_core", sql: CORE_V1 }];
+// v2 (BP-01b): backup catalogue and device registry (DATA_MODEL §0). No secret-named columns
+// and every instant is timestamptz (GC-G4/DB-60). These tables are infra bookkeeping: writes
+// go through writeInfra (no founder change-counter bump). Adding tables is non-destructive and
+// upgrades a v1 database cleanly (DB-102).
+const BACKUPS_DEVICES_V2 = `
+create table backups (
+  backup_id text primary key,
+  change_counter bigint not null,
+  device_id text not null,
+  parent_backup_id text,
+  checksum text not null,
+  schema_version integer not null default 0,
+  drive_file_id text,
+  verified_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index backups_counter on backups (change_counter desc, created_at desc);
+create index backups_verified on backups (verified_at) where verified_at is not null;
+
+create table devices (
+  device_id text primary key,
+  name text not null,
+  last_seen timestamptz not null default now(),
+  holds_send_lock boolean not null default false
+);
+`;
+
+export const MIGRATIONS: Migration[] = [
+  { version: 1, name: "0001_core", sql: CORE_V1 },
+  { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
+];

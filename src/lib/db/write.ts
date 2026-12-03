@@ -58,3 +58,27 @@ export async function safeWrite<T>(
     throw e;
   }
 }
+
+/**
+ * Like `writeOnce`, but does NOT bump the founder change counter. Used only for internal
+ * bookkeeping that is not a founder data change — recording a verified backup, updating the
+ * device registry — so the "is my current data backed up?" chip (DB-110) compares founder
+ * changes to the last verified backup, not backup/device writes themselves. Still exactly-once.
+ */
+export async function writeInfra<T>(
+  client: PgClient,
+  idempotencyId: string,
+  fn: (tx: PgClient) => Promise<T>,
+): Promise<WriteOnceResult<T>> {
+  return client.transaction(async (tx) => {
+    const claim = await tx.query<{ id: string }>(
+      "insert into idempotency_keys (id) values ($1) on conflict do nothing returning id",
+      [idempotencyId],
+    );
+    if (claim.rows.length === 0) {
+      return { applied: false, result: null };
+    }
+    const result = await fn(tx);
+    return { applied: true, result };
+  });
+}
