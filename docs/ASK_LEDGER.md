@@ -279,3 +279,4 @@
 | M109.3 | Sign in on localhost and see your name (BP-01b step 2 human task) | Execute | R1 | Alicia confirms name shows on localhost:3000 | pending | BP-01b step 2 |
 | M110.1 | Add the `plugins` line to the locked mutation config so the mutation rung runs (D139) | Execute | R12 | verify:full mutation rung green (proven 90-95%) | pending | D139 |
 | M110.2 | (optional) Add the eslint write-ban rule to the locked lint config (D137) | Execute | R12 | rule present; committed scan already enforces it meanwhile | pending | D137 |
+| M109.1 | BP-01b: apply D139 config line; sign-in check; then merge | Execute | R12 | stryker.conf.json plugins line added (enables the mutation check; nothing weakened); Alicia's sign-in check done; PR merged after CI | in-progress | D139 |
