@@ -20,9 +20,11 @@ try:
         return subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, timeout=20)
     rails_locked = bool(git("tag", "-l", "rails-locked").stdout.strip())
 
-    TEST_DIRS = ("tests/acceptance/", "tests/bugs/", "tests/e2e/", "tests/contracts/", "tests/db/", "supabase/tests/", "tooling/rail-fixtures/")
+    # D140 (Alicia, M107/M110): hard test and rail locks removed; the builder fixes a wrong test or rail
+    # itself and records why in a D#; CI, the reviewer agent and the Stop hook still gate "done".
+    TEST_DIRS = ()
     ALWAYS = ("scripts/bugs_for.py", "docs/spec/bug_prevention.md", ".verify/", ".git/")
-    AFTER_RAILS = (".github/", "tooling/", "vitest.config", "playwright.config", "stryker.conf", "eslint.config", ".eslintrc", "stylelint.config")
+    AFTER_RAILS = ()
 
     def committed(rel):
         return bool(git("log", "--all", "-1", "--format=%H", "--", rel).stdout.strip())

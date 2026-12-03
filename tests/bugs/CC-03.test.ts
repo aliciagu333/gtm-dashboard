@@ -1,13 +1,18 @@
-// CC-03: committed tests cannot be edited to make code pass (PreToolUse lock).
+// CC-03: tests must not be quietly edited to make code pass. D140 (Alicia, M107/M110)
+// removed the PreToolUse test-lock so the builder can fix a genuinely wrong test itself
+// (recording a D#); the guard against gaming is now server-side — CODEOWNERS on the test
+// dirs + branch-protection required checks + the reviewer agent (docs/DECISIONS.md D140).
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-import { makeTempRepo, runHook, type TempRepo } from "../support/helpers";
+import { makeTempRepo, runHook, ROOT, type TempRepo } from "../support/helpers";
 
 let repo: TempRepo | undefined;
 afterEach(() => repo?.cleanup());
 
-describe("CC-03 locked-test edit block", () => {
-  it("blocks an Edit to a committed acceptance test", () => {
+describe("CC-03 test-change guard after D140", () => {
+  // @spec: docs/DECISIONS.md "the builder MAY edit a committed test"
+  it("the PreToolUse hook no longer blocks an Edit to a committed acceptance test (D140)", () => {
     repo = makeTempRepo({ "tests/acceptance/cap.test.ts": "it('cap 30',()=>{})\n" });
     repo.git("add", "-A");
     repo.git("commit", "-q", "-m", "tests first");
@@ -19,8 +24,13 @@ describe("CC-03 locked-test edit block", () => {
         tool_input: { file_path: path.join(repo.dir, "tests/acceptance/cap.test.ts") },
       },
     });
-    expect(res.code).toBe(2);
-    expect(res.stderr).toMatch(/locked|BR-1/i);
+    expect(res.code).toBe(0);
+  });
+
+  // @spec: docs/spec/BUG_PREVENTION.md "CODEOWNERS on test dirs"
+  it("CODEOWNERS still requires owner review for the test dirs (the real CC-03 guard)", () => {
+    const codeowners = readFileSync(path.join(ROOT, "CODEOWNERS"), "utf8");
+    expect(codeowners).toMatch(/tests\/\*\*/);
   });
 
   it("allows creating a brand-new (uncommitted) test file", () => {

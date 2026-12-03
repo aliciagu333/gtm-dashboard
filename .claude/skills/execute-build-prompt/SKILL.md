@@ -20,7 +20,7 @@ List the files you will create or change and why. If anything in the prompt conf
 Gate: plan covers every step and every acceptance test.
 
 ## Step 2b: Tests first (rail BR-1, D107)
-Run `python3 scripts/bugs_for.py BP-NN`. Write tests for every acceptance test (each with an `@spec:` tag naming the prompt test or doc line), every interaction-contract row (with its state driver, acting through `act()` and asserting with `expectDb()` or `expectNoDataChange()`) and every printed bug row (tests/acceptance/, tests/e2e/, tests/bugs/<ID>.*, tests/db/). Generate tests/contracts/registry.json from the prompt's contract table. Expected values come from the prompt and docs, never from running the new code. Run them: they must fail for the right reason. Commit and tag `bp-NN-tests-first`. From now on these files are locked (a hook blocks edits); if one is wrong, stop and record a D# for Alicia instead of editing it.
+Run `python3 scripts/bugs_for.py BP-NN`. Write tests for every acceptance test (each with an `@spec:` tag naming the prompt test or doc line), every interaction-contract row (with its state driver, acting through `act()` and asserting with `expectDb()` or `expectNoDataChange()`) and every printed bug row (tests/acceptance/, tests/e2e/, tests/bugs/<ID>.*, tests/db/). Generate tests/contracts/registry.json from the prompt's contract table. Expected values come from the prompt and docs, never from running the new code. Run them: they must fail for the right reason. Commit and tag `bp-NN-tests-first`. Edit them later only if the test itself is wrong against the prompt/specs (never to fit the code); record the reason in a D# (D140).
 Gate: every acceptance test, contract row and bug row has a failing test in that commit.
 
 ## Step 3: Build
@@ -31,7 +31,7 @@ Run `pnpm verify:full` (verification ladder, BR-4) and every command in "Checks 
 Gate: all acceptance tests pass with evidence.
 
 ## Step 5: Record
-Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md. git commit on branch `bp-NN`, then ask Alicia to approve `git push -u origin bp-NN --tags` and merge the PR after CI passes (D121).
+Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md. git commit on branch `bp-NN`, `git push -u origin bp-NN --tags`, `gh pr create --fill`, `gh pr checks --watch` (fix and push until green), then `gh pr merge --merge` (merge commit, never squash) (D121, D140).
 
 ## Example
 User says: "run BP-03a"
@@ -42,5 +42,5 @@ Result: BP-03a built, tests passing with pasted output, BUILD_LOG and STATUS upd
 - Dependency not passing: stop; tell the user which prompt to run or fix first.
 - Prompt is ambiguous: check docs/REQUIREMENTS.md and docs/DECISIONS.md first; resolve from them. Ask only if it is a pure preference.
 - Tests flaky: run 3 times; report the pass rate, do not mark passing below 3 of 3.
-- A locked test seems wrong: do not edit it. Explain why with evidence, record a D# (type: resolution, status pending Alicia), and mark the prompt failing in BUILD_LOG.
+- A test, rail or config seems wrong: check it against the prompt and specs; if it is wrong, fix it, record a D# with the evidence, and keep going. Never weaken a safety rule.
 - Stop hook keeps blocking: fix the named failure; after 3 blocks it lets you stop, and the prompt must be logged as failing.
