@@ -29,6 +29,7 @@ import { costFromUsage, priceFor, priciestModel, tierPrices, PRICE_TABLE } from 
 import { callModelWithBudget, RunBudget } from "@/lib/cost/guarded";
 import { enqueue, getJob } from "@/lib/jobs/queue";
 import { SPEND_LIMIT_MESSAGE } from "@/lib/ai/errors";
+import { startRun } from "@/lib/ai/runlog";
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -129,6 +130,19 @@ describe("cost rules (pure)", () => {
       cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 200 },
     });
     expect(c.usd).toBeCloseTo(0.0028, 10);
+  });
+
+  it("Haiku: 5-minute and 1-hour cache writes both count toward the 100K threshold", () => {
+    expect(costFromUsage("claude-haiku-5-5", { input_tokens: 60_000, output_tokens: 0, cache_creation_input_tokens: 50_000 }).tier).toBe("long");
+    const oneHour = costFromUsage("claude-haiku-5-5", {
+      input_tokens: 60_000,
+      output_tokens: 0,
+      cache_creation_input_tokens: 50_000,
+      cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 50_000 },
+    });
+    expect(oneHour.tier).toBe("long");
+    // 60,000 x $0.50 + 50,000 x $1 (1h write, high tier)
+    expect(oneHour.usd).toBeCloseTo(0.08, 10);
   });
 
   it("geo global and batch+geo stack", () => {
@@ -396,6 +410,25 @@ describe("budgeted call", () => {
     const t = fixedTransport(message("claude-haiku-5-5", { input_tokens: 1, output_tokens: 1 }));
     await callModelWithBudget({ tier: "small", messages: [{ role: "user", content: "x" }], maxTokens: 5 }, deps(db, ws, t, { kind: "triage" }));
     expect((await budgetStatus(db, ws, { nowMs: T0, zone: ZONE })).spendPaused).toBe(false);
+  });
+
+  it("links the settled ledger row to its agent run", async () => {
+    db = await openMemoryDb();
+    const ws = await wsId(db);
+    const { runId } = await startRun(db, { ws, jobType: "researcher", model: "claude-haiku-5-5", promptVersion: "v1" });
+    const t = fixedTransport(message("claude-haiku-5-5", { input_tokens: 10, output_tokens: 10 }));
+    await callModelWithBudget({ tier: "small", messages: [{ role: "user", content: "x" }], maxTokens: 10 }, deps(db, ws, t, { runId }));
+    expect((await db.query<{ run_id: string }>("select run_id from cost_ledger")).rows).toEqual([{ run_id: runId }]);
+  });
+
+  it("the reservation grows with the request it bounds (messages are counted)", async () => {
+    db = await openMemoryDb();
+    const ws = await wsId(db);
+    const t = fixedTransport(message("claude-sonnet-5-5", { input_tokens: 1, output_tokens: 1 }));
+    await callModelWithBudget({ tier: "mid", messages: [{ role: "user", content: "z".repeat(30_000) }], maxTokens: 0 }, deps(db, ws, t));
+    const reserved = Number((await db.query<{ r: string }>("select reserved_usd as r from cost_ledger")).rows[0].r);
+    // at least 30,000 chars / 3 x 1.15 = 11,500 tokens x $4 per million
+    expect(reserved).toBeGreaterThanOrEqual(0.046);
   });
 
   it("RunBudget counts calls and wall time", () => {

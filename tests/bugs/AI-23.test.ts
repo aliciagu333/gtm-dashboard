@@ -1,6 +1,6 @@
 // AI-23: the cost meter counts every usage field, each priced separately: input, cache writes
 // (5-minute 1.25x, 1-hour 2x), cache reads (Sonnet/Opus 5.5 at 0.05x) and output. Expected
-// values are hand-computed from the Anthropic pricing page read 2026-12-06 (D167), never from
+// values are hand-computed from the Anthropic pricing page read 2026-12-06 (D300), never from
 // running the code.
 import { describe, expect, it } from "vitest";
 import { costFromUsage } from "@/lib/cost/prices";

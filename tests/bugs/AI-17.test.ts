@@ -18,7 +18,7 @@ function peakPerWindow(starts: number[], windowMs: number): number {
 
 /**
  * Virtual time: sleep(ms) resolves when the virtual clock reaches now+ms; timers fire in time
- * order and the clock only moves forward. (D169: the first draft advanced one shared clock by
+ * order and the clock only moves forward. (D302: the first draft advanced one shared clock by
  * every sleeper's wait, which stacks concurrent waits and records every start at the end.)
  */
 async function simulate(rpm: number, n: number, jitterMs = 0): Promise<number[]> {

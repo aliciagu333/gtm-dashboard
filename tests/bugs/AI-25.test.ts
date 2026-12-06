@@ -1,7 +1,7 @@
 // AI-25: pre-call estimates never undercount. They use the token-counting endpoint for the
 // target model plus a 15% margin, and fall back to a conservative chars/3 bound (+15%) only when
 // counting is unavailable. The fixture holds measured (chars, tokens) pairs for the current
-// tokenizer (tests/fixtures/token-counts.json, D167): the bound must be >= actual in >= 95%.
+// tokenizer (tests/fixtures/token-counts.json, D300): the bound must be >= actual in >= 95%.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

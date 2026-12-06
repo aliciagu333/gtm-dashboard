@@ -4,7 +4,7 @@
  * job is Ready; past one period it is Stalled (a warning); past twice its period it is
  * Stopped. The watchdog writes one masked alert row (diagnostics `job_stopped`) per stopped
  * episode; a new heartbeat ends the episode. Until BP-23 adds email-to-self, the in-app health
- * line on Settings is the notification (D168).
+ * line on Settings is the notification (D301).
  */
 import type { Db } from "../db/open";
 import { recordDiagnostic } from "../db/diagnostics";

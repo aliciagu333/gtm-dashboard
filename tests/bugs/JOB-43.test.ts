@@ -1,7 +1,7 @@
 // JOB-43: silent job death shows. Every scheduled job writes a heartbeat; when a heartbeat is
 // older than 2x its period the health line shows it as stopped and the watchdog records one
 // alert (a masked diagnostics row) — once per episode. A thrown job error records one masked
-// error event. (In-app health line is the notification until BP-23 adds email-to-self, D168.)
+// error event. (In-app health line is the notification until BP-23 adds email-to-self, D301.)
 import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { T0, MIN, wsId } from "../support/cost";

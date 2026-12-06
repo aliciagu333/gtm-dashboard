@@ -23,8 +23,8 @@
 - Mutation scope must be widened in the same PR that adds a safety-core file, or the mutation rung keeps scoring only old code (D152).
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
-- The cloud git proxy refuses tag pushes (HTTP 403): push the branch, keep the `bp-NN-tests-first` tag local and name the tests-first commit by SHA in BUILD_LOG (D169).
-- `@spec` notes must be verbatim substrings of the prompt (CC-14 checks them); never paraphrase with "..." (D169).
-- A fake clock shared by concurrent sleepers must be an ordered timer queue, not `clock += ms`, or every start lands at the end (D169).
+- The cloud git proxy refuses tag pushes (HTTP 403): push the branch, keep the `bp-NN-tests-first` tag local and name the tests-first commit by SHA in the build log (D304).
+- `@spec` notes must be verbatim substrings of the prompt (CC-14 checks them); never paraphrase with "..." (D302).
+- A fake clock shared by concurrent sleepers must be an ordered timer queue, not `clock += ms`, or every start lands at the end (D302).
 - Keep screen copy from repeating a word an e2e locates by (e.g. "daily limit", "reply check"): Playwright strict mode fails on two matches.
 - Run Stryker on just the new files first (`stryker run --mutate "a.ts,b.ts"`); Stryker sandboxes the tree at start, so tests added mid-run are not counted.

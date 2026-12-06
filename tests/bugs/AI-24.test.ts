@@ -1,7 +1,7 @@
 // AI-24: price tiers and multipliers, table-driven. Haiku 5.5 above 100K prompt tokens pays the
 // high tier on the WHOLE request (cache reads/writes count toward the threshold); batch is -50%
 // on every token category; web search is $10 per 1,000; inference_geo "us" is 1.1x on tokens.
-// Hand-computed from the pricing page read 2026-12-06 (D167).
+// Hand-computed from the pricing page read 2026-12-06 (D300).
 import { describe, expect, it } from "vitest";
 import { costFromUsage, PRICE_TABLE_VERSION } from "@/lib/cost/prices";
 

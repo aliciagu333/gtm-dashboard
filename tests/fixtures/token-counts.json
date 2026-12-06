@@ -1,5 +1,5 @@
 {
- "comment": "Token counts per text sample for the current (Claude 4.7+) tokenizer, used by the AI-25 bound test. NOT live measurements: derived from published ratios (about 30% more tokens than the 4.6 tokenizer, which averaged roughly 3.5-4 characters per token on English prose; code, JSON and non-English text tokenize denser; CJK about 1.3 characters per token). Replace with count_tokens recordings at the first live smoke on Alicia's test key (CC-36). D167.",
+ "comment": "Token counts per text sample for the current (Claude 4.7+) tokenizer, used by the AI-25 bound test. NOT live measurements: derived from published ratios (about 30% more tokens than the 4.6 tokenizer, which averaged roughly 3.5-4 characters per token on English prose; code, JSON and non-English text tokenize denser; CJK about 1.3 characters per token). Replace with count_tokens recordings at the first live smoke on Alicia's test key (CC-36). D300.",
  "tokenizer": "claude-4.7+",
  "samples": [
   {
