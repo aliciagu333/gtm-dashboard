@@ -158,6 +158,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         setReady(true);
+        // Test-visible outcome of opening storage (like data-hydrated, UI-80): e2e waits on this
+        // event instead of guessing how long PGlite takes to open (issue #10, D166).
+        document.body.dataset.storage = "ready";
         await refreshChip();
 
         // Settings -> AI (BP-03a). The key store is separate from the database; it is loaded on
@@ -193,6 +196,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
           }
         }
       } catch (e) {
+        if (!cancelled && document.body.dataset.storage !== "ready") document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
       }
     })();
