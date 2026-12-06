@@ -13,6 +13,7 @@ import {
   gateE2e,
   mergeLadder,
   partialOutPath,
+  isDocsOnly,
 } from "../../tooling/ci-shards.mjs";
 import { ROOT } from "../support/helpers";
 
@@ -250,12 +251,63 @@ describe("CI keeps the 4 required check names (D121 ruleset)", () => {
   it("aggregating jobs still run (and fail) when a shard failed, never 'skipped'", () => {
     // A required check whose job is skipped counts as passing, so every aggregator must
     // run unless the workflow was cancelled.
-    const jobs = ci.split(/^ {2}(?=[a-z-]+:\n)/m);
+    const jobs = ci.split(/^ {2}(?=[a-z0-9-]+:\n)/m);
     for (const id of ["verify", "e2e"]) {
       const job = jobs.find((j) => j.startsWith(`${id}:\n`));
       expect(job, id).toBeDefined();
       expect(job).toMatch(/if: \$\{\{ !cancelled\(\) \}\}/);
       expect(job).toMatch(/needs:/);
     }
+  });
+});
+
+describe("docs-only changes (Alicia's audit #2, D167)", () => {
+  const codeRefs = new Set(["docs/design/tokens.css"]);
+
+  it("is docs-only when every changed file is under docs/ or prompts/, or a .md outside code dirs", () => {
+    expect(isDocsOnly(["docs/DECISIONS.md", "prompts/BP-04a-x.md", "README.md", "docs/build_queue.json"], codeRefs)).toBe(true);
+  });
+
+  it("runs everything when any file is code, tests, tooling, CI, hooks or config", () => {
+    for (const f of [
+      "src/lib/ai/client.ts",
+      "src/README.md",
+      "tests/unit/x.test.ts",
+      "tests/notes.md",
+      "tooling/verify.mjs",
+      ".github/workflows/ci.yml",
+      ".claude/hooks/notes.md",
+      "package.json",
+      "pnpm-lock.yaml",
+      "stryker.conf.json",
+      "playwright.config.ts",
+    ]) {
+      expect(isDocsOnly(["docs/DECISIONS.md", f], codeRefs), f).toBe(false);
+    }
+  });
+
+  it("treats a docs/ file that the app imports (design tokens) as code", () => {
+    expect(isDocsOnly(["docs/design/tokens.css"], codeRefs)).toBe(false);
+    expect(isDocsOnly(["docs/design/other.css"], codeRefs)).toBe(false);
+  });
+
+  it("runs everything when the changed-file list is empty or unknown", () => {
+    expect(isDocsOnly([], codeRefs)).toBe(false);
+    expect(isDocsOnly(null, codeRefs)).toBe(false);
+  });
+
+  it("lets the merged ladder pass with e2e and mutation skipped only for a docs-only change", () => {
+    const core = { fingerprint: "f", bp: "", rungs: [{ name: "unit", applicable: true, testsRun: 5, failed: 0 }] };
+    const r = mergeLadder({ core, external: null, docsOnly: true, passingBps: ["BP-01b"] });
+    expect(r.failed).toBe(0);
+    expect(r.rungs.find((x: { name: string }) => x.name === "mutation")).toMatchObject({ applicable: false, skipped: "docs-only" });
+    expect(mergeLadder({ core, external: null, docsOnly: false, passingBps: ["BP-01b"] }).failed).toBeGreaterThan(0);
+  });
+});
+
+describe("main-branch CI is never cancelled mid-run (audit #2)", () => {
+  it("cancels in-progress runs only off main", () => {
+    const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+    expect(ci).toMatch(/cancel-in-progress: \$\{\{ github\.ref != 'refs\/heads\/main' \}\}/);
   });
 });
