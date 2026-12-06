@@ -119,7 +119,6 @@ export async function startBulkRun(
 ): Promise<StartBulkResult> {
   const kind = input.kind ?? "research";
   const est = await bulkEstimate(db, ctx.ws, input.accounts.length);
-  const firstRun = est.cappedReason !== null || (await isFirstBulkRun(db, ctx.ws));
   const chosen = input.accounts.slice(0, est.accepted);
   try {
     const r = await runAction(db, ctx, {
@@ -129,6 +128,10 @@ export async function startBulkRun(
       subject: ctx.ws,
       validate: (v) => (Array.isArray(v) && v.length > 0 ? true : "Choose at least one account."),
       run: async (tx) => {
+        // Read "first run" inside the transaction, so two quick Starts can't both record it.
+        // (Runs are never deleted, so an estimate made as "not first" can't become first.)
+        const prior = await tx.query("select 1 from bulk_runs where workspace_id = $1 and status in ('started','done') limit 1", [ctx.ws]);
+        const firstRun = prior.rows.length === 0;
         const run = await tx.query<{ id: string }>(
           `insert into bulk_runs (workspace_id, kind, requested_count, accepted_count, estimate_usd, first_run, capped_reason, status)
            values ($1, $2, $3, $4, $5, $6, $7, 'started') returning id`,
