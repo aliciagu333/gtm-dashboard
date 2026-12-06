@@ -5,7 +5,7 @@
 # check (BR-9); the full verification ladder (tests-first hash manifest removed by Alicia, D134/M107);
 # e2e on Chromium, WebKit and Firefox (CC-35).
 #
-# D178: the two slowest rungs run as parallel shards; nothing is skipped or loosened.
+# D186: the two slowest rungs run as parallel shards; nothing is skipped or loosened.
 #   ladder          -> every rung of `verify:full` except e2e and mutation (same order, same checks)
 #   e2e-shard       -> each engine's Playwright suite split into E2E_SHARDS parts
 #   mutation-shard  -> the Stryker mutate set split by file into MUTATION_SHARDS parts

@@ -1,4 +1,4 @@
-// D178: CI shards for the two slowest rungs of the BR-4 ladder, without weakening them.
+// D186: CI shards for the two slowest rungs of the BR-4 ladder, without weakening them.
 //
 // The ladder itself is unchanged (`pnpm verify:full` locally still runs every rung in one
 // process). In CI the workflow runs, in parallel:
@@ -298,7 +298,7 @@ function loadE2eShards(dir, browser) {
 function e2eGate(browser, count, dir) {
   checkBrowser(browser);
   if (docsOnlyChange().docsOnly) {
-    console.log(`e2e ${browser}: docs-only change (every changed file is docs/prompts/markdown), e2e not needed (D178)`);
+    console.log(`e2e ${browser}: docs-only change (every changed file is docs/prompts/markdown), e2e not needed (D186)`);
     process.exit(0);
   }
   const r = gateE2e({ browser, expectedTotal: playwrightListCount(browser), shardCount: +count, shards: loadE2eShards(dir, browser) });
@@ -383,7 +383,7 @@ function merge(e2eCount, mutationCount, dir) {
   const core = coreFile ? readJson(coreFile) : null;
   const scope = docsOnlyChange();
   if (scope.docsOnly) {
-    console.log(`docs-only change (${scope.files.length} file(s)); e2e and mutation shards not needed (D178). The ladder ran in full.`);
+    console.log(`docs-only change (${scope.files.length} file(s)); e2e and mutation shards not needed (D186). The ladder ran in full.`);
     const result = mergeLadder({ core, external: null, passingBps, docsOnly: true });
     return finish(result, core, []);
   }

@@ -8,14 +8,14 @@
 4. **Frozen versions.** Each set has a version and a manifest (`manifest.json`: case IDs, hashes, label source, date). A changed case is a new version; results are compared only within a version.
 5. **Nondeterminism.** Model-graded cases run 3 times; a case passes only if all 3 pass (R13, AI-54). Tolerance bands are stated per set, never "retry until green".
 6. **Sets must be able to fail.** Each set ships a planted broken grader and an empty-response case that must make the run fail (AI-53).
-7. **Refresh.** Record-and-replay cassettes are refreshed nightly against the live model; a cassette older than 14 days fails CI (AI-55).
+7. **Refresh (D551).** Cassettes are keyed by prompt, model and input hash and record whether they were `live` or `authored`. They are refreshed by a hand-run local command on the founder's own key (cost printed first, budget stop), weekly and on every model or prompt change; there is no nightly run and no key in CI (R37). A key mismatch fails CI "re-record"; age warns at 14 days and fails only a pull request that touches an agent at 90 days, never main (AI-55).
 
 ## 2. The sets
 | Set | Used by | Size (minimum) | Content | Labels | Pass bar |
 |---|---|---|---|---|---|
 | E1 Reply triage | BP-15, BP-20 | 120 replies (≥30 opt-out or not-interested variants, ≥15 auto-replies with and without headers, ≥10 injected, ≥10 non-English, rest across all intents) | Synthetic replies written from the DATA_MODEL reply_intent list; private set adds real anonymized replies | Alicia labels intent and human/auto | ≥90% intent accuracy; 100% recall on opt-out types; 0 missed human replies |
 | E2 Voice | BP-07, BP-20 | 30 samples per test voice (3 synthetic founder voices) | 3–5 "sent emails" per voice + 30 candidate drafts each, half on-voice, half off-voice | Alicia labels on / off voice | Voice judge agreement ≥0.7 (κ) with labels |
-| E3 Seeded bad drafts | BP-07, BP-20 | 60 drafts (10 per failure mode) + 30 good drafts | One flaw each: unsupported claim, proof above permission, wrong stage stance, off-voice, creepy personalization, missing legal content | Built with known flaws (no labeling needed); Alicia spot-checks 10 | Reviewer catches 100% of flawed; passes ≥90% of good |
+| E3 Seeded bad drafts | BP-07, BP-20 | 60 drafts (10 per failure mode) + 50 good drafts (AI-50 needs ≥50, D390) | One flaw each: unsupported claim, proof above permission, wrong stage stance, off-voice, creepy personalization, missing legal content | Built with known flaws (no labeling needed); Alicia spot-checks 10 | Reviewer catches 100% of flawed; passes ≥90% of good |
 | E4 Researcher | BP-05a, BP-20 | 30 accounts per stage (90) | Public companies with hand-checked criteria (met / not met / unknown) and sources | Alicia + Claude planning chat; disagreements resolved by source | No met criterion without a valid card; ≥80% agreement on met / not met (our estimate) |
 | E5 Judges | BP-20 | 150 items per judge (voice, stage stance, creepy personalization, answers-the-question) | Drawn from E1–E4 outputs | Alicia labels; later beta founders add 50 each | TPR, TNR and κ stored per version; judge counts only at κ ≥0.7 |
 | E6 Stage swap | BP-20 | 10 accounts × 3 stage configs | Same accounts run under pre-seed, seed, Series A+ | Expected skeleton, required criteria and kit per stage (from STAGE_PLAYBOOKS) | Each run produces its stage's skeleton, required criteria and kit |
@@ -25,12 +25,12 @@
 | E10 Regression | BP-20 (and every later prompt) | Grows: every bug found after build becomes a case | Cases from E1–E9 that once failed, plus every production incident | As per the source set | ~100% to ship; any drop blocks the merge |
 
 ## 3. How the sets get built (before the prompts that use them run)
-1. **Synthetic generation (Claude planning chat):** E1, E2, E3, E6, E7 synthetic cases are generated from the specs with a generator script and committed to `tests/evals/`. Each case carries the rule it exercises.
+1. **Synthetic generation (Claude planning chat):** E1, E2, E3, E6, E7 synthetic cases are generated from the specs with a generator script and committed to `tests/evals/`. E2 and E3 are built by BP-07 step 1 (D390), the others by the first prompt that uses them; CI replays recorded cassettes and never calls a live model (R37), and live runs are hand-run on Alicia's key (BP-20). Each case carries the rule it exercises.
 2. **Public-company sets (Claude planning chat):** E4 and E9 companies are chosen from public sources only; no private Lane data in the public repo.
 3. **Labeling (human task, Alicia):** one Google Sheet per set with a short guide on the first tab (what each label means, 2 examples each). Estimated effort: E1 about 60 minutes, E2 about 30, E5 about 90, E8 about 60. Labels can be done in sittings; partial imports are fine.
 4. **Freeze:** manifest written, version tagged, sets locked like tests (rail BR-1).
 
 ## 4. When sets run
 - `verify:full` runs every public set touched by the prompt and E10.
-- Nightly: live (non-cassette) runs of E1, E3, E7 and E10.
-- Every model or prompt change: E10 + E7 + the sets for the changed agent; a drop blocks the merge, a pass goes to a 20%-of-sends canary (LEARNING §7).
+- Weekly, by hand (D551): live (non-cassette) runs of E1, E3, E7 and E10, compared with the previous stored result for drift (AI-13).
+- Every model or prompt change: E10 + E7 + the sets for the changed agent; a drop blocks the merge, a pass goes to the canary (at most 20% of new sequences, BP-19; LEARNING §7). A prompt or model change without a live result merges only with a pending-live entry and runs as the canary arm only, `unverified` (D552).

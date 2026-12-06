@@ -1,4 +1,4 @@
-// D178: CI runs the mutation rung and the three browser e2e jobs as parallel shards.
+// D186: CI runs the mutation rung and the three browser e2e jobs as parallel shards.
 // These tests prove the sharding can never weaken a gate: every file / test is covered
 // exactly once, the 80% mutation break is applied to the merged score (not per shard),
 // a missing, failing or flaky shard fails its engine, and the merged ladder still
@@ -264,7 +264,7 @@ describe("CI keeps the 4 required check names (D121 ruleset)", () => {
   });
 });
 
-describe("docs-only changes (Alicia's audit #2, D178)", () => {
+describe("docs-only changes (Alicia's audit #2, D186)", () => {
   const codeRefs = new Set(["docs/design/tokens.css"]);
 
   it("is docs-only when every changed file is under docs/ or prompts/, or a .md outside code dirs", () => {
@@ -315,7 +315,7 @@ describe("main-branch CI is never cancelled mid-run (audit #2)", () => {
   });
 });
 
-describe("changed-file list cannot hide a code change (reviewer finding, D178)", () => {
+describe("changed-file list cannot hide a code change (reviewer finding, D186)", () => {
   it("lists both sides of a rename, so moving src/ code into docs/*.md is not docs-only", () => {
     const repo = makeTempRepo({ "src/x.ts": "export const x = 1;\n".repeat(20), "docs/README.md": "# docs\n" });
     try {

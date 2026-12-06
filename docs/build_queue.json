@@ -1,5 +1,5 @@
 {
-  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column. The builder updates the row in each prompt's PR.",
+  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column. The builder updates the row in each prompt's PR. d_block (D177): the D# numbers this prompt's builder uses, 10 per prompt from D300, fixed up front so parallel builders never clash; if a prompt needs more, it takes the next free number outside every block at merge time. Fixer, pre-flight and docs threads take the next free number outside every block (D177-D299, then after the last block).",
   "updated": "2026-12-06",
   "prompts": [
     {
@@ -61,7 +61,8 @@
       "status": "todo",
       "depends_on": [
         "BP-03a"
-      ]
+      ],
+      "d_block": "D300-D309"
     },
     {
       "id": "BP-03b",
@@ -70,7 +71,8 @@
       "status": "todo",
       "depends_on": [
         "BP-03d"
-      ]
+      ],
+      "d_block": "D310-D319"
     },
     {
       "id": "BP-03c",
@@ -79,7 +81,8 @@
       "status": "todo",
       "depends_on": [
         "BP-03b"
-      ]
+      ],
+      "d_block": "D320-D329"
     },
     {
       "id": "BP-03e",
@@ -88,7 +91,8 @@
       "status": "todo",
       "depends_on": [
         "BP-03c"
-      ]
+      ],
+      "d_block": "D330-D339"
     },
     {
       "id": "BP-04a",
@@ -97,7 +101,8 @@
       "status": "todo",
       "depends_on": [
         "BP-03e"
-      ]
+      ],
+      "d_block": "D340-D349"
     },
     {
       "id": "BP-04b",
@@ -106,7 +111,8 @@
       "status": "todo",
       "depends_on": [
         "BP-04a"
-      ]
+      ],
+      "d_block": "D350-D359"
     },
     {
       "id": "BP-05a",
@@ -115,7 +121,8 @@
       "status": "todo",
       "depends_on": [
         "BP-04b"
-      ]
+      ],
+      "d_block": "D360-D369"
     },
     {
       "id": "BP-05b",
@@ -124,7 +131,8 @@
       "status": "todo",
       "depends_on": [
         "BP-05a"
-      ]
+      ],
+      "d_block": "D370-D379"
     },
     {
       "id": "BP-06",
@@ -133,7 +141,8 @@
       "status": "todo",
       "depends_on": [
         "BP-05b"
-      ]
+      ],
+      "d_block": "D380-D389"
     },
     {
       "id": "BP-07",
@@ -142,7 +151,8 @@
       "status": "todo",
       "depends_on": [
         "BP-06"
-      ]
+      ],
+      "d_block": "D390-D399"
     },
     {
       "id": "BP-08",
@@ -151,7 +161,8 @@
       "status": "todo",
       "depends_on": [
         "BP-07"
-      ]
+      ],
+      "d_block": "D400-D409"
     },
     {
       "id": "BP-09",
@@ -160,7 +171,8 @@
       "status": "todo",
       "depends_on": [
         "BP-08"
-      ]
+      ],
+      "d_block": "D410-D419"
     },
     {
       "id": "BP-09b",
@@ -169,7 +181,8 @@
       "status": "todo",
       "depends_on": [
         "BP-09"
-      ]
+      ],
+      "d_block": "D420-D429"
     },
     {
       "id": "BP-10",
@@ -178,7 +191,8 @@
       "status": "todo",
       "depends_on": [
         "BP-09b"
-      ]
+      ],
+      "d_block": "D430-D439"
     },
     {
       "id": "BP-11",
@@ -187,7 +201,8 @@
       "status": "todo",
       "depends_on": [
         "BP-10"
-      ]
+      ],
+      "d_block": "D440-D449"
     },
     {
       "id": "BP-12a",
@@ -196,7 +211,8 @@
       "status": "todo",
       "depends_on": [
         "BP-11"
-      ]
+      ],
+      "d_block": "D450-D459"
     },
     {
       "id": "BP-12b",
@@ -205,7 +221,8 @@
       "status": "todo",
       "depends_on": [
         "BP-12a"
-      ]
+      ],
+      "d_block": "D460-D469"
     },
     {
       "id": "BP-13",
@@ -214,7 +231,8 @@
       "status": "todo",
       "depends_on": [
         "BP-12b"
-      ]
+      ],
+      "d_block": "D470-D479"
     },
     {
       "id": "BP-13b",
@@ -223,7 +241,8 @@
       "status": "todo",
       "depends_on": [
         "BP-13"
-      ]
+      ],
+      "d_block": "D480-D489"
     },
     {
       "id": "BP-14",
@@ -232,7 +251,8 @@
       "status": "todo",
       "depends_on": [
         "BP-13b"
-      ]
+      ],
+      "d_block": "D490-D499"
     },
     {
       "id": "BP-15",
@@ -241,7 +261,8 @@
       "status": "todo",
       "depends_on": [
         "BP-14"
-      ]
+      ],
+      "d_block": "D500-D509"
     },
     {
       "id": "BP-16",
@@ -250,7 +271,8 @@
       "status": "todo",
       "depends_on": [
         "BP-15"
-      ]
+      ],
+      "d_block": "D510-D519"
     },
     {
       "id": "BP-17",
@@ -259,7 +281,8 @@
       "status": "todo",
       "depends_on": [
         "BP-16"
-      ]
+      ],
+      "d_block": "D520-D529"
     },
     {
       "id": "BP-18",
@@ -268,7 +291,8 @@
       "status": "todo",
       "depends_on": [
         "BP-17"
-      ]
+      ],
+      "d_block": "D530-D539"
     },
     {
       "id": "BP-19",
@@ -277,7 +301,8 @@
       "status": "todo",
       "depends_on": [
         "BP-18"
-      ]
+      ],
+      "d_block": "D540-D549"
     },
     {
       "id": "BP-20",
@@ -286,7 +311,8 @@
       "status": "todo",
       "depends_on": [
         "BP-19"
-      ]
+      ],
+      "d_block": "D550-D559"
     },
     {
       "id": "BP-23",
@@ -295,7 +321,8 @@
       "status": "todo",
       "depends_on": [
         "BP-20"
-      ]
+      ],
+      "d_block": "D560-D569"
     },
     {
       "id": "BP-24",
@@ -304,7 +331,8 @@
       "status": "todo",
       "depends_on": [
         "BP-23"
-      ]
+      ],
+      "d_block": "D570-D579"
     },
     {
       "id": "BP-25",
@@ -313,7 +341,8 @@
       "status": "todo",
       "depends_on": [
         "BP-24"
-      ]
+      ],
+      "d_block": "D580-D589"
     },
     {
       "id": "BP-26",
@@ -322,7 +351,8 @@
       "status": "todo",
       "depends_on": [
         "BP-25"
-      ]
+      ],
+      "d_block": "D590-D599"
     },
     {
       "id": "BP-27",
@@ -331,7 +361,8 @@
       "status": "todo",
       "depends_on": [
         "BP-26"
-      ]
+      ],
+      "d_block": "D600-D609"
     },
     {
       "id": "BP-28",
@@ -340,7 +371,8 @@
       "status": "todo",
       "depends_on": [
         "BP-27"
-      ]
+      ],
+      "d_block": "D610-D619"
     },
     {
       "id": "BP-29",
@@ -349,7 +381,8 @@
       "status": "todo",
       "depends_on": [
         "BP-28"
-      ]
+      ],
+      "d_block": "D620-D629"
     },
     {
       "id": "BP-30",
@@ -358,7 +391,8 @@
       "status": "todo",
       "depends_on": [
         "BP-29"
-      ]
+      ],
+      "d_block": "D630-D639"
     },
     {
       "id": "BP-31",
@@ -367,7 +401,8 @@
       "status": "todo",
       "depends_on": [
         "BP-30"
-      ]
+      ],
+      "d_block": "D640-D649"
     },
     {
       "id": "BP-32",
@@ -376,7 +411,8 @@
       "status": "todo",
       "depends_on": [
         "BP-31"
-      ]
+      ],
+      "d_block": "D650-D659"
     },
     {
       "id": "BP-33",
@@ -385,7 +421,8 @@
       "status": "todo",
       "depends_on": [
         "BP-32"
-      ]
+      ],
+      "d_block": "D660-D669"
     }
   ]
 }
