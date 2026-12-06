@@ -30,9 +30,11 @@ A founder opening an account sees, in one calm page, why this company needs them
 
 <scope>
 In:
-- Migrations: events (append-only learning log with the LEARNING §1 columns: source, version, timestamp; no UPDATE or DELETE for any role; BP-19 builds filters and stats on top), proof_items (BP-18 adds the capture UI), account_hypotheses if not yet created; constraints and upgrade fixtures.
-- Account page (F-S2-04): header lines Why now / Why them / Best person, each linked to its evidence card; timeline; per-person data lineage (every source and, from BP-12b on, every message sent); stale reasons greyed and excluded from drafts.
-- Evidence card (F-S2-06): claim, source snippet (the verified quote), date and age, update trail, "Wrong" flag (writes a learning event row for BP-19), first-person gap notes; disconfirming evidence shown where present (pre-seed "What argues against").
+- Migrations (D380): events (append-only learning log with the LEARNING §1 fields: workspace_id, type (the LEARNING §1 events plus `evidence_wrong` for CARD.wrong), account_id, person_id, segment_id, stage, variant_id, prompt_version, config_version, actor_kind, actor_id, subject, payload, source, version, at; a trigger rejects every UPDATE and DELETE except the one BP-23 erasure path: `erase_person()` sets a transaction-local flag and may then only null person_id (BP-06 creates it as a tested stub so BP-23 needs no change to a locked test; a plain `UPDATE events SET person_id = null` is rejected); BP-19 builds filters and stats on top), proof_items (BP-18 adds the capture UI), account_hypotheses (no earlier prompt creates it); people.email_status gains `founder_confirmed` (counts as valid for queueing) plus email_verified_via (published_source / gmail_history / founder), email_checked_at and email_confirmed_by; constraints and upgrade fixtures.
+- Account state machine (D380, DATA_MODEL §4): add to BP-05a's account trigger the guard for queued → awaiting_owner (sourced Why them and Why now, every contact's email valid or founder_confirmed, and no expired criterion left un-re-tiered), with a test; BP-05a rejects that transition until this guard exists, and BP-07 adds its ready-sequence part.
+- Routing (D380, UI-32): the static export can't pre-render runtime ids or use intercepting routes, so the account page is one fixed route, `/accounts/view?id=…` (search param read inside a Suspense boundary); BP-05b's LIST.row opens it; any preview is in-page state, not a route.
+- Account page (F-S2-04): header lines Why now / Why them / Best person, each linked to its evidence card; timeline; per-person data lineage (every source and, from BP-12b on, every message sent); stale reasons greyed and excluded from drafts. One draft-input query (BP-07 reads only this) excludes stale cards, cards flagged Wrong and sources with injection_suspected (D161).
+- Evidence card (F-S2-06): claim, source snippet (the verified quote), date and age, "Source no longer available" when the source's latest re-check outcome is not_found or blocked (D159; the browser can't fetch the page itself), update trail, "Wrong" flag (writes a learning event row for BP-19), first-person gap notes; disconfirming evidence shown where present (pre-seed "What argues against").
 - Evidence strength (F-S2-07): Strong (2+ independent sources) / Some (1) / None, computed from source count, with what to do at each; never a number.
 - Agent 5 (Hypothesis + Why writer, F-S2-22): one-sentence hypothesis, Why them / Why now / Why you (pre-seed: What you'd build together + What argues against), each row citing cards; proof only within its permission level; the "All 10 criteria" drawer lists every criterion as met (with source), not met (with source) or unknown. The code gate from AGENTS §0 rule 8 keeps accounts without sourced Why them and Why now out of review.
 - Agent 6 (contact finder, F-S2-05 Must part): 1–3 best contacts per stage rules (pre-seed problem owner + daily user; seed champion + economic buyer; Series A+ 3–5 across 2+ functions), each with a role reason and a source card ≤6 months old; buying-group roles found and missing recorded for the BP-25 view.
@@ -43,7 +45,7 @@ Be ambitious inside the scope: people who changed jobs, shared inboxes (info@, s
 </scope>
 
 <steps>
-1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-06` row as failing tests; commit and tag `bp-06-tests-first`. → Gate: all fail for the right reason.
+1. Spike (BR-11, D380): with a recorded web fetch of a domain that redirects to another registrable domain, check whether the result's `url` is the final URL (Anthropic's docs only say "the URL that was fetched"). Record the answer as a D#; if it is not final, WEB-33 uses the fallback in its register row (acquisition wording or search results pointing elsewhere). Then tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-06` row as failing tests; commit and tag `bp-06-tests-first`. → Gate: all fail for the right reason.
 2. Account page layout, header lines, timeline, lineage panel. → Gate: every header line links to a card.
 3. Evidence cards, strength words, Wrong flag, gap notes, stale greying. → Gate: stale cards excluded from the draft-input query.
 4. Agent 5 Why writer with permission-limited proof and the review gate. → Gate: no account without sourced Why them and Why now can be marked ready.
@@ -78,11 +80,12 @@ Be ambitious inside the scope: people who changed jobs, shared inboxes (info@, s
 - Given a pre-seed account Then the third row reads "What you'd build together" and a "What argues against" row is present; no proof claim appears (F-S2-22).
 - Given a proof item with "anonymized" permission When the Why you row is written Then the customer is not named (F-S2-22).
 - Given each stage Then the contact finder returns its stage's roles, each with a role reason and a non-LinkedIn source no older than 6 months (F-S2-05).
-- Given an address the verification service marks risky or unknown Then it is unverified and cannot be queued; only valid addresses can (F-S2-09).
+- Given an address the verification adapter marks risky or unknown Then it is unverified and cannot be queued; only valid or founder-confirmed addresses can (F-S2-09).
 - Given two people named Jane Lee at different companies, or a former employee When contacts are found Then they are never merged or attributed to the wrong account (AI-43).
 - Given a domain that now redirects to an acquirer, or a parked domain Then the account is flagged and not researched as the original company (WEB-33, WEB-34).
 - Given a person with 2 sources used When the "Where this came from" panel opens Then it lists both sources with dates and links, and "No messages yet"; once BP-12b sends, the sent message appears there too (F-S2-04, ACCT.lineage; re-tested in BP-12b).
-- Given an attempt to update or delete an events row as any role Then it is denied (LEARNING §1).
+- Given an attempt to update or delete an events row as any role Then it is denied (LEARNING §1); Given a plain `UPDATE events SET person_id = null` without erase_person()'s flag Then it is rejected; Given `erase_person()` Then only that person's person_id becomes null and every other field is unchanged (DATA_MODEL §8).
+- Given `/accounts/view?id=X` opened directly or refreshed Then account X renders, and `pnpm build` exports with no dynamic or intercepting route (UI-32).
 - Given an address with valid syntax and MX that is published on a logged public page Then it is valid; Given the same address not published anywhere and not in the founder's Gmail history Then it is unverified and cannot be queued (F-S2-09).
 - Given a disposable domain, a domain with no MX, or bad syntax Then the address is invalid and cannot be queued (F-S2-09).
 - Given the Owner presses "I confirm this address" Then it can be queued and the audit row names who vouched (F-S2-09).
@@ -99,7 +102,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 18/18 — pasted output.
+- Acceptance tests passed: 19/19 — pasted output.
 - Bug-register rows for BP-06 (home + also) with a passing test: 100% — `bugs_for.py BP-06 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
