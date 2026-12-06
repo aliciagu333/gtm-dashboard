@@ -1,0 +1,261 @@
+// D167: CI runs the mutation rung and the three browser e2e jobs as parallel shards.
+// These tests prove the sharding can never weaken a gate: every file / test is covered
+// exactly once, the 80% mutation break is applied to the merged score (not per shard),
+// a missing, failing or flaky shard fails its engine, and the merged ladder still
+// fails an activated rung that ran 0 tests. The 4 required check names stay the same.
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  partitionFiles,
+  mutationCounts,
+  mergeMutation,
+  gateE2e,
+  mergeLadder,
+  partialOutPath,
+} from "../../tooling/ci-shards.mjs";
+import { ROOT } from "../support/helpers";
+
+const mutant = (status: string) => ({ id: Math.random().toString(36), status });
+const report = (files: Record<string, string[]>) => ({
+  files: Object.fromEntries(Object.entries(files).map(([f, ss]) => [f, { mutants: ss.map(mutant) }])),
+});
+
+describe("partitionFiles (mutation shards)", () => {
+  const files = [
+    { path: "src/a.ts", size: 900 },
+    { path: "src/b.ts", size: 100 },
+    { path: "src/c.ts", size: 500 },
+    { path: "src/d.ts", size: 450 },
+    { path: "src/e.ts", size: 50 },
+  ];
+
+  it("covers every file exactly once across shards", () => {
+    for (const n of [1, 2, 3, 4, 7]) {
+      const shards = partitionFiles(files, n);
+      expect(shards).toHaveLength(n);
+      const all = shards.flat().sort();
+      expect(all).toEqual(files.map((f) => f.path).sort());
+    }
+  });
+
+  it("is deterministic regardless of input order and balances by size", () => {
+    const a = partitionFiles(files, 2);
+    const b = partitionFiles([...files].reverse(), 2);
+    expect(a).toEqual(b);
+    const size = (s: string[]) => s.reduce((t, p) => t + files.find((f) => f.path === p)!.size, 0);
+    expect(Math.abs(size(a[0]) - size(a[1]))).toBeLessThanOrEqual(900);
+    expect(a[0]).toContain("src/a.ts");
+    expect(a[0]).not.toContain("src/c.ts");
+  });
+
+  it("rejects a shard count below 1", () => {
+    expect(() => partitionFiles(files, 0)).toThrow();
+  });
+});
+
+describe("mergeMutation (score over all shards, same 80% break)", () => {
+  const allFiles = ["src/a.ts", "src/b.ts"];
+
+  it("computes Stryker's score: (killed+timeout)/(killed+timeout+survived+noCoverage)", () => {
+    const c = mutationCounts([
+      report({ "src/a.ts": ["Killed", "Killed", "Timeout", "Survived", "NoCoverage", "CompileError", "Ignored"] }),
+    ]);
+    expect(c.total).toBe(7);
+    expect(c.detected).toBe(3);
+    expect(c.valid).toBe(5);
+    expect(c.score).toBeCloseTo(60, 5);
+  });
+
+  it("passes at or above the break when shards together cover every file", () => {
+    const r = mergeMutation({
+      allFiles,
+      breakAt: 80,
+      shards: [
+        { index: 1, assigned: ["src/a.ts"], exitCode: 0, report: report({ "src/a.ts": ["Killed", "Killed", "Killed", "Killed"] }) },
+        { index: 2, assigned: ["src/b.ts"], exitCode: 0, report: report({ "src/b.ts": ["Killed", "Survived"] }) },
+      ],
+    });
+    // 5 of 6 detected = 83.3% even though shard 2 alone is 50%: the break applies to the merge.
+    expect(r.failed).toBe(0);
+    expect(r.testsRun).toBe(6);
+  });
+
+  it("fails below the break even when one shard alone is above it", () => {
+    const r = mergeMutation({
+      allFiles,
+      breakAt: 80,
+      shards: [
+        { index: 1, assigned: ["src/a.ts"], exitCode: 0, report: report({ "src/a.ts": ["Killed", "Killed", "Killed", "Killed", "Killed"] }) },
+        { index: 2, assigned: ["src/b.ts"], exitCode: 0, report: report({ "src/b.ts": ["Survived", "Survived", "NoCoverage"] }) },
+      ],
+    });
+    expect(r.failed).toBe(1);
+    expect(r.detail).toMatch(/62\.5|below/);
+  });
+
+  it("fails when a file in the mutate scope was assigned to no shard", () => {
+    const r = mergeMutation({
+      allFiles,
+      breakAt: 80,
+      shards: [{ index: 1, assigned: ["src/a.ts"], exitCode: 0, report: report({ "src/a.ts": ["Killed"] }) }],
+    });
+    expect(r.failed).toBe(1);
+    expect(r.detail).toMatch(/src\/b\.ts/);
+  });
+
+  it("fails when a file is assigned twice, a shard report is missing, or a shard crashed", () => {
+    const ok = report({ "src/a.ts": ["Killed"] });
+    const twice = mergeMutation({
+      allFiles,
+      breakAt: 80,
+      shards: [
+        { index: 1, assigned: ["src/a.ts", "src/b.ts"], exitCode: 0, report: report({ "src/a.ts": ["Killed"], "src/b.ts": ["Killed"] }) },
+        { index: 2, assigned: ["src/b.ts"], exitCode: 0, report: report({ "src/b.ts": ["Killed"] }) },
+      ],
+    });
+    expect(twice.failed).toBe(1);
+    const missing = mergeMutation({
+      allFiles: ["src/a.ts"],
+      breakAt: 80,
+      shards: [{ index: 1, assigned: ["src/a.ts"], exitCode: 0, report: null }],
+    });
+    expect(missing.failed).toBe(1);
+    const crashed = mergeMutation({
+      allFiles: ["src/a.ts"],
+      breakAt: 80,
+      shards: [{ index: 1, assigned: ["src/a.ts"], exitCode: 2, report: ok }],
+    });
+    expect(crashed.failed).toBe(1);
+  });
+
+  it("fails when a shard report holds a file it was not assigned", () => {
+    const r = mergeMutation({
+      allFiles: ["src/a.ts"],
+      breakAt: 80,
+      shards: [{ index: 1, assigned: ["src/a.ts"], exitCode: 0, report: report({ "src/a.ts": ["Killed"], "src/z.ts": ["Killed"] }) }],
+    });
+    expect(r.failed).toBe(1);
+  });
+});
+
+describe("gateE2e (one engine, all its shards)", () => {
+  const stats = (expected: number, unexpected = 0, flaky = 0, skipped = 0) => ({ expected, unexpected, flaky, skipped });
+
+  it("passes when every shard is green and the counts add up to the full list", () => {
+    const r = gateE2e({
+      browser: "webkit",
+      expectedTotal: 35,
+      shardCount: 2,
+      shards: [
+        { index: 1, exitCode: 0, stats: stats(18), errors: [] },
+        { index: 2, exitCode: 0, stats: stats(16, 0, 0, 1), errors: [] },
+      ],
+    });
+    expect(r.failed).toBe(0);
+    expect(r.testsRun).toBe(34);
+  });
+
+  it("fails on a missing shard, a count mismatch, a failure, a flaky test or a global error", () => {
+    const base = { browser: "firefox", expectedTotal: 35, shardCount: 2 };
+    expect(gateE2e({ ...base, shards: [{ index: 1, exitCode: 0, stats: stats(35), errors: [] }] }).failed).toBe(1);
+    expect(
+      gateE2e({ ...base, shards: [
+        { index: 1, exitCode: 0, stats: stats(18), errors: [] },
+        { index: 2, exitCode: 0, stats: stats(10), errors: [] },
+      ] }).failed,
+    ).toBe(1);
+    expect(
+      gateE2e({ ...base, shards: [
+        { index: 1, exitCode: 1, stats: stats(17, 1), errors: [] },
+        { index: 2, exitCode: 0, stats: stats(17), errors: [] },
+      ] }).failed,
+    ).toBe(1);
+    expect(
+      gateE2e({ ...base, shards: [
+        { index: 1, exitCode: 0, stats: stats(17, 0, 1), errors: [] },
+        { index: 2, exitCode: 0, stats: stats(17), errors: [] },
+      ] }).failed,
+    ).toBe(1);
+    expect(
+      gateE2e({ ...base, shards: [
+        { index: 1, exitCode: 0, stats: stats(18), errors: [{ message: "webServer exited" }] },
+        { index: 2, exitCode: 0, stats: stats(17), errors: [] },
+      ] }).failed,
+    ).toBe(1);
+  });
+
+  it("fails an engine with zero tests listed (the e2e rung is active)", () => {
+    expect(gateE2e({ browser: "chromium", expectedTotal: 0, shardCount: 1, shards: [{ index: 1, exitCode: 0, stats: stats(0), errors: [] }] }).failed).toBe(1);
+  });
+});
+
+describe("mergeLadder (the verify check over all parts)", () => {
+  const core = {
+    mode: "full",
+    bp: "",
+    fingerprint: "abc",
+    rungs: [
+      { name: "checks", applicable: true, testsRun: 17, failed: 0, seconds: 1 },
+      { name: "unit", applicable: true, testsRun: 58, failed: 0, seconds: 1 },
+      { name: "bugs", applicable: true, testsRun: 271, failed: 0, seconds: 1 },
+    ],
+  };
+
+  it("puts e2e and mutation back in ladder order and passes when all are green", () => {
+    const r = mergeLadder({
+      core,
+      external: { e2e: { testsRun: 105, failed: 0 }, mutation: { testsRun: 120, failed: 0 } },
+      passingBps: ["BP-01b"],
+    });
+    expect(r.failed).toBe(0);
+    const names = r.rungs.map((x: { name: string }) => x.name);
+    expect(names.indexOf("e2e")).toBeLessThan(names.indexOf("mutation"));
+    expect(names).toContain("unit");
+  });
+
+  it("fails when a sharded rung failed or ran 0 tests after activation", () => {
+    expect(
+      mergeLadder({ core, external: { e2e: { testsRun: 105, failed: 1 }, mutation: { testsRun: 120, failed: 0 } }, passingBps: ["BP-01b"] }).failed,
+    ).toBeGreaterThan(0);
+    const zero = mergeLadder({ core, external: { e2e: { testsRun: 105, failed: 0 }, mutation: { testsRun: 0, failed: 0 } }, passingBps: ["BP-01b"] });
+    expect(zero.failed).toBeGreaterThan(0);
+    expect(zero.inactive_rungs_after_activation).toContain("mutation");
+  });
+
+  it("fails when the core ladder part is missing or itself failed", () => {
+    expect(mergeLadder({ core: null, external: { e2e: { testsRun: 1, failed: 0 }, mutation: { testsRun: 1, failed: 0 } }, passingBps: [] }).failed).toBeGreaterThan(0);
+    const bad = { ...core, rungs: [...core.rungs, { name: "lint", applicable: true, testsRun: 2, failed: 1, seconds: 1 }] };
+    expect(mergeLadder({ core: bad, external: { e2e: { testsRun: 1, failed: 0 }, mutation: { testsRun: 1, failed: 0 } }, passingBps: [] }).failed).toBeGreaterThan(0);
+  });
+});
+
+describe("partial ladder output", () => {
+  it("never lets a partial run write .verify/result.json (the Stop hook's file)", () => {
+    expect(() => partialOutPath(".verify/result.json")).toThrow();
+    expect(() => partialOutPath(undefined)).toThrow();
+    expect(partialOutPath(".verify/parts/core.json")).toMatch(/core\.json$/);
+  });
+});
+
+describe("CI keeps the 4 required check names (D121 ruleset)", () => {
+  const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+
+  it("has a job named verify and an e2e matrix over the three engines", () => {
+    expect(ci).toMatch(/^ {2}verify:\n(?: {4}.*\n)*? {4}name: verify\n/m);
+    expect(ci).toMatch(/^ {2}e2e:\n(?: {4}.*\n)*? {4}name: e2e \(\$\{\{ matrix\.browser \}\}\)\n/m);
+    expect(ci).toMatch(/browser: \[chromium, firefox, webkit\]/);
+  });
+
+  it("aggregating jobs still run (and fail) when a shard failed, never 'skipped'", () => {
+    // A required check whose job is skipped counts as passing, so every aggregator must
+    // run unless the workflow was cancelled.
+    const jobs = ci.split(/^ {2}(?=[a-z-]+:\n)/m);
+    for (const id of ["verify", "e2e"]) {
+      const job = jobs.find((j) => j.startsWith(`${id}:\n`));
+      expect(job, id).toBeDefined();
+      expect(job).toMatch(/if: \$\{\{ !cancelled\(\) \}\}/);
+      expect(job).toMatch(/needs:/);
+    }
+  });
+});
