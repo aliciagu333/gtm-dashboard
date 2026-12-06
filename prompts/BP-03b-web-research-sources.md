@@ -1,7 +1,13 @@
 # BP-03b: Agent platform 3: research through Claude web search and fetch, sources and evidence tables, quote check
 Serves: R2, R4, R12, R23, R31 | Decisions: D100, D105, D107, D108, D118 | Phase: P6 | Depends on: BP-03d (passing in docs/BUILD_LOG.md)
 Recommended effort: high
-Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Status: approved (M81–M84; reviewed D120; status line D122; pre-flight amendments D158, D159) (rules: docs/BUILD_PLAN.md "Prompt rules")
+
+<preflight_amendments>
+Read docs/DECISIONS.md D158 and D159 before step 1; they override this prompt where they differ.
+- D158 (web tools, checked against Anthropic's web search and web fetch docs on 2026-12-06): GitHub is read through web fetch, not a direct API call (the scope line on direct public APIs is replaced; no CSP change). Search and fetch run in separate one-tool calls with `allowed_callers: ["direct"]`; `blocked_domains` only (it cannot be combined with `allowed_domains`); fetch is one URL per call, `max_uses` 1, `url_sources` user input only, `max_content_tokens` set, `use_cache: false`. Search results carry no snippet field; `cited_text` is a lead only (WEB-20). HTTP status is not exposed: "couldn't read" comes from error codes and page text. Register mapping: AI-39 `fetch_snapshot` = `sources`; WEB-19 "config test of the tool block" = the settings above; AI-73 here asserts no extra tool and no state change, and BP-03c adds the `injection_suspected` assertion.
+- D159 (data and checks): the `sources` and `evidence_claims` columns in DATA_MODEL §3b; quote checker at `src/lib/compliance/quote-checker.ts` (inside the mutation globs); a quote is kept if it has 8+ words or 40+ characters and at most 14 words; hidden text is stripped only for text/html snapshots; the "draft cannot be queued" half of GC-F4 and the "translated" card of WEB-22 are proved in BP-07, while BP-03b proves "cannot be stored as verified" and stores `lang`; WEB-35 reserves the worst case before each call.
+</preflight_amendments>
 
 <critical>
 - Every prospect fact comes from a logged source whose URL resolved and whose excerpt is found on the fetched page (GC-F4); nothing comes from LinkedIn or a LinkedIn-derived vendor (GC-G1).
@@ -26,7 +32,7 @@ The agents can look things up on the public web through Claude's own search and 
 <scope>
 In:
 - Research client: web search and web fetch as server tools in calls that hold no other tools; `blocked_domains` includes linkedin.com and lnkd.in; `max_uses` per call; citations kept; fetched text stored as a source snapshot (hash, size, fetched_at) with "couldn't read" outcomes for empty, challenge, paywalled or 404-like pages.
-- Direct public APIs callable from the browser where they allow it (GitHub), with per-host politeness limits.
+- GitHub public pages read through web fetch like any other source (D158; no direct API call, no CSP change), with a per-host fetch limit per run.
 - Migrations: sources and evidence_claims with constraints (host ≠ LinkedIn, URL required, excerpt required), with upgrade fixtures.
 - Quote checker: normalised matching (whitespace, quotes, case) without over-normalising; minimum length; visible text only; a fact without a found excerpt cannot be stored as verified.
 Out (do NOT do): the quarantined extractor (BP-03c); research agents and screens (BP-05a+).
