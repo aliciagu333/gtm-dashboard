@@ -1,5 +1,5 @@
 {
-  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column (the declared serial order). Contract-first DAG (D184, docs/DEPENDENCY_AUDIT.md): a builder may START a prompt once every starts_after item is on main (a CT-n contracts wave merged, or a prompt passing); it may MERGE only once every merges_after prompt is passing and merged. The builder updates the row in each prompt's PR.",
+  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column (the declared serial order). Contract-first DAG (D184, docs/DEPENDENCY_AUDIT.md): a builder may START a prompt once every starts_after item is on main (a CT-n contracts wave merged, or a prompt passing); it may MERGE only once every merges_after prompt is passing and merged. The builder updates the row in each prompt's PR. Priority (D185): P6a prompts (beta_ready: true) take every slot first; P6b/P6c/P6d fill only slots no startable P6a prompt can use.",
   "updated": "2026-12-06",
   "prompts": [
     {
@@ -16,7 +16,9 @@
       "status": "passing",
       "depends_on": [
         "BP-00"
-      ]
+      ],
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-01a",
@@ -25,7 +27,9 @@
       "status": "passing",
       "depends_on": [
         "BP-00a"
-      ]
+      ],
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-01b",
@@ -34,7 +38,9 @@
       "status": "passing",
       "depends_on": [
         "BP-01a"
-      ]
+      ],
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-02",
@@ -43,7 +49,9 @@
       "status": "passing",
       "depends_on": [
         "BP-01b"
-      ]
+      ],
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-03a",
@@ -52,7 +60,9 @@
       "status": "passing",
       "depends_on": [
         "BP-02"
-      ]
+      ],
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-03d",
@@ -66,7 +76,9 @@
       "merges_after": [
         "BP-03a"
       ],
-      "why": "building now"
+      "why": "building now",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-03b",
@@ -80,7 +92,9 @@
       "merges_after": [
         "BP-03d"
       ],
-      "why": "tests-ahead branch ready; reserve/settle injected (D158), so it builds now and merges right after BP-03d"
+      "why": "tests-ahead branch ready; reserve/settle injected (D158), so it builds now and merges right after BP-03d",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-03c",
@@ -96,7 +110,9 @@
       "merges_after": [
         "BP-03b"
       ],
-      "why": "QX on the CT-1 research contract; needs BP-03b's quote checker and sources tables to merge"
+      "why": "QX on the CT-1 research contract; needs BP-03b's quote checker and sources tables to merge",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-03e",
@@ -111,7 +127,9 @@
         "BP-01b",
         "BP-03a"
       ],
-      "why": "building now"
+      "why": "building now",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-04a",
@@ -127,7 +145,9 @@
       "merges_after": [
         "BP-03c"
       ],
-      "why": "wizard + profiler built on CT-1 research and qx fakes; GC-G2 re-test needs the real QX to merge"
+      "why": "wizard + profiler built on CT-1 research and qx fakes; GC-G2 re-test needs the real QX to merge",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-04b",
@@ -144,7 +164,9 @@
         "BP-04a",
         "BP-03e"
       ],
-      "why": "registers steps through CT-1 setup-steps; Blockers panel reads BP-03e's Gmail state"
+      "why": "registers steps through CT-1 setup-steps; Blockers panel reads BP-03e's Gmail state",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-05a",
@@ -163,7 +185,9 @@
         "BP-04b",
         "BP-03c"
       ],
-      "why": "its migrations extend BP-03b's sources/evidence_claims and link BP-03e's sends/replies (D162); stage config, wizard and QX through CT-1"
+      "why": "its migrations extend BP-03b's sources/evidence_claims and link BP-03e's sends/replies (D162); stage config, wizard and QX through CT-1",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-05b",
@@ -179,7 +203,9 @@
       "merges_after": [
         "BP-05a"
       ],
-      "why": "screens on the real accounts tables and account_fit view"
+      "why": "screens on the real accounts tables and account_fit view",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-06",
@@ -196,7 +222,9 @@
         "BP-05b",
         "BP-03e"
       ],
-      "why": "builds beside BP-05b; re-tests UI-62/UI-93 (homed BP-05b); MX check uses BP-03e's DNS helper"
+      "why": "builds beside BP-05b; re-tests UI-62/UI-93 (homed BP-05b); MX check uses BP-03e's DNS helper",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-07",
@@ -212,7 +240,9 @@
       "merges_after": [
         "BP-06"
       ],
-      "why": "Why rows and evidence cards from BP-06; extends BP-03e's reply trigger"
+      "why": "Why rows and evidence cards from BP-06; extends BP-03e's reply trigger",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-08",
@@ -228,7 +258,9 @@
       "merges_after": [
         "BP-07"
       ],
-      "why": "the deck shows BP-07's sequences"
+      "why": "the deck shows BP-07's sequences",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-09",
@@ -244,7 +276,9 @@
       "merges_after": [
         "BP-08"
       ],
-      "why": "approve on the deck"
+      "why": "approve on the deck",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-09b",
@@ -262,7 +296,9 @@
         "BP-03d",
         "BP-03e"
       ],
-      "why": "no product feature reads it until BP-12a; must merge before BP-12a"
+      "why": "no product feature reads it until BP-12a; must merge before BP-12a",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-10",
@@ -278,7 +314,9 @@
       "merges_after": [
         "BP-09"
       ],
-      "why": "first value runs research to approval; nothing from hosting or BP-11"
+      "why": "first value runs research to approval; nothing from hosting or BP-11",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-11",
@@ -295,7 +333,9 @@
       "merges_after": [
         "BP-09"
       ],
-      "why": "legal identity, domain checks, region, suppress() home; manual path copies BP-09's approved items (CT-2 approvals read)"
+      "why": "legal identity, domain checks, region, suppress() home; manual path copies BP-09's approved items (CT-2 approvals read)",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-12a",
@@ -313,7 +353,9 @@
         "BP-11",
         "BP-09b"
       ],
-      "why": "canSend reads the operator flag, approval hash and legal identity through CT-2"
+      "why": "canSend reads the operator flag, approval hash and legal identity through CT-2",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-12b",
@@ -329,7 +371,9 @@
       "merges_after": [
         "BP-12a"
       ],
-      "why": "scheduler and message builder on the gate"
+      "why": "scheduler and message builder on the gate",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-13",
@@ -345,7 +389,9 @@
       "merges_after": [
         "BP-12b"
       ],
-      "why": "cancels scheduled steps; re-tests BP-11 and BP-12b rows"
+      "why": "cancels scheduled steps; re-tests BP-11 and BP-12b rows",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-13b",
@@ -361,7 +407,9 @@
       "merges_after": [
         "BP-13"
       ],
-      "why": "drills only; parallel with BP-14 and BP-16"
+      "why": "drills only; parallel with BP-14 and BP-16",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-14",
@@ -377,7 +425,9 @@
       "merges_after": [
         "BP-13"
       ],
-      "why": "suppression cancels to_paste steps (BP-13); nothing from BP-13b"
+      "why": "suppression cancels to_paste steps (BP-13); nothing from BP-13b",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-15",
@@ -393,7 +443,9 @@
       "merges_after": [
         "BP-14"
       ],
-      "why": "pasted LinkedIn replies from BP-14 go through triage"
+      "why": "pasted LinkedIn replies from BP-14 go through triage",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-16",
@@ -409,7 +461,9 @@
       "merges_after": [
         "BP-13"
       ],
-      "why": "booking capture in BP-03e's check; meetings stop sequences (GC-C3, homed BP-13); BP-15 works before it"
+      "why": "booking capture in BP-03e's check; meetings stop sequences (GC-C3, homed BP-13); BP-15 works before it",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-17",
@@ -425,7 +479,9 @@
       "merges_after": [
         "BP-16"
       ],
-      "why": "kits on BP-16's meetings; parallel with BP-15"
+      "why": "kits on BP-16's meetings; parallel with BP-15",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-18",
@@ -441,7 +497,9 @@
       "merges_after": [
         "BP-17"
       ],
-      "why": "deals from BP-17"
+      "why": "deals from BP-17",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-19",
@@ -458,7 +516,9 @@
         "BP-18",
         "BP-15"
       ],
-      "why": "learning reads deal moves (BP-18) and reply intents (BP-15)"
+      "why": "learning reads deal moves (BP-18) and reply intents (BP-15)",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-20",
@@ -476,7 +536,9 @@
       "merges_after": [
         "BP-19"
       ],
-      "why": "evals need every agent (BP-15 triage, BP-17 kits); canary and rollback through CT-3 until BP-19 merges"
+      "why": "evals need every agent (BP-15 triage, BP-17 kits); canary and rollback through CT-3 until BP-19 merges",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-23",
@@ -493,7 +555,9 @@
         "BP-19",
         "BP-13b"
       ],
-      "why": "parallel with BP-20; whichever merges second makes export/erase cover the other's tables (judge_reports); re-tests DB-101 (homed BP-13b)"
+      "why": "parallel with BP-20; whichever merges second makes export/erase cover the other's tables (judge_reports); re-tests DB-101 (homed BP-13b)",
+      "wave": "P6a",
+      "beta_ready": true
     },
     {
       "id": "BP-24",
@@ -509,7 +573,9 @@
       "merges_after": [
         "BP-23"
       ],
-      "why": "P6b extras run 2 to 3 at a time"
+      "why": "P6b extras run 2 to 3 at a time",
+      "wave": "P6b",
+      "beta_ready": false
     },
     {
       "id": "BP-25",
@@ -524,7 +590,9 @@
       ],
       "merges_after": [
         "BP-23"
-      ]
+      ],
+      "wave": "P6b",
+      "beta_ready": false
     },
     {
       "id": "BP-26",
@@ -540,7 +608,9 @@
       "merges_after": [
         "BP-23"
       ],
-      "why": "long outside wait (Microsoft app registration): start early in the P6b wave"
+      "why": "long outside wait (Microsoft app registration): start early in the P6b wave",
+      "wave": "P6b",
+      "beta_ready": false
     },
     {
       "id": "BP-27",
@@ -555,7 +625,9 @@
       ],
       "merges_after": [
         "BP-23"
-      ]
+      ],
+      "wave": "P6b",
+      "beta_ready": false
     },
     {
       "id": "BP-28",
@@ -571,7 +643,9 @@
       "merges_after": [
         "BP-23"
       ],
-      "why": "proposals need BP-20's regression suite (merged before BP-23)"
+      "why": "proposals need BP-20's regression suite (merged before BP-23)",
+      "wave": "P6b",
+      "beta_ready": false
     },
     {
       "id": "BP-29",
@@ -589,7 +663,9 @@
         "BP-24",
         "BP-25"
       ],
-      "why": "saved views sit on the lists BP-24 and BP-25 change"
+      "why": "saved views sit on the lists BP-24 and BP-25 change",
+      "wave": "P6b",
+      "beta_ready": false
     },
     {
       "id": "BP-30",
@@ -607,7 +683,9 @@
         "BP-25",
         "BP-27"
       ],
-      "why": "consent script from BP-27; enrichment as BP-25 evidence"
+      "why": "consent script from BP-27; enrichment as BP-25 evidence",
+      "wave": "P6c",
+      "beta_ready": false
     },
     {
       "id": "BP-31",
@@ -623,7 +701,9 @@
       "merges_after": [
         "BP-23"
       ],
-      "why": "long outside wait (Google verification): start early in the P6b wave"
+      "why": "long outside wait (Google verification): start early in the P6b wave",
+      "wave": "P6c",
+      "beta_ready": false
     },
     {
       "id": "BP-32",
@@ -653,7 +733,9 @@
         "BP-30",
         "BP-31"
       ],
-      "why": "role-aware actions across every feature"
+      "why": "role-aware actions across every feature",
+      "wave": "P6d",
+      "beta_ready": false
     },
     {
       "id": "BP-33",
@@ -669,7 +751,9 @@
       "merges_after": [
         "BP-32"
       ],
-      "why": "built on BP-32's shared-Drive design"
+      "why": "built on BP-32's shared-Drive design",
+      "wave": "P6d",
+      "beta_ready": false
     }
   ],
   "contract_waves": {
@@ -703,5 +787,48 @@
         "learning-canary (home BP-19; BP-20, BP-28)"
       ]
     }
+  },
+  "beta_ready": {
+    "decision": "D185",
+    "prompts": [
+      "BP-00a",
+      "BP-01a",
+      "BP-01b",
+      "BP-02",
+      "BP-03a",
+      "BP-03d",
+      "BP-03b",
+      "BP-03c",
+      "BP-03e",
+      "BP-04a",
+      "BP-04b",
+      "BP-05a",
+      "BP-05b",
+      "BP-06",
+      "BP-07",
+      "BP-08",
+      "BP-09",
+      "BP-09b",
+      "BP-10",
+      "BP-11",
+      "BP-12a",
+      "BP-12b",
+      "BP-13",
+      "BP-13b",
+      "BP-14",
+      "BP-15",
+      "BP-16",
+      "BP-17",
+      "BP-18",
+      "BP-19",
+      "BP-20",
+      "BP-23"
+    ],
+    "also": [
+      "BP-09b staging deployed by CI from main",
+      "founder-day rung green on main (BP-10)",
+      "3-browser founder journey green on main (QA lane)",
+      "beta founder kit ready (Alicia's Claude doc)"
+    ]
   }
 }

@@ -12,6 +12,16 @@
 - **Partial pieces built elsewhere (re-tested, not re-mapped).** F-S1-02 (who approves, invites, join) and F-S3-11 (propose for approval) are homed in BP-32: v1 has one founder per workspace (D118). F-S1-07 queue note → BP-08. F-S1-05 "Keep or redraft" question → BP-09. F-S1-11 workspace switcher behaviour → BP-32 (F-S8-02). GC-G4 12-month purge → BP-29 (F-S9-08). GC-A7 is shown as a blocker in BP-04b and enforced in BP-12a.
 - **Browser-first re-cut (D118, M79).** Backbone BP-00a…BP-03e first (milestone A), thin slice through BP-12b (milestone B). Shared workspaces (BP-32/BP-33, wave P6d) come after core because several people sharing one workspace needs browser-to-browser sync. Details: docs/BUILD_PLAN_V2_DRAFT.md (now approved as the map) and docs/spec/ARCHITECTURE_V2_INTEGRITY.md.
 
+## Beta-ready (D185)
+The beta with real founders starts as soon as the core is built; the remaining prompts keep building after it, and nothing is dropped. **Beta-ready** means all five hold:
+1. Every P6a (core, all Must features) prompt is passing in docs/BUILD_LOG.md and merged: BP-00a, BP-01a, BP-01b, BP-02, BP-03a, BP-03d, BP-03b, BP-03c, BP-03e, BP-04a, BP-04b, BP-05a, BP-05b, BP-06, BP-07, BP-08, BP-09, BP-09b, BP-10, BP-11, BP-12a, BP-12b, BP-13, BP-13b, BP-14, BP-15, BP-16, BP-17, BP-18, BP-19, BP-20, BP-23 (32 prompts; BP-00 is setup and already done).
+2. The staging site is deployed by CI from `main` (BP-09b).
+3. The founder-day rung (BR-12, switched on by BP-10) is green in `pnpm verify:full` on `main`.
+4. The QA lane's 3-browser founder journey on `main` (sign in with fakes → onboarding → research → drafts → approval; Chromium, Firefox, WebKit) is green, with no open `bug` issue against it.
+5. The beta founder kit is ready (Alicia's Claude doc "GTM Dashboard — Beta founder kit").
+
+**Priority.** P6a prompts get the builders, tests-ahead and pre-flight first. P6b (BP-24 to BP-29), P6c (BP-30, BP-31) and P6d (BP-32, BP-33) only fill slots that no startable P6a prompt can use, and continue after beta-ready. When beta-ready is reached, the coordinator opens a `needs-alicia` issue with one plain sentence: the staging address and what she does next to invite founders. `docs/build_queue.json` marks each prompt's `wave` and `beta_ready`.
+
 ## Prompt rules (D105)
 1. **One source of truth.** A prompt points to doc sections (file + §) and IDs; it never copies spec text, so a doc fix reaches every prompt. Fixed rules come from CLAUDE.md, which Claude Code loads every session.
 2. **One home per ID.** Each F- and GC- ID is built and tested in its home prompt; later prompts re-run its tests and never weaken them.

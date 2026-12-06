@@ -8,7 +8,7 @@ metadata:
 # Execute a build prompt
 
 ## CRITICAL
-- Run exactly one build prompt per invocation. Contract-first order (D184, docs/DEPENDENCY_AUDIT.md): start it only when every `starts_after` item of its row in docs/build_queue.json is on main (a contract wave CT-n merged, or a prompt marked passing in docs/BUILD_LOG.md); merge it only when every `merges_after` prompt is passing and merged. A row without these fields waits for its "Depends on" prompt to be passing. If a condition is not met, stop and say so.
+- Run exactly one build prompt per invocation. Contract-first order (D184, docs/DEPENDENCY_AUDIT.md): start it only when every `starts_after` item of its row in docs/build_queue.json is on main (a contract wave CT-n merged, or a prompt marked passing in docs/BUILD_LOG.md); merge it only when every `merges_after` prompt is passing and merged. A row without these fields waits for its "Depends on" prompt to be passing. When choosing what to start, a P6a prompt (`beta_ready: true`) comes before any P6b/P6c/P6d prompt (D185). If a condition is not met, stop and say so.
 - Building before a provider merges: import contract types from `src/lib/contracts/`, use the fakes in `tests/support/contracts/` in unit tests, and keep the tests that need the provider's real code red until it merges; then `git merge origin/main` (never rebase).
 - CLAUDE.md rules apply (drafts only, evidence for done, self-resolve errors).
 - Commit and push branch `bp-NN` after each sub-step (tests first, each prompt step, each fix), so no work is lost if the session ends (D157).

@@ -94,3 +94,19 @@ describe("contract-first build order keeps bug re-tests safe", () => {
     expect(unsafe).toEqual([]);
   });
 });
+
+describe("beta-ready first (D185)", () => {
+  it("the beta-ready list is exactly the P6a prompts, and no P6a prompt waits to start or merge on a later wave", () => {
+    const beta = q.prompts.filter((p) => (p as Row & { beta_ready?: boolean }).beta_ready).map((p) => p.id);
+    const waveOf = (id: string) => (byId.get(id) as (Row & { wave?: string }) | undefined)?.wave;
+    expect(beta).toEqual(q.prompts.filter((p) => waveOf(p.id) === "P6a").map((p) => p.id));
+    const late: string[] = [];
+    for (const id of beta) {
+      const row = byId.get(id);
+      for (const x of [...(row?.starts_after ?? []), ...(row?.merges_after ?? [])]) {
+        if (ids.has(x) && waveOf(x) !== "P6a") late.push(`${id} waits on ${x} (${waveOf(x)})`);
+      }
+    }
+    expect(late).toEqual([]);
+  });
+});

@@ -8,7 +8,7 @@
 - Nothing about what gets built or how it is checked changes: same prompts, same tests, same gates. Only the order and the overlap change.
 
 ## How to use it (rules, D184)
-1. **Start rule.** A builder may start a prompt once every item in its `starts_after` (in `docs/build_queue.json`, and the table below) is on main: a contract wave (CT-n) merged, or a prompt logged passing. Up to 3 builders run at once (speed push, 2026-12-06); when more prompts are startable than slots, start the one earliest in the table's order (that is the critical path).
+1. **Start rule.** A builder may start a prompt once every item in its `starts_after` (in `docs/build_queue.json`, and the table below) is on main: a contract wave (CT-n) merged, or a prompt logged passing. Up to 3 builders run at once (speed push, 2026-12-06); when more prompts are startable than slots, a P6a (core) prompt always wins over a P6b/P6c/P6d one (D185, beta-ready first), and among equals the one earliest in the table's order (the critical path).
 2. **Merge rule.** A prompt merges only when every prompt in its `merges_after` is passing and merged, and `pnpm verify:full` plus all 4 CI checks are green on the branch after `git merge origin/main` (never a rebase or force-push). Building early never skips a gate: acceptance, bug and e2e tests that need a provider's real code are written in the tests-first commit and stay red until that provider merges.
 3. **Building against a contract.** Before the provider merges, unit tests use the fakes in `tests/support/contracts/`. Import the contract's types from `src/lib/contracts/<file>.ts`; never redefine them. When the provider merges, merge main and switch to the real module.
 4. **Home prompt duty.** The prompt that builds a contract's real module adds `tests/unit/contracts/<name>.real.test.ts`, which runs the same conformance suite against the real code, in its tests-first commit. `tests/unit/contracts/registry.test.ts` fails once a real module file exists, or the home prompt is logged passing, without it.
@@ -58,6 +58,8 @@
 | BP-32 | 24, 25, 26, 27, 28, 29, 30, 31 | 24, 25, 26, 27, 28, 29, 30, 31 | every feature |
 | BP-33 | 32 | 32 | shared-Drive design (32) |
 
+**Beta-ready (D185, docs/BUILD_PLAN.md):** every row from 03d to 23 is P6a (core); beta-ready is reached when the last of them merges and staging, the founder-day rung, the 3-browser founder journey and the beta founder kit are green. Rows 24–33 (P6b, P6c, P6d) fill spare slots only and continue after beta-ready.
+
 **Critical path (merge chain):** 03d → 03b → 03c → 04a → 04b → 05a → 05b → 06 → 07 → 08 → 09 → 11 → 12a → 12b → 13 → 14 → 15 → 19 → 20 → 23 → P6b extras → 32 → 33, with 13 → 16 → 17 → 18 → 19 as a second branch into 19. Off the critical path, built in spare slots: 03e, 09b, 10, 13b, 16–18 beside 14–15, and the P6b extras 2–3 at a time.
 
 **What changes from the old chain:** 03b builds now beside 03d. 03c, 04a and 04b build on CT-1 while 03b and 03c are still in progress. 05a starts once 03b and 03e merge, beside 04a/04b. 06 builds beside 05b. 09b, 10 and 13b leave the chain. 11 and 12a build on CT-2 while 08–09 are in progress. 16 and 17 build beside 14 and 15. 20 builds on CT-3 beside 18–19; 23 beside 20.
@@ -82,7 +84,7 @@ CT-2 and CT-3 are landed by a contracts PR from this lane (or the coordinator's 
 1. Now: 03d and 03e (building); 03b starts now on `tests-ahead/bp-03b` (adds `tests/unit/contracts/research.real.test.ts` to its tests-first commit) and merges right after 03d.
 2. When CT-1 is merged and a builder slot frees: 03c, then 04a (built on CT-1 fakes; merges after 03c).
 3. Next free slots, in order: 04b, 05a (once 03b and 03e are merged), 09b (once 03d and 03e are merged; must merge before 12a).
-4. From then on, follow the table: start the earliest startable prompt whenever a slot frees.
+4. From then on, follow the table: whenever a slot frees, start the earliest startable P6a prompt; only if none is startable, start the earliest startable P6b/P6c/P6d prompt (D185).
 Tests-ahead lanes stay one prompt ahead of each builder; pre-flight batches are unchanged.
 
 ## Evidence: how the real dependencies were checked (PR 6)
