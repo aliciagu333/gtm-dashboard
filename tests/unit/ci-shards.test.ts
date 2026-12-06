@@ -14,8 +14,9 @@ import {
   mergeLadder,
   partialOutPath,
   isDocsOnly,
+  changedFiles,
 } from "../../tooling/ci-shards.mjs";
-import { ROOT } from "../support/helpers";
+import { ROOT, makeTempRepo } from "../support/helpers";
 
 const mutant = (status: string) => ({ id: Math.random().toString(36), status });
 const report = (files: Record<string, string[]>) => ({
@@ -309,5 +310,24 @@ describe("main-branch CI is never cancelled mid-run (audit #2)", () => {
   it("cancels in-progress runs only off main", () => {
     const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
     expect(ci).toMatch(/cancel-in-progress: \$\{\{ github\.ref != 'refs\/heads\/main' \}\}/);
+  });
+});
+
+describe("changed-file list cannot hide a code change (reviewer finding, D167)", () => {
+  it("lists both sides of a rename, so moving src/ code into docs/*.md is not docs-only", () => {
+    const repo = makeTempRepo({ "src/x.ts": "export const x = 1;\n".repeat(20), "docs/README.md": "# docs\n" });
+    try {
+      repo.git("add", "-A");
+      repo.git("commit", "-q", "-m", "one");
+      repo.git("mv", "src/x.ts", "docs/x.md");
+      repo.git("commit", "-q", "-m", "two");
+      const files = changedFiles({ root: repo.dir, base: "HEAD~1" });
+      expect(files).toEqual(expect.arrayContaining(["src/x.ts", "docs/x.md"]));
+      expect(isDocsOnly(files)).toBe(false);
+      expect(changedFiles({ root: repo.dir, base: "0000000000000000000000000000000000000000" })).toBeNull();
+      expect(changedFiles({ root: repo.dir, base: "no-such-ref" })).toBeNull();
+    } finally {
+      repo.cleanup();
+    }
   });
 });
