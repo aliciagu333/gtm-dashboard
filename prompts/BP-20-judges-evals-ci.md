@@ -20,7 +20,7 @@ Feature IDs covered: F-S7-10, F-X-10. Guardrail IDs enforced: none (re-tests GC-
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-20`. Every printed row becomes a test, committed and tagged before the code. Key rows: AI-53 (evals that pass by accident fail the suite: planted broken grader, empty cassette, never-called model), AI-54 (nondeterminism handled with repeated runs and tolerance bands, never with retries until green), AI-55 (cassettes refreshed on schedule; no secrets in fixtures), AI-56 (property checks on outputs: word counts, claim links, no URLs from untrusted text), AI-57 (regression gate and canary on every model or prompt change), AI-58 (both "should" and "should not" cases in every set), AI-59 (no generic metrics as gates), AI-51, AI-52, AI-13 (position bias swapped, judge drift re-validated, same-ID drift detected), AI-50 and AI-35 re-tests.
+Run `python3 scripts/bugs_for.py BP-20`. Every printed row becomes a test, committed and tagged before the code. Key rows: AI-53 (evals that pass by accident fail the suite: planted broken grader, empty cassette, never-called model), AI-54 (nondeterminism handled with repeated runs and tolerance bands, never with retries until green), AI-55 (cassettes refreshed on schedule; no secrets in fixtures), AI-56 (property checks on outputs: word counts, claim links, no URLs from untrusted text), AI-57 (regression gate and canary on every model or prompt change), AI-58 (both "should" and "should not" cases in every set), AI-59 (no generic metrics as gates), AI-51, AI-52, AI-13 (position bias swapped, judge drift re-validated, same-ID drift detected by comparing hand-run weekly results, not a nightly job, D551), AI-50 and AI-35 re-tests.
 </bug_guards>
 
 <objective>
@@ -32,8 +32,10 @@ In:
 - Migrations: judge_reports (DATA_MODEL §3e) with constraints and an upgrade fixture (BP-01a).
 - Judges (F-S7-10): one per failure mode that code can't check (voice, stage stance, creepy personalization, answers-the-question), validated on 100–200 founder labels from EVALS with TPR, TNR and κ stored per version in judge_reports; research cards reviewed 100% until κ ≥ 0.7, then a 20% sample plus anything flagged.
 - Eval suite (F-X-10): golden sets per agent from EVALS (synthetic plus private Lane cases kept out of the public repo, run only where the private set exists), capability set, regression set (~100% pass to ship), stage-swap check (10 accounts × 3 configs), red-team (planted instructions in visible and hidden text, alt text, JSON-LD, PDFs, job posts, READMEs, filings, replies; attack types from AGENTS §7) with the pass rules there.
-- Record and replay with scheduled refresh; live runs weekly and on every model or prompt change, started by hand (a manual CI workflow or a local command), only with Alicia's own key within her plan's monthly API credits; each run prints its estimated cost first and stops before the budget set in the eval config (R37).
-- CI: the eval rung in `verify:full`; merges blocked on regression; a 20%-of-sends canary for any change that passes, with rollback per LEARNING.
+- Record and replay (D551): cassettes are keyed by a hash of prompt version, model ID and input and record whether they were `live` or `authored`; the first set is authored (hand-written from the golden sets) and labelled so. Live runs are a local command (`pnpm evals:live`) started by hand with the founder's own key (a weekly reminder in the daily summary, and on every model or prompt change), within her plan's monthly API credits; each run prints its estimated cost first and stops before the budget set in the eval config (R37). There is no nightly run (this replaces EVALS §1.7 and §4 and the AI-13 row) and no CI workflow that holds a key: a manual workflow would need her key as a GitHub secret, so it is built only if she asks, through a needs-alicia issue. Freshness: a cassette whose key no longer matches its prompt or model fails "re-record"; age alone is a visible warning at 14 days (CI summary and daily summary) and fails only a pull request that touches a prompt, model or agent at 90 days, never main, so the calendar can never turn main red.
+- Prompt and model changes (AI-57, D552): CI cannot call a live model, so a diff that changes a prompt file or model ID passes only with a live-result file matching the new hash or an entry in `docs/evals/pending-live.json`; a pending entry merges, is listed in the daily summary, and marks that version `unverified`, which runs only as BP-19's ≤20% canary arm until the hand-run live eval passes (E10 about 100% and E7). The code-checkable parts (validators, graders, property checks, red-team guards against a fake model that obeys the attack, E3 flaws caught by code) always run in CI.
+- Judge labels (D553): real κ needs Alicia's E5 labels (about 90 minutes, EVALS §3) and Claude never writes labels, so tests use fixture labels marked `test-fixture`, the judges ship `unvalidated` (hold-only, 100% of research cards reviewed, the safe default of F-S7-10), and a needs-alicia issue opens at step 1 for the labelling sheet and the live run; its result is logged in BUILD_LOG when she does it and does not block this prompt, except the E2 and E3 result above (D173).
+- CI: the eval rung in `verify:full`; merges blocked on regression; a passing change goes to BP-19's canary (≤20% of new sequences carry it, `sequences.canary`), with rollback per LEARNING (LG-5). The founder's single workspace replaces AI-57's "5% of workspaces".
 Out (do NOT do): new agents; changing thresholds in EVALS without a D#.
 Be ambitious inside the scope: a model ID retired overnight, a prompt change that helps one stage and hurts another, a judge that drifts after an update, and a test set that only has easy cases.
 </scope>
@@ -60,6 +62,9 @@ Not applicable: no product UI. Judge reports are read in the operator view and l
 - Given a planted broken grader, an empty cassette or a model that was never called Then the suite fails (AI-53).
 - Given a pairwise judge Then results hold with A and B swapped (AI-51).
 - Given a model update Then judges are re-validated before their verdicts count (AI-52).
+- Given a diff that changes a prompt file with neither a matching live-result file nor a pending-live entry Then CI fails; Given a pending entry Then it merges, the version is `unverified` and only ever the canary arm (AI-57).
+- Given a cassette whose prompt hash no longer matches Then the suite fails "re-record"; Given a cassette 15 days old with a matching hash Then main passes with a warning, and a pull request that touches an agent at 91 days fails (AI-55).
+- Given an eval run without `--yes` or a budget Then it prints the estimated cost and stops; Given an estimate above the configured budget Then it refuses before any call (R37).
 - Given the stage-swap check Then each of 10 accounts produces its stage's skeleton, required criteria and kit under all three configs (AGENTS §7).
 </acceptance_tests>
 
@@ -73,7 +78,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 7/7 — pasted output.
+- Acceptance tests passed: 10/10 — pasted output.
 - Bug-register rows for BP-20 (home + also) with a passing test: 100% — `bugs_for.py BP-20 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
