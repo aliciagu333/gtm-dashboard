@@ -33,7 +33,7 @@ Every "Depends on" line in `docs/BUILD_PLAN.md` names the prompt just before it,
 | BP-09 | 08 | 08, 03e | re-tests UI-04, UI-52 (08); email-to-self notifications use the 03e adapter |
 | **BP-09b** | 09 | **03d, 03e** | hosting, headers, status flag, "Report a problem", privacy page, runbook: no product feature. Re-tests JOB-43 (homed 03d); the status flag is polled during 03e's send sessions. First consumer of the flag is BP-12a |
 | BP-10 | 09b | 09 | first value runs research → draft → review → approve; nothing from hosting |
-| BP-11 | 10 | 09, 03e, 05a, 07 | manual path copies approved items (09); consent + DNS helper (03e); `suppress()` writes the 05a suppression table; footer (07). Nothing from BP-10 |
+| BP-11 | 10 | 09, 09b (privacy page), 03e, 05a, 07 | manual path copies approved items (09); consent + DNS helper (03e); `suppress()` writes the 05a suppression table; footer (07). Nothing from BP-10 |
 | BP-12a | 11 | 11, 09b, 09, 03e | canSend checks the operator flag (09b), approval hash (09), legal identity/region (11), outbox (03e) |
 | BP-12b | 12a | 12a | scheduler and message builder on the gate |
 | BP-13 | 12b | 12b, 11 | cancels scheduled steps; re-tests EM-59, JOB-40 (12b), EM-51/43/71 (11) |

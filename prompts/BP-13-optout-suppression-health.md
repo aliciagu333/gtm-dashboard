@@ -29,7 +29,7 @@ Anyone who says stop — by link, by reply or by bouncing — is never emailed a
 <scope>
 In:
 - Suppression survives restores: every suppression (from replies, the mailto link, the manual path, LinkedIn "They replied" or typed in) is also appended at once to a small add-only suppression file in Drive's appDataFolder, merged into the database on every restore and every open; after any restore, sending is blocked until a Gmail search for replies since the backup's time has finished.
-- Extend BP-11's `suppress()` and BP-05a's `is_suppressed()` (GC-D1, GC-D3, GC-D4): email and domain hashes, reasons, cancellation of queued, scheduled, preflight and to_paste items, audit rows; no DELETE or UPDATE for any role; re-labelling can add, never remove.
+- Extend BP-11's `suppress()` and BP-05a's `is_suppressed()` (GC-D1, GC-D3, GC-D4): email and domain hashes, reasons, cancellation of queued, scheduled, preflight, to_paste and pasted items, audit rows; no DELETE or UPDATE for any role; re-labelling can add, never remove.
 - "Not interested" handled exactly like unsubscribe, with no closing note (GC-D2); wrong person (GC-C4): steps pause at once; the contact goes on the do-not-contact list (separate from the opt-out list) when the ask-for-owner reply goes out or after 48 h, whichever is first; shared with BP-15.
 - 48 h confirmation job (GC-D5): verifies nothing to that person remains queued, scheduled or held; if anything does, the workspace's sending blocks and an alert fires.
 - Manual path daily check (GC-D7): "Did anyone reply or ask you to stop?" per item, blocking all sends to that account until answered; copied text always carries the footer and link.
