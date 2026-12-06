@@ -370,9 +370,9 @@ Sign-off guests have no DB role. An edge function checks the token, password and
 1. **Domain cap:** 30 a day per sending domain, across all its mailboxes (until beta data says otherwise).
 2. **LinkedIn profile URL:** stored only if the founder entered it or it is linked from the company's own site. Never fetched from LinkedIn and never used as evidence.
 3. **Langfuse:** mask bodies and emails in traces; self-host by P8.
-4. **Pepper:** one global pepper in Vault; it is accepted that it cannot rotate.
+4. **Pepper:** one global pepper in Vault (browser-first: in the database, D169, with a copy kept beside the suppression hashes, D561); it is accepted that it cannot rotate.
 5. **Agency dedupe:** opt-outs only cross clients.
 6. **Shared mailbox across workspaces with different Owners:** forbidden.
 7. **Wrong person:** that person is added to this workspace's do-not-contact list (not the whole domain).
-8. **Audit rows after erasure:** pseudonymized.
+8. **Audit rows after erasure:** audit holds only opaque ids and salted hashes, so erasure never rewrites it (D564).
 9. **Email verification:** vendor chosen in P4c; until then, unverified = blocked.
