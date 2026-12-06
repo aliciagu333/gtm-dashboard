@@ -23,3 +23,4 @@
 - Mutation scope must be widened in the same PR that adds a safety-core file, or the mutation rung keeps scoring only old code (D152).
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
+- Most "Depends on" lines were order, not need: start a prompt from its `starts_after` in docs/build_queue.json and build against `src/lib/contracts/` fakes; `tests/unit/contracts/dag.test.ts` proves every bug re-test's home still merges first (D172).

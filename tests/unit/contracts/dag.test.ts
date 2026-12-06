@@ -67,3 +67,30 @@ describe("contract-first build order (docs/build_queue.json)", () => {
     expect([...q.contract_waves["CT-1"].contracts].sort()).toEqual(CONTRACTS.map((c) => c.name).sort());
   });
 });
+
+describe("contract-first build order keeps bug re-tests safe", () => {
+  it("when a prompt re-tests a bug row homed in an earlier prompt, that home merges first", () => {
+    const plan = readFileSync("docs/BUILD_PLAN.md", "utf8");
+    const order = [...plan.matchAll(/^\| (BP-[0-9]+[a-z]?) \|/gm)].map((m) => m[1]);
+    const reg = readFileSync("docs/spec/BUG_PREVENTION.md", "utf8");
+    const rows = reg.split("\n").filter((l) => l.match(/^\| (UI|DB|EM|JOB|AI|WEB|CC|SEC)-\d+ \|/) !== null);
+    const ancestors = (id: string, seen = new Set<string>()): Set<string> => {
+      const row = byId.get(id);
+      const next = row?.status === "passing" ? (row.depends_on ?? []) : (row?.merges_after ?? []);
+      for (const m of next) if (!seen.has(m)) { seen.add(m); ancestors(m, seen); }
+      return seen;
+    };
+    const unsafe: string[] = [];
+    for (const l of rows) {
+      const cells = l.split("|").map((c) => c.trim());
+      const [bug, home, also] = [cells[1], cells[2], cells[3]];
+      for (const p of also.split(/[,\s]+/).filter((t) => t.startsWith("BP-") && t !== home)) {
+        const row = byId.get(p);
+        if (!row || row.status === "passing") continue;
+        if (order.indexOf(home) > order.indexOf(p)) continue; // home comes later: the re-tester writes the test first
+        if (!ancestors(p).has(home)) unsafe.push(`${bug}: re-tested in ${p}, homed in ${home}, but ${home} is not a merge gate of ${p}`);
+      }
+    }
+    expect(unsafe).toEqual([]);
+  });
+});

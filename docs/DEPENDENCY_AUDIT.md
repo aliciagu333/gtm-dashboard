@@ -1,14 +1,91 @@
-# Dependency audit: which build prompts could run in parallel
-> Purpose: real dependencies between the remaining build prompts, and which ones could safely be built at the same time · Load: warm (when planning lanes) · Updated: 2026-12-06 · Format: STANDARDS.md §1
+# Dependency audit: contract-first build order
+> Purpose: what each remaining build prompt really needs from earlier ones, the contract-first DAG that decides when a prompt may start and when it may merge, and the contracts that let prompts build in parallel · Load: warm (when planning lanes or starting a prompt) · Updated: 2026-12-06 (D172) · Format: STANDARDS.md §1
 
 ## In plain words (for Alicia)
-- The approved plan runs the prompts one after another. Most of them really do need the one before, so that stays.
-- A few prompts don't use anything from the prompts just before them. Those could be built by a second builder at the same time, without changing what gets built or lowering any check.
-- The two best ones: **Gmail core (BP-03e)** and **website hosting (BP-09b)**. Both have steps only you can do (a test Gmail address; a free Cloudflare account). Built on the side, those steps no longer hold up everything else.
-- Later, most of the "extras" prompts (BP-24 to BP-31) are about separate parts of the app and could be built two or three at a time.
-- Together this could take roughly a quarter of the prompts off the waiting line. Nothing here is switched on yet: running two builders at once changes the "one build prompt at a time" rule, so it needs your OK first.
+- Before, every prompt waited for the one before it to be finished. Most of those waits were only the order on paper, not a real need.
+- Now each prompt has two moments: **when it may start** and **when it may merge**. A builder can start as soon as the pieces it builds against exist, even if only as an agreed "contract" (the names and shapes of what an earlier prompt will provide, with a stand-in for testing). It still merges only after the earlier prompts it really uses are finished, so every check runs against the real code.
+- The first contracts (web research, the safety filter for web text, the setup steps, the stage settings, the opt-out list) are in this change. They let research, onboarding and the research engine be built side by side instead of one after another.
+- Nothing about what gets built or how it is checked changes: same prompts, same tests, same gates. Only the order and the overlap change.
 
-## How this was checked
+## How to use it (rules, D172)
+1. **Start rule.** A builder may start a prompt once every item in its `starts_after` (in `docs/build_queue.json`, and the table below) is on main: a contract wave (CT-n) merged, or a prompt logged passing. Up to 3 builders run at once (speed push, 2026-12-06); when more prompts are startable than slots, start the one earliest in the table's order (that is the critical path).
+2. **Merge rule.** A prompt merges only when every prompt in its `merges_after` is passing and merged, and `pnpm verify:full` plus all 4 CI checks are green on the branch after `git merge origin/main` (never a rebase or force-push). Building early never skips a gate: acceptance, bug and e2e tests that need a provider's real code are written in the tests-first commit and stay red until that provider merges.
+3. **Building against a contract.** Before the provider merges, unit tests use the fakes in `tests/support/contracts/`. Import the contract's types from `src/lib/contracts/<file>.ts`; never redefine them. When the provider merges, merge main and switch to the real module.
+4. **Home prompt duty.** The prompt that builds a contract's real module adds `tests/unit/contracts/<name>.real.test.ts`, which runs the same conformance suite against the real code, in its tests-first commit. `tests/unit/contracts/registry.test.ts` fails once a real module file exists, or the home prompt is logged passing, without it.
+5. **Changing a contract.** A contract file or suite changes only with a D#, in the home prompt's PR or a contracts PR, and the reason is a spec, not a consumer's convenience. Open consumer branches merge main and adapt.
+6. The older rules for any two branches in flight still apply (below: migration numbers, bookkeeping files, the owner-sealed mutation scope, bug-test homes, one owner per branch).
+
+## Contract-first DAG (remaining prompts)
+"Starts after" = what must be on main before a builder begins. "Merges after" = prompts that must be passing and merged first (with everything they in turn merged after). Rows are in critical-path order. Prompt numbers drop the "BP-" prefix.
+
+| BP | Starts after | Merges after | Needs from earlier prompts (tables · modules · interfaces) |
+|---|---|---|---|
+| BP-03d | now (building) | 03a | 03a model client, job queue, agent_runs → makes cost_ledger, `reserve`/`settle` |
+| BP-03e | now (building) | 01b, 03a | 01b sign-in token, sending lock, action wrapper; 03a jobs → makes mailboxes, sends, reply_checks, replies, reply_bodies, DNS helper |
+| BP-03b | now (tests ready) | 03d | 03d `reserve`/`settle` (injected), 03a client/runlog → makes sources, evidence_claims, quote checker · **home of CT-1 research** |
+| BP-03c | CT-1 | 03b | research client + `SourceReader` (CT-1 research), quote checker, sources/evidence_claims (03b) → adds sources.signal, injection_suspected, evidence_claims.field · **home of CT-1 qx** |
+| BP-04a | CT-1 | 03c | workspaces, memberships (01a/01b), action wrapper (01b), `ResearchClient.fetch(url, {userGiven})` (CT-1 research), `Quarantine.extract` (CT-1 qx) · **home of CT-1 setup-steps** |
+| BP-04b | CT-1 | 04a, 03e | `SetupStepRegistry` (CT-1 setup-steps), Gmail connected state (03e), key state (03a), backup state (01b) → makes workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules · **home of CT-1 stage-config** |
+| BP-05a | CT-1, 03b, 03e | 04b, 03c | `StageConfigReader` (CT-1), step-0 step (CT-1 setup-steps), QX (CT-1), research client (CT-1), sources/evidence_claims tables (03b), sends/replies tables (03e), cost (03d), agent questions (03a) → makes accounts, people, criterion_checks, account_fit, … · **home of CT-1 suppression-check** |
+| BP-05b | 05a | 05a | segments, accounts, account_fit, criterion_checks (05a); stage config (CT-1); 03d estimate |
+| BP-06 | 05a | 05b, 03e | people, accounts, criterion_checks (05a); evidence_claims, sources (03b); QX; DNS helper (03e) → makes events, proof_items, account_hypotheses |
+| BP-07 | 06 | 06 | account_hypotheses, Why rows, evidence cards (06); people (05a); replies trigger, Sent folder (03e); stage config (CT-1); suppression check (CT-1) |
+| BP-08 | 07 | 07 | sequences, sequence_steps, message_bodies (07); agent_questions (03a); stage config (CT-1) |
+| BP-09 | 08 | 08 | review_actions, deck (08); 03e adapter (email to self) |
+| BP-09b | 03d, 03e | 03d, 03e | 03d cost rows (JOB-43 re-test), 03e send sessions (status flag poll) → makes status.json flag · home of CT-2 operator-status |
+| BP-10 | 09 | 09 | every agent through 09 (research → draft → review → approve) |
+| BP-11 | 07, CT-2 | 09 | approved items (CT-2 approvals-read, home 09), footer (07), people.region + suppression table (05a), wizard (CT-1), DNS helper + reply check (03e) · **home of CT-1 suppression-write**, CT-2 legal-identity-read |
+| BP-12a | 09, CT-2 | 11, 09b | operator flag (CT-2, home 09b), approval hash (CT-2, home 09), legal identity (CT-2, home 11), outbox (03e), suppression (CT-1) |
+| BP-12b | 12a | 12a | canSend, counters (12a); sequences (07); footer line (11) |
+| BP-13 | 12b | 12b | scheduled steps (12b); suppress() (11); is_suppressed() (05a) |
+| BP-13b | 13 | 13 | suppression survives restore (13); backups (01b); send path (03e) |
+| BP-14 | 13 | 13 | cancellation of to_paste steps (13); same stops as canSend (12a/12b) |
+| BP-16 | 13 | 13 | Gmail check (03e), wizard (CT-1), sequence stop (07/12b, GC-C3 homed 13) |
+| BP-15 | 14 | 14 | "They replied" (14), suppress() (13), gate + send path (12a/12b), QX (03c), notifications (09) |
+| BP-17 | 16 | 16 | meetings (16), notifications (09), QX (03c) |
+| BP-18 | 17 | 17 | deals (17), proof_items (06), stage_rules (04b) |
+| BP-19 | 18 | 18, 15 | events (06), deals (18), reply intents (15) · home of CT-3 learning-canary |
+| BP-20 | 15, 17, CT-3 | 19 | agents from 03c, 05a, 07, 15, 17; canary + rollback (CT-3, home 19) |
+| BP-23 | 19 | 19, 13b | notifications (09), every P6a table, re-tests SEC-35 (19) and DB-101 (13b) |
+| BP-24 | 23 | 23 | every P6a screen (sample data) |
+| BP-25 | 23 | 23 | research area (05a/06) |
+| BP-26 | 23 | 23 | mail adapter (03e), gate (12a), reply flows (15), meetings (16) |
+| BP-27 | 23 | 23 | kits (17), pipeline (18) |
+| BP-28 | 23 | 23 | learning (19), regression suite (20) |
+| BP-29 | 24, 25 | 24, 25 | lists changed by 24 and 25; notification prefs (23) |
+| BP-30 | 25, 27 | 25, 27 | consent script (27), evidence (25) |
+| BP-31 | 23 | 23 | sign-in (01b), privacy page (09b), data location (23) |
+| BP-32 | 24, 25, 26, 27, 28, 29, 30, 31 | 24, 25, 26, 27, 28, 29, 30, 31 | every feature |
+| BP-33 | 32 | 32 | shared-Drive design (32) |
+
+**Critical path (merge chain):** 03d → 03b → 03c → 04a → 04b → 05a → 05b → 06 → 07 → 08 → 09 → 11 → 12a → 12b → 13 → 14 → 15 → 19 → 20 → 23 → P6b extras → 32 → 33, with 13 → 16 → 17 → 18 → 19 as a second branch into 19. Off the critical path, built in spare slots: 03e, 09b, 10, 13b, 16–18 beside 14–15, and the P6b extras 2–3 at a time.
+
+**What changes from the old chain:** 03b builds now beside 03d. 03c, 04a and 04b build on CT-1 while 03b and 03c are still in progress. 05a starts once 03b and 03e merge, beside 04a/04b. 06 builds beside 05b. 09b, 10 and 13b leave the chain. 11 and 12a build on CT-2 while 08–09 are in progress. 16 and 17 build beside 14 and 15. 20 builds on CT-3 beside 18–19; 23 beside 20.
+
+## Contracts
+A contract is the agreed shape of what one prompt provides to later ones: TypeScript types in `src/lib/contracts/`, an in-memory fake and a conformance suite in `tests/support/contracts/`, and a test running the suite on the fake in `tests/unit/contracts/`. No migrations and no feature code: each table is still created by its home prompt, which keeps its tests-first proof.
+
+| Wave | Lands | Contract | Home (real module) | Consumers |
+|---|---|---|---|---|
+| CT-1 | this PR (D172) | research: `ResearchClient` (search, fetch), `SourceReader`, page outcomes, refusal reasons | BP-03b (`src/lib/research/client.ts`, `store.ts`) | 03c, 04a, 05a, 06, 25 |
+| CT-1 | this PR | qx: `Quarantine.extract`, `QxOutput`, the AGENTS §1 field sets as data (`QX_FIELD_SETS`) | BP-03c (`src/lib/compliance/qx.ts`) | 04a, 05a, 06, 15, 17, 20, 30 |
+| CT-1 | this PR | setup-steps: `SetupStepRegistry` (register, steps, resumeAt from saved data) | BP-04a (`src/lib/setup/registry.ts`) | 04b, 05a, 11, 16 |
+| CT-1 | this PR | stage-config: `StageConfigReader.active` → 10 criteria, required, freshness, AGENTS §4 budgets | BP-04b (`src/lib/stage/config.ts`) | 05a, 05b, 07, 08, 18, 19 |
+| CT-1 | this PR | suppression-check: `isSuppressed` (raw email/domain in, hashing inside) | BP-05a (`src/lib/suppression/check.ts`) | 07, 11, 12a, 13, 14, 15, 25, 26 |
+| CT-1 | this PR | suppression-write: `suppress` (add-only, no remove) | BP-11 (`src/lib/suppression/suppress.ts`) | 13, 14, 15 |
+| CT-2 | when 06 starts, before 07 merges | approvals-read, operator-status, legal-identity-read, notify-founder, events-append | 09, 09b, 11, 09, 06 | 10, 11, 12a, 12b, 13, 15–19, 23 |
+| CT-3 | when 15 starts | learning-canary (canary ≤20% and rollback hooks) | 19 | 20, 28 |
+
+CT-2 and CT-3 are landed by a contracts PR from this lane (or the coordinator's choice of thread) at the time shown, with the same shape: types, fake, conformance suite, registry entry and a D#.
+
+## Lane schedule from today (3 builders)
+1. Now: 03d and 03e (building); 03b starts now on `tests-ahead/bp-03b` (adds `tests/unit/contracts/research.real.test.ts` to its tests-first commit) and merges right after 03d.
+2. When CT-1 is merged and a builder slot frees: 03c, then 04a (built on CT-1 fakes; merges after 03c).
+3. Next free slots, in order: 04b, 05a (once 03b and 03e are merged), 09b (once 03d and 03e are merged; must merge before 12a).
+4. From then on, follow the table: start the earliest startable prompt whenever a slot frees.
+Tests-ahead lanes stay one prompt ahead of each builder; pre-flight batches are unchanged.
+
+## Evidence: how the real dependencies were checked (PR 6)
 For every prompt from BP-03d to BP-33 (`prompts/BP-*.md`) I read:
 1. its "Depends on" line, its `<context>` (which DATA_MODEL tables it reads) and its `<scope>` In / Out lists (which earlier prompt's code it calls, which tables and screens it adds);
 2. the bug register (`docs/spec/BUG_PREVENTION.md`): when prompt Y re-tests a row homed in prompt X ("Also" column), Y needs X's test file, so Y should not start before X merges (`python3 scripts/bugs_for.py BP-NN`);
@@ -16,7 +93,7 @@ For every prompt from BP-03d to BP-33 (`prompts/BP-*.md`) I read:
 
 Every "Depends on" line in `docs/BUILD_PLAN.md` names the prompt just before it, so the declared graph is a single chain. The table below gives the **real** dependency: the earliest prompts whose code, tables or bug tests this prompt actually uses.
 
-## Real dependencies (remaining prompts)
+### Real dependencies (remaining prompts, PR 6)
 | BP | Declared | Really needs (merged first) | Why |
 |---|---|---|---|
 | BP-03d | 03a | 03a | wraps the 03a model client with cost reservation; `cost_ledger` |
@@ -57,36 +134,15 @@ Every "Depends on" line in `docs/BUILD_PLAN.md` names the prompt just before it,
 | BP-32 | 31 | all of the above | role-aware actions across every feature |
 | BP-33 | 32 | 32 | re-tests DB-23, DB-65, SEC-42 (32) |
 
-## Could run in parallel
-"Window" = when a second builder could start it and the latest it must merge. Risk = how much shared code the two branches touch.
-
-| # | Parallel lane | Alongside | Window | Risk | Why it is safe |
-|---|---|---|---|---|---|
-| 1 | **BP-03e** Gmail core | 03d → 03b → 03c → 04a | start now; merge before BP-04b's tests-first commit (06, 07, 09 use it) | Low | Uses only 01b and 03a. No bug row links it to 03d/03b/03c/04a. Its human step (second Gmail address, Reply watcher) no longer blocks the main line |
-| 2 | **BP-09b** static-site ops | the main line from 04a to 11 | after 03d and 03e merge; merge before BP-12a | Low–medium (touches `.github/workflows/ci.yml`, CSP files) | No product feature reads it until 12a's canSend. Its human steps (free Cloudflare account, token, production OAuth client) wait without blocking anything |
-| 3 | BP-10 first value + BP-11 inbox/legal | each other | after 09 (and 09b if lane 2 is used) | Medium (both add to Today and the setup wizard) | Neither uses the other's code; no bug rows link them. BP-10's founder-day smoke must keep passing after 11 adds setup steps, the same as in the serial order |
-| 4 | BP-13b drills + BP-14 LinkedIn | each other | after 13 | Low | 13b adds tests and runbook entries only; 14 adds `linkedin_actions` and its own screens; no rows link them |
-| 5 | BP-20 judges/evals + BP-23 notifications/data rights | each other | after 19 | Low–medium | No rows link them. 23's export must also include 20's `judge_reports` table (check whichever merges second) |
-| 6 | P6b extras: BP-24, 25, 26, 27, 28, 31 | each other (2–3 at a time) | after 23 | Medium | No bug row is homed in one and re-tested in another; each owns a separate area (onboarding/review, research, sending/replies, kits/pipeline, learning, sign-in/verification). BP-26 (Microsoft app registration) and BP-31 (Google verification) have long outside waits, so starting them early helps most |
-| 7 | BP-29, then BP-30 | rest of P6b | 29 after 24 + 25; 30 after 25 + 27 | Medium | see the table above |
-
-## Keep in strict order
-- **03d → 03b → 03c → 04a → 04b → 05a → 05b → 06 → 07 → 08 → 09**: each uses the previous one's tables, agents or bug tests (see table).
-- **11 → 12a → 12b → 13**: the sending path; every step re-tests the one before.
-- **14 → 15 → 16 → 17 → 18 → 19**: replies, meetings, deals and learning feed each other. BP-15 ∥ BP-16 is possible on paper (16 was written to come after 15 but nothing in 15 needs it), but both change the same Gmail reply-check loop, so the merge risk is high; not recommended.
-- **32 → 33**, last: shared workspaces touch every feature.
-
-## What every parallel pair must handle
+## What every pair of branches in flight must handle
 1. **Migration numbers.** Migrations are one numbered list in `src/lib/db/migrations.ts`. Two branches will both pick the next number. The branch that merges second renumbers its migration (safe while unmerged; nothing is deployed). Tests-first commits must not hard-code a migration version number or name, or the renumber would mean editing a locked test.
 2. **No rebase, no force-push.** The branch that merges second runs `git merge origin/main` (not rebase), then `pnpm verify:full` again on the merged tree and waits for all 4 CI checks. The `.verify` fingerprint is tied to the tree, so a run from before the merge does not count.
 3. **Shared bookkeeping files:** `docs/BUILD_LOG.md`, `docs/STATUS.md`, `docs/build_queue.json`, `docs/BUILD_LESSONS.md`, the control inventory, the CSP allowlist. Merge conflicts here are simple appends; resolve them, never drop a row.
 4. **Owner-sealed `tooling/mutation-scope.json` / `stryker.conf.json`.** Two branches widening it at the same time need two approvals and will conflict; only one parallel branch per wave should touch it.
-5. **Bug-test files.** Where two parallel prompts both list the same row ("Also"), only the home prompt writes `tests/bugs/<ID>.test.ts`; the other waits for it. None of the pairs recommended above share a row.
+5. **Bug-test files.** Where two parallel prompts both list the same row ("Also"), only the home prompt writes `tests/bugs/<ID>.test.ts`; the other waits for it. `tests/unit/contracts/dag.test.ts` checks this for the whole DAG: every bug row a prompt re-tests from an earlier home has that home among its merge gates.
 6. **One owner per branch** (project lanes): a second builder works only on its own `bp-NN` branch and claims the prompt on its GitHub issue.
 
 ## Found while checking (for the pre-flight lane)
-- `tooling/mutation-scope.json` activates `src/lib/compliance/qx*.ts` with **BP-03b**, but QX is built in **BP-03c** (`prompts/BP-03c-quarantine-signals.md` scope). Once BP-03b is logged passing, that glob matches no file and `verify:full` fails. It should probably name BP-03c.
-- BP-03e creates `sends` and `replies`, which in DATA_MODEL §3c/§3d point to `sequence_steps` (BP-07) and `people` (BP-05a). This is the same in the serial order; the BP-03e pre-flight should confirm how the stop-steps trigger works before those tables exist.
-
-## Turning it on
-Not active. Running a second builder changes the project's "one build prompt at a time" lane rule, so it needs Alicia's approval and a D# in docs/DECISIONS.md. Suggested first step if approved: lane 1 (BP-03e) now, lane 2 (BP-09b) after 03d and 03e merge.
+- Fixed in PR 12: `tooling/mutation-scope.json` now activates `src/lib/compliance/qx*.ts` with BP-03c (it named BP-03b).
+- Settled by D162 (BP-03e pre-flight): `sends` and `replies` keep person/account/step links nullable until BP-05a and BP-07 add them.
+- Found by the D172 DAG check: BP-23 re-tests DB-101, homed in BP-13b, which the old chain reached only through order; BP-13b is now one of BP-23's merge gates.
