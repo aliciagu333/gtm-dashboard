@@ -1,4 +1,4 @@
-// Contract CT-1/stage-config (D172): a read-only view of the workspace's active stage config
+// Contract CT-1/stage-config (D184): a read-only view of the workspace's active stage config
 // that BP-04b builds (agent_configs, icp_rubrics, icp_criteria; DATA_MODEL §3b) at
 // src/lib/stage/config.ts. Read by BP-05a (rubric engine, researcher budgets), BP-05b, BP-07,
 // BP-08, BP-18 and BP-19. Stage defaults are data, never code (BP-04b critical rule); this

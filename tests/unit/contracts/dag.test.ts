@@ -1,4 +1,4 @@
-// The contract-first build order (D172): docs/build_queue.json holds, for every prompt not yet
+// The contract-first build order (D184): docs/build_queue.json holds, for every prompt not yet
 // passing, when it may start (starts_after) and when it may merge (merges_after). This keeps
 // that graph sound: known ids only, no cycles, a prompt never merges before what it started
 // on, and every contract wave names contracts the registry knows (or lists for later).

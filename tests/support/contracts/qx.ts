@@ -1,4 +1,4 @@
-// CT-1/qx (D172): an in-memory fake of the quarantined extractor, the invariant oracle every
+// CT-1/qx (D184): an in-memory fake of the quarantined extractor, the invariant oracle every
 // QX output must satisfy (AGENTS §1, D160, D161, AI-40), and the conformance suite that the
 // fake now, and BP-03c's real QX later, must both pass. The "model" is a scripted reply: the
 // JSON the Small model would return, so the suite proves code checks, not a model.

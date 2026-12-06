@@ -1,4 +1,4 @@
-// CT-1/stage-config (D172): an in-memory fake of the active stage config view and the
+// CT-1/stage-config (D184): an in-memory fake of the active stage config view and the
 // conformance suite that the fake now, and BP-04b's real reader later, must both pass.
 // Defaults checked here are AGENTS §4 (required criteria, search / fetch budgets).
 import { describe, it, expect } from "vitest";

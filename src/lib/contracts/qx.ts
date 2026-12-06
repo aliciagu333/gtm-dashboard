@@ -1,4 +1,4 @@
-// Contract CT-1/qx (D172): the quarantined extractor (agent 0) that BP-03c builds at
+// Contract CT-1/qx (D184): the quarantined extractor (agent 0) that BP-03c builds at
 // src/lib/compliance/qx.ts. BP-04a (setup profiler), BP-05a (researcher, verifier), BP-06,
 // BP-15 (reply triage), BP-17 (outcome prefill) and BP-30 send untrusted text only through
 // this interface. The field sets are AGENTS §1 "QX field sets (D161)" as data: BP-03c imports

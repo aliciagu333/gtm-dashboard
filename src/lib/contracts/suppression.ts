@@ -1,4 +1,4 @@
-// Contract CT-1/suppression (D172): the suppression check and write that BP-05a
+// Contract CT-1/suppression (D184): the suppression check and write that BP-05a
 // (is_suppressed(), research gate GC-D3) and BP-11 (suppress()) build, at
 // src/lib/suppression/check.ts and src/lib/suppression/suppress.ts; BP-13 extends suppress()
 // to cancel everywhere. Read by BP-05a, BP-07, BP-11, BP-12a, BP-13, BP-14, BP-15, BP-25 and

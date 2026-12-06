@@ -1,4 +1,4 @@
-// CT-1/qx (D172): the fake passes the contract's conformance suite, and the field sets are
+// CT-1/qx (D184): the fake passes the contract's conformance suite, and the field sets are
 // AGENTS §1's. BP-03c adds qx.real.test.ts running the same suite against its real QX.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

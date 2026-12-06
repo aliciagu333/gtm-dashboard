@@ -1,4 +1,4 @@
-// CT-1/setup-steps (D172): an in-memory fake of the setup wizard's step registry and the
+// CT-1/setup-steps (D184): an in-memory fake of the setup wizard's step registry and the
 // conformance suite that the fake now, and BP-04a's real registry later, must both pass.
 import { describe, it, expect } from "vitest";
 import type { SetupStepContext, SetupStepDef, SetupStepRegistry } from "../../../src/lib/contracts/setup-steps";

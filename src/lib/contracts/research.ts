@@ -1,4 +1,4 @@
-// Contract CT-1/research (D172): the shape of the research client BP-03b builds at
+// Contract CT-1/research (D184): the shape of the research client BP-03b builds at
 // src/lib/research/client.ts (createResearchClient). Later prompts (BP-03c, BP-04a, BP-05a,
 // BP-06, BP-25) build against this type before BP-03b merges; BP-03b's real client must
 // satisfy it (tests/unit/contracts/research.real.test.ts, added in BP-03b's tests-first commit).
@@ -55,7 +55,7 @@ export interface ResearchClient {
 
 /** Read model of a stored source, enough for QX (BP-03c) and evidence cards (BP-06): the
  * sources columns BP-03b creates (DATA_MODEL §3b, D159). A small reader over BP-03b's store
- * (src/lib/research/store.ts), added by BP-03b as its part of this contract (D172). */
+ * (src/lib/research/store.ts), added by BP-03b as its part of this contract (D184). */
 export interface SourceView {
   id: string;
   url: string;

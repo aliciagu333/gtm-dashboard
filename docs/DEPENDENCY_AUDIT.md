@@ -1,5 +1,5 @@
 # Dependency audit: contract-first build order
-> Purpose: what each remaining build prompt really needs from earlier ones, the contract-first DAG that decides when a prompt may start and when it may merge, and the contracts that let prompts build in parallel · Load: warm (when planning lanes or starting a prompt) · Updated: 2026-12-06 (D172) · Format: STANDARDS.md §1
+> Purpose: what each remaining build prompt really needs from earlier ones, the contract-first DAG that decides when a prompt may start and when it may merge, and the contracts that let prompts build in parallel · Load: warm (when planning lanes or starting a prompt) · Updated: 2026-12-06 (D184) · Format: STANDARDS.md §1
 
 ## In plain words (for Alicia)
 - Before, every prompt waited for the one before it to be finished. Most of those waits were only the order on paper, not a real need.
@@ -7,7 +7,7 @@
 - The first contracts (web research, the safety filter for web text, the setup steps, the stage settings, the opt-out list) are in this change. They let research, onboarding and the research engine be built side by side instead of one after another.
 - Nothing about what gets built or how it is checked changes: same prompts, same tests, same gates. Only the order and the overlap change.
 
-## How to use it (rules, D172)
+## How to use it (rules, D184)
 1. **Start rule.** A builder may start a prompt once every item in its `starts_after` (in `docs/build_queue.json`, and the table below) is on main: a contract wave (CT-n) merged, or a prompt logged passing. Up to 3 builders run at once (speed push, 2026-12-06); when more prompts are startable than slots, start the one earliest in the table's order (that is the critical path).
 2. **Merge rule.** A prompt merges only when every prompt in its `merges_after` is passing and merged, and `pnpm verify:full` plus all 4 CI checks are green on the branch after `git merge origin/main` (never a rebase or force-push). Building early never skips a gate: acceptance, bug and e2e tests that need a provider's real code are written in the tests-first commit and stay red until that provider merges.
 3. **Building against a contract.** Before the provider merges, unit tests use the fakes in `tests/support/contracts/`. Import the contract's types from `src/lib/contracts/<file>.ts`; never redefine them. When the provider merges, merge main and switch to the real module.
@@ -67,7 +67,7 @@ A contract is the agreed shape of what one prompt provides to later ones: TypeSc
 
 | Wave | Lands | Contract | Home (real module) | Consumers |
 |---|---|---|---|---|
-| CT-1 | this PR (D172) | research: `ResearchClient` (search with maxUses and dropped count, allowUserUrl, fetch), `SourceReader` (a small reader BP-03b adds over its store), page outcomes, refusal reasons | BP-03b (`src/lib/research/client.ts`, `store.ts`) | 03c, 04a, 05a, 06, 25 |
+| CT-1 | this PR (D184) | research: `ResearchClient` (search with maxUses and dropped count, allowUserUrl, fetch), `SourceReader` (a small reader BP-03b adds over its store), page outcomes, refusal reasons | BP-03b (`src/lib/research/client.ts`, `store.ts`) | 03c, 04a, 05a, 06, 25 |
 | CT-1 | this PR | qx: `Quarantine.extract`, `QxOutput`, the AGENTS §1 field sets as data (`QX_FIELD_SETS`) | BP-03c (`src/lib/compliance/qx.ts`) | 04a, 05a, 06, 15, 17, 20, 30 |
 | CT-1 | this PR | setup-steps: `SetupStepRegistry` (register, steps, resumeAt from saved data) | BP-04a (`src/lib/setup/registry.ts`) | 04b, 05a, 11, 16 |
 | CT-1 | this PR | stage-config: `StageConfigReader.active` → 10 criteria, required, freshness, AGENTS §4 budgets | BP-04b (`src/lib/stage/config.ts`) | 05a, 05b, 07, 08, 18, 19 |
@@ -145,4 +145,4 @@ Every "Depends on" line in `docs/BUILD_PLAN.md` names the prompt just before it,
 ## Found while checking (for the pre-flight lane)
 - Fixed in PR 12: `tooling/mutation-scope.json` now activates `src/lib/compliance/qx*.ts` with BP-03c (it named BP-03b).
 - Settled by D162 (BP-03e pre-flight): `sends` and `replies` keep person/account/step links nullable until BP-05a and BP-07 add them.
-- Found by the D172 DAG check: BP-23 re-tests DB-101, homed in BP-13b, which the old chain reached only through order; BP-13b is now one of BP-23's merge gates.
+- Found by the D184 DAG check: BP-23 re-tests DB-101, homed in BP-13b, which the old chain reached only through order; BP-13b is now one of BP-23's merge gates.

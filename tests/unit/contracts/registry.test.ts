@@ -1,4 +1,4 @@
-// The contract registry (D172, docs/DEPENDENCY_AUDIT.md "Contracts"): every contract has its
+// The contract registry (D184, docs/DEPENDENCY_AUDIT.md "Contracts"): every contract has its
 // types, a fake conformance test and a known home and consumers; once its home prompt has
 // started building the real module (a realModules file exists) or is logged passing, the
 // real module's conformance test must exist too, so no contract can drift from its real code.

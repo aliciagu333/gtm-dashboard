@@ -1,4 +1,4 @@
-// CT-1/suppression (D172): the fake passes both suppression conformance suites. BP-05a adds
+// CT-1/suppression (D184): the fake passes both suppression conformance suites. BP-05a adds
 // suppression-check.real.test.ts and BP-11 adds suppression-write.real.test.ts.
 import {
   createFakeSuppression,

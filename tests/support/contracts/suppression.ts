@@ -1,4 +1,4 @@
-// CT-1/suppression (D172): an in-memory fake of the suppression check and write, and the two
+// CT-1/suppression (D184): an in-memory fake of the suppression check and write, and the two
 // conformance suites: suppression-check (BP-05a's is_suppressed()) and suppression-write
 // (BP-11's suppress()). The fake stores raw values; the real one stores HMAC hashes with the founder's
 // pepper (BP-04a–05b pre-flight), which the suites cannot see and do not need to.

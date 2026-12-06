@@ -1,4 +1,4 @@
-// The list of interface contracts (D172, docs/DEPENDENCY_AUDIT.md "Contracts"). A consumer
+// The list of interface contracts (D184, docs/DEPENDENCY_AUDIT.md "Contracts"). A consumer
 // prompt may start building against a contract once it is on main; it merges only after its
 // "merges after" prompts (DEPENDENCY_AUDIT.md DAG table). The home prompt's real module must
 // pass the same conformance suite as the fake: once any realModules file exists, or the home

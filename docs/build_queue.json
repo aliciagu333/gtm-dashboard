@@ -1,5 +1,5 @@
 {
-  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column (the declared serial order). Contract-first DAG (D172, docs/DEPENDENCY_AUDIT.md): a builder may START a prompt once every starts_after item is on main (a CT-n contracts wave merged, or a prompt passing); it may MERGE only once every merges_after prompt is passing and merged. The builder updates the row in each prompt's PR.",
+  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column (the declared serial order). Contract-first DAG (D184, docs/DEPENDENCY_AUDIT.md): a builder may START a prompt once every starts_after item is on main (a CT-n contracts wave merged, or a prompt passing); it may MERGE only once every merges_after prompt is passing and merged. The builder updates the row in each prompt's PR.",
   "updated": "2026-12-06",
   "prompts": [
     {
@@ -675,7 +675,7 @@
   "contract_waves": {
     "CT-1": {
       "status": "passing",
-      "land_by": "now (this PR, D172)",
+      "land_by": "now (this PR, D184)",
       "contracts": [
         "research",
         "qx",

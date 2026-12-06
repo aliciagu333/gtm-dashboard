@@ -1,4 +1,4 @@
-// Contract CT-1/setup-steps (D172): the setup wizard's step registry that BP-04a builds at
+// Contract CT-1/setup-steps (D184): the setup wizard's step registry that BP-04a builds at
 // src/lib/setup/registry.ts. Later prompts add their steps without rewriting the wizard:
 // BP-04b (stage, sales cycle, time and pace), BP-05a (step 0), BP-11 (inbox, sending health,
 // legal), BP-16 (booking link). Setup resumes at the first unfinished step, worked out from

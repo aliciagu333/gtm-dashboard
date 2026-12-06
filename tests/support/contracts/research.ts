@@ -1,4 +1,4 @@
-// CT-1/research (D172): an in-memory fake of the research contract, and the conformance suite
+// CT-1/research (D184): an in-memory fake of the research contract, and the conformance suite
 // that the fake now, and BP-03b's real client and store later, must both pass.
 // Imports src by relative path, like tests/support/db.ts.
 import { describe, it, expect } from "vitest";
