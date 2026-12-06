@@ -6,6 +6,7 @@ Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD
 <critical>
 - Every kit answer and artifact cites its sources; consent scripts and mutual action plans are drafts for the founder, never sent by the app.
 - Win/loss answers feed ICP criteria and the objection log only after the founder confirms them.
+- Ask-the-kit answers come only from typed, already-quarantined facts (claims, kit content, confirmed outcomes), never from raw page or reply text, and a model call never holds a send tool (AI-73).
 - v1 has one founder per workspace (D118): every control here is the Owner's; Admin, Member and Viewer controls and tests return in BP-32 (shared workspaces). Keep their rules in the permissions map so BP-32 only switches them on.
 </critical>
 
@@ -13,7 +14,7 @@ Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD
 Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
 - research/AG-11-pipeline-closing/MEETING_KIT_SPEC.md stages 3–8 and CLOSING_PLAYBOOK.md
 - docs/design/FEATURES.md rows F-S6-01, F-S6-05, F-S6-08, F-S6-11, F-S6-12, F-S6-16, F-S6-17; docs/design/STAGE_PLAYBOOKS.md §6–§7
-Feature IDs covered: F-S6-01 (Should: later stages), F-S6-05, F-S6-08 (Should: editing), F-S6-11, F-S6-12, F-S6-16, F-S6-17. Guardrail IDs enforced: none.
+Pre-flight D600–D604 (this prompt's plan fixes). Feature IDs covered: F-S6-01 (Should: later stages), F-S6-05, F-S6-08 (Should: editing), F-S6-11, F-S6-12, F-S6-16, F-S6-17. Guardrail IDs enforced: none.
 </context>
 
 <bug_guards>
@@ -26,23 +27,25 @@ The founder is prepared for every stage through close — security reviews, pilo
 
 <scope>
 In:
-- Kits for technical/security review, pilot or design partner, proposal and pricing, negotiation, procurement and legal, close (F-S6-01 Should part), per MEETING_KIT_SPEC.
-- Enterprise packs (F-S6-05): security and procurement objections, stakeholder map, included in stage 3 and 7 kits.
-- Slip-threshold editing by the Owner (F-S6-08 Should part).
-- Stage artifacts (F-S6-11): mutual action plan, "what an AI will tell them about us" with rebuttals, consent script, lookalike accounts fed back to prospecting; each linked from its stage kit.
-- Ask the kit (F-S6-12): questions answered with cited sources only.
-- Win/loss call prompt (F-S6-16): a 15-minute call within 30 days of each decision, 5 questions; answers feed ICP criteria and the objection log after confirmation.
-- Stage-pattern tracker (F-S6-17): flags "4 of 5 deals share these stages — write the playbook / consider a first sales hire".
-Out (do NOT do): call recording (BP-30); rehearsal mode (BP-30).
-Be ambitious inside the scope: a question the sources can't answer, a deal that skips stages, and a win/loss call the founder skips.
+- Migrations (D600; the objection log, win/loss records and stage patterns have no table in DATA_MODEL or an earlier prompt), each with constraints and an upgrade fixture (BP-01a): `objections` (account_id, deal_id, text, source meeting_outcome / winloss, confirmed_at, counted as "seen N times"), `winloss_records` (deal_id, status pending / answered / confirmed / skipped, five answers, due_at = decision + 30 days, answered_at), `kit_questions` (kit_id, question, answer claim refs, run_id), `stage_pattern_flags` (pattern, deals, status shown / acted / dismissed); `meeting_kits.stage` takes the nine MEETING_KIT_SPEC keys (discovery, demo, technical_security, pilot, proposal, negotiation, procurement_legal, close, handoff) while `deals.stage` keeps its six board values, with the mapping in one code table (D601). BP-17's outcome card already stores objections: this prompt reads them and does not add a second capture.
+- Kits for technical/security review, pilot or design partner, proposal and pricing, negotiation, procurement and legal, close, and handoff (F-S6-01 Should: "pilot through handoff"), per MEETING_KIT_SPEC stages 3–9; the founder picks the next meeting's kit stage on the meeting (default: the stage after the last confirmed outcome).
+- Enterprise packs (F-S6-05): security and procurement objections, stakeholder map, included in the technical/security (3) and procurement/legal (7) kits, for enterprise sellers only.
+- Slip-threshold editing by the Owner (F-S6-08 Should) on top of BP-04b's per-cycle defaults and BP-18's flags: whole days, 1–90 for the no-meeting window and 1–5 for close-date moves (our estimate, shown as such); a "Reset to defaults" control; saving recomputes flags from the stored deals without changing them.
+- Stage artifacts (F-S6-11): mutual action plan, "what an AI will tell them about us" with rebuttals, consent script, lookalike accounts fed back to prospecting; each linked from its stage kit. The consent script's state list is a dated reference file with its source and "check current law", never legal advice; lookalikes enter as `universe` accounts through BP-25's insert path (dedupe by domain, `is_suppressed()` first) and are researched only after the founder confirms the estimate (BP-03d).
+- Ask the kit (F-S6-12): answers built from typed facts with source links, or "I can't answer that from your sources"; each question is a run under the cost cap and refused with the reason when over it.
+- Win/loss call prompt (F-S6-16): shown on the deal at decision, again at day 14, auto-marked "skipped" at day 30 (evaluated when the app opens, so a laptop closed for a month shows "skipped" at the next open); 5 questions; confirmed answers add objection rows and a suggested ICP change that the Owner applies through BP-04b's rubric editor as a new config version (never edits criteria silently).
+- Stage-pattern tracker (F-S6-17): the flag appears when at least 4 of the last 5 decided deals with confirmed outcomes passed through the same ordered kit stages; text by workspace stage: seed "write the playbook" (STAGE_PLAYBOOKS exit signal), Series A+ "consider a first sales hire"; nothing at pre-seed (D602).
+Out (do NOT do): call recording (BP-30); rehearsal mode (BP-30); sending any artifact (they are drafts for the founder).
+Be ambitious inside the scope: a question the sources can't answer, a deal that skips stages, a win/loss call the founder skips, a laptop closed past day 30, an enterprise pack with no history yet, and a threshold edited to an invalid value.
 </scope>
 
 <steps>
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-27` row; commit and tag `bp-27-tests-first`. → Gate: all fail for the right reason.
-2. Later-stage kits and enterprise packs. → Gate: every section filled or "no history yet".
-3. Threshold editing and artifacts. → Gate: each artifact linked from its kit.
-4. Ask the kit. → Gate: every answer cites a source or says it can't answer.
-5. Win/loss prompt and stage-pattern tracker. → Gate: both fire on test data.
+2. Migrations, stage-key mapping and upgrade fixtures. → Gate: constraints and fixtures pass.
+3. Later-stage kits and enterprise packs. → Gate: every section filled or "No history yet".
+4. Threshold editing and artifacts. → Gate: each artifact linked from its kit.
+5. Ask the kit. → Gate: every answer cites a source or says it can't answer.
+6. Win/loss prompt and stage-pattern tracker. → Gate: both fire on test data, including the day-30 skip.
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)
@@ -54,16 +57,19 @@ Be ambitious inside the scope: a question the sources can't answer, a deal that 
 | LOOKALIKE.send | "Add lookalikes to research" | Owner | Lookalike artifact | Confirms | Accounts queued for research | Research run with estimate | Cost cap: refused with reason |
 | SLIP.edit | Slip thresholds editor | Owner | Settings → Pipeline | Edits and saves | Applied | stage_rules; audit row | Invalid: field message |
 | WINLOSS.answer | Win/loss answers + "Confirm" or "Skip" | Owner | Deal closed | Answers or skips | Record shows on the deal | Confirmed answers feed criteria and objection log; audit row | – |
+| SLIP.reset | "Reset to defaults" | Owner | Settings → Pipeline | Presses it | Defaults for the sales cycle shown | stage_rules reset; audit row | – |
+| WINLOSS.icp | "Apply to ICP" on a confirmed answer | Owner | Confirmed answer with a suggestion | Presses it | Opens BP-04b's rubric editor with the change filled in | New config version only after the Owner saves there | – |
 | PATTERN.ack | Stage-pattern flag actions | Owner | Flag shown | Picks "Write the playbook" or "Dismiss" | Next step or closed | Saved | – |
 </interaction_contract>
 
 ## Acceptance tests
 <acceptance_tests>
-- Given stage 3 and stage 7 meetings Then their kits include the enterprise pack (F-S6-05) and every later-stage kit section is filled or says "No history yet" (F-S6-01).
-- Given each artifact Then it is linked from its stage kit (F-S6-11).
-- Given any Ask-the-kit answer Then it links at least one source or says it can't answer (F-S6-12).
-- Given every closed deal Then it shows a win/loss record or "skipped" (F-S6-16).
-- Given 4 of 5 deals sharing stages Then the stage-pattern flag appears (F-S6-17).
+- Given stage 3 and stage 7 meetings (technical/security, procurement/legal) of an enterprise seller Then their kits include the enterprise pack (F-S6-05), and every later-stage kit, handoff included, has every section filled or says "No history yet" (F-S6-01).
+- Given each artifact Then it is linked from its stage kit, the consent script shows its source and date, and lookalikes enter as universe accounts only after the estimate is confirmed (F-S6-11).
+- Given any Ask-the-kit answer Then it links at least one source or says it can't answer, and a question over the cost cap is refused with the reason (F-S6-12).
+- Given every closed deal Then it shows a win/loss record or "skipped", including after the app was closed for more than 30 days; Given a confirmed answer Then it adds objection rows once and never edits criteria without the Owner's save (F-S6-16).
+- Given 4 of the last 5 decided deals sharing the same ordered stages Then the flag appears with the text for the workspace's stage, and not at pre-seed (F-S6-17).
+- Given an edited slip threshold Then the flags recompute from the stored deals and an invalid value is refused with a field message (F-S6-08).
 </acceptance_tests>
 
 ## Checks to run

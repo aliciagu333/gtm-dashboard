@@ -69,15 +69,19 @@
 | step0_inputs | Stage step 0; stage, payload, completed_at | T: no research batch without step 0 for the current stage |
 | agent_configs | Stage config per workspace; stage, version, rubric_id, required[], windows, research_order, query_templates, budgets, contact_roles, skeletons, sequence_template, kit_template, decision_rules | C: unique (workspace_id, stage, version); evidence_claims, message_bodies and events carry config_version |
 | icp_rubrics, icp_criteria | Versioned rubric per stage; position, label, required, freshness_days | C: position 1–10, unique per rubric |
-| accounts | Company; domain_norm, registry_ids, segment_id, status, tier, owner_user_id, snoozed_until, disqualifier | C: unique (workspace_id, domain_norm); idx (workspace_id, status, tier) |
+| accounts | Company; domain_norm, registry_ids, segment_id, status, tier, owner_user_id, snoozed_until, snooze_signal (bool, D582), top_priority_reason (champion_move / referral, D580) + top_priority_at, disqualifier | C: unique (workspace_id, domain_norm); idx (workspace_id, status, tier) |
 | account_status_history | Every transition; from, to, reason, actor | Append-only |
 | people | Contact; account_id, title, role_reason, email, email_hash, email_status (unverified/valid/invalid), region, uk_sole_trader, casl_proof_claim_id, first_collected_at, linkedin_url, linkedin_url_origin | C: unique (workspace_id, email); linkedin_url needs origin ∈ {founder_entered, public_page_link}; trigram index on name |
 | sources | Public page or founder input; url, publisher, kind, tier, published_at, fetched_at, content_hash, signal (news/hiring/funding/launch/docs/github, null for other pages; D161), injection_suspected (default false; such a source is kept out of every draft, D161). Snapshot columns (D159): host (registrable domain, lower-case, punycode), provenance (user / search / qx_followable / founder_input), outcome (ok / js_required / blocked / partial / not_found / unreadable) + outcome_reason, media_type, snapshot_text, size_bytes, lang, truncated, run_id | C: url not null; url !~* '(linkedin\.com|lnkd\.in)'; host not in (linkedin.com, lnkd.in); outcome = ok ⇒ snapshot_text and content_hash not null |
 | evidence_claims | One sourced fact; subject (normalized company domain until accounts exist), field (QX field name, D161), claim_text, quote, source_id, stated_or_inferred, disconfirming, flagged_wrong_at. Check columns (D159): excerpt_found, quote_start, quote_end (offsets into the snapshot), dom_region (main / nav / footer / other / unknown), checked_at | C: source_id not null; quote not null; quote ≤14 words; excerpt_found true needs a source with outcome = ok; field in the QX field set for the source's kind (App, D161). T: excerpt_found is set only by the quote checker against the stored snapshot |
 | criterion_checks | Criterion state per account; criterion_id, state, claim_id, source_date, checked_at, expires_at, override_by, override_note | C: state = unknown or claim_id not null. T: expires_at = source_date + freshness_days. Unique (account_id, criterion_id) |
-| account_hypotheses | Card; sentence, why_them_claim, why_now_claim, why_you_proof, against_claim | T: no awaiting_owner without a sourced Why them and Why now |
+| account_hypotheses | Card; sentence, why_them_claim, why_now_claim, why_you_proof, against_claim, against_none_found (bool), against_none_note (D583) | T: no awaiting_owner without a sourced Why them and Why now, and (BP-25) without against_claim or against_none_found; approve_*() re-check it |
 | proof_items | Proof library; outcome_metric, quote, permission | App: drafts never name above the permission level |
 | workspace_dnc | Founder's do-not-contact list; value_hash, kind (person/email/domain) | Opt-out rows cannot be deleted |
+| account_follows | Follow (BP-25, D580); account_id, timing (now / digest) | C: unique per account |
+| champion_moves | Champion graph (BP-25, D580); person_name, from domain, to domain, source_id (never LinkedIn), detected_by (import / bounce / page), status (new / confirmed / dismissed) | C: source_id not null. Personal data: in export and erase_person |
+| source_limits | Free-source rate limits as settings (BP-25, D581); host key, per_minute, per_day | C: value ≤ published maximum |
+| founder_imports | Founder evidence imports (BP-25, D580); kind (users / waitlist / wins / losses), file hash, row counts, imported_at | Rows land as sources with provenance founder_input; personal data covered by export and erase_person |
 
 The view `account_fit` returns integers only:
 - **met count:** state = met and expires_at > now
@@ -95,7 +99,7 @@ The view `account_fit` returns integers only:
 | bulk_batches | Approve-all summary; summary, held_back | Held back: new segment, edited by others, required criterion missing, compliance unknown |
 | owner_requests | "Send to {Owner}"; prepared_by, status (waiting/returned/approved/withdrawn), owner_note, last_nudged_at | T: one nudge a day |
 | review_actions | Approve/edit/reject/skip; reason_code, edit_diff, seconds, opened_evidence | Feeds the edit-rate nudge |
-| mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status, capture_test_last_ok_at, inbound_token_hash (unguessable per-mailbox inbound address, manual path), mail_provider, provider_grant_ref (Vault), sync_status, last_sync_at (D109) | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address |
+| mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status, capture_test_last_ok_at, inbound_token_hash (unguessable per-mailbox inbound address, manual path), mail_provider, provider_grant_ref (Vault), sync_status, last_sync_at (D109) | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address | BP-26 (D590) adds mail_provider (gmail / outlook) back to the browser-first table and makes sends provider-neutral (provider_message_id, provider_thread_id).
 | workspace_mailboxes | Link table | T: the mailbox's authorized_by = that workspace's Owner |
 | sending_domains (global) | domain, spf/dkim/dmarc, paused_at, halted_at, daily_cap | — |
 | send_counters | Emails per mailbox and per domain per day (LinkedIn not counted); scope, scope_id, day, count | C: unique (scope, scope_id, day) |
@@ -114,9 +118,15 @@ The view `account_fit` returns integers only:
 | suppression_global | email_hash unique, domain_hash, reason, first_seen_at | No workspace_id; no delete grant |
 | unsubscribe_tokens | token_hash, person_id | Public endpoint F |
 | meetings | account_id, people, starts_at, booking_source, external_id, status | C: unique (workspace_id, external_id) |
-| meeting_kits | stage, kit_version, content (claim refs) | Every fact cites a claim |
+| meeting_kits | stage (nine MEETING_KIT_SPEC keys, D601), kit_version, content (claim refs) | Every fact cites a claim |
 | meeting_outcomes | prefill, confirmed, confirmed_by, next_step, next_step_date, ladder_rung, close_reason, edit_history | C: confirmed needs a next step or a close reason. T: re-sync never overwrites confirmed fields |
 | deals | account_id, stage, amount_est, close_date, close_date_changes, lost_reason, owner_user_id | Slip flags in a view |
+| tasks | Dated follow-ups (BP-26, D590); kind (not_now / no_show_slots / ooo_delegate / referral / re_engage), account_id, person_id, due_at, status, source_ref | C: unique (kind, source_ref) |
+| track_items | Other-channel tracks in the setup tracker (BP-26, D590); track, item key, done_at, next step | – |
+| objections | Objection log (BP-27, D600); account_id, deal_id, text, source (meeting_outcome / winloss), confirmed_at | Read from BP-17 outcomes; no second capture |
+| winloss_records | Win/loss call (BP-27, D600); deal_id, status (pending / answered / confirmed / skipped), five answers, due_at = decision + 30 days | T: skipped is set at the next open after day 30 |
+| kit_questions | Ask the kit (BP-27, D600); kit_id, question, answer claim refs, run_id | C: every answer has a claim ref or is marked unanswerable |
+| stage_pattern_flags | Stage-pattern tracker (BP-27, D600); pattern, deal ids, status (shown / acted / dismissed) | – |
 
 ### 3e. Learning, runs, audit, rights
 | Table | Purpose; key columns |
@@ -124,6 +134,8 @@ The view `account_fit` returns integers only:
 | events | Append-only learning log; type, subject, variant_id, segment_id, payload, version, source |
 | lessons, lesson_decisions | statement, n, period, metric, verdict, is_judgment; Keep/Undo by the Owner or a delegate |
 | stage_rules | Editable thresholds; stage, key, value, is_judgment ("our estimate") |
+| proposals | Improvement proposals (BP-28, D610); bucket, cycle, diff, evidence refs, status (proposed / approved / declined / canary / kept / rolled_back / expired), config_key, from_version, to_version, regression_run_id, decided_by | C: unique (bucket, cycle); T: one active canary per config_key; features and front/back-end buckets are never applied |
+| config_changelog | Visible changelog (BP-28, D610); version, config_key, proposal or lesson id, reason, at | Append-only |
 | judge_reports | judge, version, TPR, TNR, kappa |
 | agent_runs | job_type, langfuse_trace_id not null, model, prompt_version, person_ids, tokens, cost_usd, status, error |
 | cost_ledger | day, usd; discovery stops at 80% of the cap, research and drafting at 100%; triage, opt-outs and kits never stop |
