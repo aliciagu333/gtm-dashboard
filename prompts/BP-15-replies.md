@@ -31,7 +31,7 @@ When someone answers, the sequence stops at once, the founder is told within 5 m
 <scope>
 In:
 - Migrations: reply_drafts (DATA_MODEL §3d) with constraints and an upgrade fixture (BP-01a). Also `approve_reply()` (DATA_MODEL §5; BP-09 built only approve_sequence() and approve_bulk()): single approval, Owner only, refuses bulk (D180).
-- Account guard (D169): the `in_sequence → replied` transition (and `approved → replied` when a reply beats the first send) is accepted when a human reply row exists for the account; the reply insert makes the move and writes the history row.
+- Account guard (D169): the `in_sequence → replied` transition (a reply that beats the first send cancels the unsent steps by the existing trigger and leaves the account in `approved` until the Owner decides; no new transition) is accepted when a human reply row exists for the account; the reply insert makes the move and writes the history row.
 - Capture handling (from BP-03e's checks): every new reply inserts a replies row; BP-03e's trigger already cancels the account's unsent steps (GC-C1, re-tested here); OOO pauses only with auto-reply headers until the return date + 2 days, or 7 days without a date (GC-C2).
 - Agent 9 triage (F-S5-01) runs only after the founder turns on "Sort replies with AI" (data notice shown, off until then); the code opt-out keyword net and stop rule always run first, AI or not; with AI on: two independent runs; the DATA_MODEL reply_intent list; unsure or disagreement → Needs you without a draft; opt-out and not-interested suppress through `suppress()` (created in BP-11, extended in BP-13), with no closing note (D101).
 - Agent 10 drafter (F-S5-02): a rule per intent; meeting requests insert the founder's booking link (set up in BP-16; until then the draft marks "add your booking link"); wrong person: one ask-for-owner draft, steps paused at once, the contact added to the workspace do-not-contact list when that reply sends or after 48 h, whichever is first; an approved ask-for-owner reply still sends after 48 h if approved before (GC-C4, GC-J4); reviewer (agent 8) checks each draft.
@@ -44,7 +44,7 @@ Be ambitious inside the scope: a reply forwarded by a colleague, a one-word "sto
 </scope>
 
 <steps>
-1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-15` row as failing tests, with the EVALS reply set; commit and tag `bp-15-tests-first`. → Gate: all fail for the right reason.
+1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-15` row as failing tests, plus the reply set tests/fixtures/evals/replies.json (120 replies: ≥30 opt-out or not-interested variants, ≥15 auto-replies with and without headers, ≥10 injected, ≥10 non-English, rest across all intents) inside the same tagged commit; the step 3 gate scores recorded model answers (AI-55); commit and tag `bp-15-tests-first`. → Gate: all fail for the right reason.
 2. Reply insertion, stop trigger, OOO header rule. → Gate: GC-C1 and GC-C2 pass.
 3. Triage with two runs and the keyword net; opt-out routing. → Gate: ≥90% accuracy and 100% opt-out recall on the reply set.
 4. Drafter rules per intent, wrong-person flow, reviewer. → Gate: GC-C4 and GC-J4 pass.
