@@ -3,13 +3,15 @@ name: execute-build-prompt
 description: Executes one numbered gtm-dashboard build prompt (prompts/BP-NN-*.md) end to end with validation gates, acceptance tests, evidence, and status updates. Use when the user says "run BP-03", "execute the next build prompt", "continue the build", or pastes a build prompt from the prompts folder. Do NOT use for planning, research, or editing the docs folder.
 metadata:
   author: Alicia Gu
-  version: 1.6.0
+  version: 1.7.0
 ---
 # Execute a build prompt
 
 ## CRITICAL
 - Run exactly one build prompt per invocation, in numeric order. If its "Depends on" prompt is not marked passing in docs/BUILD_LOG.md, stop and say so.
 - CLAUDE.md rules apply (drafts only, evidence for done, self-resolve errors).
+- Commit and push branch `bp-NN` after each sub-step (tests first, each prompt step, each fix), so no work is lost if the session ends (D157).
+- Read docs/BUILD_LESSONS.md before Step 2.
 
 ## Step 1: Load context
 Make sure the working tree is clean, `main` is up to date (`git switch main && git pull`), then create and switch to branch `bp-NN` (D121; resume it if it already exists). Read docs/INDEX.md, docs/STATUS.md, docs/BUILD_LOG.md (if it exists), then the build prompt file. Write the prompt ID to `.verify/current_bp` (through `pnpm verify:set-bp BP-NN`). If `.verify/FAILING` names an earlier prompt, stop: that prompt must be fixed first.
@@ -27,11 +29,17 @@ Gate: every acceptance test, contract row and bug row has a failing test in that
 Follow the prompt's steps in order. Pass each step's validation gate before moving on.
 
 ## Step 4: Verify
-Run `pnpm verify:full` (verification ladder, BR-4) and every command in "Checks to run". The control inventory must report 0 untested controls; mutation score on the safety core must meet the threshold; the full regression of earlier prompts must pass. Never mock the module under test in an e2e test, never use .only/.skip, never catch-and-ignore errors to pass. If a check fails: read the error, research it, try a different fix, re-run. After 3 different approaches, switch to a fallback that still meets the requirement, and record it in docs/DECISIONS.md as a D# (type: resolution).
+Run `pnpm verify:full` (verification ladder, BR-4) and every command in "Checks to run". Then run e2e once on all three browsers, `CI=1 pnpm exec playwright test` (Chromium, Firefox, WebKit), because local Chromium-only runs missed Firefox/WebKit failures twice (D149, D157). The control inventory must report 0 untested controls; mutation score on the safety core must meet the threshold; the full regression of earlier prompts must pass. Never mock the module under test in an e2e test, never use .only/.skip, never catch-and-ignore errors to pass. If a check fails: read the error, research it, try a different fix, re-run. After 3 different approaches, switch to a fallback that still meets the requirement, and record it in docs/DECISIONS.md as a D# (type: resolution).
 Gate: all acceptance tests pass with evidence.
 
 ## Step 5: Record
-Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md. git commit on branch `bp-NN`, `git push -u origin bp-NN --tags`, `gh pr create --fill`, `gh pr checks --watch` (fix and push until green), then `gh pr merge --merge` (merge commit, never squash) (D121, D140).
+Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md, set the prompt's row in docs/build_queue.json to `passing` (and the next one's to `in_progress` when it starts), and add one line to docs/BUILD_LESSONS.md for anything that would have saved time. Re-run `pnpm verify:full` as the very last step so the `.verify/result.json` fingerprint matches the final tree. git commit on branch `bp-NN`, `git push -u origin bp-NN --tags`, open the PR, wait for all 4 required checks (verify + e2e chromium/firefox/webkit; fix and push until green), then merge with a merge commit, never squash (D121, D140).
+
+Local CLI: `gh pr create --fill`, `gh pr checks --watch`, `gh pr merge --merge`.
+Cloud sessions (`gh pr ...` uses GraphQL and is blocked there; use REST via `gh api`):
+- Open: `gh api repos/aliciagu333/gtm-dashboard/pulls -f head=bp-NN -f base=main -f title="BP-NN: <title>" -f body="<summary>"`
+- Checks: `gh api "repos/aliciagu333/gtm-dashboard/commits/<head sha>/check-runs?per_page=100"` (all 4 required checks `conclusion: success`)
+- Merge: `gh api -X PUT repos/aliciagu333/gtm-dashboard/pulls/<N>/merge -f merge_method=merge`
 
 ## Example
 User says: "run BP-03a"

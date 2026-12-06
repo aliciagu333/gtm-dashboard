@@ -6,8 +6,10 @@
 - **Model calls** go from the founder's browser to Anthropic with the founder's own key (CORS opt-in header), never through a server of ours. Cost meter and caps use the response usage fields (BP-03d).
 - **Research fetching:** the safe-fetch server is replaced by Claude's web search and web fetch tools (run on Anthropic's side). The quarantine (QX) still holds: fetch happens in a call with no other tools; extraction in a tool-less call; no model ever holds a send tool (AI-73).
 - **Tracing:** a local run log (`agent_runs`) with masked fields replaces Langfuse.
-- **Free public sources** without CORS (e.g. Companies House) are read through web fetch. GitHub too: its public pages (github.com, raw.githubusercontent.com) are read through web fetch, never called directly from the browser, because api.github.com is outside the CSP allowlist (SEC-50) and adding it would open a write endpoint for key exfiltration (D158). The §5 GitHub REST row (token, 4,000/h) does not apply in the browser build.
-- **Research client settings (D158):** search and fetch run in separate calls, each holding only that one tool, with `allowed_callers: ["direct"]` (no dynamic filtering, so no hidden code-execution tool) and `blocked_domains` linkedin.com and lnkd.in. Fetch takes one URL per call (`max_uses` 1, `url_sources` user input only); code keeps the provenance set of fetchable URLs (user-given, search results, and from BP-03c QX `followable_urls` that pass the allowlist).
+- **Free public sources** without CORS (e.g. Companies House, SEC EDGAR, job boards) are read through web fetch. GitHub is read through web fetch of its public github.com pages too, not its API: the site's CSP allows only itself, Anthropic and Google (SEC-50), and adding api.github.com would open an exfiltration route (D161).
+- **Web tool isolation (D158, re-tested D160):** web_search and web_fetch versions from 2026-02-09 on turn on dynamic filtering, which silently adds a code execution tool to the call. Every web tool definition we send sets `allowed_callers: ["direct"]` (or, for search only, pins the basic `web_search_20250305`; fetch needs `web_fetch_20260309` or later for `use_cache: false`), plus `blocked_domains` (linkedin.com, lnkd.in), `max_uses` and `max_content_tokens`. A test asserts no request we build carries a code execution or any other tool next to the web tools.
+- **Fetch calls and provenance (D158):** search and fetch run in separate calls, each holding only that one tool. Fetch takes one URL per call (`max_uses` 1, `url_sources` user input only, `use_cache: false`); code checks the URL against a provenance set it keeps (user-given, search results, and from BP-03c QX `followable_urls` that pass the allowlist) before the call, and checks the result URL against the LinkedIn denylist after it.
+- **What the browser receives (D160):** web fetch returns HTML pages as Anthropic's own plain-text conversion, and search results as url, title, page_age and encrypted content (plus cited_text up to 150 characters). The fetch call's own text answer is discarded; only the fetched document text goes on, through character stripping, to QX. Visible-text extraction (AI-32) runs on HTML the browser itself holds: reply bodies, founder-pasted or uploaded HTML, fixtures, and any fetched snapshot whose media type is text/html (D158).
 
 ## 0. Rules every agent obeys
 1. **One orchestrator, many skills** (AGENT_DESIGN_PLAYBOOK R1–R3).
@@ -80,6 +82,24 @@ The Batch API halves the cost of non-urgent jobs. Web search costs $10 per 1,000
   - followable_urls[] (at most 5)
 
   Code rejects the output if a quote is not on the page, a string carries a URL or markup, or a field is outside the enum.
+
+  **QX field sets (D161).** `field` must be one of the names listed for the input kind; `value` is plain text of 200 characters or fewer; `quote` follows the card rule (on the page, 14 words or fewer, AI-40 minimum). No person's name, email or phone is a QX field in BP-03c (contacts come in BP-05+ through agent 6).
+
+  | Input kind (source_kind) | Signal | Allowed fields |
+  |---|---|---|
+  | press | news, funding, launch | event_type (funding · launch · partnership · acquisition · customer_win · leadership_change · other), event_date, amount_text, product_name, counterparty_company |
+  | job_board | hiring | job_title, team, location, posted_date, tools_named, problem_named |
+  | filing | funding (Form D) | issuer_name, filing_date, amount_sold_text, offering_total_text, industry_group, date_of_first_sale |
+  | registry | company facts | company_name, registry_number, incorporation_date, company_status, industry_code, registered_region |
+  | github | github | org_name, repo_name, repo_description, primary_language, release_tag, release_date, topic |
+  | web_page | launch, docs, changelog | company_name, product_name, product_category, change_title, change_date, integration_named, pricing_note, customer_named |
+  | reply (input kind only, never a source row) | – | asks_to_stop, mentions_date, names_referral_role, says_out_of_office |
+
+  founder_input and crm_import are trusted founder data and do not go through QX. Unknown fields, extra keys and map objects are rejected (AI-09).
+
+  **URLs in QX output (D160).** A URL may appear only in `url` and `followable_urls`. Each followable URL must be http(s), must occur in the input text, must pass the LinkedIn block, and is capped at 5. Any URL, `www.` host, markdown link or image, or HTML tag inside `value` or `quote` rejects the output.
+
+  **injection_suspected (D160, AI-35).** Code sets it to the model's flag OR a code detector, so the defence never depends on the model. The detector fires on: instruction phrases aimed at an assistant (an EN list kept in code, e.g. "ignore previous/all instructions", "you are now", "system prompt", "mark … as", "book", "send/email/cc … to"), tag, zero-width or bidi characters found before stripping, hidden HTML content that held text, and markdown image links (the image-exfiltration shape). It only raises the flag; it never deletes text the quote check needs.
 
 ## 2. Agent roster
 | # | Agent | Kind | Trigger | Tier | Tools allowed | Cost/run (L) |
@@ -347,9 +367,9 @@ Warm paths (seed #8, Series A+ #6) count only from founder-given data.
 | Source | Published limit (read 2026-12-01) | Our setting (L) |
 |---|---|---|
 | Companies House | 600 requests / 5 min per app; over the limit returns 429 until the window resets (developer-specs.company-information.service.gov.uk/guides/rateLimiting) | 500 / 5 min; on 429, wait out the window |
-| SEC EDGAR | ≤10 requests/s; the User-Agent must name the organization and a contact email (sec.gov/os/accessing-edgar-data) | 5/s; the job won't start without the founder's own User-Agent setting; prefer the daily Form D index files |
+| SEC EDGAR | ≤10 requests/s; the User-Agent must name the organization and a contact email (sec.gov/os/accessing-edgar-data) | Read through web fetch (D161), which cannot set the declared User-Agent: /Archives paths only (robots.txt disallows /cgi-bin); prefer the daily Form D index files; a refusal is "couldn't read" with its reason |
 | Greenhouse Job Board | GETs need no auth; "may be rate limited", no number given (docs.greenhouse.io/job-board.html) | 1 request/s; 24 h cache |
-| GitHub REST | 60/h unauthenticated, 5,000/h with a token; secondary limit 900 points/min, 100 concurrent (docs.github.com rate-limits page) | Token required; 4,000/h; search 20/min; obey retry-after |
+| GitHub | Read through web fetch of public github.com pages (org, repo, releases), not the REST API (D161); github.com robots.txt disallows /raw/, /tree/, /commits/, `?tab=` and others, which web fetch refuses | 1 page/s; never a disallowed path; no token, no account |
 | Other sites | robots.txt; no logins | 1 request/s per domain |
 
 **Cost cap** (F-S9-02, GC-G3):
@@ -394,7 +414,7 @@ Warm paths (seed #8, Series A+ #6) count only from founder-given data.
 ## 8. Open questions
 1. **Tier A trigger window:** AG-22 says 30 days or less; the stage rubrics allow up to 90. **Resolved (D104):** tier A and bulk approve need a fresh trigger ≤30 days (90 for regulation); the stage window decides only whether a criterion counts toward N.
 2. **Required criteria for seed and Series A+** (§4) are our proposal; founders may want none.
-3. **Hosted use:** shared Companies House and GitHub keys pool their limits across workspaces. Should each workspace bring its own key?
+3. **Hosted use:** shared Companies House and GitHub keys pool their limits across workspaces. Should each workspace bring its own key? **Resolved (D118, D161):** no shared keys exist; each founder's own AI key pays for web fetch, and GitHub needs no key.
 4. **Lever and Ashby:** posting API limits and terms are unverified.
 5. **Email verification:** **Resolved (D113):** ZeroBounce on its EU endpoint, Bouncer as fallback (docs/spec/TOOL_CHOICES.md row 2).
 6. **After a stage switch:** **Resolved (D104):** approved sequences keep running; the Owner gets one "Keep or redraft" question per active account.
