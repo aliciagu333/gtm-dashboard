@@ -23,3 +23,4 @@
 - Mutation scope must be widened in the same PR that adds a safety-core file, or the mutation rung keeps scoring only old code (D152).
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
+- Before tagging tests-first, run them once against a throwaway implementation (never committed) to catch fixture and checker slips; the spec-tag check counts `re.test(` as a test, so use `re.exec(x) !== null` in acceptance files (BP-03b tests-ahead).
