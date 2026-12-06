@@ -22,7 +22,7 @@ Feature IDs covered: F-S1-02, F-S3-11, F-S8-01, F-S8-02, F-S8-05, F-S8-06, F-S8-
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-32`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-50, UI-09, UI-49 (the screen and the merge rules agree for every role and action), DB-07, DB-83, SEC-42 (a removed member or changed role loses access to new data at once), DB-19 (Viewers never receive draft or reply bodies while redaction is on), DB-23 (rules never combine to widen access), DB-81 (exactly one Owner, counting pending seats), DB-80, DB-65, SEC-43 re-test (members use their own AI key; they can't spend the Owner's), CC-22 re-test (one permissions map). Rows written for the retired server design are re-scoped by step 2's D#.
+Run `python3 scripts/bugs_for.py BP-32`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-91 (Back, refresh or double submit never creates a second pending Owner seat or invite; v1 tested only the workspace and profile, D167), UI-50, UI-09, UI-49 (the screen and the merge rules agree for every role and action), DB-07, DB-83, SEC-42 (a removed member or changed role loses access to new data at once), DB-19 (Viewers never receive draft or reply bodies while redaction is on), DB-23 (rules never combine to widen access), DB-81 (exactly one Owner, counting pending seats), DB-80, DB-65, SEC-43 re-test (members use their own AI key; they can't spend the Owner's), CC-22 re-test (one permissions map). Rows written for the retired server design are re-scoped by step 2's D#.
 </bug_guards>
 
 <objective>
