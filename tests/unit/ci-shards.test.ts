@@ -15,6 +15,8 @@ import {
   partialOutPath,
   isDocsOnly,
   changedFiles,
+  shardStrykerConfig,
+  strykerMode,
 } from "../../tooling/ci-shards.mjs";
 import { ROOT, makeTempRepo } from "../support/helpers";
 
@@ -329,5 +331,54 @@ describe("changed-file list cannot hide a code change (reviewer finding, D178)",
     } finally {
       repo.cleanup();
     }
+  });
+});
+
+describe("mutation shards: incremental on PRs, full on main (Alicia's item A)", () => {
+  const conf = {
+    $schema: "x",
+    comment: "c",
+    testRunner: "vitest",
+    coverageAnalysis: "perTest",
+    thresholds: { break: 80, high: 95, low: 85 },
+    mutate: ["src/a.ts", "src/b.ts"],
+  };
+
+  it("keeps the project config, mutates only the shard's files and leaves the break to the merged gate", () => {
+    const c = shardStrykerConfig({ conf, assigned: ["src/a.ts"], index: 2, mode: "full", reportFile: ".verify/parts/r.json" });
+    expect(c).toMatchObject({ testRunner: "vitest", coverageAnalysis: "perTest", mutate: ["src/a.ts"] });
+    expect(c.thresholds).toEqual({ break: null, high: 95, low: 85 });
+    expect(c.incremental).toBe(false);
+    expect(c.force).toBe(false);
+    expect(c).not.toHaveProperty("$schema");
+  });
+
+  it("PR runs reuse the shard's cached main report; main runs every mutant and rewrites it", () => {
+    const pr = shardStrykerConfig({ conf, assigned: ["src/a.ts"], index: 3, mode: "incremental", reportFile: "r.json" });
+    expect(pr).toMatchObject({ incremental: true, force: false, incrementalFile: "reports/stryker-incremental-shard-3.json" });
+    const main = shardStrykerConfig({ conf, assigned: ["src/a.ts"], index: 3, mode: "full-save", reportFile: "r.json" });
+    expect(main).toMatchObject({ incremental: true, force: true, incrementalFile: "reports/stryker-incremental-shard-3.json" });
+  });
+
+  it("main always gets the full run, PRs the incremental one; anything unknown is full", () => {
+    expect(strykerMode({ eventName: "push", ref: "refs/heads/main" })).toBe("full-save");
+    expect(strykerMode({ eventName: "pull_request", ref: "refs/pull/20/merge" })).toBe("incremental");
+    expect(strykerMode({ eventName: "push", ref: "refs/heads/bp-04a" })).toBe("full");
+    expect(strykerMode({})).toBe("full");
+  });
+});
+
+describe("CI caches (Alicia's item A)", () => {
+  const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+
+  it("caches the pnpm store on the lockfile and Playwright browsers on the Playwright version", () => {
+    expect(ci).toMatch(/hashFiles\('pnpm-lock\.yaml'\)/);
+    expect(ci).toMatch(/ms-playwright/);
+    expect(ci).toMatch(/PLAYWRIGHT_VERSION/);
+  });
+
+  it("saves the mutation incremental report only from a green full run on main", () => {
+    expect(ci).toMatch(/stryker-incremental-shard-/);
+    expect(ci).toMatch(/actions\/cache\/save@[0-9a-f]{40}[\s\S]*?if: \$\{\{ success\(\) && github\.ref == 'refs\/heads\/main' && github\.event_name == 'push' \}\}|if: \$\{\{ success\(\) && github\.ref == 'refs\/heads\/main' && github\.event_name == 'push' \}\}[\s\S]*?actions\/cache\/save@[0-9a-f]{40}/);
   });
 });
