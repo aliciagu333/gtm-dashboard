@@ -10,9 +10,6 @@
       "Read(./secrets/**)",
       "Write(./.claude/**)",
       "Write(./.verify/**)"
-    ],
-    "ask": [
-      "Bash(git push *)"
     ]
   },
   "hooks": {
