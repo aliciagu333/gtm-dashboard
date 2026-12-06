@@ -19,18 +19,30 @@ test.describe("BP-02 installable app, safe update and the move screen", () => {
     await gotoApp(page, "/", signedIn);
     await page.evaluate(() => navigator.serviceWorker?.ready);
     await page.reload();
-    await page.waitForFunction(() => !!navigator.serviceWorker && !!navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+    // The worker must be controlling this page before it can serve it from the cache offline.
+    await page.waitForFunction(() => !!navigator.serviceWorker && !!navigator.serviceWorker.controller, null, { timeout: 15000 });
+
     await page.context().setOffline(true);
-    const status = await page.evaluate(async () => {
+    // The shell document is returned by the worker from Cache Storage, not the network. A plain
+    // fetch goes through the service worker on every engine; `cache: "no-store"`/"reload" bypass
+    // the SW on Firefox (deliberate forced-network modes the app never uses), so we assert the
+    // real app load path here — see D149.
+    const servedFromCache = await page.evaluate(async () => {
       try {
-        const r = await fetch("/", { cache: "no-store" });
-        return r.ok || r.status === 200;
+        const r = await fetch("/");
+        return r.ok;
       } catch {
         return false;
       }
     });
+    expect(servedFromCache).toBe(true);
+
+    // Truest proof it opens offline: reload the controlled page with the network down and
+    // confirm the app shell actually renders from cache (hydrates and shows its navigation).
+    await page.reload();
+    await expect(page.locator("body[data-hydrated='true']")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("nav").first()).toBeVisible();
     await page.context().setOffline(false);
-    expect(status).toBe(true);
   });
 
   test("the guided move screen shows when the address does not match the permanent one", async ({ page }) => {

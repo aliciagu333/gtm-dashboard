@@ -281,3 +281,5 @@
 | M110.2 | (optional) Add the eslint write-ban rule to the locked lint config (D137) | Execute | R12 | rule present; committed scan already enforces it meanwhile | pending | D137 |
 | M109.1 | BP-01b: apply D139 config line; sign-in check; then merge | Execute | R12 | stryker.conf.json plugins line added (enables the mutation check; nothing weakened); Alicia's sign-in check done; PR merged after CI | done | D139 |
 | M110.1 | Stop the check loops; let Claude Code run the rest on its own; give the next prompt | Execute | R12 | D140 applied (hooks, CLAUDE.md, skill); one autonomous run instruction given | done | D140 |
+| M111.1 | Go: prep the next human-task stops, pre-flight prompts, beta founder kit | Execute | R12, R37 | Cloudflare account made; Console signed in (credits link not offered on the account, revisit before BP-10); beta founder kit doc written | done | Beta founder kit doc |
+| M112.1 | Do everything that doesn't need a new Claude Code prompt; say how to keep working at full speed | Execute | R12 | 19 server-era bug rows rewritten and applied (D132, D150); next-steps playbook given | done | D150 |

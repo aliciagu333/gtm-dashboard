@@ -33,7 +33,14 @@ export function Info({
         aria-label={label}
         aria-controls={id}
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          // Keep the trigger focused on click so Esc (handled below) always closes the panel —
+          // macOS WebKit/Safari does not focus a <button> on click, which otherwise strands the
+          // keyboard-close path there (D149). Styling uses :focus-visible, so no ring flashes for
+          // mouse users.
+          setOpen((o) => !o);
+          btnRef.current?.focus();
+        }}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             setOpen(false);

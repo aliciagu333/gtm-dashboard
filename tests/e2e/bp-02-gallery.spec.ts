@@ -34,8 +34,12 @@ test.describe("BP-02 component gallery", () => {
     await gotoApp(page, "/gallery", {});
     const info = page.locator("[data-contract='CMP.info']").first();
     const box = await info.boundingBox();
-    expect(box!.width).toBeGreaterThanOrEqual(24);
-    expect(box!.height).toBeGreaterThanOrEqual(24);
+    // The ⓘ is an explicit 24×24 px hit area (UI-46/UI-47, tokens.css .info). Firefox's
+    // boundingBox reports a genuine 24px box as ~23.99998 (sub-pixel measurement noise), so we
+    // round to whole device pixels before asserting the ≥24×24 minimum — a truly undersized
+    // control still rounds below 24 and fails (D149).
+    expect(Math.round(box!.width)).toBeGreaterThanOrEqual(24);
+    expect(Math.round(box!.height)).toBeGreaterThanOrEqual(24);
     await info.click();
     await expect(info).toHaveAttribute("aria-expanded", "true");
     await page.keyboard.press("Escape");
