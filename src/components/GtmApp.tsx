@@ -1,33 +1,38 @@
 "use client";
 
 /**
- * BP-01b app shell (client-only; BP-02 restyles). Signs the founder in with Google, keeps the
- * token in memory, initialises the browser database and the backup manager, shows the backup
- * status chip, and renders the "Where your data lives" trust page. Uses the in-browser fakes
- * only when Playwright set window.__GTM_E2E__ (real Google on localhost otherwise).
+ * App shell (BP-02). Signs the founder in with Google, keeps the token in memory, initialises
+ * the browser database and the backup manager, and renders the shell: left rail (Today ·
+ * Accounts · Meetings · Settings), workspace name + role badge, backup-status chip, user
+ * actions (Activity, Sign out), the Today skeleton, a bottom tab bar under 860 px, and the
+ * guided "we moved" screen when the address is wrong (DB-115). The "Where your data lives"
+ * trust page keeps its BP-01b controls. In-browser fakes are used only when Playwright set
+ * window.__GTM_E2E__ (real Google on localhost otherwise).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { nowMs } from "@/lib/clock";
 import { interpretTokenResponse } from "@/lib/auth/signin";
 import { SIGNIN_SCOPES, SIGNIN_REQUEST_SCOPES } from "@/lib/auth/scopes";
 import { requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
-import { DriveBackupStore } from "@/lib/backup/drive";
-import { googleDriveTransport } from "@/lib/backup/drive-transport";
-import { BackupManager } from "@/lib/backup/manager";
+import type { BackupManager } from "@/lib/backup/manager";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
-import { initBrowserDb, restoreAndCount } from "@/lib/app/browser-db";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
+import { Rail } from "./ds/Rail";
+import { TabBar } from "./ds/TabBar";
+import { ActivityLog } from "./ds/ActivityLog";
+import { StatusLine } from "./ds/StatusLine";
+import { MoveScreen } from "./ds/MoveScreen";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
+const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 
 export function GtmApp({ page }: { page: "home" | "data" }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -40,6 +45,9 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
   const [ready, setReady] = useState(false);
+  const [showActivity, setShowActivity] = useState(false);
+  const [moved, setMoved] = useState(false);
+  const [permanentOrigin, setPermanentOrigin] = useState("");
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -72,6 +80,14 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
     cfgRef.current = cfg;
     sharedRef.current = new SharedToken(browserTokenChannel());
 
+    // DB-115: browser data belongs to one exact address. The e2e sets forceMove to exercise
+    // the guided move screen deterministically; the real production address check runs in the
+    // background below (its module pulls zod, kept out of the first-load bundle — UI-92).
+    if (cfg?.forceMove) {
+      setMoved(true);
+      return;
+    }
+
     // Signing in does not need the database — render the right screen immediately so the
     // sign-in buttons (or the connected view) never wait on storage opening.
     if (cfg?.autoSignedIn) {
@@ -90,15 +106,37 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
       setPhase("signed_out");
     }
 
-    // Open the local database and wire the backup manager in the background.
+    // Open the local database and wire the backup manager in the background. The storage
+    // stack (PGlite + Drive backup) is a large dependency, so it is loaded on demand with
+    // dynamic import() — it stays out of the first-load bundle and the shell renders fast
+    // (UI-92 performance budget). Signing in never waits on it.
     (async () => {
       try {
+        // Production-only site-address guard (DB-115). env pulls zod, so it is loaded here.
+        if (APP_ENV === "production") {
+          const [{ PRODUCTION_IDENTITY }, { addressMatches }] = await Promise.all([
+            import("@/lib/env"),
+            import("@/lib/app/site-address"),
+          ]);
+          if (!cancelled) setPermanentOrigin(PRODUCTION_IDENTITY.siteOrigin);
+          if (!addressMatches(window.location.origin, PRODUCTION_IDENTITY.siteOrigin)) {
+            if (!cancelled) setMoved(true);
+            return;
+          }
+        }
+        const [{ initBrowserDb, restoreAndCount }, { DriveBackupStore }, { googleDriveTransport }, { BackupManager: BackupManagerCls }] =
+          await Promise.all([
+            import("@/lib/app/browser-db"),
+            import("@/lib/backup/drive"),
+            import("@/lib/backup/drive-transport"),
+            import("@/lib/backup/manager"),
+          ]);
         const db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
         dbRef.current = db;
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
-        managerRef.current = new BackupManager({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
+        managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         setReady(true);
         await refreshChip();
       } catch (e) {
@@ -147,7 +185,7 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
     setNotice("Backing up…");
     const out = await managerRef.current.backupNow();
     await refreshChip();
-    setNotice(out.ok ? "Your work is saved to your Google Drive." : "Backup didn't finish — see the status above.");
+    setNotice(out.ok ? "Your work is backed up to your Google Drive." : "Backup didn't finish — see the status above.");
   }, [refreshChip]);
 
   const onDownload = useCallback(async () => {
@@ -177,11 +215,24 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
     setNotice("Google disconnected. Your local data is kept.");
   }, []);
 
+  const onSignOut = useCallback(() => {
+    tokenRef.current = null;
+    setShowActivity(false);
+    setEmail(null);
+    setName(null);
+    setNotice(null);
+    setPhase("signed_out");
+  }, []);
+
   const onDelete = useCallback(() => {
     if (deleteText !== "DELETE") return;
     setPhase("signed_out");
     setNotice("Everything on this device was deleted. Your Drive backups are untouched.");
   }, [deleteText]);
+
+  if (moved) {
+    return <MoveScreen permanent={permanentOrigin} />;
+  }
 
   if (page === "data") {
     return (
@@ -234,47 +285,74 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
           </p>
         ) : null}
         <p>
-          <Link href="/" prefetch={false}>
-            Back to the app
-          </Link>
+          <a href="/">Back to the app</a>
         </p>
       </main>
     );
   }
 
+  if (phase === "loading") {
+    return (
+      <main>
+        <h1 className="sr-only">Today</h1>
+        <StatusLine message="Loading your workspace…" />
+      </main>
+    );
+  }
+
+  if (phase === "signed_out") {
+    return (
+      <main>
+        <h1 className="sr-only">Sign in</h1>
+        <SignIn onGoogle={onGoogle} onSample={onSample} error={error} adminGuide={adminGuide} />
+      </main>
+    );
+  }
+
+  if (phase === "sample") {
+    return (
+      <main>
+        <h1>Sample workspace</h1>
+        <p>You&rsquo;re exploring with example data. Nothing here can send. Sign in with Google when you&rsquo;re ready for real work.</p>
+        <button type="button" onClick={() => setPhase("signed_out")}>
+          Back to sign in
+        </button>
+      </main>
+    );
+  }
+
+  // Connected: the full shell.
   return (
-    <main>
-      <h1>GTM dashboard</h1>
-      {phase === "loading" ? <p role="status">Loading your workspace…</p> : null}
-      {phase === "signed_out" ? <SignIn onGoogle={onGoogle} onSample={onSample} error={error} adminGuide={adminGuide} /> : null}
-      {phase === "sample" ? (
-        <section aria-labelledby="sample-heading">
-          <h2 id="sample-heading">Sample workspace</h2>
-          <p>You&rsquo;re exploring with example data. Nothing here can send. Sign in with Google when you&rsquo;re ready for real work.</p>
-          <button type="button" onClick={() => setPhase("signed_out")}>
-            Back to sign in
-          </button>
-        </section>
-      ) : null}
-      {phase === "connected" ? (
-        <section aria-labelledby="today-heading">
-          <h2 id="today-heading">Today</h2>
-          <p>Signed in as {name}.</p>
-          <p>
-            <StatusChip status={chip} onFix={onBackupNow} />
-          </p>
-          <p>
-            <Link href="/data" prefetch={false}>
-              Where your data lives
-            </Link>
-          </p>
-          {notice ? (
-            <p role="status" className="notice">
-              {notice}
+    <div className="shell">
+      <Rail
+        role="owner"
+        current="today"
+        workspace={WORKSPACE}
+        roleBadge="Owner"
+        workspaces={[WORKSPACE]}
+        onActivity={() => setShowActivity((v) => !v)}
+        onSignOut={onSignOut}
+      />
+      <div className="shell-body">
+        <header className="appbar">
+          <span className="appbar-name wrap">{name}</span>
+          <StatusChip status={chip} onFix={onBackupNow} />
+        </header>
+        <main>
+          <h1 className="sr-only">Today</h1>
+          <section aria-labelledby="needs-you-h">
+            <h2 id="needs-you-h">Needs you</h2>
+            <p className="empty-status">All clear</p>
+            <p className="wrap">New replies and approvals will appear here.</p>
+            <p className="wrap">
+              <a href="/data">Where your data lives</a>
             </p>
-          ) : null}
-        </section>
-      ) : null}
-    </main>
+          </section>
+          {showActivity ? <ActivityLog entries={[]} /> : null}
+          {notice ? <StatusLine message={notice} /> : null}
+        </main>
+        <TabBar role="owner" current="today" />
+      </div>
+    </div>
   );
 }

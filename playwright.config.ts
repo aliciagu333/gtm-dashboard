@@ -8,6 +8,9 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Only Playwright specs — the control-inventory *.test.ts under tests/e2e is a Vitest
+  // rung, not a Playwright test (UI-80/UI-88).
+  testMatch: "**/*.spec.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
@@ -15,6 +18,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4319",
     trace: "retain-on-failure",
+    // UI-86: force reduced motion so transitions never flake a deterministic e2e run.
+    reducedMotion: "reduce",
   },
   webServer: {
     command: "node tooling/serve-out.mjs 4319",

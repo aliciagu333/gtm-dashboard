@@ -7,9 +7,11 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts", "tests/**/*.test.mts"],
-    // e2e runs under Playwright; db tests run under their own PGlite harness.
+    // e2e specs run under Playwright; db tests run under their own PGlite harness. Only
+    // the Playwright *.spec.ts files are excluded — the control-inventory *.test.ts under
+    // tests/e2e runs here (the control-inventory rung of verify:full, activated at BP-02).
     exclude: [
-      "tests/e2e/**",
+      "tests/e2e/**/*.spec.ts",
       "tests/db/**",
       "node_modules/**",
       "out/**",

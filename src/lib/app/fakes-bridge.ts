@@ -13,6 +13,8 @@ export interface E2EConfig {
   name?: string;
   autoSignedIn?: boolean;
   driveQuota?: boolean;
+  /** Force the guided "we moved" screen for the DB-115 e2e (never set in normal use). */
+  forceMove?: boolean;
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

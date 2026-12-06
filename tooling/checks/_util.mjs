@@ -46,24 +46,37 @@ export function result(violations) {
   return { ok: violations.length === 0, violations };
 }
 
+// A '/' begins a regex literal (not division) when it sits in expression position. We
+// approximate that by the previous significant (non-space) character emitted in code.
+const REGEX_ALLOWED_AFTER = "(,;=:[!&|?";
+
 /**
- * Blank out string/template literals and comments, preserving newlines, so pattern
- * scanners match real CODE and not a pattern mentioned in a comment, a test
- * description, or quoted fixture code. Returned text has the same length/line map.
+ * Blank out string/template/regex literals and comments, preserving newlines, so pattern
+ * scanners match real CODE and not a pattern mentioned in a comment, a test description,
+ * quoted fixture code, or inside a regex literal (whose quote chars would otherwise be
+ * read as a string and swallow real code). Returned text has the same length/line map.
  */
 export function stripCode(src) {
   let out = "";
   let i = 0;
   let state = "code";
   let quote = "";
+  let prevSig = "";
+  let inClass = false;
   while (i < src.length) {
     const c = src[i];
     const c2 = src[i + 1];
     if (state === "code") {
       if (c === "/" && c2 === "/") { state = "line"; out += "  "; i += 2; continue; }
       if (c === "/" && c2 === "*") { state = "block"; out += "  "; i += 2; continue; }
+      if (c === "/" && (prevSig === "" || REGEX_ALLOWED_AFTER.includes(prevSig))) {
+        state = "regex"; inClass = false; out += " "; i++; continue;
+      }
       if (c === '"' || c === "'" || c === "`") { state = "str"; quote = c; out += " "; i++; continue; }
-      out += c; i++; continue;
+      out += c;
+      if (!/\s/.test(c)) prevSig = c;
+      i++;
+      continue;
     }
     if (state === "line") { if (c === "\n") { state = "code"; out += "\n"; } else out += " "; i++; continue; }
     if (state === "block") {
@@ -73,7 +86,23 @@ export function stripCode(src) {
     }
     if (state === "str") {
       if (c === "\\") { out += "  "; i += 2; continue; }
-      if (c === quote) state = "code";
+      if (c === quote) { state = "code"; prevSig = quote; }
+      out += c === "\n" ? "\n" : " ";
+      i++;
+      continue;
+    }
+    if (state === "regex") {
+      if (c === "\\") { out += "  "; i += 2; continue; }
+      if (c === "[") inClass = true;
+      else if (c === "]") inClass = false;
+      else if (c === "/" && !inClass) {
+        state = "code";
+        prevSig = "x"; // a regex literal is a value; a following '/' is division
+        out += " ";
+        i++;
+        while (i < src.length && /[a-z]/i.test(src[i])) { out += " "; i++; } // flags
+        continue;
+      }
       out += c === "\n" ? "\n" : " ";
       i++;
       continue;

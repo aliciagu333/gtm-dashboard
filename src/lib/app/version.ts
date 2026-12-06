@@ -1,0 +1,26 @@
+/**
+ * Safe updates (ARCHITECTURE_V2_INTEGRITY §8, UI-94/UI-95). A new version never reloads
+ * by itself and never runs new code against an old tab's data: an old tab that sees a
+ * newer schema goes read-only and asks to reload; an update while editing waits for a click.
+ */
+export const NEW_VERSION_MESSAGE = "A new version is ready. Reload";
+export const UPDATE_READY_MESSAGE = "Update ready — back up & reload";
+
+/** How this tab's schema compares to one it just observed (another tab / the database). */
+export function compareSchema(local: number, observed: number): "same" | "older" | "newer" {
+  if (local === observed) return "same";
+  return local < observed ? "older" : "newer";
+}
+
+/** An old tab that observes a newer schema must stop writing until it reloads. */
+export function shouldGoReadOnly(localSchema: number, observedSchema: number): boolean {
+  return observedSchema > localSchema;
+}
+
+/** The update banner never auto-reloads — not even when a worker is waiting or idle. */
+export function updateBannerState(opts: { hasWaitingWorker: boolean; isEditing: boolean }): {
+  show: boolean;
+  autoReload: false;
+} {
+  return { show: opts.hasWaitingWorker, autoReload: false };
+}

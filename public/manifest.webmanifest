@@ -1,0 +1,14 @@
+{
+  "name": "GTM dashboard",
+  "short_name": "GTM",
+  "description": "A calm, self-learning outbound workspace that runs in your browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#1201ff",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" }
+  ]
+}

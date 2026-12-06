@@ -52,4 +52,11 @@ export default [
       ],
     },
   },
+  {
+    // D144: the performance rung measures real elapsed wall-clock time, which is exactly
+    // what the clock ban (CC-25) forbids elsewhere for determinism. Allow the raw clock in
+    // the perf tests only; src/ and every other test stay under the determinism rule.
+    files: ["tests/perf/**/*.{ts,tsx}"],
+    rules: { "no-restricted-syntax": "off" },
+  },
 ];
