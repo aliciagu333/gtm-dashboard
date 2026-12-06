@@ -9,7 +9,8 @@
 - **Secrets:** no Vault. The founder's Anthropic key lives in a separate local store, never in backups (SEC-52). Google access tokens live in memory only. `mailboxes.vault_secret_id`, `provider_grant_ref`, `inbound_token_hash` are dropped.
 - **Jobs:** a local `jobs` table (kind, run_after, attempts, idempotency_key, status, last_error) run by the leader tab; replaces pg_cron/Trigger.dev. Heartbeats in `job_heartbeats`.
 - **New tables:** `backups` (time, change_counter, device_id, checksum, verified_at, drive_file_id), `devices` (device_id, name, last_seen, holds_send_lock), `settings_local`, `diagnostics` (redacted error log), `reply_checks` reused for Gmail history checkpoints (history_id, checked_at) alongside the manual-path answers (a kind column). BP-03e creates mailboxes, sends, reply_checks, replies and reply_bodies; person/account/step links are nullable until BP-05a and BP-07 add them (D162).
-- **Suppression:** per founder (one database); hashed records survive deletes and restores (restore re-applies opt-outs newer than the backup from the Gmail check log).
+- **Suppression:** per founder (one database); hashed records survive deletes and restores (restore re-applies opt-outs newer than the backup from the Gmail check log). The table keeps its §3d name `suppression_global`.
+- **Pepper (D169):** no Vault, so `email_hash` / `domain_hash` use a per-founder random pepper created once and stored in the database, so backups and restores keep hashes matching; it is never rotated (D101).
 - **Retention/erasure (§8):** applies to the local database and every Drive backup version (erasure rewrites or prunes backups containing the person).
 
 ## 1. Conventions
@@ -71,8 +72,8 @@
 | accounts | Company; domain_norm, registry_ids, segment_id, status, tier, owner_user_id, snoozed_until, disqualifier | C: unique (workspace_id, domain_norm); idx (workspace_id, status, tier) |
 | account_status_history | Every transition; from, to, reason, actor | Append-only |
 | people | Contact; account_id, title, role_reason, email, email_hash, email_status (unverified/valid/invalid), region, uk_sole_trader, casl_proof_claim_id, first_collected_at, linkedin_url, linkedin_url_origin | C: unique (workspace_id, email); linkedin_url needs origin ∈ {founder_entered, public_page_link}; trigram index on name |
-| sources | Public page or founder input; url, publisher, kind, tier, published_at, fetched_at, content_hash, signal (news/hiring/funding/launch/docs/github, null for other pages; D161), injection_suspected (default false; such a source is kept out of every draft, D161) | C: url !~* '(linkedin\.com|lnkd\.in)' |
-| evidence_claims | One sourced fact; subject (normalized company domain until accounts exist), field (QX field name, D161), claim_text, quote, source_id, stated_or_inferred, disconfirming, flagged_wrong_at | C: source_id not null; quote ≤14 words; field in the QX field set for the source's kind (App, D161) |
+| sources | Public page or founder input; url, publisher, kind, tier, published_at, fetched_at, content_hash, signal (news/hiring/funding/launch/docs/github, null for other pages; D161), injection_suspected (default false; such a source is kept out of every draft, D161). Snapshot columns (D159): host (registrable domain, lower-case, punycode), provenance (user / search / qx_followable / founder_input), outcome (ok / js_required / blocked / partial / not_found / unreadable) + outcome_reason, media_type, snapshot_text, size_bytes, lang, truncated, run_id | C: url not null; url !~* '(linkedin\.com|lnkd\.in)'; host not in (linkedin.com, lnkd.in); outcome = ok ⇒ snapshot_text and content_hash not null |
+| evidence_claims | One sourced fact; subject (normalized company domain until accounts exist), field (QX field name, D161), claim_text, quote, source_id, stated_or_inferred, disconfirming, flagged_wrong_at. Check columns (D159): excerpt_found, quote_start, quote_end (offsets into the snapshot), dom_region (main / nav / footer / other / unknown), checked_at | C: source_id not null; quote not null; quote ≤14 words; excerpt_found true needs a source with outcome = ok; field in the QX field set for the source's kind (App, D161). T: excerpt_found is set only by the quote checker against the stored snapshot |
 | criterion_checks | Criterion state per account; criterion_id, state, claim_id, source_date, checked_at, expires_at, override_by, override_note | C: state = unknown or claim_id not null. T: expires_at = source_date + freshness_days. Unique (account_id, criterion_id) |
 | account_hypotheses | Card; sentence, why_them_claim, why_now_claim, why_you_proof, against_claim | T: no awaiting_owner without a sourced Why them and Why now |
 | proof_items | Proof library; outcome_metric, quote, permission | App: drafts never name above the permission level |
@@ -133,6 +134,8 @@ The view `account_fit` returns integers only:
 
 ## 4. State machines
 A trigger rejects any transition not listed, and every move writes a history row.
+
+**Who builds the Account guards (D169).** BP-05a builds the trigger, every transition below, the history rows and the guards it can read: gates, N, required criteria, step 0, suppression, the 90-day recontact rule, parked on a disqualifier. A transition whose guard reads a table not built yet is rejected until that prompt adds its guard with a test: BP-06 (sourced Why them + Why now, emails verified), BP-07 (sequence ready), BP-09 (Owner approval, Undo), BP-12b (first step sent), BP-15 (reply captured), BP-16 (meeting booked), BP-17 (outcome confirmed), BP-18 (close with a reason).
 
 **Account**
 | From → To | Guard |

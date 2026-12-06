@@ -23,5 +23,5 @@
 - Mutation scope must be widened in the same PR that adds a safety-core file, or the mutation rung keeps scoring only old code (D152).
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
-- A required check whose job is skipped counts as passing: any gate job after shards needs `if: ${{ !cancelled() }}` and must check the shards itself (D167).
-- `actions/upload-artifact` v4.4+ skips hidden paths such as `.verify/` unless `include-hidden-files: true` (D167).
+- A required check whose job is skipped counts as passing: any gate job after shards needs `if: ${{ !cancelled() }}` and must check the shards itself (D178).
+- `actions/upload-artifact` v4.4+ skips hidden paths such as `.verify/` unless `include-hidden-files: true` (D178).
