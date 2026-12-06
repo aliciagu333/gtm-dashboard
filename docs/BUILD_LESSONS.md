@@ -23,3 +23,4 @@
 - Mutation scope must be widened in the same PR that adds a safety-core file, or the mutation rung keeps scoring only old code (D152).
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
+- Pre-flight: for every table or column a prompt writes, grep the Migrations lines for who creates it (BP-11 wrote sending_domains and BP-12a read workspaces.paused_at before any prompt made them, D440/D450); and for every test that says "live", check a cloud thread can run it without Alicia's key or account (D430).

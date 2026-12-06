@@ -32,7 +32,7 @@ In:
 - Each account: rank, at least 2 sourced reasons, and a preview draft with the placeholder footer "added at setup".
 - `tests/first_value/`: 20 public companies of different stages and industries (no private data), with recorded fixtures for CI and a live benchmark script measuring p90 time to 3 accounts.
 - The founder-day smoke script (BR-12) on the fakes: sign in with Google → backup verified → setup → first value → review → approve → send to a test recipient (BP-12b completes the send leg; until then it stops at approval) → reload and confirm everything is still there — added to `verify:full` on Chromium and WebKit.
-- A live benchmark run uses Alicia's own key and Max credits only, with a hard budget printed before it starts (R37).
+- A live benchmark run uses Alicia's own key and Max credits only, with a hard budget printed before it starts (R37). Threads in the cloud have no key, so the builder's gate is the recorded-fixture run on the fake clock (p90 under 5 minutes, 20 of 20 produce 3 accounts or a plain reason) plus the printed budget; the live run is a script Alicia starts herself, tracked on a needs-alicia issue, and BUILD_LOG records "passing; live p90 pending" until she has (D430).
 Out (do NOT do): any real send; new agents; demo polish (pre-demo design pass).
 Be ambitious inside the scope: slow sites, a site that blocks robots, a one-page site, a services company, and a founder who switches stage right after first value.
 </scope>
@@ -41,7 +41,7 @@ Be ambitious inside the scope: slow sites, a site that blocks robots, a one-page
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and the benchmark harness; commit and tag `bp-10-tests-first`. → Gate: all fail for the right reason.
 2. Fast path with streaming results and progress in words. → Gate: first account appears before the rest finish.
 3. Preview drafts that can never be queued. → Gate: queue refusal test passes.
-4. Benchmark set and live script (Alicia's credits, budget shown first). → Gate: p90 <5 min on the 20 companies; spend within the printed budget.
+4. Benchmark set, fixture run and live script (Alicia's credits, budget shown first). → Gate: fixture-run p90 <5 min on the 20 companies; the live script prints its budget and refuses to start without the founder's key; the live p90 gate is closed by Alicia's run (D430).
 5. Founder-day smoke in `verify:full`. → Gate: it runs on every later prompt.
 </steps>
 
@@ -56,11 +56,12 @@ Be ambitious inside the scope: slow sites, a site that blocks robots, a one-page
 
 ## Acceptance tests
 <acceptance_tests>
-- Given each of the 20 benchmark companies When the live benchmark runs Then the 90th-percentile time to 3 ranked accounts with drafts is under 5 minutes (F-S1-06).
+- Given each of the 20 benchmark companies When the recorded-fixture benchmark runs Then the 90th-percentile time to 3 ranked accounts with drafts is under 5 minutes; and When Alicia runs the live script with her own key Then the same p90 holds within the printed budget (F-S1-06, D430).
 - Given every reason shown in first value Then its source URL resolves and the quote is on the page (F-S1-06, GC-F4).
 - Given a first-value draft When anyone tries to queue or approve it Then it is refused until the real footer exists (F-S3-02 re-test).
 - Given a site that blocks robots or is a one-page site Then first value explains what it could and couldn't read and still shows what it found, or says plainly why it found nothing.
 - Given the founder-day smoke Then it passes end to end on the production build and runs in every later `verify:full` (BR-12).
+- Given a founder who changes stage right after first value Then the shown accounts are re-ranked or re-checked for the new stage and no stale reason stays on screen (stage-switch re-check, D170).
 </acceptance_tests>
 
 ## Checks to run
@@ -73,7 +74,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 5/5 — pasted output.
+- Acceptance tests passed: 6/6 — pasted output.
 - Bug-register rows for BP-10 (home + also) with a passing test: 100% — `bugs_for.py BP-10 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
