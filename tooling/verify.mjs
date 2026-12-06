@@ -226,7 +226,7 @@ export function readPassingBps() {
   return [...new Set([...passingBpsFromBuildLog(ROOT), currentBpName()].filter(Boolean))];
 }
 
-// D178: CI runs the e2e and mutation rungs as parallel shards (tooling/ci-shards.mjs) and
+// D186: CI runs the e2e and mutation rungs as parallel shards (tooling/ci-shards.mjs) and
 // the rest of the ladder here with `--except e2e,mutation --out <part>`. A partial run
 // writes only its part file, never .verify/result.json, so the Stop hook can never be
 // satisfied by a partial ladder; `ci-shards.mjs merge` rebuilds the full result in CI.
