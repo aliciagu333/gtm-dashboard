@@ -29,17 +29,26 @@ The founder picks where their company is, and the product loads expert defaults 
 
 <scope>
 In:
-- Migrations: workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules (DATA_MODEL §3a/§3b/§3e) with constraints and an upgrade fixture (BP-01a).
+- Migrations: workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules (DATA_MODEL §3a/§3b/§3e) with constraints and an upgrade fixture (BP-01a). Also (D168): `workspaces.current_stage`, `sales_cycle`, `weekly_goal`; `memberships.time_budget_min`, `agent_card_seen_at`; and the `user_settings` table with all its DATA_MODEL §3a columns, one row per membership in v1 (plain_language here; BP-08 writes key remaps, BP-14 the LinkedIn fields). Backfill per DB-102: an existing workspace without a stage shows "Finish setup" and a blocker, never a default stage.
 - Step 3 "Where you are": the three traction answers in SCREENS_SPEC §2 step 3 map one-to-one to pre-seed, seed and Series A+, with the STAGE_PLAYBOOKS §1 descriptions and "This sets your starting playbook. Change it any time."
-- Sales-cycle question (<1 month / 1–3 / 3–6 / 6+ months) right after step 3; sets per-reason slip-flag defaults in stage_rules from AG-15 C3, labelled "our estimate" where judgment.
+- Sales-cycle question (<1 month / 1–3 / 3–6 / 6+ months) right after step 3; sets per-reason slip-flag defaults in stage_rules (is_judgment true, shown as "our estimate"; D168). Anchored on AG-15 C3's typical values (Ghosted 4 / 7 days, No Activity 7 / 14 days for short / long cycles); the in-between and 6+ values are our estimate:
+
+  | Sales cycle | No dated next step for (days) | No meeting for (days) | Close date moved (times) |
+  |---|---|---|---|
+  | Under 1 month | 4 | 7 | 1 |
+  | 1–3 months | 5 | 10 | 1 |
+  | 3–6 months | 7 | 14 | 2 |
+  | 6+ months | 10 | 21 | 2 |
+
+  BP-18 raises the flags from these values; editing them is BP-27 (F-S6-08 editing is Should), so the stage-rules editor below does not show them.
 - Step 5 "Time and pace": minutes per day (10 / 20 / 30), sends per day shown as "Starts at 10 a day and grows to at most 30" (limits enforced in BP-12a), weekly goal (meetings per week, or commitments per month at pre-seed; choices 1–10, default 3).
 - Stage seeding: agent_configs v1, the 10-criterion rubric with required flags and freshness windows, stage_rules and the sequence template from STAGE_PLAYBOOKS, as seed data files checked against the doc by a test.
-- Settings → Basics → Stage: switch with a "what will change" preview; new config version; history row. Editors for rubric criteria, required flags, windows, stage rules and the sequence template; each save creates a new config version. Locked items are exactly the STAGE_PLAYBOOKS §9 "Locked" column.
+- Settings → Basics → Stage: switch with a "what will change" preview; new config version; history row. Editors for rubric criteria, required flags, windows, stage rules (the STAGE_PLAYBOOKS §7 decision rules; slip thresholds are BP-27's) and the sequence template; each save creates a new config version. Locked items are exactly the STAGE_PLAYBOOKS §9 "Locked" column.
 - Plain-language mode (F-S9-09, D111): on by default when the traction answer is "No customers yet" or the product profile says services; switch in Settings → Basics; it swaps words through the BP-02 word list on every screen.
 - First-run card "What the agent does / never does" and the reusable "AI can be wrong on facts" note (BP-08 places it in the queue).
 - Blockers panel on Today listing unfinished setup items with status and one action (for example "Connect Gmail · Not done · Connect", "Add your Claude key · Not done · Add key", "Backups · Not verified · Fix").
 Out (do NOT do): the "Keep or redraft for {stage}?" question (BP-09); queue sizing from minutes (BP-08); voice (BP-07).
-Be ambitious inside the scope: a switch while research runs, an edit that conflicts with a locked rule, a founder who never finishes step 5.
+Be ambitious inside the scope: a switch while a job is running (BP-03a job runner; BP-05a re-tests it with real research), an edit that conflicts with a locked rule, a founder who never finishes step 5.
 </scope>
 
 <steps>
@@ -92,7 +101,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 - Acceptance tests passed: 7/7 — pasted output.
 - Bug-register rows for BP-04b (home + also) with a passing test: 100% — `bugs_for.py BP-04b --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
-- Time from sign-in to finished setup steps 1–5 (test user, URL path): ≤5 minutes, our estimate — e2e timing.
+- Time from sign-in to finished setup steps 2–5 as built so far (test user, URL path; step 1 is not in v1 and step 4, step 0, arrives in BP-05a): ≤5 minutes, our estimate — e2e timing.
 - Stage defaults that differ from STAGE_PLAYBOOKS: 0 — seed-file test.
 </kpis>
 

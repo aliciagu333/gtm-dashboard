@@ -274,7 +274,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
             })().catch(() => undefined);
           }, TICK_MS);
         }
+        // Test-visible outcome of opening storage and loading this page's stored data (like
+        // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
+        // takes to open (issue #10, D166).
+        if (!cancelled) document.body.dataset.storage = "ready";
       } catch (e) {
+        if (!cancelled) document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
       }
     })();
@@ -282,6 +287,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
     return () => {
       cancelled = true;
       if (tickTimer) clearInterval(tickTimer);
+      delete document.body.dataset.storage;
     };
   }, [refreshChip]);
 
