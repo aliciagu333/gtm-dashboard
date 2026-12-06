@@ -8,14 +8,14 @@ metadata:
 # Execute a build prompt
 
 ## CRITICAL
-- Run exactly one build prompt per invocation. Contract-first order (D184, docs/DEPENDENCY_AUDIT.md): start it only when every `starts_after` item of its row in docs/build_queue.json is on main (a contract wave CT-n merged, or a prompt marked passing in docs/BUILD_LOG.md); merge it only when every `merges_after` prompt is passing and merged. A row without these fields waits for its "Depends on" prompt to be passing. When choosing what to start, a P6a prompt (`beta_ready: true`) comes before any P6b/P6c/P6d prompt (D185). If a condition is not met, stop and say so.
+- Run exactly one build prompt per invocation. Contract-first order (D184, docs/DEPENDENCY_AUDIT.md): start it only when every `starts_after` item of its row in docs/build_queue.json is on main (a contract wave CT-n merged, or a prompt marked passing in docs/BUILD_LOG.md or docs/build-log/BP-NN.md, D177); merge it only when every `merges_after` prompt is passing and merged. A row without these fields waits for its "Depends on" prompt to be passing (BUILD_LOG.md or docs/build-log/BP-NN.md). When choosing what to start, a P6a prompt (`beta_ready: true`) comes before any P6b/P6c/P6d prompt (D185). If a condition is not met, stop and say so.
 - Building before a provider merges: import contract types from `src/lib/contracts/`, use the fakes in `tests/support/contracts/` in unit tests, and keep the tests that need the provider's real code red until it merges; then `git merge origin/main` (never rebase).
 - CLAUDE.md rules apply (drafts only, evidence for done, self-resolve errors).
 - Commit and push branch `bp-NN` after each sub-step (tests first, each prompt step, each fix), so no work is lost if the session ends (D157).
 - Read docs/BUILD_LESSONS.md before Step 2.
 
 ## Step 1: Load context
-Make sure the working tree is clean, `main` is up to date (`git switch main && git pull`), then create and switch to branch `bp-NN` (D121; resume it if it already exists). Read docs/INDEX.md, docs/STATUS.md, docs/BUILD_LOG.md (if it exists), then the build prompt file. Write the prompt ID to `.verify/current_bp` (through `pnpm verify:set-bp BP-NN`). If `.verify/FAILING` names an earlier prompt, stop: that prompt must be fixed first.
+Make sure the working tree is clean, `main` is up to date (`git switch main && git pull`), then create and switch to branch `bp-NN` (D121; resume it if it already exists). Read docs/INDEX.md, docs/STATUS.md, docs/BUILD_LOG.md and docs/build-log/ (if they exist), then the build prompt file. Write the prompt ID to `.verify/current_bp` (through `pnpm verify:set-bp BP-NN`). If `.verify/FAILING` names an earlier prompt, stop: that prompt must be fixed first.
 Gate: you can state the prompt's Objective, Scope-Out list, and acceptance tests in one short paragraph.
 
 ## Step 2: Plan
@@ -34,13 +34,16 @@ Run `pnpm verify:full` (verification ladder, BR-4) and every command in "Checks 
 Gate: all acceptance tests pass with evidence.
 
 ## Step 5: Record
-Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Append to docs/BUILD_LOG.md: | BP-NN | date | pass/fail per test | evidence | open issues |. Update docs/STATUS.md, set the prompt's row in docs/build_queue.json to `passing` (and the next one's to `in_progress` when it starts), and add one line to docs/BUILD_LESSONS.md for anything that would have saved time. Re-run `pnpm verify:full` as the very last step so the `.verify/result.json` fingerprint matches the final tree. git commit on branch `bp-NN`, `git push -u origin bp-NN --tags`, open the PR, wait for all 4 required checks (verify + e2e chromium/firefox/webkit; fix and push until green), then merge with a merge commit, never squash (D121, D140).
+Run the reviewer agent against the prompt. Any reviewer gap about correctness or a requirement means the prompt is FAILING until fixed. Write the log row to its own file, `docs/build-log/BP-NN.md` (line 1 `# BP-NN build log`, line 2 `> Purpose: build record for BP-NN · Load: cold · Folded into BUILD_LOG.md after merge (D177)`, then the BUILD_LOG table header and one row: | BP-NN | date | tests-first commit (tag) | pass/fail per test | evidence | open issues |). Do NOT edit docs/BUILD_LOG.md or docs/STATUS.md in a build PR: several builders run at once and those shared files caused rebase churn (D177); `pnpm verify` reads passing prompts from both places. Number every D# you add from the prompt's `d_block` in docs/build_queue.json (only if you run out, take the next free number outside every block). Set the prompt's row in docs/build_queue.json to `passing` (and the next one's to `in_progress` when it starts), and add one line to docs/BUILD_LESSONS.md for anything that would have saved time. Re-run `pnpm verify:full` as the very last step so the `.verify/result.json` fingerprint matches the final tree. git commit on branch `bp-NN`, `git push -u origin bp-NN --tags`, open the PR, wait for all 4 required checks (verify + e2e chromium/firefox/webkit; fix and push until green), then merge with a merge commit, never squash (D121, D140).
 
 Local CLI: `gh pr create --fill`, `gh pr checks --watch`, `gh pr merge --merge`.
 Cloud sessions (`gh pr ...` uses GraphQL and is blocked there; use REST via `gh api`):
 - Open: `gh api repos/aliciagu333/gtm-dashboard/pulls -f head=bp-NN -f base=main -f title="BP-NN: <title>" -f body="<summary>"`
 - Checks: `gh api "repos/aliciagu333/gtm-dashboard/commits/<head sha>/check-runs?per_page=100"` (all 4 required checks `conclusion: success`)
 - Merge: `gh api -X PUT repos/aliciagu333/gtm-dashboard/pulls/<N>/merge -f merge_method=merge`
+
+## Fold-in (docs lane, after each build PR merges, D177)
+One docs thread, never a builder: on a branch from latest main, copy each new row from `docs/build-log/BP-NN.md` into docs/BUILD_LOG.md (same row, unchanged), rewrite docs/STATUS.md ("Now", "Next" from docs/build_queue.json, blockers, human tasks), keep the per-prompt files, run `python3 scripts/validate_context.py` and `pnpm verify:fast`, then open a docs-only PR and merge it under the Merging rule.
 
 ## Example
 User says: "run BP-03a"
