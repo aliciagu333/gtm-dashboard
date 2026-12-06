@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp } from "./_support";
+import { gotoApp, waitForStorage } from "./_support";
 
 const signedIn = { signin: "success" as const, autoSignedIn: true, email: "founder@example.com", name: "Founder Example" };
 
 test.describe("BP-01b header chip and Where your data lives", () => {
   test("the header shows a backup status chip when signed in", async ({ page }) => {
     const { errors } = await gotoApp(page, "/", signedIn);
+    await waitForStorage(page);
     await expect(page.getByTestId("backup-chip")).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });

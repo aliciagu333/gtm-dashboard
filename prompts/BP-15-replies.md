@@ -16,7 +16,7 @@ Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", th
 - docs/spec/AGENTS.md §3 agents 9 (reply triage, incl. "Code decides stops") and 10 (reply drafter), §5 step 6 (reply events and code routing)
 - docs/spec/DATA_MODEL.md §3d (replies, reply_bodies, reply_drafts), §4 Reply state machine
 - docs/spec/GUARDRAILS_CODE.md GC-A3, GC-C1, GC-C2, GC-C4, GC-J4, GC-J6; docs/DECISIONS.md D101 (no closing note after "not interested"; wrong person → workspace do-not-contact)
-- docs/spec/EVALS.md E1 (120 labelled replies). The set does not exist yet: step 1 writes it as tests/fixtures/evals/replies.json (synthetic, labelled by construction from the DATA_MODEL reply_intent list, with the E1 mix); Alicia's private anonymized set is optional later (BP-20), never a blocker. CI measures accuracy against recorded model answers (AI-55); the live-model check is BP-20's (D180)
+- docs/spec/EVALS.md E1 (120 labelled replies). The set does not exist yet: step 1 writes it as tests/fixtures/evals/replies.json (synthetic, labelled by construction from the DATA_MODEL reply_intent list, with the E1 mix); Alicia's private anonymized set is optional later (BP-20), never a blocker. CI measures accuracy against recorded model answers (AI-55); the live-model check is BP-20's (D500)
 Feature IDs covered: F-S5-01, F-S5-02, F-S5-03, F-S5-13. Guardrail IDs enforced: GC-A3, GC-C1, GC-C2, GC-C4, GC-J4, GC-J6.
 </context>
 
@@ -30,7 +30,7 @@ When someone answers, the sequence stops at once, the founder is told within 5 m
 
 <scope>
 In:
-- Migrations: reply_drafts (DATA_MODEL §3d) with constraints and an upgrade fixture (BP-01a). Also `approve_reply()` (DATA_MODEL §5; BP-09 built only approve_sequence() and approve_bulk()): single approval, Owner only, refuses bulk (D180).
+- Migrations: reply_drafts (DATA_MODEL §3d) with constraints and an upgrade fixture (BP-01a). Also `approve_reply()` (DATA_MODEL §5; BP-09 built only approve_sequence() and approve_bulk()): single approval, Owner only, refuses bulk (D500).
 - Account guard (D169): the `in_sequence → replied` transition (a reply that beats the first send cancels the unsent steps by the existing trigger and leaves the account in `approved` until the Owner decides; no new transition) is accepted when a human reply row exists for the account; the reply insert makes the move and writes the history row.
 - Capture handling (from BP-03e's checks): every new reply inserts a replies row; BP-03e's trigger already cancels the account's unsent steps (GC-C1, re-tested here); OOO pauses only with auto-reply headers until the return date + 2 days, or 7 days without a date (GC-C2).
 - Agent 9 triage (F-S5-01) runs only after the founder turns on "Sort replies with AI" (data notice shown, off until then); the code opt-out keyword net and stop rule always run first, AI or not; with AI on: two independent runs; the DATA_MODEL reply_intent list; unsure or disagreement → Needs you without a draft; opt-out and not-interested suppress through `suppress()` (created in BP-11, extended in BP-13), with no closing note (D101).
