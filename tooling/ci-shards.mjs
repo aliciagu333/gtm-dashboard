@@ -311,10 +311,16 @@ function e2eGate(browser, count, dir) {
  * main run (restored from the Actions cache); every push to main runs every mutant again
  * (`force`) and rewrites that report. Anything else runs in full without a cache.
  */
-export function strykerMode({ eventName, ref } = {}) {
+export function strykerMode({ eventName, ref, changed = null, mutate = [] } = {}) {
   if (eventName === "push" && ref === "refs/heads/main") return "full-save";
-  if (eventName === "pull_request") return "incremental";
-  return "full";
+  if (eventName !== "pull_request") return "full";
+  // Stryker reuses a result only if neither the mutated file nor a covering test file
+  // changed. Helpers, configs, the lockfile and non-mutated src are invisible to that
+  // check, so a PR touching any of them (or an unknown change list) runs every mutant.
+  if (!Array.isArray(changed)) return "full";
+  const mutated = new Set(mutate);
+  const visible = (f) => mutated.has(f) || /^tests\/.+\.test\.m?ts$/.test(f) || isDocsOnly([f]);
+  return changed.every(visible) ? "incremental" : "full";
 }
 
 /** Same config, only this shard's files; the break is applied by the gate to the merged score. */
@@ -346,7 +352,7 @@ function mutationShard(shardArg) {
   let exitCode = 0;
   let mode = "none";
   if (assigned.length) {
-    mode = strykerMode({ eventName: process.env.GITHUB_EVENT_NAME, ref: process.env.GITHUB_REF });
+    mode = strykerMode({ eventName: process.env.GITHUB_EVENT_NAME, ref: process.env.GITHUB_REF, changed: changedFiles(), mutate: files });
     console.log(`mutation shard ${index}/${count}: ${mode} run of ${assigned.join(", ")}`);
     const shardConf = shardStrykerConfig({ conf, assigned, index, mode, reportFile: path.relative(ROOT, reportPath) });
     const confPath = path.join(dir, `stryker-shard-${index}.conf.json`);
