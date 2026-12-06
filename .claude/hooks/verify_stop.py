@@ -30,7 +30,7 @@ def run(cmd):
 fails = []
 # D140: the planning-docs validator no longer blocks a build session; docs upkeep is not build work.
 claims = bool(re.search(r"\b(done|complete[d]?|all (tests|checks) pass(ed)?|passing|finished|ready for review)\b", msg, re.I))
-_, diff = run("git diff HEAD -- docs/BUILD_LOG.md docs/STATUS.md")
+_, diff = run("git diff HEAD -- docs/BUILD_LOG.md docs/STATUS.md docs/build-log/; git ls-files --others --exclude-standard -- docs/build-log/ | xargs -r -I{} sh -c 'sed \"s/^/+/\" \"{}\"'")
 if re.search(r"^\+.*\b(pass|passing)\b", diff, re.M | re.I):
     claims = True
 if claims and (root / "package.json").exists():
