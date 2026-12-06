@@ -306,6 +306,35 @@ function e2eGate(browser, count, dir) {
   process.exit(r.failed ? 1 : 0);
 }
 
+/**
+ * Item A (Alicia): PR runs are incremental against the shard's report from the last green
+ * main run (restored from the Actions cache); every push to main runs every mutant again
+ * (`force`) and rewrites that report. Anything else runs in full without a cache.
+ */
+export function strykerMode({ eventName, ref } = {}) {
+  if (eventName === "push" && ref === "refs/heads/main") return "full-save";
+  if (eventName === "pull_request") return "incremental";
+  return "full";
+}
+
+/** Same config, only this shard's files; the break is applied by the gate to the merged score. */
+export function shardStrykerConfig({ conf, assigned, index, mode, reportFile }) {
+  const { $schema: _schema, comment: _comment, ...base } = conf;
+  void _schema;
+  void _comment;
+  return {
+    ...base,
+    mutate: assigned,
+    thresholds: { ...conf.thresholds, break: null },
+    reporters: ["json", "clear-text", "progress"],
+    jsonReporter: { fileName: reportFile },
+    tempDirName: `.stryker-tmp-${index}`,
+    incremental: mode !== "full",
+    force: mode === "full-save",
+    incrementalFile: `reports/stryker-incremental-shard-${index}.json`,
+  };
+}
+
 function mutationShard(shardArg) {
   const { index, count } = parseShard(shardArg);
   const { conf, files } = mutateFiles();
@@ -315,20 +344,11 @@ function mutationShard(shardArg) {
   const reportPath = path.join(dir, `mutation-report-${index}.json`);
   const t0 = Date.now();
   let exitCode = 0;
+  let mode = "none";
   if (assigned.length) {
-    // Same config, only this shard's files; the break threshold is applied by the gate to
-    // the merged score (a shard alone may legitimately sit below 80%).
-    const { $schema: _schema, comment: _comment, ...base } = conf;
-    void _schema;
-    void _comment;
-    const shardConf = {
-      ...base,
-      mutate: assigned,
-      thresholds: { ...conf.thresholds, break: null },
-      reporters: ["json", "clear-text", "progress"],
-      jsonReporter: { fileName: path.relative(ROOT, reportPath) },
-      tempDirName: `.stryker-tmp-${index}`,
-    };
+    mode = strykerMode({ eventName: process.env.GITHUB_EVENT_NAME, ref: process.env.GITHUB_REF });
+    console.log(`mutation shard ${index}/${count}: ${mode} run of ${assigned.join(", ")}`);
+    const shardConf = shardStrykerConfig({ conf, assigned, index, mode, reportFile: path.relative(ROOT, reportPath) });
     const confPath = path.join(dir, `stryker-shard-${index}.conf.json`);
     writeFileSync(confPath, JSON.stringify(shardConf, null, 2));
     exitCode = shLive("pnpm", ["exec", "stryker", "run", path.relative(ROOT, confPath)]).status ?? 1;
@@ -337,7 +357,7 @@ function mutationShard(shardArg) {
   }
   writeFileSync(
     path.join(dir, `mutation-${index}.json`),
-    JSON.stringify({ index, count, assigned, exitCode, seconds: Math.round((Date.now() - t0) / 1000) }, null, 2),
+    JSON.stringify({ index, count, assigned, mode, exitCode, seconds: Math.round((Date.now() - t0) / 1000) }, null, 2),
   );
   process.exit(exitCode);
 }
