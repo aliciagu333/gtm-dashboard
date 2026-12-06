@@ -2,9 +2,9 @@
 > Purpose: where the project is right now · Load: hot · Updated: 2026-12-06 · Format: STANDARDS.md §1
 
 Phase: P6 build, browser-first $0 website (R37, D118). Product, not hackathon (R33)
-Now: BP-03e (Gmail core) built on `bp-03e` as the second builder lane (D331) — send with our own Message-ID through an outbox (queued → sending → sent / not sent / couldn't confirm), Sent reconcile by Message-ID, reply checks every 60 s with Inbox + Spam (D332), capture health in words, send sessions (Start / Keep sending), optional Reply watcher via Apps Script labels (D164, D334), DNS-over-HTTPS domain check, Settings → Sending screen. Main line: BP-03d.
-Next: main line BP-03d → BP-03b → BP-03c, then BP-04a (per BUILD_PLAN order).
+Now: BP-03a (AI platform 1) built on `bp-03a` — founder's own Anthropic key store (non-exportable WebCrypto, separate from PGlite), the one model client (browser-direct CORS, pinned registry + retired-model guard, plain outcomes for every non-success stop, one retry layer, pacer ≤2, pause_turn, prompt caching, send-tool ban), local run log `agent_runs` (hashed persons, NOT NULL request_id), local job queue `jobs`/`job_heartbeats` (deterministic idempotency, step-level exactly-once, stuck-reap, overdue re-eval, tz-change recompute), agent questions (safe default never a send), and Settings → AI UI. Full ladder GREEN: checks 17, unit 58, acceptance 90, e2e 35, control-inventory 3, bugs 271, mutation 120, performance 2 (0 failures, 0 untested controls). Migrations v3/v4/v5 added (all timestamptz, no secret-named columns). All writes route through the action wrapper / writeInfra (BR-3 scan green). Decisions D151–D156 recorded. Reviewer (fresh context): VERDICT PASS — no weakened test or safety guard. Committing → push bp-03a → PR → 3-engine CI → merge.
+Next: per the contract-first DAG (D184): BP-03b, then BP-03c, BP-04a, BP-04b on the CT-1 contracts.
 Blockers: none.
-Human tasks (Alicia): add Console org + key on localhost when first using AI (BP-03a step 2, not a build blocker — build runs against fakes). Sign-in step-2 confirmed. Gmail live check (issue #15): connect aliciagu333+gtmtest@gmail.com and install the Reply watcher once, at the end; not a build blocker.
+Human tasks (Alicia): add Console org + key on localhost when first using AI (BP-03a step 2, not a build blocker — build runs against fakes). Sign-in step-2 confirmed.
 Redirects this phase: 0
 Open asks: see ASK_LEDGER.md (status pending/in-progress)
