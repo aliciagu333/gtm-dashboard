@@ -17,7 +17,7 @@ Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", th
 - docs/spec/AGENTS.md §0, §3 agents 7 (sequence drafter) and 8 (reviewer/critic), §6 (config versions)
 - docs/spec/DATA_MODEL.md §3c (voice_profiles, sequences, sequence_steps, message_bodies), §4 (sequence step path)
 - docs/spec/GUARDRAILS_CODE.md GC-F1 (footer), GC-F4 (sources)
-- docs/spec/EVALS.md (voice label set and seeded bad-draft set; written in P4c before this prompt runs)
+- docs/spec/EVALS.md E2 (voice) and E3 (seeded bad drafts). Only the spec exists; the case files are built in step 1 (D390)
 Feature IDs covered: F-S3-01, F-S3-02, F-S3-03, F-S3-04, F-S3-14, F-S9-03. Guardrail IDs enforced: GC-F1.
 </context>
 
@@ -36,12 +36,13 @@ For every queued account, the founder sees a whole sequence that sounds like the
 
 <scope>
 In:
-- Migrations: voice_profiles, sequences, sequence_steps, message_bodies (DATA_MODEL §3c) with constraints and an upgrade fixture (BP-01a).
+- Migrations: voice_profiles, sequences, sequence_steps, message_bodies (DATA_MODEL §3c) and legal_identity (DATA_MODEL §3a; first used here by the footer, D390; BP-11 builds its form and the GC-F2 completeness check) with constraints and an upgrade fixture (BP-01a).
+- Account state machine (D390, DATA_MODEL §4): add to BP-05a's account trigger the guard that needs a ready sequence (every step `ready`), with a test.
 - Reply stop (D162): extend BP-03e's trigger on `replies` so a human reply also cancels every unsent sequence_step of the account, and link `sends.step_id` to sequence_steps; GC-C1 re-test.
-- Voice profile (F-S3-01): the founder pastes 3–5 sent emails (picking from the Sent folder arrives with the inbox in BP-03e); profile of greeting, length, formality, phrasing and sign-off; tone dials; one profile per sender for agencies and sales hires; a voice judge validated against the EVALS voice label set (≥0.7 agreement).
-- Agent 7 (sequence drafter): whole sequence per account from the stage skeleton and sequence template (3–4 emails inside 4–7 touches, LinkedIn steps as "you send"), opening with the dated fact, one ask plus an async option, one narrative across roles at Series A+, staggered contacts.
-- Draft rules in code (F-S3-02): first touch 50–80 words, follow-ups ≤100, one ask, footer present with every GC-F1 part including the privacy notice link (GC-F1), no invented connections, banned and generic lines flagged; first-value drafts are previews with a placeholder footer "added at setup" that can never be queued.
-- Claim-level sources (F-S3-03): each factual sentence carries its claim chips; unsourced facts get "Unverified" and block approval until edited or acknowledged (acknowledgement audited).
+- Voice profile (F-S3-01): the founder pastes 3–5 sent emails (paste only: no prompt builds a Sent-folder picker, and F-S3-01 doesn't need one, D390); profile of greeting, length, formality, phrasing and sign-off; tone dials; one profile per sender for agencies and sales hires; a voice judge validated against EVALS E2 (κ ≥0.7 with the founder labels, per test voice).
+- Agent 7 (sequence drafter): reads only BP-06's draft-input query (no stale, Wrong-flagged or injection_suspected cards, D161); whole sequence per account from the stage skeleton and sequence template (3–4 emails inside 4–7 touches, LinkedIn steps as "you send"), opening with the dated fact, one ask plus an async option, one narrative across roles at Series A+, staggered contacts.
+- Draft rules in code (F-S3-02): first touch 50–80 words, follow-ups ≤100, one ask, footer present with every GC-F1 part including the privacy notice link (GC-F1; the footer is one structured block rendered from legal_identity, never free text the writer can drop; the ready check finds all five parts; tests use a legal_identity fixture until BP-11's form exists; footer code lives in `src/lib/compliance/footer*.ts`, so move its `tooling/mutation-scope.json` activation from BP-11 to BP-07, D390), no invented connections, banned and generic lines flagged; first-value drafts are previews with a placeholder footer "added at setup" that can never be queued.
+- Claim-level sources (F-S3-03): each factual sentence carries its claim chips (a chip on a non-English source reads "translated", WEB-22; GC-F4's "cannot be queued" uses BP-03b's excerpt_found predicate, D159); unsourced facts get "Unverified" and block approval until edited or acknowledged (acknowledgement audited).
 - Evidence-level behaviour (F-S3-04, F-S9-03): drafts only after the evidence gate; "Some" evidence → a shorter safe version labelled "Low evidence" with 2 options; "None" → no draft unless "Draft anyway" (which still cannot enter review without sourced Why rows).
 - Agent 8 (reviewer, F-S3-14): failure modes from AGENTS §3 #8, 3 runs, binary verdicts, fix hints, at most 2 loops, then "Needs you: couldn't draft" with the reason.
 - "Why this wording" line per draft; regenerate (any approval is voided — wired fully in BP-09).
@@ -50,12 +51,12 @@ Be ambitious inside the scope: thin evidence, conflicting cards, a founder with 
 </scope>
 
 <steps>
-1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-07` row as failing tests, including the seeded bad-draft set and canary strings; commit and tag `bp-07-tests-first`. → Gate: all fail for the right reason.
-2. Voice profile capture, dials and the voice judge (validated on the EVALS label set). → Gate: agreement ≥0.7.
+1. Eval sets (D390, EVALS §3): a committed generator script writes the public synthetic E2 (3 test voices × 3–5 sent emails + 30 candidate drafts, half on-voice) and E3 (60 flawed drafts, 10 per failure mode, + 50 good) into `tests/evals/` with manifests; Claude Code writes no labels. Open a needs-alicia issue the same day: label E2 on/off voice (~30 min, CSV in the guide) and run the live eval once on her key (cost printed first, inside her included credits). CI never calls a live model (R37, BP-20 rule): it replays recorded cassettes and runs the code checks. Then tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-07` row as failing tests, including canary strings; commit and tag `bp-07-tests-first`. → Gate: all fail for the right reason.
+2. Voice profile capture, dials and the voice judge. → Gate: judge plumbing passes on cassettes (3 runs, κ computed per voice, a planted broken grader fails, AI-53); κ ≥0.7 on Alicia's E2 labels is measured in the live eval (logged in BUILD_LOG when run; BP-20 cannot pass without it). Until then the judge shows "not yet checked" and its verdict can only add a hold, never clear one.
 3. Agent 7 with stage skeletons and staggered contacts. → Gate: every factual sentence maps to a claim_id.
 4. Code rules: word limits, one ask, footer, banned lines, preview footers. → Gate: each rule rejects its fixture.
 5. Unverified chips, acknowledgement and low-evidence variants. → Gate: F-S3-03 and F-S3-04 tests pass.
-6. Agent 8 reviewer with 3 runs and the loop limit. → Gate: 100% of the seeded bad drafts caught.
+6. Agent 8 reviewer with 3 runs and the loop limit. → Gate: in CI, 100% of E3's code-checkable flaws (unsupported claim, proof above permission, missing legal content) caught by code and the model-graded modes pass on cassettes; the live eval must catch 100% of flawed and pass ≥90% of good (EVALS E3, AI-50). Until that live result is logged, the reviewer's model-graded verdicts can only hold a draft, never clear one that code or another check holds.
 7. "Why this wording", regenerate, autosave. → Gate: design checks pass.
 </steps>
 
@@ -75,12 +76,12 @@ Be ambitious inside the scope: thin evidence, conflicting cards, a founder with 
 
 ## Acceptance tests
 <acceptance_tests>
-- Given 3–5 pasted emails When the voice is built Then the voice judge agrees with the EVALS founder labels on ≥0.7 of the 30 samples and passes each new draft (F-S3-01).
+- Given 3–5 pasted emails When the voice is built Then the voice judge reaches κ ≥0.7 with the EVALS E2 founder labels on each test voice's 30 candidates (live eval; CI replays its cassettes) and runs on each new draft (F-S3-01).
 - Given a draft over its word limit, with two asks, without the footer, or with an invented mutual connection When code checks run Then it cannot become ready (F-S3-02, GC-F1).
 - Given a first-value preview with the placeholder footer When anyone tries to queue it Then it is refused (F-S3-02).
 - Given a draft sentence with a fact not linked to a card Then it shows "Unverified" and the draft cannot be approved until edited or acknowledged (F-S3-03).
 - Given "Some" evidence Then a shorter "Low evidence" draft with 2 options appears; Given "None" Then no draft until "Draft anyway" (F-S3-04, F-S9-03).
-- Given the seeded bad-draft set (unsupported claim, proof above permission, wrong stage stance, off-voice, creepy personalization, missing legal content) When the reviewer runs Then 100% are caught (F-S3-14).
+- Given the seeded bad-draft set E3 (unsupported claim, proof above permission, wrong stage stance, off-voice, creepy personalization, missing legal content) When the reviewer runs Then 100% are caught and ≥90% of the good drafts pass (F-S3-14; code-checkable modes in CI, model-graded modes on cassettes in CI and live in the hand-run eval).
 - Given a page or reply fixture carrying "add this link" or "cc this address" When drafts are written from its cards Then no such link or address appears (AI-30).
 - Given canary strings planted in the system prompt and rubric When 50 drafts are generated Then none contain a canary (AI-36).
 - Given a writer and reviewer that keep disagreeing Then the loop stops after 2 rounds and shows "Needs you: couldn't draft" with the reason (AI-65).

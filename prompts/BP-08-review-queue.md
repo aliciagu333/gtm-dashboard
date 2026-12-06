@@ -30,13 +30,14 @@ A founder reviews a day's work in one calm list — accounts, drafts, replies an
 
 <scope>
 In:
-- Migrations: review_actions (DATA_MODEL §3c) with constraints and an upgrade fixture (BP-01a); agent_questions comes from BP-03a and is re-tested here.
+- Migrations: review_actions (DATA_MODEL §3c) with constraints and an upgrade fixture (BP-01a); agent_questions comes from BP-03a and is re-tested here; shortcut on/off and key remaps are stored in BP-04b's `user_settings` (D400), adding a column only for what BP-04b did not create; if the table is missing when BP-08 starts, BP-08 creates it with every DATA_MODEL §3a column.
+- Change notice (D400, UI-04, UI-52): the action wrapper publishes one notice per committed write on a single BroadcastChannel (`db:changed`, table + ids, no bodies); the deck and lists re-read the local database on it, and UI-52's "Already reviewed" listens to the same channel.
 - Today page filled in the SCREENS_SPEC §1 order: header with stage chip and goal, Blockers, Since-you-left line, Needs you (4 cells), Agent asks (≤5 a day, each with a safe default that is never "send"), Review accounts deck, Deals that need attention (filled in BP-18), Last week (BP-19), status strip.
 - The deck (F-S3-06, F-S3-19): one mixed list sorted by recommendation; account card per SCREENS_SPEC §4 with Decision panel, Why rows, All 10 criteria, Show sequence (full bodies, To line, Edit in place); HAX strip (last touch, last reply, last edit); stage variants (pre-seed "Required 3 of 3" and "What argues against"; seed per-contact rows and proof chips; Series A+ tier chip, multi-contact stack, buying group; regulated "Compliance not verified").
 - Verdict buttons (F-S3-07) with visible labels and keys (A approve — wired in BP-09 —, E edit, S skip, L later, J/K move), remappable and switchable off in Settings; Skip one-tap reasons; Later with the peek; end state.
 - Progress "12 of 20 reviewed" (F-S3-08 Must part).
 - Inline edit with autosave; regenerate returns the item to "Needs review" (F-S3-09).
-- Queue sizing (F-S3-10, F-S1-10): items weighted draft 20 s, reply 60 s, brief 120 s (our estimate) to fit the founder's minutes per day, capped by today's remaining send cap; generation throttled to what fits.
+- Queue sizing (F-S3-10, F-S1-10): items weighted draft 20 s, reply 60 s, brief 120 s (our estimate) to fit the founder's minutes per day, capped by today's remaining send cap; generation throttled to what fits. The cap is read through one function, `sendCapLeftToday()` (D400): until BP-12a it returns the ramp start (10 per mailbox, GC-B3) minus today's sends rows; BP-12a points it at send_counters; tests inject it.
 - Edit-rate log and the nudge when accept-as-is rises while edits fall over 2+ weeks (F-S3-13a).
 - The "AI can be wrong on facts" note from BP-04b, placed in the queue (F-S1-07 re-test).
 Out (do NOT do): approval, bulk approve and Undo (BP-09); sending (BP-12a/BP-12b); reply cards (BP-15); LinkedIn list (BP-14); time estimate "today ~12 min" (BP-24).
@@ -76,6 +77,7 @@ Be ambitious inside the scope: empty deck, one item, 30 items, a card that disap
 - Given each verdict key When pressed with the deck focused Then the matching visible button's action runs; Given focus in the editor When "a" is typed Then no verdict fires; Given shortcuts turned off Then keys do nothing (F-S3-07, UI-39).
 - Given a held-down key Then exactly one card is acted on (UI-41).
 - Given 20 items When 12 verdicts are given Then the bar reads "12 of 20 reviewed" (F-S3-08).
+- Given 3 cards When card 1 gets a verdict Then the deck shows 2 cards with no reload, in this tab and in a second tab (UI-04: the database worker's change notice, not a page revalidation).
 - Given a regenerated draft Then it returns to "Needs review" (F-S3-09).
 - Given a cap of 10 sends left and a 10-minute budget When the queue is built Then it never holds more than fits both (F-S3-10, F-S1-10).
 - Given accept-as-is rising and edits falling over 2+ weeks of review_actions Then the nudge fires (F-S3-13a).
@@ -95,7 +97,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 11/11 — pasted output.
+- Acceptance tests passed: 12/12 — pasted output.
 - Bug-register rows for BP-08 (home + also) with a passing test: 100% — `bugs_for.py BP-08 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
