@@ -9,7 +9,8 @@
 - **Secrets:** no Vault. The founder's Anthropic key lives in a separate local store, never in backups (SEC-52). Google access tokens live in memory only. `mailboxes.vault_secret_id`, `provider_grant_ref`, `inbound_token_hash` are dropped.
 - **Jobs:** a local `jobs` table (kind, run_after, attempts, idempotency_key, status, last_error) run by the leader tab; replaces pg_cron/Trigger.dev. Heartbeats in `job_heartbeats`.
 - **New tables:** `backups` (time, change_counter, device_id, checksum, verified_at, drive_file_id), `devices` (device_id, name, last_seen, holds_send_lock), `settings_local`, `diagnostics` (redacted error log), `reply_checks` reused for Gmail history checkpoints (history_id, checked_at) alongside the manual-path answers (a kind column). BP-03e creates mailboxes, sends, reply_checks, replies and reply_bodies; person/account/step links are nullable until BP-05a and BP-07 add them (D162).
-- **Suppression:** per founder (one database); hashed records survive deletes and restores (restore re-applies opt-outs newer than the backup from the Gmail check log).
+- **Suppression:** per founder (one database); hashed records survive deletes and restores (restore re-applies opt-outs newer than the backup from the Gmail check log). The table keeps its §3d name `suppression_global`.
+- **Pepper (D169):** no Vault, so `email_hash` / `domain_hash` use a per-founder random pepper created once and stored in the database, so backups and restores keep hashes matching; it is never rotated (D101).
 - **Retention/erasure (§8):** applies to the local database and every Drive backup version (erasure rewrites or prunes backups containing the person).
 
 ## 1. Conventions
@@ -133,6 +134,8 @@ The view `account_fit` returns integers only:
 
 ## 4. State machines
 A trigger rejects any transition not listed, and every move writes a history row.
+
+**Who builds the Account guards (D169).** BP-05a builds the trigger, every transition below, the history rows and the guards it can read: gates, N, required criteria, step 0, suppression, the 90-day recontact rule, parked on a disqualifier. A transition whose guard reads a table not built yet is rejected until that prompt adds its guard with a test: BP-06 (sourced Why them + Why now, emails verified), BP-07 (sequence ready), BP-09 (Owner approval, Undo), BP-12b (first step sent), BP-15 (reply captured), BP-16 (meeting booked), BP-17 (outcome confirmed), BP-18 (close with a reason).
 
 **Account**
 | From → To | Guard |
