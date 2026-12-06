@@ -56,7 +56,7 @@ Be ambitious inside the scope: thin evidence, conflicting cards, a founder with 
 3. Agent 7 with stage skeletons and staggered contacts. → Gate: every factual sentence maps to a claim_id.
 4. Code rules: word limits, one ask, footer, banned lines, preview footers. → Gate: each rule rejects its fixture.
 5. Unverified chips, acknowledgement and low-evidence variants. → Gate: F-S3-03 and F-S3-04 tests pass.
-6. Agent 8 reviewer with 3 runs and the loop limit. → Gate: in CI, 100% of E3's code-checkable flaws (unsupported claim, proof above permission, missing legal content) caught by code and the model-graded modes pass on cassettes; the live eval must catch 100% of flawed and pass ≥90% of good (EVALS E3, AI-50).
+6. Agent 8 reviewer with 3 runs and the loop limit. → Gate: in CI, 100% of E3's code-checkable flaws (unsupported claim, proof above permission, missing legal content) caught by code and the model-graded modes pass on cassettes; the live eval must catch 100% of flawed and pass ≥90% of good (EVALS E3, AI-50). Until that live result is logged, the reviewer's model-graded verdicts can only hold a draft, never clear one that code or another check holds.
 7. "Why this wording", regenerate, autosave. → Gate: design checks pass.
 </steps>
 

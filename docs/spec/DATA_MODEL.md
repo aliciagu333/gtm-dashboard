@@ -90,7 +90,7 @@ The view `account_fit` returns integers only:
 | sequences | An account's whole plan; version, status, content_hash | C: one live sequence per account |
 | sequence_steps | One touch; person_id, step_no, day_offset, channel, status, unusual_reasons, scheduled_for, sent_at, provider_message_id, idempotency_key | C: unique idempotency_key; idx (status, scheduled_for) |
 | message_bodies | Text versions; step or reply_draft, subject, body, author, claim_ids, unverified_ack_by | T + App: footer present, word limit met, and no unacknowledged Unverified fact, or the step can't become `ready` |
-| approvals | Owner approval; subject_type (sequence/reply), approver_id, method, bulk_batch_id, content_hash, rule_version, undone_at | T: approver = active Owner. C: a reply approval is always single, with no batch. T: a content change voids the approval |
+| approvals | Owner approval; subject_type (sequence/reply), subject_id, subject_version, approver_id, method, bulk_batch_id, content_hash, rule_version, undone_at | T: approver = active Owner. C: a reply approval is always single, with no batch. T: a content change voids the approval |
 | bulk_batches | Approve-all summary; summary, held_back | Held back: new segment, edited by others, required criterion missing, compliance unknown |
 | owner_requests | "Send to {Owner}"; prepared_by, status (waiting/returned/approved/withdrawn), owner_note, last_nudged_at | T: one nudge a day |
 | review_actions | Approve/edit/reject/skip; reason_code, edit_diff, seconds, opened_evidence | Feeds the edit-rate nudge |
@@ -155,7 +155,8 @@ A trigger rejects any transition not listed, and every move writes a history row
 - **Email path:** draft → ready (reviewer agent + code checks) → approved → scheduled (recipient work hours) → preflight (internal: the `canSend` check, ≤60 s; there is no cancellable hold, D84) → sending → sent, failed_not_sent, or send_unknown (timeout or 5xx: never retried automatically; proof comes from the Sent folder, found by Message-ID through the mail adapter (D109), or the Owner's decision; a manual resend reuses send_key and message_id, D108).
 - **Edits after approval** void approval for all unsent steps (→ blocked); the Owner re-approves version n+1 (GC-A2).
 - **Before sent, a step can also move to:**
-  - cancelled: reply, opt-out, bounce or Undo
+  - cancelled: reply, opt-out or bounce
+  - ready: Undo before the first send (approved or scheduled → ready, account approved → awaiting_owner; D175)
   - blocked: pause, Owner away, open reply check, cap full or a failed gate. It returns to scheduled when cleared.
 - **LinkedIn path:** approved → to_paste → pasted → marked_sent (human only). to_paste and pasted → cancelled or blocked for the same causes as email (GC-J2).
 
