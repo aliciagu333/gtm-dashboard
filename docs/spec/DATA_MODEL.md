@@ -59,7 +59,7 @@
 | agencies, agency_members | Agency org; members hold Admin seats in clients | No client data |
 | signoff_links, signoff_decisions | Guest sign-off; token_hash, password_hash, expires_at, revoked_at; item, verdict, notes | C: expires_at ≤ created_at + 30 days |
 | user_settings | Per user: li_notice_accepted_at, li_daily_cap (default 15), key remaps, plain_language (D111) | C: li_daily_cap 0–30 |
-| legal_identity | Footer identity; legal_entity, postal_address, privacy_url, retention_months (12), edgar_user_agent | The send gate needs all of them |
+| legal_identity | Footer identity (created BP-07 for the footer, form in BP-11, D173); legal_entity, postal_address, privacy_url, retention_months (12), edgar_user_agent | The send gate needs all of them |
 
 ### 3b. Research and evidence
 | Table | Purpose; key columns | Constraints |
@@ -70,7 +70,7 @@
 | icp_rubrics, icp_criteria | Versioned rubric per stage; position, label, required, freshness_days | C: position 1–10, unique per rubric |
 | accounts | Company; domain_norm, registry_ids, segment_id, status, tier, owner_user_id, snoozed_until, disqualifier | C: unique (workspace_id, domain_norm); idx (workspace_id, status, tier) |
 | account_status_history | Every transition; from, to, reason, actor | Append-only |
-| people | Contact; account_id, title, role_reason, email, email_hash, email_status (unverified/valid/invalid), region, uk_sole_trader, casl_proof_claim_id, first_collected_at, linkedin_url, linkedin_url_origin | C: unique (workspace_id, email); linkedin_url needs origin ∈ {founder_entered, public_page_link}; trigram index on name |
+| people | Contact; account_id, title, role_reason, email, email_hash, email_status (unverified/valid/invalid/founder_confirmed; founder_confirmed counts as valid, D172), email_verified_via (published_source/gmail_history/founder), email_checked_at, email_confirmed_by, region, uk_sole_trader, casl_proof_claim_id, first_collected_at, linkedin_url, linkedin_url_origin | C: unique (workspace_id, email); linkedin_url needs origin ∈ {founder_entered, public_page_link}; trigram index on name |
 | sources | Public page or founder input; url, publisher, kind, tier, published_at, fetched_at, content_hash, signal (news/hiring/funding/launch/docs/github, null for other pages; D161), injection_suspected (default false; such a source is kept out of every draft, D161). Snapshot columns (D159): host (registrable domain, lower-case, punycode), provenance (user / search / qx_followable / founder_input), outcome (ok / js_required / blocked / partial / not_found / unreadable) + outcome_reason, media_type, snapshot_text, size_bytes, lang, truncated, run_id | C: url not null; url !~* '(linkedin\.com|lnkd\.in)'; host not in (linkedin.com, lnkd.in); outcome = ok ⇒ snapshot_text and content_hash not null |
 | evidence_claims | One sourced fact; subject (normalized company domain until accounts exist), field (QX field name, D161), claim_text, quote, source_id, stated_or_inferred, disconfirming, flagged_wrong_at. Check columns (D159): excerpt_found, quote_start, quote_end (offsets into the snapshot), dom_region (main / nav / footer / other / unknown), checked_at | C: source_id not null; quote not null; quote ≤14 words; excerpt_found true needs a source with outcome = ok; field in the QX field set for the source's kind (App, D161). T: excerpt_found is set only by the quote checker against the stored snapshot |
 | criterion_checks | Criterion state per account; criterion_id, state, claim_id, source_date, checked_at, expires_at, override_by, override_note | C: state = unknown or claim_id not null. T: expires_at = source_date + freshness_days. Unique (account_id, criterion_id) |
@@ -120,14 +120,14 @@ The view `account_fit` returns integers only:
 ### 3e. Learning, runs, audit, rights
 | Table | Purpose; key columns |
 |---|---|
-| events | Append-only learning log; type, subject, variant_id, segment_id, payload, version, source |
+| events | Append-only learning log (created BP-06, D172); type (LEARNING §1 events + evidence_wrong), account_id, person_id, segment_id, stage, variant_id, prompt_version, config_version, actor_kind, actor_id, subject, payload, version, source, at | T: no UPDATE or DELETE except erase_person() nulling person_id (§8) |
 | lessons, lesson_decisions | statement, n, period, metric, verdict, is_judgment; Keep/Undo by the Owner or a delegate |
 | stage_rules | Editable thresholds; stage, key, value, is_judgment ("our estimate") |
 | judge_reports | judge, version, TPR, TNR, kappa |
 | agent_runs | job_type, langfuse_trace_id not null, model, prompt_version, person_ids, tokens, cost_usd, status, error |
 | cost_ledger | day, usd; discovery stops at 80% of the cap, research and drafting at 100%; triage, opt-outs and kits never stop |
 | agent_questions | question, options, expires_at, safe_default (never send) |
-| notifications_outbox | type, recipient, payload (no bodies), sent_at |
+| notifications_outbox | Created BP-09 (D175); type, channel (in_app/browser/email_self), recipient (always the signed-in founder, D116), payload (no bodies), read_at, sent_at |
 | audit_log | at, actor_kind, actor_id, action, subject, rule_version, detail (no bodies), prev_hash, row_hash |
 | dsr_requests | person ref, type (export/delete), logged_by, due_at (+30 days), done_at |
 

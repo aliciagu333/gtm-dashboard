@@ -30,12 +30,14 @@ The Owner approves an account's whole plan once, or a batch of fully qualified a
 
 <scope>
 In:
-- Migrations: approvals, bulk_batches and notifications (DATA_MODEL §3c/§3e) with constraints and an upgrade fixture (BP-01a).
+- Migrations: approvals, bulk_batches and notifications_outbox (DATA_MODEL §3c/§3e; the spec's name, CC-10; one row per notification with channel in-app / browser / email-to-self, read_at for the in-app list and sent_at for email, D175) with constraints and an upgrade fixture (BP-01a).
+- Account state machine (D175, DATA_MODEL §4): add to BP-05a's account trigger the guards that need an approval (awaiting_owner → approved only with a live Owner approval; Undo moves the account back to awaiting_owner), with tests.
+- Mutation scope (D175): the approval functions are safety core (GC-A1, A2, A6), so put them in `src/lib/approval/` and add `src/lib/approval/**` to `tooling/mutation-scope.json` (activatedBy BP-09) and the `stryker.conf.json` mutate list.
 - Notifications (D116 as amended by D118): an in-app notifications list and browser notifications; optionally an email to the founder's own address through their Gmail (BP-03e adapter) whose recipient is always the signed-in founder, never anyone in `people`, enforced by a lint and a database test. BP-23 adds digests and preferences.
 - approve_sequence(), approve_bulk() and the reply-approval stub (single only) as the only write paths; triggers re-check the active Owner and session (GC-A1, GC-A6).
 - Content hash over the exact sequence shown, computed by the database worker; edits after approval void approval for all unsent steps, which become blocked until the Owner re-approves version n+1 with a diff (GC-A2).
 - Approve on the deck (A) for the Owner.
-- Forced pause on unusual items (F-S3-15): new segment, new claim type, first touch to C-level, EU/UK/CA recipient, price or money claim, draft influenced by inbound content, new sending domain — Approve enabled only after the evidence is opened.
+- Forced pause on unusual items (F-S3-15): new segment, new claim type, first touch to C-level, EU/UK/CA recipient, price or money claim, draft influenced by inbound content, new sending domain (D175: the sending mailbox's domain has no `sends` row with status sent yet; no sending_domains table is needed) — Approve enabled only after the evidence is opened.
 - Bulk approve (F-S3-17): Owner only from Review accounts; eligibility per GC-A4; held back per GC-A5; summary (company names, people, emails, LinkedIn you send, first and last start dates under the cap); focus to the summary heading; "Approve N" or "Approve N−1" with held-back reasons.
 - Deck feedback (F-S3-18): status line and toast "Approved. First email {day time} their time to {name}. Undo"; counter "2 of 5 · 1 approved"; Undo (Owner only) until the first send (GC-A9).
 - Stage switch: each active account gets one "Keep or redraft for {stage}?" agent question; approved sequences keep their approved text (D104, F-S1-05 re-test).

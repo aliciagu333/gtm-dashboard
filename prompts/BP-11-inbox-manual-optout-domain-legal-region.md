@@ -28,7 +28,7 @@ A founder who connects Gmail — or chooses to copy and send each email themselv
 
 <scope>
 In:
-- Migrations: legal_identity, opt_out_events, with constraints and upgrade fixtures; `suppress()` writing to suppression (BP-13 adds cancellation everywhere and the 48 h check).
+- Migrations: opt_out_events (legal_identity is created by BP-07 for the footer, D173; this prompt adds its form and the GC-F2 completeness check), with constraints and upgrade fixtures; `suppress()` writing to suppression (BP-13 adds cancellation everywhere and the 48 h check).
 - Inbox step: "Connect Gmail" (BP-03e consent) or "Copy and send yourself"; GC-A8: the sending address must equal the signed-in founder's Gmail (or a verified alias, EM-14).
 - Manual path (F-S4-01 Must): copied text always includes sender identity, postal address, privacy line, opt-out line and the mailto unsubscribe link; "Copy email", "Mark sent" (recorded on the step; BP-12a counts it against the cap) and "They replied" per item; the daily "Any replies to these?" check (blocking is BP-13, GC-D7); no Google Cloud steps needed.
 - Opt-out (GC-D6): `List-Unsubscribe: <mailto:{founder}?subject=unsubscribe>` header plus a visible footer line "Reply STOP or click unsubscribe"; the BP-03e reply check recognises the subject and STOP/unsubscribe words by code (no AI) and calls `suppress()`.
