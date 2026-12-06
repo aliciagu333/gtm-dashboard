@@ -10,6 +10,7 @@ export interface E2EConfig {
   autoSignedIn?: boolean;
   driveQuota?: boolean;
   forceMove?: boolean;
+  seedQuestion?: boolean;
 }
 
 export interface CleanPage {

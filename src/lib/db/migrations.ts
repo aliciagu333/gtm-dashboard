@@ -235,7 +235,109 @@ create table devices (
 );
 `;
 
+// v3 (BP-03a): the local run log (F-X-07, AI-68, DB-92). One row per model run an agent makes.
+// Person data is stored only hashed in person_ids; free text is masked in input_masked/
+// output_masked; request_id is NOT NULL so every run is attributable. No secret-named column
+// (the AI key lives in its own store, never here — SEC-52), and every instant is timestamptz.
+const RUN_LOG_V3 = `
+create table agent_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  job_type text not null,
+  trace_id text not null,
+  model text not null,
+  prompt_version text not null,
+  config_version text,
+  person_ids jsonb not null default '[]'::jsonb,
+  input_masked text,
+  output_masked text,
+  usage jsonb not null default '{}'::jsonb,
+  cost_usd numeric not null default 0,
+  request_id text not null,
+  status text not null,
+  outcome text,
+  stop_details jsonb,
+  error text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index agent_runs_ws on agent_runs (workspace_id, created_at desc);
+
+-- An output (a draft, a captured fact, …) links back to the run that produced it (F-X-07).
+create table agent_outputs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  run_id uuid not null references agent_runs(id) on delete restrict,
+  kind text not null,
+  created_at timestamptz not null default now()
+);
+create index agent_outputs_run on agent_outputs (run_id);
+
+create trigger agent_runs_touch before update on agent_runs for each row execute function _set_updated_at();
+`;
+
+// v4 (BP-03a): the local job queue (JOB-01/02/04/06/08/17/39/44/45, AI-66/67). Leader-tab runs
+// jobs; the idempotency_key is a deterministic hash of kind+workspace+payload (never random) so
+// retries dedupe. schema_version lets an old tab refuse a job from a newer app. Heartbeats let a
+// stuck job be reaped. All instants are timestamptz; no secret-named column.
+const JOBS_V4 = `
+create table jobs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null,
+  payload jsonb not null default '{}'::jsonb,
+  schema_version integer not null default 1,
+  idempotency_key text not null,
+  run_after timestamptz not null,
+  status text not null default 'queued'
+    check (status in ('queued','running','done','retrying','paused','stuck','skipped')),
+  attempts integer not null default 0,
+  max_attempts integer not null default 3,
+  last_error text,
+  watermark timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, idempotency_key)
+);
+create index jobs_due on jobs (run_after) where status in ('queued','retrying');
+
+create table job_heartbeats (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references jobs(id) on delete cascade,
+  at timestamptz not null default now(),
+  note text
+);
+create index job_heartbeats_job on job_heartbeats (job_id, at desc);
+
+create trigger jobs_touch before update on jobs for each row execute function _set_updated_at();
+`;
+
+// v5 (BP-03a): agent questions to the founder (AGENTS §3.13). A question has a safe default that
+// is applied on expiry; the default is NEVER a send (enforced in code before insert). No
+// secret-named column; all instants timestamptz.
+const AGENT_QUESTIONS_V5 = `
+create table agent_questions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  question text not null,
+  options jsonb not null default '[]'::jsonb,
+  safe_default text not null,
+  expires_at timestamptz not null,
+  unlocks text,
+  status text not null default 'open' check (status in ('open','answered','expired')),
+  answer text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index agent_questions_open on agent_questions (workspace_id, status) where status = 'open';
+
+create trigger agent_questions_touch before update on agent_questions for each row execute function _set_updated_at();
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
+  { version: 3, name: "0003_run_log", sql: RUN_LOG_V3 },
+  { version: 4, name: "0004_jobs", sql: JOBS_V4 },
+  { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
 ];

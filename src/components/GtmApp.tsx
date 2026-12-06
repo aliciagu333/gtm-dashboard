@@ -27,14 +27,24 @@ import { TabBar } from "./ds/TabBar";
 import { ActivityLog } from "./ds/ActivityLog";
 import { StatusLine } from "./ds/StatusLine";
 import { MoveScreen } from "./ds/MoveScreen";
+import { AiKeyPanel } from "./ds/AiKeyPanel";
+import { AgentQuestion } from "./ds/AgentQuestion";
+import type { KeyStore } from "@/lib/ai/keystore";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
+
+interface OpenQuestion {
+  id: string;
+  question: string;
+  options: { id: string; label: string }[];
+}
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
+const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-export function GtmApp({ page }: { page: "home" | "data" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -49,11 +59,21 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
   const [moved, setMoved] = useState(false);
   const [permanentOrigin, setPermanentOrigin] = useState("");
 
+  // Settings -> AI (BP-03a).
+  const [keyMasked, setKeyMasked] = useState<string | null>(null);
+  const [keyStatus, setKeyStatus] = useState<string | null>(null);
+  const [keyHelp, setKeyHelp] = useState(false);
+  const [keyInput, setKeyInput] = useState("");
+  const [question, setQuestion] = useState<OpenQuestion | null>(null);
+  const [askStatus, setAskStatus] = useState<string | null>(null);
+
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
   const managerRef = useRef<BackupManager | null>(null);
   const tokenRef = useRef<GoogleToken | null>(null);
   const sharedRef = useRef<SharedToken | null>(null);
+  const keyStoreRef = useRef<KeyStore | null>(null);
+  const wsIdRef = useRef<string | null>(null);
 
   const refreshChip = useCallback(async () => {
     if (managerRef.current) setChip(await managerRef.current.chip());
@@ -139,6 +159,39 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         setReady(true);
         await refreshChip();
+
+        // Settings -> AI (BP-03a). The key store is separate from the database; it is loaded on
+        // demand so it stays out of the first-load bundle (UI-92). Seed and load any open
+        // question for the ASK.answer e2e / the real product.
+        if (page === "settings") {
+          const wsRow = await db.query<{ id: string }>("select id from workspaces limit 1");
+          if (cancelled) return;
+          wsIdRef.current = wsRow.rows[0].id;
+          const { KeyStore: KeyStoreCls, memoryBackend, idbBackend, maskKey } = await import("@/lib/ai/keystore");
+          const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
+          keyStoreRef.current = keyStore;
+          const existingKey = await keyStore.get();
+          if (!cancelled && existingKey) setKeyMasked(maskKey(existingKey));
+          if (cfg?.seedQuestion) {
+            const { openQuestion } = await import("@/lib/jobs/questions");
+            await openQuestion(db, {
+              ws: wsIdRef.current,
+              question: "Is Dana the right contact at Acme?",
+              options: [
+                { id: "yes", label: "Yes" },
+                { id: "no", label: "No, skip" },
+              ],
+              safeDefault: "no",
+              expiresAtMs: nowMs() + 86_400_000,
+            });
+          }
+          const q = await db.query<{ id: string; question: string; options: { id: string; label: string }[] }>(
+            "select id, question, options from agent_questions where status = 'open' order by created_at desc limit 1",
+          );
+          if (!cancelled && q.rows.length) {
+            setQuestion({ id: q.rows[0].id, question: q.rows[0].question, options: q.rows[0].options });
+          }
+        }
       } catch (e) {
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
       }
@@ -230,8 +283,91 @@ export function GtmApp({ page }: { page: "home" | "data" }) {
     setNotice("Everything on this device was deleted. Your Drive backups are untouched.");
   }, [deleteText]);
 
+  const onSaveKey = useCallback(async () => {
+    const db = dbRef.current;
+    const store = keyStoreRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !store || !ws) return;
+    const { saveKey } = await import("@/lib/ai/key-actions");
+    const { maskKey } = await import("@/lib/ai/keystore");
+    const r = await saveKey(db, store, { role: "owner", ws, actorId: null }, keyInput);
+    if (!r.ok) {
+      setKeyStatus(r.message);
+      return;
+    }
+    setKeyMasked(maskKey(keyInput));
+    setKeyInput("");
+    // Confirm the key with one tiny model call (the fake transport in e2e, real otherwise).
+    const { callModel } = await import("@/lib/ai/client");
+    const cfg = cfgRef.current;
+    const transport = cfg
+      ? (await import("@/lib/app/fakes-bridge")).fakeAnthropicTransport()
+      : (await import("@/lib/ai/transport")).anthropicTransport(() => store.get());
+    const res = await callModel(
+      { tier: "small", messages: [{ role: "user", content: "ping" }], maxTokens: 16 },
+      { transport, nowMs, sleep: sleepMs },
+    );
+    setKeyStatus(res.outcome === "ok" ? "Key works." : `That key didn't work: ${res.message ?? res.outcome}`);
+  }, [keyInput]);
+
+  const onRemoveKey = useCallback(async () => {
+    const db = dbRef.current;
+    const store = keyStoreRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !store || !ws) return;
+    const { removeKey } = await import("@/lib/ai/key-actions");
+    const r = await removeKey(db, store, { role: "owner", ws, actorId: null });
+    if (r.ok) {
+      setKeyMasked(null);
+      setKeyStatus("Key removed.");
+    }
+  }, []);
+
+  const onAnswerQuestion = useCallback(
+    async (choice: string) => {
+      const db = dbRef.current;
+      const ws = wsIdRef.current;
+      if (!db || !ws || !question) return;
+      const { answerQuestion } = await import("@/lib/jobs/questions");
+      const r = await answerQuestion(db, { ws, id: question.id, choice });
+      if (r.ok) {
+        setAskStatus("Thanks — saved.");
+        setQuestion(null);
+      }
+    },
+    [question],
+  );
+
   if (moved) {
     return <MoveScreen permanent={permanentOrigin} />;
+  }
+
+  if (page === "settings") {
+    return (
+      <main>
+        <h1>Settings</h1>
+        {!ready ? (
+          <StatusLine message="Loading your settings…" />
+        ) : (
+          <>
+            <AiKeyPanel
+              keyMasked={keyMasked}
+              status={keyStatus}
+              showHelp={keyHelp}
+              value={keyInput}
+              onChange={setKeyInput}
+              onSave={onSaveKey}
+              onRemove={onRemoveKey}
+              onHelp={() => setKeyHelp((v) => !v)}
+            />
+            {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
+          </>
+        )}
+        <p>
+          <a href="/">Back to the app</a>
+        </p>
+      </main>
+    );
   }
 
   if (page === "data") {

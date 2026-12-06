@@ -1,10 +1,10 @@
 # Status
-> Purpose: where the project is right now · Load: hot · Updated: 2026-12-05 · Format: STANDARDS.md §1
+> Purpose: where the project is right now · Load: hot · Updated: 2026-12-06 · Format: STANDARDS.md §1
 
 Phase: P6 build, browser-first $0 website (R37, D118). Product, not hackathon (R33)
-Now: BP-02 app shell + design-system built on `bp-02` — full ladder green (checks 17, unit 58, acceptance 70, e2e 32, control-inventory 3, bugs 208, mutation 120, performance 2); the control-inventory + performance rungs activated and pass (0 untested controls, first-load <200 KB). Design system hand-built against tokens.css with zero new runtime deps (D148). Reviewer substantive-PASS. PR #4's 3-engine CI then surfaced 2 Firefox e2e failures (local verify:full is Chromium-only, D131); fixed at the real cause as **D149** — PWA "opens offline" test rewritten to the real cache-served load path + offline-reload render (stronger), ⓘ hit-area rounds Firefox's sub-pixel boundingBox, and a real macOS-WebKit Safari bug (buttons don't focus on click → ⓘ Esc-close dead, UI-47) fixed in Info.tsx. `CI=1 playwright test` 96/96 across chromium+firefox+webkit; verify:full green; reviewer (fresh) PASS. Pushing D149 to bp-02 → PR #4 CI → merge.
-Next: BP-03a (per BUILD_PLAN order).
+Now: BP-03a (AI platform 1) built on `bp-03a` — founder's own Anthropic key store (non-exportable WebCrypto, separate from PGlite), the one model client (browser-direct CORS, pinned registry + retired-model guard, plain outcomes for every non-success stop, one retry layer, pacer ≤2, pause_turn, prompt caching, send-tool ban), local run log `agent_runs` (hashed persons, NOT NULL request_id), local job queue `jobs`/`job_heartbeats` (deterministic idempotency, step-level exactly-once, stuck-reap, overdue re-eval, tz-change recompute), agent questions (safe default never a send), and Settings → AI UI. Full ladder GREEN: checks 17, unit 58, acceptance 90, e2e 35, control-inventory 3, bugs 271, mutation 120, performance 2 (0 failures, 0 untested controls). Migrations v3/v4/v5 added (all timestamptz, no secret-named columns). All writes route through the action wrapper / writeInfra (BR-3 scan green). Decisions D151–D156 recorded. Reviewer (fresh context): VERDICT PASS — no weakened test or safety guard. Committing → push bp-03a → PR → 3-engine CI → merge.
+Next: BP-03b (per BUILD_PLAN order).
 Blockers: none.
-Human tasks (Alicia): none pending (sign-in step-2 confirmed).
+Human tasks (Alicia): widen tooling/mutation-scope.json to cover BP-03a safety code (D152, owner-sealed file); add Console org + key on localhost when first using AI (BP-03a step 2, not a build blocker — build runs against fakes). Sign-in step-2 confirmed.
 Redirects this phase: 0
 Open asks: see ASK_LEDGER.md (status pending/in-progress)
