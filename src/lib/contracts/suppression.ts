@@ -5,7 +5,8 @@
 // BP-26. Two homes, two conformance suites: suppression-check (BP-05a) and suppression-write
 // (BP-11). Callers pass raw addresses and domains: hashing (HMAC with the founder's pepper,
 // table suppression_global) happens inside, never in the caller. There is no remove: an
-// opt-out can never be undone (GC-D4).
+// opt-out can never be undone (GC-D4). Suppression holds in every workspace of the founder
+// (GC-D1; suppression_global has no workspace_id): `ws` is the caller's workspace, for audit.
 
 /** DATA_MODEL §2 suppression_reason. */
 export type SuppressionReason =

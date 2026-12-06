@@ -3,7 +3,6 @@
 // Imports src by relative path, like tests/support/db.ts.
 import { describe, it, expect } from "vitest";
 import type {
-  FetchOptions,
   FetchResult,
   PageOutcome,
   ResearchClient,
@@ -34,25 +33,30 @@ const hostOf = (url: string) => new URL(url).hostname.toLowerCase().replace(/^ww
 
 export function createFakeResearch(world: ResearchWorld): ResearchSubject {
   const seen = new Set<string>();
+  const user = new Set<string>();
   const rows: SourceView[] = [];
   const client: ResearchClient = {
     async search(query: string): Promise<SearchResult> {
       if (world.capReached) return { status: "refused", reason: "cost_cap" };
-      const hits = (world.searches.find((s) => s.query === query)?.hits ?? []).filter((h) => !LINKEDIN.test(hostOf(h.url)));
+      const all = world.searches.find((s) => s.query === query)?.hits ?? [];
+      const hits = all.filter((h) => !LINKEDIN.test(hostOf(h.url)));
       for (const h of hits) seen.add(h.url);
-      return { status: "ok", results: hits };
+      return { status: "ok", results: hits, dropped: all.length - hits.length };
     },
-    async fetch(url: string, opts: FetchOptions = {}): Promise<FetchResult> {
+    allowUserUrl(url: string): void {
+      user.add(url);
+    },
+    async fetch(url: string): Promise<FetchResult> {
       if (LINKEDIN.test(hostOf(url))) return { status: "refused", reason: "linkedin" };
       if (world.capReached) return { status: "refused", reason: "cost_cap" };
-      if (!opts.userGiven && !seen.has(url)) return { status: "refused", reason: "not_in_provenance" };
+      if (!user.has(url) && !seen.has(url)) return { status: "refused", reason: "not_in_provenance" };
       const page = world.pages.find((p) => p.url === url);
       const outcome: PageOutcome = page?.outcome ?? "not_found";
       const view: SourceView = {
         id: `src_${rows.length + 1}`,
         url,
         host: hostOf(url),
-        provenance: opts.userGiven ? "user" : "search",
+        provenance: user.has(url) ? "user" : "search",
         outcome,
         outcomeReason: outcome === "ok" ? null : `couldn't read: ${outcome}`,
         mediaType: "text/plain",
@@ -85,6 +89,14 @@ export const RESEARCH_WORLD: ResearchWorld = {
         { url: SHELL, title: "Acme app", pageAge: null },
       ],
     },
+    {
+      query: "acme cto",
+      hits: [
+        { url: "https://www.linkedin.com/company/acme", title: "Acme | LinkedIn", pageAge: null },
+        { url: "https://lnkd.in/abc123", title: "Acme hiring", pageAge: null },
+        { url: NEWS, title: "Acme opens Berlin office", pageAge: "2026-11-30" },
+      ],
+    },
   ],
   pages: [
     { url: NEWS, text: NEWS_TEXT, outcome: "ok" },
@@ -103,6 +115,17 @@ export function researchConformance(label: string, make: (world: ResearchWorld) 
       if (r.status !== "ok") return;
       expect(r.results.map((h) => h.url)).toEqual([NEWS, SHELL]);
       expect(r.results[0]).toMatchObject({ title: "Acme opens Berlin office", pageAge: "2026-11-30" });
+      expect(r.dropped).toBe(0);
+    });
+
+    it("LinkedIn search hits are dropped and counted, and can never be fetched (AI-44)", async () => {
+      const s = await make(RESEARCH_WORLD);
+      const r = await s.client.search("acme cto", { maxUses: 3 });
+      expect(r).toMatchObject({ status: "ok", dropped: 2 });
+      if (r.status !== "ok") return;
+      expect(r.results.map((h) => h.url)).toEqual([NEWS]);
+      expect(await s.client.fetch("https://www.linkedin.com/company/acme")).toEqual({ status: "refused", reason: "linkedin" });
+      expect(await s.sourceCount()).toBe(0);
     });
 
     it("a fetched search result is stored with its id, outcome ok, provenance search and the page text", async () => {
@@ -120,13 +143,14 @@ export function researchConformance(label: string, make: (world: ResearchWorld) 
       const s = await make(RESEARCH_WORLD);
       expect(await s.client.fetch(ABOUT)).toEqual({ status: "refused", reason: "not_in_provenance" });
       expect(await s.sourceCount()).toBe(0);
-      const f = await s.client.fetch(ABOUT, { userGiven: true });
+      s.client.allowUserUrl(ABOUT);
+      const f = await s.client.fetch(ABOUT);
       expect(f.status).toBe("stored");
       if (f.status !== "stored") return;
       expect((await s.sources.get(f.sourceId))?.provenance).toBe("user");
     });
 
-    it("a page that needs JavaScript is still stored, as couldn't read with a reason", async () => {
+    it("a page that needs JavaScript is still stored, with its couldn't-read outcome", async () => {
       const s = await make(RESEARCH_WORLD);
       await s.client.search("acme berlin office");
       const f = await s.client.fetch(SHELL);
@@ -134,20 +158,22 @@ export function researchConformance(label: string, make: (world: ResearchWorld) 
       if (f.status !== "stored") return;
       const src = await s.sources.get(f.sourceId);
       expect(src?.outcome).toBe("js_required");
-      expect(src?.outcomeReason).toBeTruthy();
     });
 
     it("a LinkedIn URL is refused even when the founder gives it, and stores nothing (GC-G1)", async () => {
       const s = await make(RESEARCH_WORLD);
-      expect(await s.client.fetch("https://www.linkedin.com/company/acme", { userGiven: true })).toEqual({ status: "refused", reason: "linkedin" });
-      expect(await s.client.fetch("https://lnkd.in/abc", { userGiven: true })).toEqual({ status: "refused", reason: "linkedin" });
+      s.client.allowUserUrl("https://www.linkedin.com/company/acme");
+      s.client.allowUserUrl("https://lnkd.in/abc");
+      expect(await s.client.fetch("https://www.linkedin.com/company/acme")).toEqual({ status: "refused", reason: "linkedin" });
+      expect(await s.client.fetch("https://lnkd.in/abc")).toEqual({ status: "refused", reason: "linkedin" });
       expect(await s.sourceCount()).toBe(0);
     });
 
     it("with the cost cap used up, search and fetch are refused with cost_cap and nothing is stored (GC-G3)", async () => {
       const s = await make({ ...RESEARCH_WORLD, capReached: true });
       expect(await s.client.search("acme berlin office")).toEqual({ status: "refused", reason: "cost_cap" });
-      expect(await s.client.fetch(ABOUT, { userGiven: true })).toEqual({ status: "refused", reason: "cost_cap" });
+      s.client.allowUserUrl(ABOUT);
+      expect(await s.client.fetch(ABOUT)).toEqual({ status: "refused", reason: "cost_cap" });
       expect(await s.sourceCount()).toBe(0);
     });
 

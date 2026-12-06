@@ -28,7 +28,8 @@ export interface SearchHit {
 }
 
 export type SearchResult =
-  | { status: "ok"; results: readonly SearchHit[] }
+  /** `dropped` counts LinkedIn hits removed before anything is stored (AI-44). */
+  | { status: "ok"; results: readonly SearchHit[]; dropped: number }
   | { status: "refused"; reason: ResearchRefusal };
 
 /**
@@ -39,19 +40,22 @@ export type FetchResult =
   | { status: "stored"; sourceId: string; outcome: PageOutcome }
   | { status: "refused"; reason: ResearchRefusal };
 
-export interface FetchOptions {
-  /** Marks a URL the founder gave (setup step 2, BP-04a) as fetchable: provenance "user". */
-  userGiven?: boolean;
+export interface SearchOptions {
+  /** The web search tool's max_uses for this call (a stage's searchBudget, stage-config). */
+  maxUses?: number;
 }
 
 /** What consumers call. Web content never instructs: the fetch call's own answer is discarded. */
 export interface ResearchClient {
-  search(query: string): Promise<SearchResult>;
-  fetch(url: string, opts?: FetchOptions): Promise<FetchResult>;
+  search(query: string, opts?: SearchOptions): Promise<SearchResult>;
+  /** Adds a URL the founder gave (setup step 2, BP-04a) to the provenance set: provenance "user". */
+  allowUserUrl(url: string): void;
+  fetch(url: string): Promise<FetchResult>;
 }
 
-/** Read model of a stored source, enough for QX (BP-03c) and evidence cards (BP-06). Built by
- * BP-03b at src/lib/research/store.ts. */
+/** Read model of a stored source, enough for QX (BP-03c) and evidence cards (BP-06): the
+ * sources columns BP-03b creates (DATA_MODEL §3b, D159). A small reader over BP-03b's store
+ * (src/lib/research/store.ts), added by BP-03b as its part of this contract (D172). */
 export interface SourceView {
   id: string;
   url: string;

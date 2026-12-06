@@ -67,7 +67,7 @@ A contract is the agreed shape of what one prompt provides to later ones: TypeSc
 
 | Wave | Lands | Contract | Home (real module) | Consumers |
 |---|---|---|---|---|
-| CT-1 | this PR (D172) | research: `ResearchClient` (search, fetch), `SourceReader`, page outcomes, refusal reasons | BP-03b (`src/lib/research/client.ts`, `store.ts`) | 03c, 04a, 05a, 06, 25 |
+| CT-1 | this PR (D172) | research: `ResearchClient` (search with maxUses and dropped count, allowUserUrl, fetch), `SourceReader` (a small reader BP-03b adds over its store), page outcomes, refusal reasons | BP-03b (`src/lib/research/client.ts`, `store.ts`) | 03c, 04a, 05a, 06, 25 |
 | CT-1 | this PR | qx: `Quarantine.extract`, `QxOutput`, the AGENTS §1 field sets as data (`QX_FIELD_SETS`) | BP-03c (`src/lib/compliance/qx.ts`) | 04a, 05a, 06, 15, 17, 20, 30 |
 | CT-1 | this PR | setup-steps: `SetupStepRegistry` (register, steps, resumeAt from saved data) | BP-04a (`src/lib/setup/registry.ts`) | 04b, 05a, 11, 16 |
 | CT-1 | this PR | stage-config: `StageConfigReader.active` → 10 criteria, required, freshness, AGENTS §4 budgets | BP-04b (`src/lib/stage/config.ts`) | 05a, 05b, 07, 08, 18, 19 |

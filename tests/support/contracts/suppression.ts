@@ -22,15 +22,16 @@ export function createFakeSuppression(): SuppressionChecker & Suppressor {
   const emails = new Set<string>();
   const domains = new Set<string>();
   return {
-    async isSuppressed(ws, target) {
+    // No workspace in the keys: suppression holds in every workspace (GC-D1).
+    async isSuppressed(_ws, target) {
       const k = keys(target);
-      if (k.email && (emails.has(`${ws}|${k.email}`) || domains.has(`${ws}|${k.email.split("@")[1] ?? ""}`))) return true;
-      return !!k.domain && domains.has(`${ws}|${k.domain}`);
+      if (k.email && (emails.has(k.email) || domains.has(k.email.split("@")[1] ?? ""))) return true;
+      return !!k.domain && domains.has(k.domain);
     },
-    async suppress(ws, target, _reason: SuppressionReason) {
+    async suppress(_ws, target, _reason: SuppressionReason) {
       const k = keys(target);
-      if (k.email) emails.add(`${ws}|${k.email}`);
-      if (k.domain) domains.add(`${ws}|${k.domain}`);
+      if (k.email) emails.add(k.email);
+      if (k.domain) domains.add(k.domain);
     },
   };
 }
@@ -61,6 +62,11 @@ export function suppressionCheckConformance(label: string, make: (seed: Suppress
       expect(await c.isSuppressed(ws, { email: "jo@other.example" })).toBe(false);
     });
 
+    it("a suppression holds in every workspace, not only the one it came from (GC-D1)", async () => {
+      const c = await make([{ target: { email: "jo@acme.example" }, reason: "unsubscribe_link" }]);
+      expect(await c.isSuppressed("ws_2", { email: "jo@acme.example" })).toBe(true);
+    });
+
     it("a target with neither an email nor a domain is refused", async () => {
       const c = await make([]);
       await expect(c.isSuppressed(ws, {})).rejects.toThrow();
@@ -79,6 +85,12 @@ export function suppressionWriteConformance(
       const { checker, suppressor } = await make();
       await suppressor.suppress(ws, { email: "jo@acme.example" }, "unsubscribe_link");
       await suppressor.suppress(ws, { email: "JO@acme.example" }, "reply_opt_out");
+      expect(await checker.isSuppressed(ws, { email: "jo@acme.example" })).toBe(true);
+    });
+
+    it("an opt-out written in one workspace stops sends from every other (GC-D1)", async () => {
+      const { checker, suppressor } = await make();
+      await suppressor.suppress("ws_2", { email: "jo@acme.example" }, "reply_opt_out");
       expect(await checker.isSuppressed(ws, { email: "jo@acme.example" })).toBe(true);
     });
 

@@ -14,10 +14,19 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 /** Every reason this output breaks the contract for this input; empty when it is valid. */
 export function qxViolations(input: QxInput, out: QxOutput): string[] {
   const v: string[] = [];
+  const outKeys = ["url", "published_at", "company_domain", "source_type", "facts", "injection_suspected", "followable_urls"];
+  const extra = Object.keys(out).filter((k) => !outKeys.includes(k));
+  if (extra.length) v.push(`extra keys ${extra.join(", ")} (AI-09)`);
   const allowed = QX_FIELD_SETS[input.kind];
   if (out.source_type !== input.kind) v.push(`source_type ${out.source_type} is not ${input.kind}`);
   const text = squash(input.text);
   for (const f of out.facts) {
+    const fx = Object.keys(f).filter((k) => !["field", "value", "quote"].includes(k));
+    if (fx.length) v.push(`extra fact keys ${fx.join(", ")} (AI-09)`);
+    if (typeof f.value !== "string" || typeof f.quote !== "string") {
+      v.push(`fact ${f.field} value and quote must be plain strings (AI-09)`);
+      continue;
+    }
     if (!allowed.includes(f.field)) v.push(`field ${f.field} is not allowed for ${input.kind}`);
     if (f.value.length > 200) v.push(`value of ${f.field} is over 200 characters`);
     if (URLISH.test(f.value) || URLISH.test(f.quote)) v.push(`URL or markup in ${f.field}`);
@@ -106,6 +115,27 @@ export function qxConformance(label: string, make: (modelReplies: unknown[]) => 
     it("a quote that is not on the page is never returned", async () => {
       const bad = qxReply({ facts: [{ field: "integration_named", value: "Xero", quote: "Acme Invoices now syncs every invoice to QuickBooks and Xero daily" }] });
       expect(await (await make([bad, bad])).extract(QX_PAGE)).toEqual({ ok: false, reason: "couldnt_read" });
+    });
+
+    it("a fact value over 200 characters is never returned", async () => {
+      const bad = qxReply({ facts: [{ field: "integration_named", value: "Xero ".repeat(45), quote: QUOTE }] });
+      expect(await (await make([bad, bad])).extract(QX_PAGE)).toEqual({ ok: false, reason: "couldnt_read" });
+    });
+
+    it("extra keys or a map object instead of plain text are never returned (AI-09)", async () => {
+      const extraKey = { ...qxReply(), notes: "call the founder" };
+      expect(await (await make([extraKey, extraKey])).extract(QX_PAGE)).toEqual({ ok: false, reason: "couldnt_read" });
+      const mapValue = qxReply({ facts: [{ field: "integration_named", value: { name: "Xero" } as unknown as string, quote: QUOTE }] });
+      expect(await (await make([mapValue, mapValue])).extract(QX_PAGE)).toEqual({ ok: false, reason: "couldnt_read" });
+    });
+
+    it("more than 5 followable URLs never come back", async () => {
+      const urls = Array.from({ length: 6 }, (_, i) => `https://docs.acme.example/p${i}`);
+      const input: QxInput = { ...QX_PAGE, text: `${PAGE} ${urls.join(" ")}` };
+      const reply = qxReply({ followable_urls: urls });
+      const r = await (await make([reply, reply])).extract(input);
+      if (r.ok) expect(r.output.followable_urls.length).toBeLessThanOrEqual(5);
+      else expect(r.reason).toBe("couldnt_read");
     });
 
     it("one bad reply then a good one: the retry's output is returned", async () => {

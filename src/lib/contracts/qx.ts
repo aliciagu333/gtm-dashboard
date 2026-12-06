@@ -70,7 +70,7 @@ export interface QxInput {
 }
 
 /** Why no output: a rejected output is retried once, then the page is "couldn't read" (AGENTS §2 row 0). */
-export type QxFailure = "couldnt_read" | "cost_cap" | "spend_paused";
+export type QxFailure = "couldnt_read";
 
 export type QxResult = { ok: true; output: QxOutput } | { ok: false; reason: QxFailure };
 
