@@ -22,3 +22,4 @@
 - Stop-and-ask loops cost hours; checks take about a minute, so fix wrong tests/rails with evidence and a D# instead of stopping (D135, D140).
 - Mutation scope must be widened in the same PR that adds a safety-core file, or the mutation rung keeps scoring only old code (D152).
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
+- Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
