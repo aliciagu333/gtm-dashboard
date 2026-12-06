@@ -84,7 +84,7 @@ Be ambitious inside the scope: people who changed jobs, shared inboxes (info@, s
 - Given two people named Jane Lee at different companies, or a former employee When contacts are found Then they are never merged or attributed to the wrong account (AI-43).
 - Given a domain that now redirects to an acquirer, or a parked domain Then the account is flagged and not researched as the original company (WEB-33, WEB-34).
 - Given a person with 2 sources used When the "Where this came from" panel opens Then it lists both sources with dates and links, and "No messages yet"; once BP-12b sends, the sent message appears there too (F-S2-04, ACCT.lineage; re-tested in BP-12b).
-- Given an attempt to update or delete an events row as any role Then it is denied (LEARNING §1); Given `erase_person()` Then only that person's person_id becomes null and every other field is unchanged (DATA_MODEL §8).
+- Given an attempt to update or delete an events row as any role Then it is denied (LEARNING §1); Given a plain `UPDATE events SET person_id = null` without erase_person()'s flag Then it is rejected; Given `erase_person()` Then only that person's person_id becomes null and every other field is unchanged (DATA_MODEL §8).
 - Given `/accounts/view?id=X` opened directly or refreshed Then account X renders, and `pnpm build` exports with no dynamic or intercepting route (UI-32).
 - Given an address with valid syntax and MX that is published on a logged public page Then it is valid; Given the same address not published anywhere and not in the founder's Gmail history Then it is unverified and cannot be queued (F-S2-09).
 - Given a disposable domain, a domain with no MX, or bad syntax Then the address is invalid and cannot be queued (F-S2-09).

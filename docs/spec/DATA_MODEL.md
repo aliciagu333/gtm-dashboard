@@ -90,7 +90,7 @@ The view `account_fit` returns integers only:
 | sequences | An account's whole plan; version, status, content_hash | C: one live sequence per account |
 | sequence_steps | One touch; person_id, step_no, day_offset, channel, status, unusual_reasons, scheduled_for, sent_at, provider_message_id, idempotency_key | C: unique idempotency_key; idx (status, scheduled_for) |
 | message_bodies | Text versions; step or reply_draft, subject, body, author, claim_ids, unverified_ack_by | T + App: footer present, word limit met, and no unacknowledged Unverified fact, or the step can't become `ready` |
-| approvals | Owner approval; subject_type (sequence/reply), subject_id, subject_version, approver_id, method, bulk_batch_id, content_hash, rule_version, undone_at | T: approver = active Owner. C: a reply approval is always single, with no batch. T: a content change voids the approval |
+| approvals | Owner approval; subject_type (sequence/reply), subject_id, subject_version, approver_id, method, bulk_batch_id, content_hash, rule_version, undone_at | T: approver = active Owner. C: a reply approval is always single, with no batch. C: unique (subject_type, subject_id, content_hash) among rows with undone_at null (D175). T: a content change voids the approval by setting undone_at (with a void reason), so a voided approval never matches can_send |
 | bulk_batches | Approve-all summary; summary, held_back | Held back: new segment, edited by others, required criterion missing, compliance unknown |
 | owner_requests | "Send to {Owner}"; prepared_by, status (waiting/returned/approved/withdrawn), owner_note, last_nudged_at | T: one nudge a day |
 | review_actions | Approve/edit/reject/skip; reason_code, edit_diff, seconds, opened_evidence | Feeds the edit-rate nudge |
@@ -120,7 +120,7 @@ The view `account_fit` returns integers only:
 ### 3e. Learning, runs, audit, rights
 | Table | Purpose; key columns |
 |---|---|
-| events | Append-only learning log (created BP-06, D172); type (LEARNING §1 events + evidence_wrong), account_id, person_id, segment_id, stage, variant_id, prompt_version, config_version, actor_kind, actor_id, subject, payload, version, source, at | T: no UPDATE or DELETE except erase_person() nulling person_id (§8) |
+| events | Append-only learning log (created BP-06, D172); type (LEARNING §1 events + evidence_wrong), account_id, person_id, segment_id, stage, variant_id, prompt_version, config_version, actor_kind, actor_id, subject, payload, version, source, at | T: no UPDATE or DELETE except erase_person(), which sets a transaction-local flag and may only null person_id (§8) |
 | lessons, lesson_decisions | statement, n, period, metric, verdict, is_judgment; Keep/Undo by the Owner or a delegate |
 | stage_rules | Editable thresholds; stage, key, value, is_judgment ("our estimate") |
 | judge_reports | judge, version, TPR, TNR, kappa |
@@ -153,7 +153,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 
 **Sequence step**
 - **Email path:** draft → ready (reviewer agent + code checks) → approved → scheduled (recipient work hours) → preflight (internal: the `canSend` check, ≤60 s; there is no cancellable hold, D84) → sending → sent, failed_not_sent, or send_unknown (timeout or 5xx: never retried automatically; proof comes from the Sent folder, found by Message-ID through the mail adapter (D109), or the Owner's decision; a manual resend reuses send_key and message_id, D108).
-- **Edits after approval** void approval for all unsent steps (→ blocked); the Owner re-approves version n+1 (GC-A2).
+- **Edits after approval** void approval for all unsent steps (→ blocked); the Owner re-approves version n+1 (GC-A2), which moves those blocked steps → approved together with any ready ones (D175).
 - **Before sent, a step can also move to:**
   - cancelled: reply, opt-out or bounce
   - ready: Undo before the first send (approved or scheduled → ready, account approved → awaiting_owner; D175)

@@ -30,7 +30,7 @@ The Owner approves an account's whole plan once, or a batch of fully qualified a
 
 <scope>
 In:
-- Migrations: approvals, bulk_batches and notifications_outbox (DATA_MODEL §3c/§3e; the spec's name, CC-10; one row per notification with channel in-app / browser / email-to-self, read_at for the in-app list and sent_at for email, D175) with constraints and an upgrade fixture (BP-01a).
+- Migrations: approvals (unique subject_type, subject_id, content_hash among rows not undone; a void sets undone_at), bulk_batches and notifications_outbox (DATA_MODEL §3c/§3e; the spec's name, CC-10; one row per notification with channel in-app / browser / email-to-self, read_at for the in-app list and sent_at for email, D175) with constraints and an upgrade fixture (BP-01a).
 - Account state machine (D175, DATA_MODEL §4): add to BP-05a's account trigger the guards that need an approval (awaiting_owner → approved only with a live Owner approval; Undo before the first send moves the account back to awaiting_owner and its unsent steps approved/scheduled → ready, so the card shows "Needs review"), with tests.
 - Mutation scope (D175): the approval functions are safety core (GC-A1, A2, A6), so put them in `src/lib/approval/` and add `src/lib/approval/**` to `tooling/mutation-scope.json` (activatedBy BP-09) and the `stryker.conf.json` mutate list.
 - Notifications (D116 as amended by D118): an in-app notifications list and browser notifications; optionally an email to the founder's own address through their Gmail (BP-03e adapter) whose recipient is always the signed-in founder, never anyone in `people`, enforced by a lint and a database test. BP-23 adds digests and preferences.
