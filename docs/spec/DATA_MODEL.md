@@ -58,7 +58,7 @@
 | owner_delegations | Non-send actions granted to an Admin; grantee, action ∈ {keep_undo, proposals, unverified_ack} | C: the list cannot include send approval |
 | owner_away | Away dates, or detected 3-day no-review | Read by the send gate |
 | agencies, agency_members | Agency org; members hold Admin seats in clients | No client data |
-| signoff_links, signoff_decisions | Guest sign-off; token_hash, password_hash, expires_at, revoked_at; item, verdict, notes | C: expires_at ≤ created_at + 30 days |
+| signoff_shares, signoff_decisions | Guest sign-off through a Drive file (BP-33, D660): signoff_shares = file id, guest_email, expires_at, revoked_at, created_by; signoff_decisions = item, verdict, notes (≤500 characters), recorded_by (guest / owner_on_behalf) | C: expires_at ≤ created_at + 30 days. No token or password columns. A decision counts only when Drive's lastModifyingUser is the guest |
 | user_settings | Per user: li_notice_accepted_at, li_daily_cap (default 15), key remaps, plain_language (D111) | C: li_daily_cap 0–30 |
 | legal_identity | Footer identity; legal_entity, postal_address, privacy_url, retention_months (12), edgar_user_agent | The send gate needs all of them |
 
@@ -127,6 +127,10 @@ The view `account_fit` returns integers only:
 | winloss_records | Win/loss call (BP-27, D600); deal_id, status (pending / answered / confirmed / skipped), five answers, due_at = decision + 30 days | T: skipped is set at the next open after day 30 |
 | kit_questions | Ask the kit (BP-27, D600); kit_id, question, answer claim refs, run_id | C: every answer has a claim ref or is marked unanswerable |
 | stage_pattern_flags | Stage-pattern tracker (BP-27, D600); pattern, deal ids, status (shown / acted / dismissed) | – |
+| call_consents, meeting_recordings | Recording consent and files (BP-30, D631); consent = meeting, confirmed_at, script version; recording = meeting, kind (transcript / media), name, size, sha-256, stored_at, consent_id | C: a recording row needs a consent row for the same meeting. Raw text and media sit in private device files, never in a table or a backup; deleted with the meeting, erase_person(), the purge and workspace deletion |
+| enrichment_runs | Paid enrichment runs (BP-30, D630); account, vendor, kind, estimate, cost reserved, status | C: unique (account, vendor, kind): no automatic re-run. No vendor is cleared, so production has no rows |
+| rehearsal_sessions, rehearsal_turns | Practice with the AI buyer (BP-30, D632); kit version, speaker, text | Max 20 founder turns per session; erased with the account's person |
+| saved_views | Saved filters (BP-29, D620); owner, name (1–60), kind (research / drafts), filters and sort as JSON checked against an allow-list | At most 50 per founder |
 
 ### 3e. Learning, runs, audit, rights
 | Table | Purpose; key columns |
@@ -241,7 +245,7 @@ ws_role(ws) returns the caller's active role. R = read · W = insert/update · o
 | audit_log | R, export | R, export | — | — | T only |
 | dsr_requests | RW | insert | — | — | — |
 
-Sign-off guests have no DB role. An edge function checks the token, password and expiry, then writes signoff_decisions.
+Sign-off guests have no database role and no database (D660): they write one Drive decisions file shared with their Google account, and the workspace's devices accept a decision only if Drive's lastModifyingUser is that guest, the share has not expired or been revoked, and the content passes the strict schema.
 
 ## 7. Audit log
 - **Tamper-evident:** append-only (no UPDATE/DELETE grant) and hash-chained (`row_hash = sha256(prev_hash ‖ row)`), verified nightly.
@@ -352,7 +356,7 @@ Sign-off guests have no DB role. An edge function checks the token, password and
   - 06: audit_log
   - 07a: accounts.owner_user_id
   - 10: events per workspace
-  - 13: signoff_links, signoff_decisions
+  - 13: signoff_shares, signoff_decisions
   - 15a: owner_away
   - 17: owner_requests
 - **S9:**
