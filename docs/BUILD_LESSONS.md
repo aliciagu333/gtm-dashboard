@@ -24,3 +24,4 @@
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
 - Parallel builders: write your log row to docs/build-log/BP-NN.md and number D#s from your prompt's d_block in build_queue.json; never edit BUILD_LOG/STATUS in a build PR (D177).
+- Most "Depends on" lines were order, not need: start a prompt from its `starts_after` in docs/build_queue.json and build against `src/lib/contracts/` fakes; `tests/unit/contracts/dag.test.ts` proves every bug re-test's home still merges first (D184).
