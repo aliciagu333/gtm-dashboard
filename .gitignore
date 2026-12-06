@@ -16,6 +16,7 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 .stryker-tmp/
+.stryker-tmp-*/
 playwright-report/
 test-results/
 
