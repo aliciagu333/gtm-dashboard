@@ -19,6 +19,14 @@ export interface E2EConfig {
   forceMove?: boolean;
   /** Seed an open agent question for the ASK.answer e2e (never set in normal use). */
   seedQuestion?: boolean;
+  /** BP-03e: what Google answers to "Connect Gmail" (never set in normal use). */
+  gmail?: "success" | "partial_scopes" | "admin_block";
+  /** BP-03e: start with Gmail already connected to the in-browser fake. */
+  gmailConnected?: boolean;
+  /** BP-03e: seed one send Gmail never confirmed (the Owner card). */
+  seedUnknownSend?: boolean;
+  /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
+  watcherHeartbeatMinutesAgo?: number;
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

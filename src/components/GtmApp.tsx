@@ -30,6 +30,8 @@ import { MoveScreen } from "./ds/MoveScreen";
 import { AiKeyPanel } from "./ds/AiKeyPanel";
 import { AgentQuestion } from "./ds/AgentQuestion";
 import type { KeyStore } from "@/lib/ai/keystore";
+import { SendingPanel } from "./ds/SendingPanel";
+import type { SendingController, SendingState } from "@/lib/app/sending";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -43,6 +45,10 @@ const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
+const DEVICE_ID = "this-device";
+/** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
+const TICK_MS = 60_000;
 
 export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -67,6 +73,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
   const [question, setQuestion] = useState<OpenQuestion | null>(null);
   const [askStatus, setAskStatus] = useState<string | null>(null);
 
+  // Settings -> Sending (BP-03e).
+  const [sending, setSending] = useState<SendingState | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [showCapture, setShowCapture] = useState(false);
+  const [watcherResult, setWatcherResult] = useState<string | null>(null);
+  const [sendingBusy, setSendingBusy] = useState(false);
+
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
   const managerRef = useRef<BackupManager | null>(null);
@@ -74,6 +88,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
   const sharedRef = useRef<SharedToken | null>(null);
   const keyStoreRef = useRef<KeyStore | null>(null);
   const wsIdRef = useRef<string | null>(null);
+  const sendingRef = useRef<SendingController | null>(null);
+  /** The Gmail-scoped token (send + read), separate from the sign-in token. */
+  const gmailTokenRef = useRef<GoogleToken | null>(null);
 
   const refreshChip = useCallback(async () => {
     if (managerRef.current) setChip(await managerRef.current.chip());
@@ -95,6 +112,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
 
   useEffect(() => {
     let cancelled = false;
+    let tickTimer: ReturnType<typeof setInterval> | null = null;
     document.body.dataset.hydrated = "true";
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
@@ -154,6 +172,13 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
         const db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
         dbRef.current = db;
+        if (cfg && APP_ENV !== "production") {
+          // E2E only: a read-only query hook so tests can check the database behind the screen.
+          (window as unknown as { __GTM_E2E_QUERY__?: unknown }).__GTM_E2E_QUERY__ = async (sql: string, params: unknown[] = []) => {
+            if (!/^\s*select\b/i.test(sql) || sql.includes(";")) throw new Error("e2e query hook: SELECT only");
+            return (await db.query(sql, params)).rows;
+          };
+        }
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
@@ -191,6 +216,55 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
           if (!cancelled && q.rows.length) {
             setQuestion({ id: q.rows[0].id, question: q.rows[0].question, options: q.rows[0].options });
           }
+
+          // Settings -> Sending (BP-03e): the Gmail controller, on demand (UI-92).
+          const { SendingController: SendingControllerCls } = await import("@/lib/app/sending");
+          const ctx = { role: "owner" as const, ws: wsIdRef.current, actorId: null };
+          let gmailTransport;
+          if (cfg) {
+            const { fakeGmailTransport, seedUnknownSend } = await import("@/lib/app/fakes-gmail");
+            const address = cfg.email ?? "founder@example.com";
+            gmailTransport = fakeGmailTransport({ address, nowMs, watcherHeartbeatMinutesAgo: cfg.watcherHeartbeatMinutesAgo }).transport;
+            if (cfg.gmailConnected) {
+              const { connectMailbox } = await import("@/lib/mail/mailbox");
+              const { GMAIL_SCOPES, SIGNIN_SCOPES: base } = await import("@/lib/auth/scopes");
+              const scopes = [...new Set([...base, ...GMAIL_SCOPES])];
+              const c = await connectMailbox(db, ctx, { address, scopesGranted: scopes, nowMs: nowMs() });
+              gmailTokenRef.current = { accessToken: "ya29.e2e-gmail", scopes, email: address, expiresAtMs: nowMs() + 3_600_000 };
+              if (c.ok && cfg.seedUnknownSend && c.data) {
+                await seedUnknownSend(db, { ws: wsIdRef.current, mailboxId: c.data.mailboxId, nowMs: nowMs() });
+              }
+            }
+          }
+          if (cancelled) return;
+          const controller = new SendingControllerCls({
+            db,
+            ctx,
+            getToken: () => gmailTokenRef.current,
+            nowMs,
+            zone: ZONE,
+            deviceId: DEVICE_ID,
+            deviceName: "This browser",
+            transport: gmailTransport,
+            notify: (r) => {
+              if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+                new Notification("New reply", { body: `${r.from} replied. Their follow-ups are stopped.` });
+              }
+            },
+          });
+          sendingRef.current = controller;
+          setSending(await controller.state());
+          if (gmailTokenRef.current) {
+            await controller.tick({ opening: true });
+            if (!cancelled) setSending(await controller.state());
+          }
+          tickTimer = setInterval(() => {
+            void (async () => {
+              if (!gmailTokenRef.current) return;
+              await controller.tick();
+              if (!cancelled) setSending(await controller.state());
+            })().catch(() => undefined);
+          }, TICK_MS);
         }
       } catch (e) {
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
@@ -199,6 +273,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
 
     return () => {
       cancelled = true;
+      if (tickTimer) clearInterval(tickTimer);
     };
   }, [refreshChip]);
 
@@ -338,6 +413,89 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
     [question],
   );
 
+  const refreshSending = useCallback(async () => {
+    if (sendingRef.current) setSending(await sendingRef.current.state());
+  }, []);
+
+  const onConnectGmail = useCallback(async () => {
+    const controller = sendingRef.current;
+    if (!controller) return;
+    setConnectError(null);
+    setSendingBusy(true);
+    try {
+      const cfg = cfgRef.current;
+      let resp: unknown;
+      let accountEmail: string | null;
+      if (cfg) {
+        const { fakeGmailConsent } = await import("@/lib/app/fakes-gmail");
+        resp = fakeGmailConsent(cfg.gmail ?? "success");
+        accountEmail = cfg.email ?? "founder@example.com";
+      } else {
+        // Ask for reply notifications from the same click (browsers require a user gesture).
+        if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
+        const { gmailConnectScopes } = await import("@/lib/mail/consent");
+        const g = await requestGoogleToken(CLIENT_ID, gmailConnectScopes());
+        resp = g.resp;
+        accountEmail = g.accountEmail;
+      }
+      const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? null);
+      if (!r.ok) {
+        setConnectError(r.message);
+        return;
+      }
+      gmailTokenRef.current = r.token;
+      await refreshSending();
+      await controller.tick({ opening: true });
+      await refreshSending();
+    } finally {
+      setSendingBusy(false);
+    }
+  }, [refreshSending]);
+
+  const onSession = useCallback(async () => {
+    const controller = sendingRef.current;
+    if (!controller) return;
+    setSessionError(null);
+    setSendingBusy(true);
+    try {
+      const r = await controller.startSession();
+      if (!r.ok) setSessionError(r.message);
+      await refreshSending();
+    } finally {
+      setSendingBusy(false);
+    }
+  }, [refreshSending]);
+
+  const onDecide = useCallback(
+    async (sendId: string, choice: "sent" | "send_again") => {
+      const controller = sendingRef.current;
+      if (!controller) return;
+      setSendingBusy(true);
+      try {
+        const r = await controller.decide(sendId, choice);
+        if (!r.ok) setSessionError(r.message ?? "Try again in a minute.");
+        await refreshSending();
+      } finally {
+        setSendingBusy(false);
+      }
+    },
+    [refreshSending],
+  );
+
+  const onCheckWatcher = useCallback(async () => {
+    const controller = sendingRef.current;
+    if (!controller) return;
+    setSendingBusy(true);
+    try {
+      const r = await controller.checkWatcher();
+      if ("error" in r) setWatcherResult(r.error);
+      else setWatcherResult(r.running ? "Reply watcher running. Replies are spotted even while this tab is closed." : r.help);
+      await refreshSending();
+    } finally {
+      setSendingBusy(false);
+    }
+  }, [refreshSending]);
+
   if (moved) {
     return <MoveScreen permanent={permanentOrigin} />;
   }
@@ -361,6 +519,20 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
               onHelp={() => setKeyHelp((v) => !v)}
             />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
+            <SendingPanel
+              state={sending}
+              zone={ZONE}
+              connectError={connectError}
+              sessionError={sessionError}
+              showDetails={showCapture}
+              watcherResult={watcherResult}
+              busy={sendingBusy}
+              onConnect={onConnectGmail}
+              onDetails={() => setShowCapture((v) => !v)}
+              onSession={onSession}
+              onDecide={onDecide}
+              onCheckWatcher={onCheckWatcher}
+            />
           </>
         )}
         <p>
