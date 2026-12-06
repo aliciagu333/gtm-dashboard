@@ -57,3 +57,17 @@ export async function dbQuery<T = Record<string, unknown>>(page: Page, sql: stri
     [sql, params] as const,
   ) as Promise<T[]>;
 }
+
+// The signed-in shell renders at once, but anything backed by the browser database (the backup
+// chip, Settings) appears only after the storage stack is loaded on demand and PGlite opens
+// (UI-92 keeps it out of the first-load bundle). That took up to 5.1 s after hydration on a
+// loaded WebKit runner, beyond the default 5 s expect wait (issue #10, D166). The app marks the
+// outcome on <body data-storage="ready|failed">; wait for that event, then assert as usual.
+export const STORAGE_OPEN_TIMEOUT_MS = 15_000;
+
+export async function waitForStorage(page: Page): Promise<void> {
+  const body = page.locator("body[data-storage]");
+  await body.waitFor({ state: "attached", timeout: STORAGE_OPEN_TIMEOUT_MS });
+  const outcome = await body.getAttribute("data-storage");
+  if (outcome !== "ready") throw new Error(`local storage did not open: data-storage="${outcome ?? ""}"`);
+}

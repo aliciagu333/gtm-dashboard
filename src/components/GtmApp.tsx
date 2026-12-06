@@ -228,13 +228,19 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
             setQuestion({ id: q.rows[0].id, question: q.rows[0].question, options: q.rows[0].options });
           }
         }
+        // Test-visible outcome of opening storage and loading this page's stored data (like
+        // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
+        // takes to open (issue #10, D166).
+        if (!cancelled) document.body.dataset.storage = "ready";
       } catch (e) {
+        if (!cancelled) document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
       }
     })();
 
     return () => {
       cancelled = true;
+      delete document.body.dataset.storage;
     };
   }, [refreshChip]);
 
