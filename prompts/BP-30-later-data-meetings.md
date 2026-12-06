@@ -47,6 +47,7 @@ Be ambitious inside the scope: a vendor key that's wrong (no cost reserved, no r
 |---|---|---|---|---|---|---|---|
 | ENRICH.key | Vendor key field + Save | Owner | Settings → Data sources | Saves a key | "Connected" or the error | Key in the local key store (never backed up, SEC-52); audit row | Vendor not cleared: not listed |
 | ENRICH.run | "Enrich" with estimate → Start | Owner | Account or list | Confirms | Results as sourced evidence | Run; cost reserved; audit row | Over the cap: refused |
+| REC.setting | "Call recording" on / off | Owner | Settings → Meetings | Turns it on | Saved; consent tick appears on held meetings | user_settings; audit row | Off by default; off hides upload |
 | REC.consent | "Everyone on this call agreed to recording" | Owner | Meeting held, recording on in Settings | Ticks it | Upload enabled | Consent record | Unticked: upload disabled |
 | REC.upload | "Upload recording or transcript" | Same | Consent ticked | Uploads | Prefill updates | Private file; run row | Too large: streamed or refused with reason |
 | REHEARSE.start | "Practise this meeting" | Owner | Kit open | Starts | Practice chat | Session row | – |

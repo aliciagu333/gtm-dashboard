@@ -48,7 +48,7 @@ Be ambitious inside the scope: 500 rows selected including rows the state machin
 |---|---|---|---|---|---|---|---|
 | VIEW.save | "Save view" | Owner | Filters set | Names and saves | View listed | Saved view row | – |
 | BULK.triage | Bulk research/draft actions (skip, later, research again) | Owner | Rows selected | Picks an action | Applied; summary | Rows updated; audit | Approve and send never offered |
-| NOTIF.toggle | Per-type toggles; "Pause real-time, keep digest" | Owner | Settings → Notifications | Changes | Saved | notif_prefs; audit row | Safety alerts: cannot all be off |
+| NOTIF.toggle | Per-type toggles; "Pause real-time, keep digest" | Owner | Settings → Notifications | Changes | Saved | notif_prefs; audit row | Safety alerts cannot be turned off (D621) |
 </interaction_contract>
 
 ## Acceptance tests
