@@ -30,6 +30,7 @@ describe("EM-73 an expired history checkpoint never means no new mail", () => {
     await processSend(rig.db, first.sendId, deps(rig, s));
     const follow = await queue(rig, "test:em73-2");
     rig.clock.now += 7 * 24 * 60 * MIN;
+    rig.token = { ...rig.token, expiresAtMs: rig.clock.now + 60 * MIN }; // a week later the founder has a fresh sign-in (D167)
     rig.fake.deliver({ from: TEST_RECIPIENT, inReplyTo: first.messageId, atMs: rig.clock.now - 60 * MIN });
     rig.fake.expireHistory();
     const r = await runReplyCheck(rig.db, rig.mailboxId, { gmail: rig.gmail, nowMs: rig.clock.now });
