@@ -38,7 +38,7 @@ In:
   8. Crash mid-send on each step of the send path → exactly one email or none, never two.
   9. Google disables our sign-in client (SEC-48): token calls fail → sending, checks and backups pause with a plain message; local data stays usable read-only; runbook steps listed.
   10. Two devices + two tabs sending at once → one email.
-- A weekly live drill script for Alicia's own test accounts (D180): backup → wipe → restore → compare, plus the one reply-capture test email to her own address through the GC-J1 path (the only live email allowed; no email to any person in `people`, and no AI call, so no spend). The build runs it only against the fakes (dry run, logged in BUILD_LOG); the live run needs Alicia's own Google sign-in, so the builder opens one `needs-alicia` issue with a one-sentence ask and does not wait for it: the prompt passes on the dry run and the issue stays open until she runs it once.
+- A weekly live drill script for Alicia's own test accounts (D480): backup → wipe → restore → compare, plus the one reply-capture test email to her own address through the GC-J1 path (the only live email allowed; no email to any person in `people`, and no AI call, so no spend). The build runs it only against the fakes (dry run, logged in BUILD_LOG); the live run needs Alicia's own Google sign-in, so the builder opens one `needs-alicia` issue with a one-sentence ask and does not wait for it: the prompt passes on the dry run and the issue stays open until she runs it once.
 - Runbook entries for each drill's real-world equivalent.
 Out (do NOT do): new product features; any server or paid service.
 Be ambitious inside the scope: combine failures (Safari purge while a send session was open; corrupt newest backup plus an opt-out in between).
