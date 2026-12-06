@@ -14,7 +14,7 @@ for f in HOT + WARM:
     l = t.splitlines()
     if not (l[0].startswith("# ") and len(l) > 1 and l[1].startswith("> Purpose:") and "Load:" in l[1] and re.search(r"Updated: \d{4}-\d{2}-\d{2}", l[1])):
         fails.append(f"docs/{f}: header must be '# Title' + '> Purpose: … · Load: … · Updated: YYYY-MM-DD …' (STANDARDS §1)")
-for f in glob.glob(str(docs / "playbooks" / "*.md")) + glob.glob(str(docs / "BUILD_LOG.md")):
+for f in glob.glob(str(docs / "playbooks" / "*.md")) + glob.glob(str(docs / "BUILD_LOG.md")) + glob.glob(str(docs / "build-log" / "BP-*.md")):
     l = pathlib.Path(f).read_text().splitlines()
     if len(l) < 2 or not l[1].startswith("> Purpose:"): fails.append(f"{f}: missing standard header")
 hot_words = sum(len(read(docs / f).split()) for f in HOT)
@@ -27,7 +27,11 @@ def consecutive(name, nums):
     elif nums and sorted(nums) != list(range(1, max(nums) + 1)): fails.append(f"{name}: IDs not consecutive")
 msgs = ids(r"^## M(\d+) —", read(root / "private" / "USER_MESSAGES_VERBATIM.md")); consecutive("messages", msgs)
 reqs = ids(r"^\| R(\d+) \|", read(docs / "REQUIREMENTS.md")); consecutive("requirements", reqs)
-decs = ids(r"^\| D(\d+) \|", read(docs / "DECISIONS.md")); consecutive("decisions", decs)
+decs = ids(r"^\| D(\d+) \|", read(docs / "DECISIONS.md"))
+# D177: blocks of D# numbers per prompt (docs/build_queue.json "d_block"); see scripts/dnumbers.py.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from dnumbers import reserved_numbers, decision_number_problems
+fails += decision_number_problems(decs, reserved_numbers(read(docs / "build_queue.json")))
 for row in re.findall(r"^\| D\d+ \|.*$", read(docs / "DECISIONS.md"), re.M):
     cells = [c.strip() for c in row.strip("|").split("|")]
     if len(cells) != 9: fails.append(f"decision row has {len(cells)} fields (need 9): {cells[0]}")
