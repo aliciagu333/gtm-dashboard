@@ -6,7 +6,8 @@
 - **Model calls** go from the founder's browser to Anthropic with the founder's own key (CORS opt-in header), never through a server of ours. Cost meter and caps use the response usage fields (BP-03d).
 - **Research fetching:** the safe-fetch server is replaced by Claude's web search and web fetch tools (run on Anthropic's side). The quarantine (QX) still holds: fetch happens in a call with no other tools; extraction in a tool-less call; no model ever holds a send tool (AI-73).
 - **Tracing:** a local run log (`agent_runs`) with masked fields replaces Langfuse.
-- **Free public sources** without CORS (e.g. Companies House) are read through web fetch; GitHub's API is called directly.
+- **Free public sources** without CORS (e.g. Companies House) are read through web fetch. GitHub too: its public pages (github.com, raw.githubusercontent.com) are read through web fetch, never called directly from the browser, because api.github.com is outside the CSP allowlist (SEC-50) and adding it would open a write endpoint for key exfiltration (D158). The §5 GitHub REST row (token, 4,000/h) does not apply in the browser build.
+- **Research client settings (D158):** search and fetch run in separate calls, each holding only that one tool, with `allowed_callers: ["direct"]` (no dynamic filtering, so no hidden code-execution tool) and `blocked_domains` linkedin.com and lnkd.in. Fetch takes one URL per call (`max_uses` 1, `url_sources` user input only); code keeps the provenance set of fetchable URLs (user-given, search results, and from BP-03c QX `followable_urls` that pass the allowlist).
 
 ## 0. Rules every agent obeys
 1. **One orchestrator, many skills** (AGENT_DESIGN_PLAYBOOK R1–R3).
