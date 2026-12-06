@@ -33,7 +33,8 @@ In:
 - Migrations: meetings (DATA_MODEL §3d) and booking_emails (message id, tool, kind, parsed fields, parse status) with constraints and an upgrade fixture (BP-01a).
 - Booking link setup step (registered in the BP-04a wizard, SCREENS_SPEC §2 step 9): Cal.com or Calendly link (other tools allowed), format checked, "Open my link" for the founder to confirm it works; a tracking parameter added per prospect; used by BP-15's meeting-request drafts.
 - Booking capture (F-S5-10) inside the BP-03e Gmail check (same history call, no extra polling): booking-tool emails (new, cancelled, rescheduled) identified by sender domain AND a DKIM pass in Authentication-Results; fields read from the attached .ics first (UID, start, end, time zone, attendees, METHOD), the email text second; parsing is code with recorded fixtures, never AI.
-- Meeting state machine: created, rescheduled (cancel + new in any order within a 15-minute window, or a reschedule email), cancelled, no-show later (BP-26); booked meetings stop the account's sequence (GC-C3 re-test); same-day bookings start a kit job within 15 minutes of the email being seen (the kit itself is BP-17).
+- Meeting state machine: created, rescheduled (cancel + new in any order within a 15-minute window, or a reschedule email), cancelled, no-show later (BP-26); booked meetings stop the account's sequence (GC-C3 re-test); same-day bookings enqueue a `meeting_kit` job within 15 minutes of the email being seen (the kit and the job's handler are BP-17; until then the job waits with status "waiting for BP-17" and is not counted as a failure by the heartbeat check, D181).
+- Account guard (D169): the `replied / in_sequence → meeting` transition is accepted when a non-cancelled meeting exists for the account, and a cancelled-only account does not move (a reschedule keeps `meeting`).
 - Other calendar invitations (any tool, text/calendar) whose attendees include a known prospect become a suggestion "Looks like a meeting with {name} — add it?" (one press), never an automatic meeting.
 - "Booked" button for meetings agreed any other way.
 - Matching to the prospect and an "unmatched meeting" item to link by hand.
@@ -45,7 +46,7 @@ Be ambitious inside the scope: the same booking email seen twice, cancel and new
 <steps>
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-16` row as failing tests; commit and tag `bp-16-tests-first`. → Gate: all fail for the right reason.
 2. Booking link step, tracking parameter and its use in reply drafts. → Gate: meeting-request drafts include the link.
-3. Spike (Claude Code): with Alicia's own free Calendly and Cal.com accounts, make, move and cancel a test booking in each; save the received emails (headers, text, .ics) as redacted fixtures in tests/fixtures/booking/; record the sender addresses, DKIM domains and fields in BUILD_LOG. If either tool does not email the host by default, or puts no usable data in the email, record a D# (type: resolution) and fall back to calendar-invitation suggestions plus the "Booked" button for that tool. → Gate: every recorded fixture parses to the right meeting; a fixture with the DKIM line removed is rejected.
+3. Fixtures (D181, R37: no accounts are created by the builder). Write redacted fixtures in tests/fixtures/booking/ for Calendly and Cal.com (new, cancel, reschedule; with and without the DKIM pass line; .ics and text) from each tool's published notification format, labelled "from docs"; record sender addresses, DKIM domains and fields in BUILD_LOG. Open a `needs-alicia` issue (not blocking): she forwards one real new, cancelled and moved booking email from each tool to be redacted and swapped in, and `BOOK.capture.test` stays the live proof. If a tool's documented email lacks usable data, record a D# (type: resolution) and fall back to calendar-invitation suggestions plus the "Booked" button for that tool. → Gate: every fixture parses to the right meeting; a fixture with the DKIM line removed is rejected.
 4. Parser and identification inside the Gmail check, dedupe by message id and .ics UID. → Gate: forged and duplicate tests pass.
 5. Meeting state machine with reschedule handling in any order. → Gate: every email-order permutation ends in the right state.
 6. Matching, unmatched items, invitation suggestions, "Booked" button, capture health. → Gate: F-S5-10 tests pass.
@@ -78,6 +79,7 @@ Be ambitious inside the scope: the same booking email seen twice, cancel and new
 - Given a London attendee and a Los Angeles founder Then the meeting shows in the founder's zone and any time in reply copy names London time (EM-66, JOB-24).
 - Given a booking email in a changed format Then it is stored with parse status "unknown format", flagged on the capture health line, and no guessed meeting is created (JOB-29).
 - Given the test booking fails to arrive in 10 minutes Then setup shows how to turn on the tool's booking emails and the "Booked" button (JOB-26).
+- Given an account in sequence or replied When a meeting is created Then the account moves to meeting with a history row; Given only a cancelled meeting Then it does not (D169, JOB-20).
 - Given any control in the contract When used Then the screen and data change as its row says (BR-2).
 </acceptance_tests>
 
@@ -91,7 +93,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 14/14 — pasted output.
+- Acceptance tests passed: 15/15 — pasted output.
 - Bug-register rows for BP-16 (home + also) with a passing test: 100% — `bugs_for.py BP-16 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

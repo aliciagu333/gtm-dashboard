@@ -146,6 +146,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 | in_sequence → replied | human reply captured |
 | replied / in_sequence → meeting | meeting booked |
 | meeting → opportunity | outcome confirmed as qualified |
+| meeting → lost | outcome confirmed with a close reason and no qualification (BP-17, D182) |
 | opportunity → won / lost | close confirmed with a reason |
 | any → suppressed | no unsuppressed contact remains |
 | any pre-send → parked | disqualifier found |

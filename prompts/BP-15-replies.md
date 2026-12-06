@@ -16,12 +16,12 @@ Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", th
 - docs/spec/AGENTS.md §3 agents 9 (reply triage, incl. "Code decides stops") and 10 (reply drafter), §5 step 6 (reply events and code routing)
 - docs/spec/DATA_MODEL.md §3d (replies, reply_bodies, reply_drafts), §4 Reply state machine
 - docs/spec/GUARDRAILS_CODE.md GC-A3, GC-C1, GC-C2, GC-C4, GC-J4, GC-J6; docs/DECISIONS.md D101 (no closing note after "not interested"; wrong person → workspace do-not-contact)
-- docs/spec/EVALS.md (labelled reply set of ≥100; written in P4c before this prompt runs)
+- docs/spec/EVALS.md E1 (120 labelled replies). The set does not exist yet: step 1 writes it as tests/fixtures/evals/replies.json (synthetic, labelled by construction from the DATA_MODEL reply_intent list, with the E1 mix); Alicia's private anonymized set is optional later (BP-20), never a blocker. CI measures accuracy against recorded model answers (AI-55); the live-model check is BP-20's (D180)
 Feature IDs covered: F-S5-01, F-S5-02, F-S5-03, F-S5-13. Guardrail IDs enforced: GC-A3, GC-C1, GC-C2, GC-C4, GC-J4, GC-J6.
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-15`. Every printed row becomes a test, committed and tagged before the code. Key rows: AI-33 and EM-45 (an injected or ambiguous reply never hides an opt-out or a human reply: the code keyword net and the stop rule run first), EM-36 (auto-replies only by headers; everything else is human), EM-37 (quoted text stripped before classification), EM-35 (replies from a different address at the same company still stop the account), EM-38 (HTML-only, odd encodings and large messages parse), EM-39 re-test (a reply arriving at hand-off wins over the send), AI-70 re-test (opt-outs handled during a model outage), JOB-28 (inbound handling is fast and idempotent; no retry storms), UI-53, DB-20, DB-21 (alerts survive a tab reload or a missed check and never show deleted rows), open screens refresh when a reply check finds something new.
+Run `python3 scripts/bugs_for.py BP-15`. Every printed row becomes a test, committed and tagged before the code. Key rows: EM-30 (a reply that Gmail files in Spam is found by BP-03e's Inbox + Spam check and reaches the same stop and card within 5 minutes), AI-33 and EM-45 (an injected or ambiguous reply never hides an opt-out or a human reply: the code keyword net and the stop rule run first), EM-36 (auto-replies only by headers; everything else is human), EM-37 (quoted text stripped before classification), EM-35 (replies from a different address at the same company still stop the account), EM-38 (HTML-only, odd encodings and large messages parse), EM-39 re-test (a reply arriving at hand-off wins over the send), AI-70 re-test (opt-outs handled during a model outage), JOB-28 (inbound handling is fast and idempotent; no retry storms), UI-53, DB-20, DB-21 (alerts survive a tab reload or a missed check and never show deleted rows), open screens refresh when a reply check finds something new.
 </bug_guards>
 
 <objective>
@@ -30,9 +30,10 @@ When someone answers, the sequence stops at once, the founder is told within 5 m
 
 <scope>
 In:
-- Migrations: reply_drafts (DATA_MODEL §3d) with constraints and an upgrade fixture (BP-01a).
+- Migrations: reply_drafts (DATA_MODEL §3d) with constraints and an upgrade fixture (BP-01a). Also `approve_reply()` (DATA_MODEL §5; BP-09 built only approve_sequence() and approve_bulk()): single approval, Owner only, refuses bulk (D180).
+- Account guard (D169): the `in_sequence → replied` transition (and `approved → replied` when a reply beats the first send) is accepted when a human reply row exists for the account; the reply insert makes the move and writes the history row.
 - Capture handling (from BP-03e's checks): every new reply inserts a replies row; BP-03e's trigger already cancels the account's unsent steps (GC-C1, re-tested here); OOO pauses only with auto-reply headers until the return date + 2 days, or 7 days without a date (GC-C2).
-- Agent 9 triage (F-S5-01) runs only after the founder turns on "Sort replies with AI" (data notice shown, off until then); the code opt-out keyword net and stop rule always run first, AI or not; with AI on: two independent runs; the DATA_MODEL reply_intent list; unsure or disagreement → Needs you without a draft; opt-out and not-interested suppress through BP-13's suppress(), with no closing note (D101).
+- Agent 9 triage (F-S5-01) runs only after the founder turns on "Sort replies with AI" (data notice shown, off until then); the code opt-out keyword net and stop rule always run first, AI or not; with AI on: two independent runs; the DATA_MODEL reply_intent list; unsure or disagreement → Needs you without a draft; opt-out and not-interested suppress through `suppress()` (created in BP-11, extended in BP-13), with no closing note (D101).
 - Agent 10 drafter (F-S5-02): a rule per intent; meeting requests insert the founder's booking link (set up in BP-16; until then the draft marks "add your booking link"); wrong person: one ask-for-owner draft, steps paused at once, the contact added to the workspace do-not-contact list when that reply sends or after 48 h, whichever is first; an approved ask-for-owner reply still sends after 48 h if approved before (GC-C4, GC-J4); reviewer (agent 8) checks each draft.
 - Reply card (F-S5-13): their full message (plain-text renderer), "We think they mean", one-line Decision, the full draft; Owner: Approve reply / Edit / Don't reply (Send to {Owner} for teammates returns in BP-32); opt-outs never appear (strip "1 opt-out handled").
 - Reply approval through approve_reply() (single, GC-A3), then BP-12a's gate and BP-12b's send path.
@@ -59,6 +60,7 @@ Be ambitious inside the scope: a reply forwarded by a colleague, a one-word "sto
 | REPLY.edit | "Edit" | Owner | Reply card | Edits the draft | Draft updates; autosaved | New body version; any approval voided | – |
 | REPLY.dont | "Don't reply" | Owner | Reply card | Presses it | Card closes; Undo | reply status dont_reply; audit row | – |
 | REPLY.intent.change | "We think they mean …" → change | Owner | Reply card | Picks another intent | Draft regenerates for the new intent | Re-label logged; may add a suppression, never remove one | Changing away from opt-out: refused with the reason |
+| REPLY.ai.toggle | "Sort replies with AI" switch (Settings and the first reply card) | Owner | AI sorting off | Turns it on after reading the data notice | Switch on; replies already waiting are sorted by the next check | settings_local flag; audit row | Off: no reply text goes to the model; every reply lands in Needs you |
 | REPLY.thread | "Show the thread" | Owner | Reply card | Expands | Earlier messages in order | None | – |
 | ALERT.open | Alert (in-app) for a positive reply | Owner | Alert shown | Opens it | That reply card | Alert marked seen | – |
 | STRIP.optouts | "1 opt-out handled" | Owner | Opt-outs today | Opens it | Who opted out and when | None | – |
@@ -76,6 +78,8 @@ Be ambitious inside the scope: a reply forwarded by a colleague, a one-word "sto
 - Given a "not interested" reply Then it never appears as a card, the person is suppressed and no closing note is drafted (D101).
 - Given a positive reply while the app is open Then a browser notification and the in-app alert appear within 60 s; Given the app closed with the Reply watcher installed Then the thread is labelled "GTM ▸ Replied" and marked important at the watcher's next run (≤2 min), and the alert shows first when the app opens (GC-J6, F-S5-03).
 - Given a reply quoting the original email Then classification uses only the new text (EM-37).
+- Given a human reply on an account in sequence Then the account moves to replied with a history row; Given an auto-reply with auto-reply headers or a reply from nobody at the account Then it does not move (D169).
+- Given a reply Gmail filed in Spam Then the account stops and the card appears within 5 minutes (EM-30).
 - Given "Sort replies with AI" off Then no reply text is sent to the model, every reply lands in Needs you, and opt-out words still suppress by code (F-S5-01, AI-33).
 </acceptance_tests>
 
@@ -89,7 +93,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 11/11 — pasted output.
+- Acceptance tests passed: 13/13 — pasted output.
 - Bug-register rows for BP-15 (home + also) with a passing test: 100% — `bugs_for.py BP-15 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
