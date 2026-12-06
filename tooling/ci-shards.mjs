@@ -222,12 +222,13 @@ export function codeReferencedDocs() {
 }
 
 /** Files changed by this push / PR, or null when unknown (then everything runs). */
-export function changedFiles() {
-  const base = process.env.CI_DIFF_BASE;
+// --no-renames: a rename lists both its old and new path (otherwise moving src/x.ts to
+// docs/x.md would show only docs/x.md); -z: raw, unquoted paths.
+export function changedFiles({ root = ROOT, base = process.env.CI_DIFF_BASE } = {}) {
   if (!base || /^0+$/.test(base)) return null;
-  const r = sh("git", ["diff", "--name-only", base, "HEAD"]);
+  const r = spawnSync("git", ["-C", root, "diff", "--name-only", "--no-renames", "-z", base, "HEAD"], { encoding: "utf8" });
   if (r.status !== 0) return null;
-  return r.stdout.split("\n").map((x) => x.trim()).filter(Boolean);
+  return r.stdout.split("\0").filter(Boolean);
 }
 
 export function docsOnlyChange() {
@@ -346,6 +347,11 @@ function findFiles(dir, re) {
 }
 
 function merge(e2eCount, mutationCount, dir) {
+  // Only the CI verify job assembles result.json from parts; locally, run `pnpm verify:full`.
+  if (!process.env.CI) {
+    console.error("ci-shards merge runs only in CI (CI is unset); run `pnpm verify:full` locally");
+    process.exit(2);
+  }
   const passingBps = readPassingBps();
   const coreFile = findFiles(dir, /^core\.json$/)[0];
   const core = coreFile ? readJson(coreFile) : null;
