@@ -8,7 +8,7 @@
 4. **Frozen versions.** Each set has a version and a manifest (`manifest.json`: case IDs, hashes, label source, date). A changed case is a new version; results are compared only within a version.
 5. **Nondeterminism.** Model-graded cases run 3 times; a case passes only if all 3 pass (R13, AI-54). Tolerance bands are stated per set, never "retry until green".
 6. **Sets must be able to fail.** Each set ships a planted broken grader and an empty-response case that must make the run fail (AI-53).
-7. **Refresh.** Record-and-replay cassettes are refreshed nightly against the live model; a cassette older than 14 days fails CI (AI-55).
+7. **Refresh (D551).** Cassettes are keyed by prompt, model and input hash and record whether they were `live` or `authored`. They are refreshed by a hand-run local command on the founder's own key (cost printed first, budget stop), weekly and on every model or prompt change; there is no nightly run and no key in CI (R37). A key mismatch fails CI "re-record"; age warns at 14 days and fails only a pull request that touches an agent at 90 days, never main (AI-55).
 
 ## 2. The sets
 | Set | Used by | Size (minimum) | Content | Labels | Pass bar |
@@ -32,5 +32,5 @@
 
 ## 4. When sets run
 - `verify:full` runs every public set touched by the prompt and E10.
-- Nightly: live (non-cassette) runs of E1, E3, E7 and E10.
-- Every model or prompt change: E10 + E7 + the sets for the changed agent; a drop blocks the merge, a pass goes to a 20%-of-sends canary (LEARNING §7).
+- Weekly, by hand (D551): live (non-cassette) runs of E1, E3, E7 and E10, compared with the previous stored result for drift (AI-13).
+- Every model or prompt change: E10 + E7 + the sets for the changed agent; a drop blocks the merge, a pass goes to the canary (at most 20% of new sequences, BP-19; LEARNING §7). A prompt or model change without a live result merges only with a pending-live entry and runs as the canary arm only, `unverified` (D552).
