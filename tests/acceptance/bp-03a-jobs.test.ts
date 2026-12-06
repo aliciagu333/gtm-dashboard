@@ -72,7 +72,7 @@ describe("BP-03a time-zone change recomputes schedules (JOB-45)", () => {
 
     const jobs = await db.query<{ run_after: string }>("select run_after from jobs order by created_at");
     for (const j of jobs.rows) {
-      const hour = localHourInZone(new Date(j.run_after).getTime(), "Asia/Tokyo");
+      const hour = localHourInZone(Date.parse(j.run_after), "Asia/Tokyo");
       expect(hour).toBeGreaterThanOrEqual(8);
       expect(hour).toBeLessThan(18);
     }

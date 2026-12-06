@@ -93,11 +93,14 @@ describe("BP-03a retired model guard", () => {
     const retired: ModelSpec[] = MODEL_REGISTRY.map((m) =>
       m.tier === "mid" ? { ...m, retiresOn: "2020-01-01T00:00:00.000Z", replacedBy: "claude-sonnet-5-5" } : m,
     );
-    const problems = checkRegistry(nowMs(), retired);
+    // D154: retirement is relative to "now". The HTTP fake clock (1_000_000 ms = 1970) predates
+    // the 2020 retirement, so a realistic instant is used for the registry check.
+    const retiredNow = Date.parse("2026-12-06T00:00:00.000Z");
+    const problems = checkRegistry(retiredNow, retired);
     expect(problems.length).toBeGreaterThan(0);
-    expect(() => guardResearchStart(nowMs(), retired)).toThrow(RetiredModelError);
+    expect(() => guardResearchStart(retiredNow, retired)).toThrow(RetiredModelError);
     try {
-      guardResearchStart(nowMs(), retired);
+      guardResearchStart(retiredNow, retired);
     } catch (e) {
       const err = e as RetiredModelError;
       expect(err.problems[0].replaceWith).toBe("claude-sonnet-5-5");

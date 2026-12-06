@@ -5,7 +5,9 @@
  * deterministic and offline. Honoured only outside a production build (defense in depth).
  */
 import { handle as fakeSignin } from "@/fakes/signin";
+import { handle as fakeAnthropic, type FakeRequest } from "@/fakes/anthropic";
 import type { DriveTransport } from "@/lib/backup/drive";
+import type { Transport } from "@/lib/ai/client";
 
 export interface E2EConfig {
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
@@ -15,6 +17,8 @@ export interface E2EConfig {
   driveQuota?: boolean;
   /** Force the guided "we moved" screen for the DB-115 e2e (never set in normal use). */
   forceMove?: boolean;
+  /** Seed an open agent question for the ASK.answer e2e (never set in normal use). */
+  seedQuestion?: boolean;
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
@@ -53,5 +57,14 @@ export function fakeDriveTransport(opts: { quota?: boolean } = {}): DriveTranspo
       default:
         return { error: { code: 400, message: "unknown op" } };
     }
+  };
+}
+
+/** An in-browser Anthropic transport for e2e: no network, no real key (uses the recorded fake). */
+export function fakeAnthropicTransport(): Transport {
+  return async ({ body }) => {
+    const resp = fakeAnthropic(body as FakeRequest) as Record<string, unknown>;
+    const status = typeof resp.http_status === "number" ? resp.http_status : 200;
+    return { status, headers: {}, body: resp };
   };
 }

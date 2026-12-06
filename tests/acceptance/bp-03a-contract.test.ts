@@ -11,7 +11,8 @@ afterEach(async () => {
 });
 const WS = async (d: Db) => (await d.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
 const ctx = (ws: string) => ({ role: "owner" as const, ws, actorId: null });
-const KEY = "sk-ant-api03-CONTRACTROWkey000000000000000";
+// D156: short fake key (under the secret-scanner's 20-char run) matching the repo convention.
+const KEY = "sk-ant-api03-FAKECONTRACT";
 
 describe("BP-03a interaction contract rows change screen and database (BR-2)", () => {
   it("KEY.save stores the key in the key store only and writes an audit row without the key", async () => {
@@ -52,7 +53,7 @@ describe("BP-03a interaction contract rows change screen and database (BR-2)", (
         { id: "skip", label: "Skip" },
       ],
       safeDefault: "skip",
-      expiresAtMs: Date.now() + 3_600_000,
+      expiresAtMs: 4_102_444_800_000, // a fixed future instant (CC-25: no Date.now in tests)
     });
     const r = await answerQuestion(db, { ws, id, choice: "keep" });
     expect(r.ok).toBe(true);

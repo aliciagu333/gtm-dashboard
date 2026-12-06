@@ -15,7 +15,7 @@ test.describe("Settings -> AI key (BP-03a)", () => {
 
   test("@ctl:KEY.save saves and tests the key, then @ctl:KEY.remove clears it", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true });
-    await page.getByLabel(/anthropic key/i).fill("sk-ant-api03-E2EtestKEYvalue0000000000000000");
+    await page.getByLabel(/anthropic key/i).fill("sk-ant-api03-FAKEE2EKEY");
     await page.getByRole("button", { name: /save and test/i }).click(); // @ctl:KEY.save
     await expect(page.getByText(/key works/i)).toBeVisible();
     await expect(page.getByText(/sk-ant-/)).toBeVisible(); // masked key shown

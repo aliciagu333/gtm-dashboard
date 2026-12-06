@@ -24,7 +24,9 @@ export function scripted(responses: Array<{ status: number; headers?: Record<str
 export function okBody(
   stop: string,
   content: unknown[],
-  usage: Record<string, number> = { input_tokens: 10, output_tokens: 5 },
+  // D155: widened from Record<string, number> so a call site may pass a usage object where a
+  // cache field is optionally absent (AI-26's two-call shape) without a TS union error.
+  usage: Record<string, number | undefined> = { input_tokens: 10, output_tokens: 5 },
   model = "claude-haiku-5-5",
 ): Record<string, unknown> {
   return {

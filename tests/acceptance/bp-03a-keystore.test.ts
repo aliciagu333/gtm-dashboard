@@ -11,7 +11,8 @@ afterEach(async () => {
   db = null;
 });
 
-const PLANTED = "sk-ant-api03-PLANTEDsecretKEYvalue0000000000";
+// D156: short fake key (under the secret-scanner's 20-char run) matching the repo convention.
+const PLANTED = "sk-ant-api03-FAKEPLANTED";
 
 const okResult: ModelResult = {
   outcome: "ok",

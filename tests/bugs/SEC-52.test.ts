@@ -9,7 +9,8 @@ afterEach(async () => {
   await db?.close();
   db = null;
 });
-const KEY = "sk-ant-api03-PLANTED000000000000000000000";
+// D156: short fake key (under the secret-scanner's 20-char run) matching the repo convention.
+const KEY = "sk-ant-api03-FAKEPLANTED";
 
 describe("SEC-52 the key never reaches a backup, log or report", () => {
   it("the key store is separate from the database dump", async () => {
