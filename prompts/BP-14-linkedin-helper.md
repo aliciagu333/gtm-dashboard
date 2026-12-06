@@ -28,13 +28,14 @@ LinkedIn steps become a short list the founder works through in a minute — cop
 
 <scope>
 In:
-- Migrations: linkedin_actions (DATA_MODEL §3c) with constraints and an upgrade fixture (BP-01a).
+- Migrations: linkedin_actions (DATA_MODEL §3c; columns from LINKEDIN_HELPER "Log": internal ids, approved-message hash, action copied/opened/pasted/marked_sent/skipped, method, extension version, daily counter, consent version and time; never page content, profile fields, URNs or thread ids) and the `li_notice_accepted_at`, `li_notice_version` and `li_daily_cap` (0–30, default 15) columns on BP-04b's `user_settings` (D174), with constraints and an upgrade fixture (BP-01a).
 - "LinkedIn to send" list (SCREENS_SPEC §3b) and its Needs-you cell: person, message, "Copy message and open LinkedIn", "Mark sent", daily count against the limit.
 - Copy-and-open (F-S4-12, flow (a)): clipboard written before the profile tab opens; the profile URL only from a founder-entered link or the company's own site (D101); fallback when the clipboard or pop-up is blocked.
-- Mark sent (human only) moves the step to marked_sent and logs it; LinkedIn steps don't count toward the email cap.
+- Mark sent (human only) moves the step to marked_sent and logs it; LinkedIn steps don't count toward the email cap. A first LinkedIn touch marked sent also moves the account `approved → in_sequence` through the guard BP-12b added (D169; test: exactly once, never for a touch only copied).
+- They replied (LI.they_replied, D181): the pasted text is stored as a founder-input reply and goes through the same STOP/opt-out keyword net as email replies (EM-45, BP-11) before BP-15 triage, so a pasted "stop" suppresses the person at once and cancels their email and LinkedIn steps.
 - `canCopy(item)` at render and on click (GC-J2); suppression cancels to_paste steps.
-- Optional MV3 extension (F-S4-18, flow (b)), distributed as a free download with a "load unpacked" guide (no Chrome Web Store, R37): off by default; risk notice copy from LINKEDIN_HELPER; fills only the message box the founder has focused; never clicks; daily cap 15 (0–30 setting); human pace; copy-and-open stays available.
-- CI proof (GC-H1): static checks that no code or extension file contains click, submit or send actions against LinkedIn, plus the network recorder showing no LinkedIn requests from the app.
+- Optional MV3 extension (F-S4-18, flow (b)), Chromium browsers only (Chrome, Edge, Brave; Safari and Firefox keep copy-and-open), distributed as a free download with a "load unpacked" guide (no Chrome Web Store, R37). How text reaches it (D181): the paste is triggered in the extension (toolbar icon or shortcut) while the founder's cursor is in the LinkedIn message box, never from a button in the app, because the app cannot see LinkedIn's focus. The app hands the approved text to the extension with `externally_connectable` limited to the app's own origin (not a permission, no host permissions, no `<all_urls>`); the extension keeps one pending message in its own storage, checks the sender origin and the daily cap, fills the focused box, and reports "pasted" back to the app, which writes the linkedin_actions row. The app shows the extension's state ("Ready: open LinkedIn and press the icon"). Off by default; risk notice copy from LINKEDIN_HELPER; fills only the message box the founder has focused; never clicks; daily cap 15 (0–30 setting); human pace; copy-and-open stays available.
+- CI proof (GC-H1): static checks that no code or extension file contains click, submit, Enter or send actions against LinkedIn, plus the network recorder showing no fetch, XHR, image or script request from the app to a LinkedIn host. Opening the profile tab with `window.open(url, '_blank', 'noopener')` is a navigation the founder asked for, not an app request, so the recorder allows only that and fails on anything else.
 Out (do NOT do): reading LinkedIn replies automatically (the founder pastes them via "They replied", BP-15); connection-request automation of any kind; publishing the extension to the Chrome Web Store (it has a $5 fee; R37).
 Be ambitious inside the scope: blocked pop-ups, clipboard permission denied, a LinkedIn layout change, the extension installed but the notice not accepted, and an opt-out arriving while the list is open.
 </scope>
@@ -55,7 +56,7 @@ Be ambitious inside the scope: blocked pop-ups, clipboard permission denied, a L
 | LI.mark_sent | "Mark sent" | Owner | Step to_paste or pasted | Presses it | Row leaves the list; Undo | Step marked_sent; linkedin_actions; audit row | – |
 | LI.they_replied | "They replied" | Owner | Step marked sent | Presses it, pastes the reply | Reply card appears (BP-15) | Reply row (founder input); account steps stop | – |
 | LI.assist.enable | "Turn on assisted paste" → risk notice → "I understand" | Owner | Extension installed | Accepts | Button becomes "Paste for me" | user_settings.li_notice_accepted_at; audit row | Not installed: install instructions; declined: nothing changes |
-| LI.assist.paste | "Paste for me" | Owner | Message box focused on LinkedIn | Presses it | Text filled into the focused box; founder presses Send | linkedin_actions pasted; daily count +1 | Daily cap reached: only copy-and-open offered |
+| LI.assist.paste | "Paste for me" (extension toolbar icon or shortcut, in the LinkedIn tab) | Owner | Message box focused on LinkedIn; notice accepted; cap has room | Presses it | Text filled into the focused box; founder presses Send; the app list shows "Pasted — press Send, then Mark sent" | linkedin_actions pasted (method=extension); daily count +1 (assisted pastes only) | Box not focused: badge "Click into the message box first", nothing inserted; daily cap reached: only copy-and-open offered |
 | LI.cap.set | LinkedIn daily limit (0–30) | Owner | Settings → LinkedIn | Sets and saves | New limit shown | user_settings.li_daily_cap; audit row | Out of range: refused |
 </interaction_contract>
 
@@ -69,6 +70,9 @@ Be ambitious inside the scope: blocked pop-ups, clipboard permission denied, a L
 - Given the clipboard permission denied or pop-ups blocked Then the founder sees what happened and separate Copy and Open buttons (UI-57).
 - Given the extension Then its manifest requests only the permissions listed in LINKEDIN_HELPER, validates message origins and uses no innerHTML or eval (SEC-37, SEC-38, SEC-39).
 - Given the Owner presses "They replied" on a LinkedIn step and pastes the reply Then a founder-input reply row is stored and the account's steps stop (LI.they_replied).
+- Given a pasted LinkedIn reply that says "please remove me" Then the person is suppressed at once and their email and LinkedIn steps are cancelled (EM-45, GC-D1).
+- Given a first LinkedIn touch Mark sent Then the account moves to in_sequence once; a touch that was only copied does not move it (DATA_MODEL §4).
+- Given the app sends a message to the extension from a different origin, or the extension is asked to fill with no focused editable box Then nothing is inserted (SEC-38).
 </acceptance_tests>
 
 ## Checks to run
@@ -81,7 +85,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 8/8 — pasted output.
+- Acceptance tests passed: 11/11 — pasted output.
 - Bug-register rows for BP-14 (home + also) with a passing test: 100% — `bugs_for.py BP-14 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

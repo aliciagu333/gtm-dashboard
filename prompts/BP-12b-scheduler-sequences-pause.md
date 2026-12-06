@@ -38,6 +38,9 @@ In:
 - Final message builder: MIME, headers (List-Unsubscribe mailto and the footer line from BP-11, our Message-ID and X-GTM-Id from BP-03e), footer in the text part, threading.
 - Send confirmation (F-S4-03): recipient, first send time in their hours, mailbox, "today x of cap"; Undo until the first send; no recall claimed afterwards.
 - Pause (F-S4-10) for the workspace and each mailbox, effective within 1 minute; the kill switch at operator (BP-09b status flag), workspace and mailbox levels (GC-I2); status strip "6 of 15 sends today · Next send 10:40" and "What sends next".
+- Account guard (D169, D178): this prompt adds the guard for `approved → in_sequence` ("first step sent") to the Account trigger BP-05a built, with a test that the move happens exactly once, when the first step of any channel reaches `sent` (email here; BP-14 reuses the same guard for a LinkedIn first touch marked sent), and is rejected before that. SEND.undo uses BP-09's `approved → awaiting_owner` Undo guard and is refused once a step has been sent.
+- Unclear sends (D178): a step whose send ended `send_unknown` (BP-03e) is never retried by the scheduler; every later step of that account waits as `blocked` until the Owner decides on the BP-03e card (the scheduler only reads the decision).
+- Pause and kill switch from any device (D178): only the device holding the sending lock sends, and a device without it is read-only (BP-01b). Pause (workspace or mailbox) pressed on a read-only device is written as a `pause` entry in the Drive lock file the lock holder already re-reads on its 1-minute heartbeat (add-only: only the Owner's pause is written, resume is made on the sending device after it reads and clears it); the sender then stops within 1 minute and the pressing device shows "Paused — {device} confirms within a minute". The operator flag is fail-closed (BP-09b).
 Out (do NOT do): the gate, counters and outbox (BP-12a); the opt-out link (BP-11); bounces and health (BP-13); LinkedIn steps' copy flow (BP-14); reply triage (BP-15).
 Be ambitious inside the scope: DST weekends, a recipient in a half-hour-offset zone, a pause mid-batch, a reply arriving one second before hand-off, the laptop asleep through a send window, an update arriving during a send session.
 </scope>
@@ -47,7 +50,7 @@ Be ambitious inside the scope: DST weekends, a recipient in a half-hour-offset z
 2. Scheduler with zones, windows, spacing and pre-hand-off re-checks. → Gate: GC-B5 and GC-C1 tests pass across DST.
 3. Sequences and step statuses, including "Failed — not sent". → Gate: F-S4-13 and F-S4-15 tests pass.
 4. Message builder with threading and footer checks. → Gate: every message fixture validates; follow-ups thread.
-5. Pause, kill switch, confirmation with Undo, status strip, "What sends next". → Gate: GC-I2 and F-S4-10 stop sends within 1 minute.
+5. Pause, kill switch, confirmation with Undo, status strip, "What sends next". → Gate: GC-I2 and F-S4-10 stop sends within 1 minute, including a pause pressed on a second device.
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)
@@ -57,6 +60,7 @@ Be ambitious inside the scope: DST weekends, a recipient in a half-hour-offset z
 | SEND.pause.workspace | "Pause sending" | Owner | Sending active | Confirms | Blockers "Sending paused"; status strip shows Paused | workspaces.paused_at; scheduled steps blocked; audit row | – |
 | SEND.resume.workspace | "Resume sending" | Owner | Paused by a person | Presses it | Sending resumes; next send time shown | paused_at cleared; audit row | Health pause: "Only {Owner} can resume, after the checklist" |
 | SEND.pause.mailbox | "Pause this mailbox" | Owner | Settings → Sending | Confirms | Mailbox Paused | mailboxes.paused_reason; audit row | – |
+| SEND.pause.crossdevice | "Pause sending" pressed on a device without the sending lock | Owner | Another device is sending | Confirms | "Paused — {device} confirms within a minute", then Paused | `pause` entry in the Drive lock file; sender sets workspaces.paused_at within 1 minute; audit row | Drive unreachable: "Couldn't reach Drive — open {device} and pause there" |
 | SEND.undo | "Undo" on the send confirmation | Owner | Approved, first send not yet handed off | Presses it | Back in the queue as approved-not-scheduled | Steps unscheduled; audit row | First email already sent: "Already sent — it can't be recalled" |
 | SEND.next.view | "What sends next" (status strip link) | Owner | Sending active | Opens it | Next sends with time, person and mailbox; blocked items with reasons | None | Nothing scheduled: empty state |
 | KILL.operator | Operator status flag in `status.json` (BP-09b, not a product control) | Operator (Alicia, by commit) | Production | Sets sending "off" | Every open app shows "Sending stopped by the operator" at its next session check | None in founders' data | – |
@@ -68,6 +72,9 @@ Be ambitious inside the scope: DST weekends, a recipient in a half-hour-offset z
 - Given 10 sends scheduled When the kill switch is set at operator, workspace or mailbox level Then 0 sends happen in the next minute (GC-I2).
 - Given a step due in 30 seconds When the Owner presses "Pause sending" Then it does not send, and within 1 minute every screen shows Paused, never "Sending" (F-S4-10).
 - Given a reply arriving after approval When step 2's hand-off comes Then step 2 is cancelled (F-S4-15, GC-C1).
+- Given an approved account When its first step reaches sent Then the account moves to in_sequence exactly once, and not before; Given Undo before the first send Then it returns to awaiting_owner (DATA_MODEL §4, D169).
+- Given a step that ended send_unknown Then it is not retried and the account's later steps wait as blocked until the Owner decides on the card.
+- Given two devices where device B holds no sending lock When the Owner presses "Pause sending" on B Then device A stops sending within 1 minute and neither device shows "Sending" (F-S4-10, DB-114).
 - Given Gmail returns a permanent error (fault injected) Then the step shows "Failed — not sent" with the reason and is not retried (F-S4-15).
 - Given an approved sequence When it runs Then 3–4 emails inside 4–7 touches go out, none unapproved, and an edit blocks the unsent steps (F-S4-13).
 - Given a person who already has a first touch sent When another sequence is approved for them Then no second first touch is scheduled (F-S2-13).
@@ -88,7 +95,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 12/12 — pasted output.
+- Acceptance tests passed: 15/15 — pasted output.
 - Bug-register rows for BP-12b (home + also) with a passing test: 100% — `bugs_for.py BP-12b --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

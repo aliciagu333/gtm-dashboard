@@ -38,7 +38,7 @@ In:
   8. Crash mid-send on each step of the send path → exactly one email or none, never two.
   9. Google disables our sign-in client (SEC-48): token calls fail → sending, checks and backups pause with a plain message; local data stays usable read-only; runbook steps listed.
   10. Two devices + two tabs sending at once → one email.
-- A weekly live drill on Alicia's test accounts (her credits, budget printed first): backup → wipe → restore → compare, plus one test send and reply.
+- A weekly live drill script for Alicia's own test accounts (D180): backup → wipe → restore → compare, plus the one reply-capture test email to her own address through the GC-J1 path (the only live email allowed; no email to any person in `people`, and no AI call, so no spend). The build runs it only against the fakes (dry run, logged in BUILD_LOG); the live run needs Alicia's own Google sign-in, so the builder opens one `needs-alicia` issue with a one-sentence ask and does not wait for it: the prompt passes on the dry run and the issue stays open until she runs it once.
 - Runbook entries for each drill's real-world equivalent.
 Out (do NOT do): new product features; any server or paid service.
 Be ambitious inside the scope: combine failures (Safari purge while a send session was open; corrupt newest backup plus an opt-out in between).
@@ -49,7 +49,7 @@ Be ambitious inside the scope: combine failures (Safari purge while a send sessi
 2. Drills 1–6 (storage and backup). → Gate: all pass on three engines.
 3. Drills 7–8 (opt-outs and sending under failure). → Gate: no drill ever produces a second email or an email to an opted-out person.
 4. Drills 9–10 (Google client disabled; concurrency). → Gate: pass with plain messages.
-5. Weekly live drill script and runbook entries. → Gate: one live run logged in BUILD_LOG with the spend shown.
+5. Weekly live drill script and runbook entries. → Gate: the dry run on the fakes passes and is logged in BUILD_LOG; the live run is requested by a needs-alicia issue and logged when Alicia runs it (does not block the merge).
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)
@@ -66,6 +66,11 @@ Not applicable: no new controls; drills drive existing ones.
 - Given a crash injected at each step of the send path Then each run ends with exactly one email or none (GC-B6 re-test).
 - Given Google disabling our sign-in client Then sending, reply checks and backups pause with a plain message, local data stays readable, and nothing is lost (SEC-48).
 - Given two devices and two tabs due to send the same step Then exactly one email is sent (DB-114 re-test).
+- Given a tab closed mid-upload When the app reopens Then the upload resumes or restarts, is verified, and sending waits until it is (DB-112).
+- Given Drive full Then backups fail with a plain message, sending blocks after 24 h, and freeing space clears the block (DB-113).
+- Given the device's quota full Then the write fails cleanly with nothing partial and a plain message (ARCHITECTURE_V2_INTEGRITY §3).
+- Given a restore of any kind Then `restore_hold` (BP-13) blocks sending until the Gmail search and Drive suppression merge finish, with a manual suppression made after the backup still in force (DB-101).
+- Given the weekly drill script on the fakes Then it completes without any live call and the live email path is the GC-J1 test address only.
 - Given the drill suite Then it runs on Chromium, WebKit and Firefox inside `verify:full` (CC-35).
 </acceptance_tests>
 
@@ -79,7 +84,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 8/8 — pasted output.
+- Acceptance tests passed: 13/13 — pasted output.
 - Bug-register rows for BP-13b (home + also) with a passing test: 100% — `bugs_for.py BP-13b --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
