@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp } from "./_support";
+import { gotoApp, waitForStorage } from "./_support";
 
 // BP-03a: Settings -> AI. The founder pastes their own key once; the model client calls the
 // fake Anthropic in e2e (real api.anthropic.com only outside e2e). Controls: KEY.save,
@@ -26,6 +26,7 @@ test.describe("Settings -> AI key (BP-03a)", () => {
 
   test("@ctl:ASK.answer answers an open agent question and closes it", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, seedQuestion: true });
+    await waitForStorage(page);
     await expect(page.getByText(/right contact/i)).toBeVisible();
     await page.getByRole("button", { name: /^yes$/i }).click(); // @ctl:ASK.answer
     await expect(page.getByText(/thanks|saved|answered/i)).toBeVisible();
