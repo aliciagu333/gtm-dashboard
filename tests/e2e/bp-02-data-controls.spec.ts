@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp } from "./_support";
+import { gotoApp, waitForStorage } from "./_support";
 
 // Re-exercises the BP-01b controls so the BP-02 control inventory covers them.
 // @ctl:AUTH.google @ctl:AUTH.sample @ctl:CHIP.status @ctl:CHIP.fix
@@ -16,8 +16,10 @@ test.describe("BP-02 inventory coverage of BP-01b controls", () => {
   });
 
   test("the signed-in shell shows the backup status chip", async ({ page }) => {
-    await gotoApp(page, "/", signedIn);
+    const { errors } = await gotoApp(page, "/", signedIn);
+    await waitForStorage(page);
     await expect(page.locator("[data-contract='CHIP.status']")).toBeVisible();
+    expect(errors, errors.join("\n")).toEqual([]);
   });
 
   test("the data page exposes every data control and backs up", async ({ page }) => {
