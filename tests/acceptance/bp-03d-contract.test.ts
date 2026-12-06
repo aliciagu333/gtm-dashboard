@@ -18,7 +18,7 @@ const counter = async (d: Db) => (await d.query<{ v: string }>("select value as 
 
 describe("SETTINGS.cost.cap", () => {
   it("saves a new limit, writes an audit row and the meter recalculates", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "SETTINGS.cost.cap ... Cap updated; audit row"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "Cap updated; audit row"
     db = await openMemoryDb();
     const ws = await wsId(db);
     const r = await setDailyCap(db, ctx(ws), { usd: "5.50", nowMs: T0, zone: ZONE });
@@ -46,7 +46,7 @@ describe("SETTINGS.cost.cap", () => {
 
   for (const bad of ["", "abc", "-1", "0", "1e9", "10001", "3.333"]) {
     it(`invalid input "${bad}" is refused with a field message and nothing changes`, async () => {
-      // @spec: prompts/BP-03d-cost-cap-meter.md "SETTINGS.cost.cap ... invalid: field message"
+      // @spec: prompts/BP-03d-cost-cap-meter.md "invalid: field message"
       db = await openMemoryDb();
       const ws = await wsId(db);
       const before = await counter(db);
@@ -70,7 +70,7 @@ describe("SETTINGS.cost.cap", () => {
 
 describe("SETTINGS.cost.table", () => {
   it("daily values for the table equal the meter's values and change nothing", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "SETTINGS.cost.table ... Table with the same daily values | None"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "Table with the same daily values"
     db = await openMemoryDb();
     const ws = await wsId(db);
     const day1 = T0 - 86_400_000;
@@ -88,7 +88,7 @@ describe("SETTINGS.cost.table", () => {
   });
 
   it("no runs: every day is zero (the screen shows the empty state)", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "SETTINGS.cost.table ... No runs: empty state"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "No runs: empty state"
     db = await openMemoryDb();
     const ws = await wsId(db);
     const days = await costByDay(db, ws, { nowMs: T0, zone: ZONE, days: 7 });
@@ -98,7 +98,7 @@ describe("SETTINGS.cost.table", () => {
 
 describe("BULK.estimate.confirm / BULK.estimate.cancel", () => {
   it("Start reserves the cost and creates the run rows", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "BULK.estimate.confirm ... Cost reserved; run rows created"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "Cost reserved; run rows created"
     db = await openMemoryDb();
     const ws = await wsId(db);
     const r = await startBulkRun(db, ctx(ws), { accounts: ["a", "b", "c"], nowMs: T0, zone: ZONE });
@@ -110,7 +110,7 @@ describe("BULK.estimate.confirm / BULK.estimate.cancel", () => {
   });
 
   it("over the cap: refused with the reason; nothing reserved, no run rows", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "BULK.estimate.confirm ... over the cap: refused with the reason"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "over the cap: refused with the reason"
     db = await openMemoryDb();
     const ws = await wsId(db);
     const res = await reserve(db, { ws, kind: "research", usd: 2.99, nowMs: T0, zone: ZONE });
@@ -124,7 +124,7 @@ describe("BULK.estimate.confirm / BULK.estimate.cancel", () => {
   });
 
   it("only the Owner can start a bulk run", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "BULK.estimate.confirm | ... | Owner"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "BULK.estimate.confirm"
     db = await openMemoryDb();
     const ws = await wsId(db);
     const r = await startBulkRun(db, ctx(ws, "viewer"), { accounts: ["a"], nowMs: T0, zone: ZONE });
@@ -133,7 +133,7 @@ describe("BULK.estimate.confirm / BULK.estimate.cancel", () => {
   });
 
   it("Cancel reserves nothing and writes nothing", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "BULK.estimate.cancel ... Nothing reserved"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "Nothing reserved"
     db = await openMemoryDb();
     const ws = await wsId(db);
     const before = await counter(db);

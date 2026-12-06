@@ -16,26 +16,44 @@ function peakPerWindow(starts: number[], windowMs: number): number {
   return peak;
 }
 
+/**
+ * Virtual time: sleep(ms) resolves when the virtual clock reaches now+ms; timers fire in time
+ * order and the clock only moves forward. (D169: the first draft advanced one shared clock by
+ * every sleeper's wait, which stacks concurrent waits and records every start at the end.)
+ */
 async function simulate(rpm: number, n: number, jitterMs = 0): Promise<number[]> {
   let clock = 0;
+  const timers: Array<{ at: number; seq: number; resolve: () => void }> = [];
+  let seq = 0;
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
   const starts: number[] = [];
   const pacer = new Pacer({
     rpm,
     concurrency: 2,
     nowMs: () => clock,
-    sleep: async (ms: number) => {
-      clock += ms;
-    },
+    sleep: (ms: number) => new Promise<void>((resolve) => timers.push({ at: clock + ms, seq: seq++, resolve })),
     jitterMs,
     random: () => 0.5,
   });
-  await Promise.all(
-    Array.from({ length: n }, () =>
-      pacer.run(async () => {
+  let done = 0;
+  for (let i = 0; i < n; i++) {
+    void pacer
+      .run(async () => {
         starts.push(clock);
-      }),
-    ),
-  );
+      })
+      .then(() => done++);
+  }
+  while (done < n) {
+    await flush();
+    if (done >= n) break;
+    timers.sort((a, b) => a.at - b.at || a.seq - b.seq);
+    const t = timers.shift();
+    if (!t) throw new Error("deadlock: work pending but no timer");
+    clock = Math.max(clock, t.at);
+    t.resolve();
+  }
   return starts;
 }
 

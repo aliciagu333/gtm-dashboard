@@ -62,7 +62,7 @@ describe("BP-03d cost cap, estimate and meter", () => {
   });
 
   it("the cap resets at the founder's local midnight", async () => {
-    // @spec: prompts/BP-03d-cost-cap-meter.md "says ... when it resets"
+    // @spec: prompts/BP-03d-cost-cap-meter.md "says in plain words that the limit was reached and when it resets"
     db = await openMemoryDb();
     const ws = await wsId(db);
     await spend(db, ws, 3);
