@@ -88,7 +88,7 @@ The view `account_fit` returns integers only:
 | Table | Purpose; key columns | Constraints |
 |---|---|---|
 | voice_profiles | Voice per person; samples ref, dials | — |
-| sequences | An account's whole plan; version, status, content_hash | C: one live sequence per account |
+| sequences | An account's whole plan; version, status, content_hash, skeleton_id, arm_prob, canary (the last three added by BP-19, D541) | C: one live sequence per account |
 | sequence_steps | One touch; person_id, step_no, day_offset, channel, status, unusual_reasons, scheduled_for, sent_at, provider_message_id, idempotency_key | C: unique idempotency_key; idx (status, scheduled_for) |
 | message_bodies | Text versions; step or reply_draft, subject, body, author, claim_ids, unverified_ack_by | T + App: footer present, word limit met, and no unacknowledged Unverified fact, or the step can't become `ready` |
 | approvals | Owner approval; subject_type (sequence/reply), approver_id, method, bulk_batch_id, content_hash, rule_version, undone_at | T: approver = active Owner. C: a reply approval is always single, with no batch. T: a content change voids the approval |
@@ -123,7 +123,7 @@ The view `account_fit` returns integers only:
 |---|---|
 | events | Append-only learning log; type, subject, variant_id, segment_id, payload, version, source |
 | lessons, lesson_decisions | statement, n, period, metric, verdict, is_judgment; Keep/Undo by the Owner or a delegate |
-| stage_rules | Editable thresholds; stage, key, value, is_judgment ("our estimate") |
+| stage_rules | Editable thresholds (created BP-04b); stage, key, value, is_judgment ("our estimate"), effective_from (BP-19: an edit applies from the next Monday, D543) |
 | judge_reports | judge, version, TPR, TNR, kappa |
 | agent_runs | job_type, langfuse_trace_id not null, model, prompt_version, person_ids, tokens, cost_usd, status, error |
 | cost_ledger | day, usd; discovery stops at 80% of the cap, research and drafting at 100%; triage, opt-outs and kits never stop |
@@ -131,6 +131,8 @@ The view `account_fit` returns integers only:
 | notifications_outbox | type, recipient, payload (no bodies), sent_at |
 | audit_log | at, actor_kind, actor_id, action, subject, rule_version, detail (no bodies), prev_hash, row_hash |
 | dsr_requests | person ref, type (export/delete), logged_by, due_at (+30 days), done_at |
+| notif_prefs | BP-23 (D560): membership, digest_time, tz (IANA, from the browser), also_email_me; one row per membership in v1 |
+| erasure_log | BP-23 (D560): hashed identifier, requested_at, completed_at; append-only; mirrored in the device keep store and an add-only Drive file so every restore replays it (DB-98) |
 
 ## 4. State machines
 A trigger rejects any transition not listed, and every move writes a history row.
@@ -250,8 +252,8 @@ Sign-off guests have no DB role. An edge function checks the token, password and
 | Case | Action | Survives |
 |---|---|---|
 | Opt-out | Suppressed in <1 min in every workspace; queued steps cancelled; 48h check | Suppression hash, reason and date, forever |
-| Per-person erasure (≤30 days) | erase_person() deletes the person, claims, bodies, replies and kit mentions; nulls person_id in sends/events; pseudonymizes audit rows; deletes Langfuse traces via agent_runs.person_ids | Suppression hash, counts |
-| Workspace deletion | All tenant rows, Vault secrets, traces | Suppression hashes, counters |
+| Per-person erasure (≤30 days) | erase_person() deletes the person, claims, bodies, replies, kit mentions and run-log entries (via agent_runs.person_ids); nulls person_id in sends/events; audit rows are not rewritten (the chain hashes them): they hold only opaque ids and salted hashes, so deleting the person leaves an unlinkable id (D564); a fresh verified backup replaces every older Drive version holding the person | Suppression hash, erasure_log entry, counts |
+| Workspace deletion | The on-device database, every Drive backup version, the lock file and the run log | Suppression hashes with reasons, the erasure log and the pepper, in the device keep store and Drive's add-only files (D561) |
 | 12-month purge (Should) | Unengaged people and evidence older than retention_months; clock = first_collected_at, never reset | Suppression, audit |
 | Hard bounce | Email invalid, sequence stopped | Hash (hard_bounce) |
 | Audit log | Kept for the life of the workspace | — |

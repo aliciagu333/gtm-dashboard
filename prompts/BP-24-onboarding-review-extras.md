@@ -27,12 +27,12 @@ New founders learn the product on a clearly labelled sample company, get one hel
 
 <scope>
 In:
-- Sample workspace (F-S1-03): a labelled demo company with consistent states across every screen; a "Sample data" banner everywhere; one click clears every sample row; sample items can never enter a send path.
+- Sample workspace (F-S1-03, D571): BP-01b already has an app mode `sample` (no send, no backup, its own database), so the demo company lives in that separate sample database, never as flagged rows in the real one; a signed-in founder opens it from onboarding or Settings ("Try the sample company") and leaves with "Back to my workspace". A "Sample data" banner on every screen; "Clear sample data" deletes the sample database; sample data never reaches backups, exports, events, the north-star tile, lessons or the keep store, and the action wrapper refuses approve and send whenever the mode is `sample`, read from the one mode source (`src/lib/auth/mode.ts`). States stay consistent across screens (SCREENS_SPEC §8: the replies tip names the person who actually replied in the sample).
 - Guided first week (F-S1-09): 7 tasks, one a day, dismissible, progress kept.
-- ⌘K command menu and "?" shortcut sheet (F-S1-11 Should part), both reachable by keyboard and listing only actions the role may take.
-- Public page, README and privacy policy (F-S1-12): value in one line; privacy policy linked from sign-up and every email footer; names the mail provider (SEC-49).
-- Tip of the day (F-S1-14) from docs/content/TIPS.md: matches today's top Needs-you type, source chip, no repeat within 30 days, off switch.
-- Review helpers: likely-edit highlights on names, numbers and claims (F-S3-05); "today ~12 min" estimate (F-S3-08 Should part); Rejected view with reasons and filters, never deleted (F-S3-12); review-health panel visible to self and the Owner, saying so on screen (F-S3-13b); diff from the most similar approved draft (F-S3-16).
+- ⌘K command menu and "?" shortcut sheet (F-S1-11 Should part), both reachable by keyboard (⌘K on Mac, Ctrl+K elsewhere, with the default prevented so Firefox's search-bar shortcut does not win) and listing only actions the role may take; the sheet reads BP-08's shortcut registry and `user_settings` remaps, so a remapped or turned-off key is shown as such.
+- Public page, README and privacy policy (F-S1-12, D572): the privacy and terms pages already exist from BP-09b, so this prompt adds no second one: it adds the signed-out landing page (value in one line), the README, the privacy link on the sign-up screen, and re-tests that every email footer carries `legal_identity.privacy_url` (BP-07's footer), which defaults to the production site's `/privacy`. The privacy page names Google (the founder's own Gmail and Drive) and Anthropic (their own key) as the only places mail and AI text go (SEC-49).
+- Tip of the day (F-S1-14) from docs/content/TIPS.md (D573): matches today's top Needs-you type (replies, linkedin, next24h, approve), source chip, no repeat within 30 days, off switch. CI checks structure only (the app and CI never fetch the sources): https URL, date, tier T1–T3, ≤25 words, ≥30 tips per type, a 90-day simulation with no repeat; "resolves" is checked by a hand-run `pnpm tips:check` (online, run before release and weekly), which marks a dead source `hidden` in the data file, so the tip stops showing until its source is replaced.
+- Review helpers: likely-edit highlights on names, numbers and claims (F-S3-05); "today ~12 min" estimate (F-S3-08 Should part); Rejected view with reasons and filters, never deleted (F-S3-12; only BP-23's erasure removes a rejected draft); review-health panel visible to self and the Owner, saying so on screen (F-S3-13b); diff from the most similar approved draft (F-S3-16).
 Out (do NOT do): any change to approval or sending.
 Be ambitious inside the scope: clearing sample data while a real run is going, a tip whose source went dead, ⌘K on a 320 px screen, and highlights on very short drafts.
 </scope>
@@ -43,14 +43,15 @@ Be ambitious inside the scope: clearing sample data while a real run is going, a
 3. Guided week, ⌘K and ? sheet. → Gate: role-filtered actions only.
 4. Public page, README, privacy policy. → Gate: links present everywhere required.
 5. Tip of the day. → Gate: tip type matches; sources resolve; off switch works.
-6. Review helpers. → Gate: highlight coverage ≥60% of edits on the EVALS edit set (our estimate).
+6. Review helpers. → Gate: highlight coverage ≥60% of edit characters on EVALS E8 (our estimate). E8 needs Alicia's 50 edited drafts (about 60 minutes, Claude never writes labels), so tests use a fixture set marked `test-fixture`, and a needs-alicia issue opens at step 1 for the real run; the real number is logged in BUILD_LOG when she does it and does not block this prompt (D574).
 </steps>
 
 ## Interaction contract (UI prompts only; rail BR-2)
 <interaction_contract>
 | Contract ID | Control | Roles that see it | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
 |---|---|---|---|---|---|---|---|
-| SAMPLE.clear | "Clear sample data" | Owner | Sample workspace on | Confirms | Banner gone; empty states | Every sample row removed; audit row | – |
+| SAMPLE.clear | "Clear sample data" | Owner | Sample workspace on | Confirms | Banner gone; back in the real workspace | Sample database deleted; the real database untouched; audit row in the real log | – |
+| SAMPLE.open | "Try the sample company" / "Back to my workspace" | Owner | Signed in | Presses it | Mode switches; banner shown or gone | Mode only; no real row changes | – |
 | WEEK.task / WEEK.dismiss | Guided task action / "Hide guide" | Owner | Guide shown | Does the task or hides the guide | Progress updates or guide hidden | Progress saved | – |
 | CMDK.open / CMDK.run | ⌘K menu and a command | Owner | Any page | Opens it, picks a command | Command runs or navigates | Per command | Forbidden commands never listed |
 | HELP.sheet | "?" shortcut sheet | Owner | Any page | Presses ? | Sheet lists current keys | None | Typing in a field: ? types normally |
@@ -63,11 +64,12 @@ Be ambitious inside the scope: clearing sample data while a real run is going, a
 ## Acceptance tests
 <acceptance_tests>
 - Given the sample workspace Then every screen shows "Sample data", and "Clear sample data" removes every sample row (F-S1-03).
-- Given a sample item When anyone tries to approve or send it Then it is refused (F-S1-03).
+- Given a sample item When anyone tries to approve or send it Then it is refused, and Given sample mode Then the next backup, export, events, north-star counts and lessons contain no sample row (F-S1-03, GC-A1, GC-A6).
+- Given ⌘K on Mac and Ctrl+K on Windows and Linux, in Chromium, Firefox and WebKit Then the menu opens and the browser's own shortcut does not (F-S1-11).
 - Given the guide Then it has 7 tasks, hiding it hides all, and progress is kept (F-S1-09).
 - Given ⌘K as the Owner Then only allowed actions are listed and each works (F-S1-11).
 - Given sign-up and every email footer Then the privacy policy is linked; the public page states the value in one line (F-S1-12).
-- Given each Needs-you type Then today's tip matches it, has a resolving source, and doesn't repeat within 30 days; the off switch works (F-S1-14).
+- Given each Needs-you type Then today's tip matches it, has a structurally valid dated source, and doesn't repeat within 30 days; Given a tip marked `hidden` Then it never shows; the off switch works (F-S1-14).
 - Given the EVALS edit set Then ≥60% of founder edits fall inside highlighted spans (F-S3-05).
 - Given a rejected draft Then it is never deleted and can be filtered by reason (F-S3-12).
 - Given the review-health panel Then it states who can see it and only they can (F-S3-13b).
@@ -84,7 +86,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 10/10 — pasted output.
+- Acceptance tests passed: 11/11 — pasted output.
 - Bug-register rows for BP-24 (home + also) with a passing test: 100% — `bugs_for.py BP-24 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
