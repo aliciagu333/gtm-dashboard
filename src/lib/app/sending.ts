@@ -10,6 +10,7 @@
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import type { GoogleToken } from "@/lib/auth/token";
+import { needsRenewal } from "@/lib/auth/token";
 import type { Lease } from "@/lib/backup/lease";
 import { upsertDevice } from "@/lib/backup/devices";
 import { GmailAdapter, gmailFetchTransport, type GmailTransport } from "@/lib/mail/gmail";
@@ -29,6 +30,8 @@ export interface SendingState {
   session: SendSession | null;
   /** "Start sending", "Keep sending", or null when a session is active. */
   sessionAction: "start" | "keep" | null;
+  /** This tab has no fresh Google access for Gmail (after a reload or after about an hour). */
+  needsGoogle: boolean;
 }
 
 export interface SendingDeps {
@@ -58,7 +61,8 @@ export class SendingController {
     const now = this.d.nowMs();
     const mailbox = await getActiveMailbox(this.d.db);
     const w = watcherStatus(mailbox?.watcherLastRunAtMs ?? null, now);
-    const gate = sessionAllows(this.session, this.d.getToken(), { nowMs: now, zone: this.d.zone });
+    const token = this.d.getToken();
+    const gate = sessionAllows(this.session, token, { nowMs: now, zone: this.d.zone });
     return {
       mailbox,
       capture: captureHealth(mailbox, now),
@@ -66,6 +70,7 @@ export class SendingController {
       unconfirmed: mailbox ? await unconfirmedSends(this.d.db) : [],
       session: gate.ok ? this.session : null,
       sessionAction: gate.ok ? null : this.session && gate.code === "KEEP_SENDING" ? "keep" : "start",
+      needsGoogle: !!mailbox && (!token || needsRenewal(token, now)),
     };
   }
 
@@ -88,6 +93,18 @@ export class SendingController {
     const c = await connectMailbox(this.d.db, this.d.ctx, { address, scopesGranted: r.token.scopes, nowMs: this.d.nowMs() });
     if (!c.ok) return { ok: false, code: c.code, message: c.message };
     return { ok: true, token: { ...r.token, email: address } };
+  }
+
+  /**
+   * Renew Google access for the connected mailbox from the founder's click (Start / Keep
+   * sending, or after a reload). Only judges Google's answer: the mailbox row is unchanged.
+   */
+  async renew(resp: unknown, accountEmail: string | null): Promise<{ ok: true; token: GoogleToken } | { ok: false; code: string; message: string }> {
+    const mailbox = await getActiveMailbox(this.d.db);
+    if (!mailbox) return { ok: false, code: "not_connected", message: "Connect Gmail first." };
+    const r = interpretGmailConsent(resp, { nowMs: this.d.nowMs(), accountEmail, expectedEmail: mailbox.address });
+    if (!r.ok) return { ok: false, code: r.code, message: r.message };
+    return { ok: true, token: { ...r.token, email: mailbox.address.toLowerCase() } };
   }
 
   /** The sending lock (DB-114): the device registry row that holds it, or this device takes it. */

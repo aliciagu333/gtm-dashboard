@@ -76,6 +76,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
   // Settings -> Sending (BP-03e).
   const [sending, setSending] = useState<SendingState | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
+  const [connectCode, setConnectCode] = useState<string | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [showCapture, setShowCapture] = useState(false);
   const [watcherResult, setWatcherResult] = useState<string | null>(null);
@@ -230,7 +231,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
               const { GMAIL_SCOPES, SIGNIN_SCOPES: base } = await import("@/lib/auth/scopes");
               const scopes = [...new Set([...base, ...GMAIL_SCOPES])];
               const c = await connectMailbox(db, ctx, { address, scopesGranted: scopes, nowMs: nowMs() });
-              gmailTokenRef.current = { accessToken: "ya29.e2e-gmail", scopes, email: address, expiresAtMs: nowMs() + 3_600_000 };
+              // gmailTokenMissing: as after a reload, this tab has no Gmail access until a click.
+              if (!cfg.gmailTokenMissing) {
+                gmailTokenRef.current = { accessToken: "ya29.e2e-gmail", scopes, email: address, expiresAtMs: nowMs() + 3_600_000 };
+              }
+              if (c.ok && c.data && cfg.gmailPaused) {
+                const { pauseMailbox } = await import("@/lib/mail/mailbox");
+                await pauseMailbox(db, c.data.mailboxId, cfg.gmailPaused);
+              }
               if (c.ok && cfg.seedUnknownSend && c.data) {
                 await seedUnknownSend(db, { ws: wsIdRef.current, mailboxId: c.data.mailboxId, nowMs: nowMs() });
               }
@@ -417,32 +425,34 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
     if (sendingRef.current) setSending(await sendingRef.current.state());
   }, []);
 
+  /** Google's consent pop-up for Gmail (send + read), from the founder's click. Fake under e2e. */
+  const askGoogleForGmail = useCallback(async (): Promise<{ resp: unknown; accountEmail: string | null }> => {
+    const cfg = cfgRef.current;
+    if (cfg) {
+      const { fakeGmailConsent } = await import("@/lib/app/fakes-gmail");
+      return { resp: fakeGmailConsent(cfg.gmail ?? "success"), accountEmail: cfg.email ?? "founder@example.com" };
+    }
+    // Ask for reply notifications from the same click (browsers require a user gesture).
+    if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
+    const { gmailConnectScopes } = await import("@/lib/mail/consent");
+    const g = await requestGoogleToken(CLIENT_ID, gmailConnectScopes());
+    return { resp: g.resp, accountEmail: g.accountEmail };
+  }, []);
+
   const onConnectGmail = useCallback(async () => {
     const controller = sendingRef.current;
     if (!controller) return;
     setConnectError(null);
     setSendingBusy(true);
     try {
-      const cfg = cfgRef.current;
-      let resp: unknown;
-      let accountEmail: string | null;
-      if (cfg) {
-        const { fakeGmailConsent } = await import("@/lib/app/fakes-gmail");
-        resp = fakeGmailConsent(cfg.gmail ?? "success");
-        accountEmail = cfg.email ?? "founder@example.com";
-      } else {
-        // Ask for reply notifications from the same click (browsers require a user gesture).
-        if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
-        const { gmailConnectScopes } = await import("@/lib/mail/consent");
-        const g = await requestGoogleToken(CLIENT_ID, gmailConnectScopes());
-        resp = g.resp;
-        accountEmail = g.accountEmail;
-      }
+      const { resp, accountEmail } = await askGoogleForGmail();
       const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? null);
       if (!r.ok) {
         setConnectError(r.message);
+        setConnectCode(r.code);
         return;
       }
+      setConnectCode(null);
       gmailTokenRef.current = r.token;
       await refreshSending();
       await controller.tick({ opening: true });
@@ -450,7 +460,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
     } finally {
       setSendingBusy(false);
     }
-  }, [refreshSending]);
+  }, [askGoogleForGmail, refreshSending]);
 
   const onSession = useCallback(async () => {
     const controller = sendingRef.current;
@@ -458,13 +468,26 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
     setSessionError(null);
     setSendingBusy(true);
     try {
+      // Google's browser sign-in lasts about an hour and renews only from a click: this one.
+      const { needsRenewal } = await import("@/lib/auth/token");
+      const current = gmailTokenRef.current;
+      if (!current || needsRenewal(current, nowMs())) {
+        const { resp, accountEmail } = await askGoogleForGmail();
+        const renewed = await controller.renew(resp, accountEmail);
+        if (!renewed.ok) {
+          setSessionError(renewed.message);
+          return;
+        }
+        gmailTokenRef.current = renewed.token;
+        await controller.tick({ opening: true });
+      }
       const r = await controller.startSession();
       if (!r.ok) setSessionError(r.message);
-      await refreshSending();
     } finally {
+      await refreshSending();
       setSendingBusy(false);
     }
-  }, [refreshSending]);
+  }, [askGoogleForGmail, refreshSending]);
 
   const onDecide = useCallback(
     async (sendId: string, choice: "sent" | "send_again") => {
@@ -523,6 +546,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
               state={sending}
               zone={ZONE}
               connectError={connectError}
+              adminBlocked={connectCode === "admin_blocked"}
               sessionError={sessionError}
               showDetails={showCapture}
               watcherResult={watcherResult}

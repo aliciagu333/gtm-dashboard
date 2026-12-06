@@ -44,6 +44,9 @@ export type GmailErrorCode =
   | "network"
   | "bad_request";
 
+/** A complete search reads at most this many pages of 100 (5,000 messages) before failing. */
+export const SEARCH_MAX_PAGES = 50;
+
 export type GmailResult<T> =
   | { ok: true; data: T }
   | { ok: false; code: GmailErrorCode; message: string; status?: number; retryAfterMs?: number };
@@ -188,17 +191,27 @@ export class GmailAdapter {
   }
 
   /** Search with Gmail's query syntax; follows pages up to `max` results. */
-  async search(q: string, max = 200): Promise<GmailResult<MessageRef[]>> {
+  /**
+   * Search messages. With `complete`, pages until Gmail has no more (up to 50 pages of 100) and
+   * fails rather than return a cut-off list, so a reply check never skips a reply it didn't see.
+   */
+  async search(q: string, max = 200, opts: { complete?: boolean } = {}): Promise<GmailResult<MessageRef[]>> {
     const out: MessageRef[] = [];
     let pageToken: string | undefined;
-    for (let page = 0; page < 10; page++) {
-      const query: Record<string, string> = { q, maxResults: String(Math.min(100, max)) };
+    const pages = opts.complete ? SEARCH_MAX_PAGES : 10;
+    for (let page = 0; page < pages; page++) {
+      const query: Record<string, string> = { q, maxResults: String(opts.complete ? 100 : Math.min(100, max)) };
       if (pageToken) query.pageToken = pageToken;
       const r = await this.call("GET", "messages", query, undefined, (b) => b as { messages?: MessageRef[]; nextPageToken?: string });
       if (!r.ok) return r;
       for (const m of r.data.messages ?? []) out.push({ id: String(m.id), threadId: String(m.threadId) });
       pageToken = r.data.nextPageToken;
-      if (!pageToken || out.length >= max) break;
+      if (!pageToken) break;
+      if (!opts.complete && out.length >= max) break;
+    }
+    if (opts.complete) {
+      if (pageToken) return { ok: false, code: "server_error", message: "Too many new messages to check at once. We'll keep trying." };
+      return { ok: true, data: out };
     }
     return { ok: true, data: out.slice(0, max) };
   }

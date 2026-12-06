@@ -288,7 +288,7 @@ export async function runReplyCheck(db: Db, mailboxId: string, deps: ReplyCheckD
       return fail(prof.code, true);
     }
     newHistoryId = prof.data.historyId;
-    const found = await gmail.search(`(in:inbox OR in:spam) after:${secs(sinceMs - SEARCH_MARGIN_MS)}`, 500);
+    const found = await gmail.search(`(in:inbox OR in:spam) after:${secs(sinceMs - SEARCH_MARGIN_MS)}`, 500, { complete: true });
     if (!found.ok) {
       await recordFailure(db, m, found.code, nowMs, found.retryAfterMs);
       return fail(found.code, true);
@@ -315,7 +315,7 @@ export async function runReplyCheck(db: Db, mailboxId: string, deps: ReplyCheckD
       newHistoryId = h.data.historyId;
       refs = h.data.added;
       const since = m.lastCheckOkAtMs ?? cp.checkedAtMs ?? nowMs;
-      const spam = await gmail.search(`in:spam after:${secs(since - 2 * 60_000)}`, 200);
+      const spam = await gmail.search(`in:spam after:${secs(since - 2 * 60_000)}`, 200, { complete: true });
       if (!spam.ok) {
         await recordFailure(db, m, spam.code, nowMs, spam.retryAfterMs);
         return fail(spam.code, false);

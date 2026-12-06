@@ -23,6 +23,10 @@ export interface E2EConfig {
   gmail?: "success" | "partial_scopes" | "admin_block";
   /** BP-03e: start with Gmail already connected to the in-browser fake. */
   gmailConnected?: boolean;
+  /** BP-03e: Gmail connected but this tab has no Gmail access yet (as after a reload). */
+  gmailTokenMissing?: boolean;
+  /** BP-03e: the connected mailbox starts paused (e.g. Google access ended). */
+  gmailPaused?: "needs_sign_in" | "admin_blocked" | "scope_missing";
   /** BP-03e: seed one send Gmail never confirmed (the Owner card). */
   seedUnknownSend?: boolean;
   /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */

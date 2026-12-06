@@ -67,7 +67,7 @@ export function captureHealth(m: MailboxRow | null, nowMs: number): CaptureView 
       state: "paused",
       words: `Checking paused for ${minutes(m.backoffUntilMs - nowMs)} min: Gmail asked us to slow down.`,
       reason: "rate_limited",
-      fix: "Nothing to do. Sends still check Gmail first.",
+      fix: "Nothing to do. Sending waits until checks resume.",
     };
   }
   if (m.lastCheckOkAtMs === null || nowMs - m.lastCheckOkAtMs >= CAPTURE_STALE_MS) {

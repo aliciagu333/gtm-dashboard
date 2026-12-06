@@ -17,6 +17,10 @@ export interface E2EConfig {
   gmailConnected?: boolean;
   /** BP-03e: seed a send Gmail could not confirm, past the 10-minute reconcile window. */
   seedUnknownSend?: boolean;
+  /** BP-03e: Gmail connected but this tab has no Gmail access yet (as after a reload). */
+  gmailTokenMissing?: boolean;
+  /** BP-03e: the connected mailbox starts paused. */
+  gmailPaused?: "needs_sign_in" | "admin_blocked" | "scope_missing";
   /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
   watcherHeartbeatMinutesAgo?: number;
 }

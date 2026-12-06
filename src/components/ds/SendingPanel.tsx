@@ -16,6 +16,8 @@ export interface SendingPanelProps {
   state: SendingState | null;
   zone: string;
   connectError: string | null;
+  /** Google said a Workspace admin blocks this app: show the steps for the admin. */
+  adminBlocked: boolean;
   sessionError: string | null;
   showDetails: boolean;
   watcherResult: string | null;
@@ -25,6 +27,32 @@ export interface SendingPanelProps {
   onSession: () => void;
   onDecide: (sendId: string, choice: "sent" | "send_again") => void;
   onCheckWatcher: () => void;
+}
+
+/** What a Google Workspace admin does to allow the app (admin.google.com). */
+const ADMIN_STEPS = [
+  "Open admin.google.com and sign in as an admin.",
+  "Go to Security, then Access and data control, then API controls.",
+  "Under App access control, choose Manage third-party app access, find this app and set it to Trusted.",
+  "Come back here and press Connect Gmail again.",
+];
+
+function ConnectError({ message, admin }: { message: string | null; admin: boolean }) {
+  if (!message) return null;
+  return (
+    <>
+      <p role="alert" className="wrap">
+        {message}
+      </p>
+      {admin ? (
+        <ol className="wrap" aria-label="Steps for your Google Workspace admin">
+          {ADMIN_STEPS.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      ) : null}
+    </>
+  );
 }
 
 function timeOf(ms: number, zone: string): string {
@@ -45,11 +73,7 @@ export function SendingPanel(p: SendingPanelProps) {
               Connect Gmail
             </Button>
           </div>
-          {p.connectError ? (
-            <p role="alert" className="wrap">
-              {p.connectError}
-            </p>
-          ) : null}
+          <ConnectError message={p.connectError} admin={p.adminBlocked} />
         </>
       ) : (
         <>
@@ -58,6 +82,18 @@ export function SendingPanel(p: SendingPanelProps) {
             Replies: {s.capture.words}
           </p>
           {s.capture.state !== "healthy" && s.capture.fix ? <p className="wrap">{s.capture.fix}</p> : null}
+          {s.mailbox!.pausedReason ? (
+            <>
+              <div className="stack">
+                <Button contract="GMAIL.connect" primary onClick={p.onConnect} disabled={p.busy}>
+                  Reconnect Gmail
+                </Button>
+              </div>
+              <ConnectError message={p.connectError} admin={p.adminBlocked} />
+            </>
+          ) : s.needsGoogle ? (
+            <p className="wrap">Press Start sending to let this tab use Gmail again. Google asks once an hour.</p>
+          ) : null}
           {s.watcher.state === "silent" ? <p className="wrap">{s.watcher.words}</p> : null}
           <div className="stack">
             <Button contract="CAPTURE.view" onClick={p.onDetails} ariaExpanded={p.showDetails} ariaControls="capture-details">
