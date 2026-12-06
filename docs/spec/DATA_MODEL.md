@@ -71,8 +71,8 @@
 | accounts | Company; domain_norm, registry_ids, segment_id, status, tier, owner_user_id, snoozed_until, disqualifier | C: unique (workspace_id, domain_norm); idx (workspace_id, status, tier) |
 | account_status_history | Every transition; from, to, reason, actor | Append-only |
 | people | Contact; account_id, title, role_reason, email, email_hash, email_status (unverified/valid/invalid), region, uk_sole_trader, casl_proof_claim_id, first_collected_at, linkedin_url, linkedin_url_origin | C: unique (workspace_id, email); linkedin_url needs origin ∈ {founder_entered, public_page_link}; trigram index on name |
-| sources | Public page or founder input; url, publisher, kind, tier, published_at, fetched_at, content_hash | C: url !~* '(linkedin\.com|lnkd\.in)' |
-| evidence_claims | One sourced fact; subject, claim_text, quote, source_id, stated_or_inferred, disconfirming, flagged_wrong_at | C: source_id not null; quote ≤14 words |
+| sources | Public page or founder input; url, publisher, kind, tier, published_at, fetched_at, content_hash, signal (news/hiring/funding/launch/docs/github, null for other pages; D161), injection_suspected (default false; such a source is kept out of every draft, D161) | C: url !~* '(linkedin\.com|lnkd\.in)' |
+| evidence_claims | One sourced fact; subject (normalized company domain until accounts exist), field (QX field name, D161), claim_text, quote, source_id, stated_or_inferred, disconfirming, flagged_wrong_at | C: source_id not null; quote ≤14 words; field in the QX field set for the source's kind (App, D161) |
 | criterion_checks | Criterion state per account; criterion_id, state, claim_id, source_date, checked_at, expires_at, override_by, override_note | C: state = unknown or claim_id not null. T: expires_at = source_date + freshness_days. Unique (account_id, criterion_id) |
 | account_hypotheses | Card; sentence, why_them_claim, why_now_claim, why_you_proof, against_claim | T: no awaiting_owner without a sourced Why them and Why now |
 | proof_items | Proof library; outcome_metric, quote, permission | App: drafts never name above the permission level |
