@@ -1,0 +1,126 @@
+{
+ "comment": "Token counts per text sample for the current (Claude 4.7+) tokenizer, used by the AI-25 bound test. NOT live measurements: derived from published ratios (about 30% more tokens than the 4.6 tokenizer, which averaged roughly 3.5-4 characters per token on English prose; code, JSON and non-English text tokenize denser; CJK about 1.3 characters per token). Replace with count_tokens recordings at the first live smoke on Alicia's test key (CC-36). D167.",
+ "tokenizer": "claude-4.7+",
+ "samples": [
+  {
+   "name": "english prose",
+   "chars": 50000,
+   "tokens": 16667
+  },
+  {
+   "name": "english prose (short)",
+   "chars": 4000,
+   "tokens": 1380
+  },
+  {
+   "name": "company about page",
+   "chars": 12000,
+   "tokens": 3871
+  },
+  {
+   "name": "press release",
+   "chars": 8000,
+   "tokens": 2712
+  },
+  {
+   "name": "job post",
+   "chars": 6000,
+   "tokens": 2106
+  },
+  {
+   "name": "blog post",
+   "chars": 20000,
+   "tokens": 6558
+  },
+  {
+   "name": "product docs",
+   "chars": 30000,
+   "tokens": 10715
+  },
+  {
+   "name": "pricing page",
+   "chars": 5000,
+   "tokens": 1819
+  },
+  {
+   "name": "news article",
+   "chars": 15000,
+   "tokens": 5000
+  },
+  {
+   "name": "founder bio",
+   "chars": 2500,
+   "tokens": 863
+  },
+  {
+   "name": "filing text (SEC Form D)",
+   "chars": 40000,
+   "tokens": 14815
+  },
+  {
+   "name": "Companies House filing",
+   "chars": 9000,
+   "tokens": 3309
+  },
+  {
+   "name": "github README",
+   "chars": 7000,
+   "tokens": 2612
+  },
+  {
+   "name": "changelog",
+   "chars": 3000,
+   "tokens": 1128
+  },
+  {
+   "name": "JSON results",
+   "chars": 11000,
+   "tokens": 4167
+  },
+  {
+   "name": "code snippet",
+   "chars": 5500,
+   "tokens": 2100
+  },
+  {
+   "name": "table-heavy page",
+   "chars": 18000,
+   "tokens": 6667
+  },
+  {
+   "name": "reply email",
+   "chars": 1500,
+   "tokens": 509
+  },
+  {
+   "name": "email thread",
+   "chars": 9500,
+   "tokens": 3276
+  },
+  {
+   "name": "French page",
+   "chars": 10000,
+   "tokens": 3774
+  },
+  {
+   "name": "German page",
+   "chars": 10000,
+   "tokens": 3803
+  },
+  {
+   "name": "Spanish page",
+   "chars": 10000,
+   "tokens": 3704
+  },
+  {
+   "name": "mixed links + text",
+   "chars": 7500,
+   "tokens": 2809
+  },
+  {
+   "name": "Japanese page",
+   "chars": 10000,
+   "tokens": 7693
+  }
+ ]
+}
