@@ -29,7 +29,7 @@ Anyone who says stop — by link, by reply or by bouncing — is never emailed a
 <scope>
 In:
 - Suppression survives restores: every suppression (from replies, the mailto link, the manual path, LinkedIn "They replied" or typed in) is also appended at once to a small add-only suppression file in Drive's appDataFolder, merged into the database on every restore and every open; after any restore, sending is blocked until a Gmail search for replies since the backup's time has finished.
-- Extend BP-11's `suppress()` and BP-05a's `is_suppressed()` (GC-D1, GC-D3, GC-D4): email and domain hashes, reasons, cancellation of queued, scheduled, preflight, to_paste and pasted items, audit rows; no DELETE or UPDATE for any role; re-labelling can add, never remove.
+- Extend BP-11's `suppress()` and BP-05a's `is_suppressed()` over the `suppression_global` table BP-05a created (D169; no second suppression table) (GC-D1, GC-D3, GC-D4): email and domain hashes, reasons, cancellation of queued, scheduled, preflight, to_paste and pasted items, audit rows; no DELETE or UPDATE for any role; re-labelling can add, never remove.
 - "Not interested" handled exactly like unsubscribe, with no closing note (GC-D2); wrong person (GC-C4): steps pause at once; the contact goes on the do-not-contact list (separate from the opt-out list) when the ask-for-owner reply goes out or after 48 h, whichever is first; shared with BP-15.
 - 48 h confirmation job (GC-D5): verifies nothing to that person remains queued, scheduled or held; if anything does, the workspace's sending blocks and an alert fires.
 - Manual path daily check (GC-D7): "Did anyone reply or ask you to stop?" per item, blocking all sends to that account until answered; copied text always carries the footer and link.
@@ -37,6 +37,9 @@ In:
 - Bounces (F-S4-16, GC-C3): bounce messages read from Inbox and Spam through the Gmail adapter at each reply check, matched to the send; hard bounce marks the address invalid forever, stops that person's steps and suggests another contact.
 - Health guard (F-S4-11, GC-E1, GC-E2): bounce alert at ≥1%, pause at >2% (rolling 7 days, ≥50 sends); complaints from the app's spam-like-reply signal (no Postmaster data in the browser); opt-out-rate alert only; Owner-only resume after a checklist; ramp restart.
 - Region legal content per EM-67 (footer and notices by region), used by the BP-12b message builder.
+- Migrations (D470), only what earlier prompts did not create, with upgrade fixtures: the bounce columns (`sends.bounce_kind` hard/soft, `sends.bounced_at`; `people.email_status` value `invalid`) and `settings_local.restore_hold` (set by BP-01b's restore path on every restore, auto or chosen; cleared only when the Gmail search since the backup's time has finished and the Drive suppression file is merged; read by `can_send()` and shown as "Checking for replies since your backup — sending resumes when done"). `health_events` is BP-12a's table, `reply_checks` is BP-03e's.
+- Complaint thresholds (GC-E2, D470): with ≥100 sends in 30 days, spam-like replies ≥0.1% pause the mailbox and ≥0.3% halt every mailbox on that sending domain (halt is lifted only by the Owner after the checklist); below 100 sends, 2 spam-like replies in 7 days pause the mailbox; the opt-out-rate alert (>5% over 100 sends) never pauses. Each of these has its own test, including the denominators.
+- Pasted LinkedIn replies (D470): a "They replied" paste (BP-14) goes through the same code keyword net as email (EM-45) before BP-15 triage, so a pasted STOP suppresses the person at once.
 Out (do NOT do): the opt-out link and STOP detection (BP-11); restore drills (BP-13b); reply triage and the wrong-person reply itself (BP-15); exports of everything (BP-23).
 Be ambitious inside the scope: an opt-out arriving between reservation and hand-off, a bounce for a message sent from another device, an opt-out made after the latest backup followed by a restore, and a wrong-person reply on a shared domain.
 </scope>
@@ -76,6 +79,9 @@ Be ambitious inside the scope: an opt-out arriving between reservation and hand-
 - Given a health pause When a job or agent tries to resume it Then it is refused; only the Owner's click after the checklist resumes (F-S4-11).
 - Given a hard bounce Then the address is invalid forever, the person's steps stop and another contact is suggested (GC-C3, F-S4-16).
 - Given an opt-out made after the newest Drive backup When that backup is restored Then sending stays blocked until a Gmail search for replies since the backup's time (a search, not history ids, which may have expired) has finished and re-applied the opt-out, and manual suppressions are merged from the Drive suppression file (DB-101 re-test).
+- Given 500 sends in 30 days and 1 spam-like reply (0.2%) Then the mailbox pauses; Given 300 sends and 1 spam-like reply (0.33%) Then every mailbox on that domain halts; Given 1,100 sends and 1 spam-like reply (0.09%) Then nothing pauses (GC-E2).
+- Given a restore (any restore) Then `restore_hold` is set and can_send() refuses until the Gmail search and the Drive suppression merge have finished (DB-101).
+- Given a pasted LinkedIn reply saying "stop contacting me" Then the person is suppressed at once and their LinkedIn and email steps are cancelled (GC-D1, EM-45).
 - Given a wrong-person reply When the ask-for-owner reply is sent, or 48 h pass Then the contact is on the do-not-contact list and no further step to them is scheduled (GC-C4).
 </acceptance_tests>
 
@@ -89,7 +95,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 12/12 — pasted output.
+- Acceptance tests passed: 15/15 — pasted output.
 - Bug-register rows for BP-13 (home + also) with a passing test: 100% — `bugs_for.py BP-13 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
