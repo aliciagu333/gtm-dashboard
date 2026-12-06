@@ -1,0 +1,69 @@
+// The contract-first build order (D172): docs/build_queue.json holds, for every prompt not yet
+// passing, when it may start (starts_after) and when it may merge (merges_after). This keeps
+// that graph sound: known ids only, no cycles, a prompt never merges before what it started
+// on, and every contract wave names contracts the registry knows (or lists for later).
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { CONTRACTS } from "@/lib/contracts/registry";
+
+interface Row {
+  id: string;
+  status: string;
+  depends_on: string[];
+  starts_after?: string[];
+  merges_after?: string[];
+}
+interface Queue {
+  prompts: Row[];
+  contract_waves: Record<string, { status: string; contracts: string[] }>;
+}
+const q = JSON.parse(readFileSync("docs/build_queue.json", "utf8")) as Queue;
+const ids = new Set(q.prompts.map((p) => p.id));
+const waves = new Set(Object.keys(q.contract_waves));
+const byId = new Map(q.prompts.map((p) => [p.id, p]));
+
+describe("contract-first build order (docs/build_queue.json)", () => {
+  it("every prompt not yet passing has starts_after and merges_after, naming only known prompts and contract waves", () => {
+    for (const p of q.prompts.filter((r) => r.status !== "passing")) {
+      expect({ id: p.id, starts: Array.isArray(p.starts_after), merges: Array.isArray(p.merges_after) }).toEqual({ id: p.id, starts: true, merges: true });
+      for (const x of p.starts_after ?? []) expect({ id: p.id, x, known: ids.has(x) || waves.has(x) }).toEqual({ id: p.id, x, known: true });
+      for (const x of p.merges_after ?? []) expect({ id: p.id, x, known: ids.has(x) }).toEqual({ id: p.id, x, known: true });
+      expect(p.merges_after ?? []).not.toContain(p.id);
+    }
+  });
+
+  it("a prompt merges only after every prompt it started on (starts_after prompts are also merge gates)", () => {
+    const reach = (from: string, seen = new Set<string>()): Set<string> => {
+      for (const m of byId.get(from)?.merges_after ?? byId.get(from)?.depends_on ?? []) {
+        if (!seen.has(m)) {
+          seen.add(m);
+          reach(m, seen);
+        }
+      }
+      return seen;
+    };
+    for (const p of q.prompts.filter((r) => r.status !== "passing")) {
+      const gates = reach(p.id);
+      for (const s of (p.starts_after ?? []).filter((x) => ids.has(x))) expect({ id: p.id, startedOn: s, gated: gates.has(s) }).toEqual({ id: p.id, startedOn: s, gated: true });
+    }
+  });
+
+  it("the merge graph has no cycle, so a merge order exists", () => {
+    const state = new Map<string, "visiting" | "done">();
+    const visit = (id: string): boolean => {
+      if (state.get(id) === "done") return true;
+      if (state.get(id) === "visiting") return false;
+      state.set(id, "visiting");
+      const row = byId.get(id);
+      const next = row?.status === "passing" ? [] : (row?.merges_after ?? []);
+      const ok = next.every(visit);
+      state.set(id, "done");
+      return ok;
+    };
+    for (const id of ids) expect({ id, acyclic: visit(id) }).toEqual({ id, acyclic: true });
+  });
+
+  it("the CT-1 wave lists exactly the contracts in src/lib/contracts/registry.ts", () => {
+    expect([...q.contract_waves["CT-1"].contracts].sort()).toEqual(CONTRACTS.map((c) => c.name).sort());
+  });
+});
