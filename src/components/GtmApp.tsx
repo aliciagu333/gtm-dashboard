@@ -30,7 +30,7 @@ import { MoveScreen } from "./ds/MoveScreen";
 import { AiKeyPanel } from "./ds/AiKeyPanel";
 import { AgentQuestion } from "./ds/AgentQuestion";
 import type { KeyStore } from "@/lib/ai/keystore";
-import { SendingPanel } from "./ds/SendingPanel";
+import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
@@ -40,6 +40,10 @@ interface OpenQuestion {
   question: string;
   options: { id: string; label: string }[];
 }
+
+// Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
+// demand and stays out of the first-load bundle (UI-92 performance budget).
+const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
