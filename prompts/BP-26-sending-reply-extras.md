@@ -91,7 +91,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 9/9 — pasted output.
+- Acceptance tests passed: 10/10 — pasted output.
 - Bug-register rows for BP-26 (home + also) with a passing test: 100% — `bugs_for.py BP-26 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>

@@ -12,7 +12,7 @@ Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD
 
 <context>
 Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
-- research/AG-11-pipeline-closing/MEETING_KIT_SPEC.md stages 3–8 and CLOSING_PLAYBOOK.md
+- research/AG-11-pipeline-closing/MEETING_KIT_SPEC.md stages 3–9 and CLOSING_PLAYBOOK.md
 - docs/design/FEATURES.md rows F-S6-01, F-S6-05, F-S6-08, F-S6-11, F-S6-12, F-S6-16, F-S6-17; docs/design/STAGE_PLAYBOOKS.md §6–§7
 Pre-flight D600–D604 (this prompt's plan fixes). Feature IDs covered: F-S6-01 (Should: later stages), F-S6-05, F-S6-08 (Should: editing), F-S6-11, F-S6-12, F-S6-16, F-S6-17. Guardrail IDs enforced: none.
 </context>
@@ -82,7 +82,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 5/5 — pasted output.
+- Acceptance tests passed: 6/6 — pasted output.
 - Bug-register rows for BP-27 (home + also) with a passing test: 100% — `bugs_for.py BP-27 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
