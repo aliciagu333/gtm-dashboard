@@ -4,6 +4,19 @@
 # scriptless install (SEC-25); secret scan, dependency audit and the new-package
 # check (BR-9); the full verification ladder (tests-first hash manifest removed by Alicia, D134/M107);
 # e2e on Chromium, WebKit and Firefox (CC-35).
+#
+# D167: the two slowest rungs run as parallel shards; nothing is skipped or loosened.
+#   ladder          -> every rung of `verify:full` except e2e and mutation (same order, same checks)
+#   e2e-shard       -> each engine's Playwright suite split into E2E_SHARDS parts
+#   mutation-shard  -> the Stryker mutate set split by file into MUTATION_SHARDS parts
+#   e2e (<engine>)  -> required check: all of that engine's shards green, no flaky test, and
+#                      together they ran exactly the tests Playwright lists for the engine
+#   verify          -> required check: merges every part into .verify/result.json, re-gates
+#                      all three engines, applies the 80% mutation break to the merged score,
+#                      proves every mutate file ran exactly once, and fails an active rung with 0 tests
+# The gates use `if: !cancelled()` so a failed shard makes them fail, never "skipped"
+# (a skipped required check would count as passing). Required check names are unchanged:
+# verify, e2e (chromium), e2e (firefox), e2e (webkit).
 name: CI
 
 on:
@@ -14,12 +27,23 @@ on:
 permissions:
   contents: read
 
+# Audit #2: a run on main is never cancelled mid-run (main must be fully tested after
+# every merge); a newer push only replaces a run still queued. PR runs cancel as before.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Keep these equal to the length of the shard lists in the matrices below.
+  E2E_SHARDS: 2
+  MUTATION_SHARDS: 4
+  # What this run changed, for the docs-only early finish (audit #2): a PR's merge commit
+  # against its base parent, a push against the previous main. Unknown -> run everything.
+  CI_DIFF_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
 
 jobs:
-  verify:
+  ladder:
+    name: verify ladder (all rungs but e2e and mutation)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -46,26 +70,111 @@ jobs:
         run: pnpm audit --prod --audit-level high
       - name: Build static site
         run: pnpm run build
-      - name: Install Playwright browsers (verify:full runs e2e on all three engines in CI, D131/D143)
+      - name: Install Playwright browsers (founder-day smoke runs in the ladder from BP-10, D131/D143)
         run: pnpm exec playwright install --with-deps
-      - name: Verify (full ladder, BR-4)
-        run: pnpm verify:full
-      - name: Upload verify result
+      - name: Verify (full ladder without the sharded rungs, BR-4)
+        run: node tooling/verify.mjs full --except e2e,mutation --out .verify/parts/core.json
+      - name: Upload ladder part
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: verify-result
-          path: .verify/result.json
+          name: parts-core
+          path: .verify/parts/core.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  e2e-shard:
+    name: e2e shard (${{ matrix.browser }} ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # to list the changed files
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "24"
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+      - name: Docs-only change? (audit #2; the gate re-checks this itself)
+        id: scope
+        run: node tooling/ci-shards.mjs scope >> "$GITHUB_OUTPUT"
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        if: steps.scope.outputs.docs_only != 'true'
+      - run: pnpm run build
+        if: steps.scope.outputs.docs_only != 'true'
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        if: steps.scope.outputs.docs_only != 'true'
+      - name: E2E on ${{ matrix.browser }}, shard ${{ matrix.shard }}
+        if: steps.scope.outputs.docs_only != 'true'
+        run: node tooling/ci-shards.mjs e2e-shard ${{ matrix.browser }} ${{ matrix.shard }}/${{ env.E2E_SHARDS }}
+      - name: Upload shard result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: parts-e2e-${{ matrix.browser }}-${{ matrix.shard }}
+          path: .verify/parts/e2e-*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  mutation-shard:
+    name: mutation shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # to list the changed files
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "24"
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+      - name: Docs-only change? (audit #2; the gate re-checks this itself)
+        id: scope
+        run: node tooling/ci-shards.mjs scope >> "$GITHUB_OUTPUT"
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        if: steps.scope.outputs.docs_only != 'true'
+      - name: Mutation testing, shard ${{ matrix.shard }} (full run, no incremental cache)
+        if: steps.scope.outputs.docs_only != 'true'
+        run: node tooling/ci-shards.mjs mutation-shard ${{ matrix.shard }}/${{ env.MUTATION_SHARDS }}
+      - name: Upload shard result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: parts-mutation-${{ matrix.shard }}
+          path: |
+            .verify/parts/mutation-*.json
+          include-hidden-files: true
           if-no-files-found: ignore
 
   e2e:
+    name: e2e (${{ matrix.browser }})
+    needs: [e2e-shard]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # download this run's shard results
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # to list the changed files
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: "24"
@@ -74,12 +183,50 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm run build
-      - name: E2E on ${{ matrix.browser }}
+      - name: Download ${{ matrix.browser }} shard results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern "parts-e2e-${{ matrix.browser }}-*" --dir .verify/parts || true
+      - name: Gate ${{ matrix.browser }} (every shard green, every listed test run)
+        run: node tooling/ci-shards.mjs e2e-gate ${{ matrix.browser }} "$E2E_SHARDS" .verify/parts
+
+  verify:
+    name: verify
+    needs: [ladder, e2e-shard, mutation-shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # download this run's ladder and shard results
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # same checkout as the ladder (fingerprint) and to list the changed files
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "24"
+      - name: Enable pnpm
         run: |
-          if ls tests/e2e/*.spec.ts >/dev/null 2>&1; then
-            pnpm exec playwright install --with-deps ${{ matrix.browser }}
-            pnpm exec playwright test --project=${{ matrix.browser }}
-          else
-            echo "No e2e tests yet (the e2e rung activates at BP-01b)."
-          fi
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Download ladder and shard results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern "parts-*" --dir .verify/parts || true
+      - name: Every job this gate needs finished green
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          node -e 'const n=JSON.parse(process.env.NEEDS);let bad=0;for(const[k,v]of Object.entries(n)){console.log(k+": "+v.result);if(v.result!=="success")bad++}process.exit(bad?1:0)'
+      - name: Verify (merge all parts into the full ladder, BR-4)
+        if: ${{ !cancelled() }}
+        run: node tooling/ci-shards.mjs merge "$E2E_SHARDS" "$MUTATION_SHARDS" .verify/parts
+      - name: Upload verify result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verify-result
+          path: .verify/result.json
+          include-hidden-files: true
+          if-no-files-found: ignore
