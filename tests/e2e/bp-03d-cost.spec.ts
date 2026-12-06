@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery } from "./_support";
+import { gotoApp, dbQuery, waitForStorage } from "./_support";
 
 // BP-03d: Settings -> Cost (daily limit, meter, "View as table", job health line) and the
 // test-only bulk-run estimate route (BP-05b adds the real button). Every control test checks
@@ -16,6 +16,7 @@ const auditCount = async (page: import("@playwright/test").Page, action: string)
 test.describe("Settings -> Cost (BP-03d)", () => {
   test("@ctl:SETTINGS.cost.cap saves a new daily limit; the meter recalculates", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", settings);
+    await waitForStorage(page);
     await expect(page.getByText(/of \$3\.00/)).toBeVisible();
     await page.getByLabel(/daily limit/i).fill("5");
     await page.getByRole("button", { name: /save limit/i }).click(); // @ctl:SETTINGS.cost.cap
@@ -29,6 +30,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
 
   test("@ctl:SETTINGS.cost.cap below today's spend warns that research pauses now", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { ...settings, seedCost: "spent_two" });
+    await waitForStorage(page);
     await expect(page.getByText(/\$2\.00 of \$3\.00/)).toBeVisible();
     await page.getByLabel(/daily limit/i).fill("1");
     await page.getByRole("button", { name: /save limit/i }).click(); // @ctl:SETTINGS.cost.cap
@@ -39,6 +41,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
 
   test("@ctl:SETTINGS.cost.cap an invalid amount shows a field message and saves nothing", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", settings);
+    await waitForStorage(page);
     await expect(page.getByText(/of \$3\.00/)).toBeVisible();
     await page.getByLabel(/daily limit/i).fill("abc");
     await page.getByRole("button", { name: /save limit/i }).click(); // @ctl:SETTINGS.cost.cap
@@ -51,6 +54,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
 
   test("@ctl:SETTINGS.cost.table shows the same daily values as a table and changes nothing", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { ...settings, seedCost: "runs" });
+    await waitForStorage(page);
     await expect(page.getByText(/\$0\.40 of \$3\.00/)).toBeVisible();
     const before = await dbQuery<{ v: string }>(page, "select value as v from app_meta where name = 'change_counter'");
     await page.getByRole("button", { name: /view as table/i }).click(); // @ctl:SETTINGS.cost.table
@@ -68,6 +72,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
 
   test("@ctl:SETTINGS.cost.table no runs yet shows the empty state instead of a chart", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", settings);
+    await waitForStorage(page);
     await expect(page.getByText(/no ai runs yet/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /view as table/i })).toHaveCount(0);
     expect(Number((await dbQuery<{ n: number }>(page, "select count(*)::int as n from cost_ledger"))[0].n)).toBe(0);
@@ -76,6 +81,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
 
   test("at the cap the meter says research and drafting are paused and when it resets", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { ...settings, seedCost: "at_cap" });
+    await waitForStorage(page);
     await expect(page.getByText(/reached today's daily limit/i)).toBeVisible();
     await expect(page.getByText(/resets/i).first()).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -83,6 +89,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
 
   test("a job whose heartbeat is older than twice its period shows as stopped on the health line", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { ...settings, seedHeartbeat: "stale" });
+    await waitForStorage(page);
     await expect(page.getByText(/reply check/i)).toBeVisible();
     await expect(page.getByText(/stopped/i).first()).toBeVisible();
     expect(Number((await dbQuery<{ n: number }>(page, "select count(*)::int as n from scheduled_heartbeats"))[0].n)).toBe(1);
@@ -92,6 +99,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
   test("the Cost section has no axe violations and reflows at 320px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await gotoApp(page, "/settings", { ...settings, seedCost: "runs", seedHeartbeat: "stale" });
+    await waitForStorage(page);
     await expect(page.getByText(/\$0\.40 of \$3\.00/)).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
@@ -103,6 +111,7 @@ test.describe("Settings -> Cost (BP-03d)", () => {
 test.describe("Bulk-run estimate (test-only route, BP-03d)", () => {
   test("@ctl:BULK.estimate.confirm a first run of 11 is capped at 10; Start reserves cost and creates run rows", async ({ page }) => {
     const clean = await gotoApp(page, "/test/bulk-run", { autoSignedIn: true, bulkAccounts: 11 });
+    await waitForStorage(page);
     await expect(page.getByText(/estimated cost: up to \$/i)).toBeVisible();
     await expect(page.getByText(/first bulk run is limited to 10 accounts/i)).toBeVisible();
     await page.getByRole("button", { name: /^start$/i }).click(); // @ctl:BULK.estimate.confirm
@@ -119,6 +128,7 @@ test.describe("Bulk-run estimate (test-only route, BP-03d)", () => {
 
   test("@ctl:BULK.estimate.confirm over the cap: refused with the reason; nothing reserved", async ({ page }) => {
     const clean = await gotoApp(page, "/test/bulk-run", { autoSignedIn: true, bulkAccounts: 3, seedCost: "at_cap" });
+    await waitForStorage(page);
     await page.getByRole("button", { name: /^start$/i }).click(); // @ctl:BULK.estimate.confirm
     await expect(page.getByText(/not started/i)).toBeVisible();
     await expect(page.getByText(/daily limit/i).first()).toBeVisible();
@@ -129,6 +139,7 @@ test.describe("Bulk-run estimate (test-only route, BP-03d)", () => {
 
   test("@ctl:BULK.estimate.cancel closes the estimate and reserves nothing", async ({ page }) => {
     const clean = await gotoApp(page, "/test/bulk-run", { autoSignedIn: true, bulkAccounts: 4 });
+    await waitForStorage(page);
     await expect(page.getByText(/estimated cost: up to \$/i)).toBeVisible();
     await page.getByRole("button", { name: /^cancel$/i }).click(); // @ctl:BULK.estimate.cancel
     await expect(page.getByText(/estimated cost: up to \$/i)).toHaveCount(0);
@@ -140,6 +151,7 @@ test.describe("Bulk-run estimate (test-only route, BP-03d)", () => {
 
   test("the bulk-run route has no axe violations", async ({ page }) => {
     await gotoApp(page, "/test/bulk-run", { autoSignedIn: true, bulkAccounts: 11 });
+    await waitForStorage(page);
     await expect(page.getByText(/estimated cost: up to \$/i)).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
