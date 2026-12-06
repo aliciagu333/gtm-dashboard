@@ -1,0 +1,391 @@
+{
+  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column. The builder updates the row in each prompt's PR.",
+  "updated": "2026-12-06",
+  "prompts": [
+    {
+      "id": "BP-00",
+      "title": "Project setup",
+      "prompt": "prompts/BP-00-project-setup.md",
+      "status": "passing",
+      "depends_on": []
+    },
+    {
+      "id": "BP-00a",
+      "title": "Build rails for a browser app: tests-first lock, verification ladder, Playwright on Chromium/WebKit/Firefox, control inventory, fake Gmail/Drive/Anthropic, CSP + static-export checks, supply chain",
+      "prompt": "prompts/BP-00a-build-rails.md",
+      "status": "passing",
+      "depends_on": [
+        "BP-00"
+      ]
+    },
+    {
+      "id": "BP-01a",
+      "title": "Browser database: PGlite in a worker, multi-tab leader, migrations + upgrade fixtures, core tables, audit log, persistent-storage request, storage health",
+      "prompt": "prompts/BP-01a-browser-database.md",
+      "status": "passing",
+      "depends_on": [
+        "BP-00a"
+      ]
+    },
+    {
+      "id": "BP-01b",
+      "title": "Google sign-in, Drive backup/restore/verify, sending lock, action wrapper, \"Where your data lives\"",
+      "prompt": "prompts/BP-01b-google-signin-drive-backup.md",
+      "status": "passing",
+      "depends_on": [
+        "BP-01a"
+      ]
+    },
+    {
+      "id": "BP-02",
+      "title": "App shell + design system components; installable app + safe update flow",
+      "prompt": "prompts/BP-02-app-shell-design-system.md",
+      "status": "passing",
+      "depends_on": [
+        "BP-01b"
+      ]
+    },
+    {
+      "id": "BP-03a",
+      "title": "AI platform 1: founder's own key (BYOK), model client and registry, local run log, local job queue + heartbeats, agent questions, rate limits, batches",
+      "prompt": "prompts/BP-03a-ai-key-model-client-jobs.md",
+      "status": "passing",
+      "depends_on": [
+        "BP-02"
+      ]
+    },
+    {
+      "id": "BP-03d",
+      "title": "Agent platform 2: cost reservation, caps, cost meter, bulk estimate, daily cap per founder",
+      "prompt": "prompts/BP-03d-cost-cap-meter.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-03a"
+      ]
+    },
+    {
+      "id": "BP-03b",
+      "title": "Agent platform 3: research through Claude web search/fetch, sources and evidence tables, quote check",
+      "prompt": "prompts/BP-03b-web-research-sources.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-03d"
+      ]
+    },
+    {
+      "id": "BP-03c",
+      "title": "Agent platform 4: quarantined extractor, red-team starter set, public-signal fetchers",
+      "prompt": "prompts/BP-03c-quarantine-signals.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-03b"
+      ]
+    },
+    {
+      "id": "BP-03e",
+      "title": "Gmail core: send with our Message-ID, outbox + Sent reconcile, reply checks every 60 s, capture health, send sessions, optional Reply watcher (Apps Script), DNS-over-HTTPS helper",
+      "prompt": "prompts/BP-03e-gmail-core-replies.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-03c"
+      ]
+    },
+    {
+      "id": "BP-04a",
+      "title": "Onboarding 1: setup wizard, data notice, your company",
+      "prompt": "prompts/BP-04a-onboarding-start.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-03e"
+      ]
+    },
+    {
+      "id": "BP-04b",
+      "title": "Onboarding 2: stage, sales cycle and pace, stage defaults and switch, plain-language mode, agent card, blockers",
+      "prompt": "prompts/BP-04b-stage-pace-defaults.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-04a"
+      ]
+    },
+    {
+      "id": "BP-05a",
+      "title": "Research engine: step 0, stage rubric and criterion checks, account researcher and criteria verifier, tiers, dedupe, recontact rule",
+      "prompt": "prompts/BP-05a-research-engine.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-04b"
+      ]
+    },
+    {
+      "id": "BP-05b",
+      "title": "Accounts screens: segment board, account list, ranking explained in words, bulk research start",
+      "prompt": "prompts/BP-05b-accounts-screens.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-05a"
+      ]
+    },
+    {
+      "id": "BP-06",
+      "title": "Account page, people finder, evidence cards, email verification",
+      "prompt": "prompts/BP-06-account-page-people-evidence.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-05b"
+      ]
+    },
+    {
+      "id": "BP-07",
+      "title": "Voice, writer, draft rules, sources in drafts, reviewer agent",
+      "prompt": "prompts/BP-07-writer-voice-reviewer.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-06"
+      ]
+    },
+    {
+      "id": "BP-08",
+      "title": "Daily review queue (deck, verdicts, edit, time-budget sizing, stage variants)",
+      "prompt": "prompts/BP-08-review-queue.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-07"
+      ]
+    },
+    {
+      "id": "BP-09",
+      "title": "Owner approval: sequence approval, bulk approve, holds, Undo, notifications",
+      "prompt": "prompts/BP-09-owner-approval.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-08"
+      ]
+    },
+    {
+      "id": "BP-09b",
+      "title": "Ops for a static site: free hosting (staging + production), OAuth clients per environment, security headers, \"Report a problem\", privacy page, Search Console",
+      "prompt": "prompts/BP-09b-static-site-ops.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-09"
+      ]
+    },
+    {
+      "id": "BP-10",
+      "title": "First value end to end + 20-company benchmark",
+      "prompt": "prompts/BP-10-first-value.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-09b"
+      ]
+    },
+    {
+      "id": "BP-11",
+      "title": "Inbox step, manual path, unsubscribe by email link, domain checks (DNS-over-HTTPS), legal identity, setup tracker, region",
+      "prompt": "prompts/BP-11-inbox-manual-optout-domain-legal-region.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-10"
+      ]
+    },
+    {
+      "id": "BP-12a",
+      "title": "Send gate: canSend, counters, ramp, one sending device, domain guards",
+      "prompt": "prompts/BP-12a-send-gate-outbox.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-11"
+      ]
+    },
+    {
+      "id": "BP-12b",
+      "title": "Scheduling while the app is open, sequences, message builder and threading, pause, kill switch, send confirmation",
+      "prompt": "prompts/BP-12b-scheduler-sequences-pause.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-12a"
+      ]
+    },
+    {
+      "id": "BP-13",
+      "title": "Opt-out, suppression, health guard, bounces (per founder)",
+      "prompt": "prompts/BP-13-optout-suppression-health.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-12b"
+      ]
+    },
+    {
+      "id": "BP-13b",
+      "title": "Data-safety drills: Safari purge, restore, backup verification, quota full, opt-outs survive restore",
+      "prompt": "prompts/BP-13b-data-safety-drills.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-13"
+      ]
+    },
+    {
+      "id": "BP-14",
+      "title": "LinkedIn helper (copy and open; optional fill extension)",
+      "prompt": "prompts/BP-14-linkedin-helper.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-13b"
+      ]
+    },
+    {
+      "id": "BP-15",
+      "title": "Reply triage, reply cards, suggested replies, alerts",
+      "prompt": "prompts/BP-15-replies.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-14"
+      ]
+    },
+    {
+      "id": "BP-16",
+      "title": "Booking link + booking capture from confirmation emails",
+      "prompt": "prompts/BP-16-booking.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-15"
+      ]
+    },
+    {
+      "id": "BP-17",
+      "title": "Meeting kits (discovery, demo), prep timing, after-call card, commitment ladder",
+      "prompt": "prompts/BP-17-meeting-kits.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-16"
+      ]
+    },
+    {
+      "id": "BP-18",
+      "title": "Pipeline board, slip flag, proof library",
+      "prompt": "prompts/BP-18-pipeline-proof.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-17"
+      ]
+    },
+    {
+      "id": "BP-19",
+      "title": "Event log, stats rule, lessons + thresholds, north star, stage rules",
+      "prompt": "prompts/BP-19-learning-loop.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-18"
+      ]
+    },
+    {
+      "id": "BP-20",
+      "title": "LLM judges + eval and red-team suite in CI (eval sets)",
+      "prompt": "prompts/BP-20-judges-evals-ci.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-19"
+      ]
+    },
+    {
+      "id": "BP-23",
+      "title": "Notifications (in-app, email to self) + data rights (export, delete: device + Drive)",
+      "prompt": "prompts/BP-23-notifications-data-rights.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-20"
+      ]
+    },
+    {
+      "id": "BP-24",
+      "title": "Onboarding and review extras",
+      "prompt": "prompts/BP-24-onboarding-review-extras.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-23"
+      ]
+    },
+    {
+      "id": "BP-25",
+      "title": "Research extras: snooze, follow, founder input, account universe, champion graph, disconfirming evidence",
+      "prompt": "prompts/BP-25-research-extras.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-24"
+      ]
+    },
+    {
+      "id": "BP-26",
+      "title": "Sending and reply extras: Outlook, other channels, bulk region, slots, not-now, OOO, no-show, referral, re-engage",
+      "prompt": "prompts/BP-26-sending-reply-extras.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-25"
+      ]
+    },
+    {
+      "id": "BP-27",
+      "title": "Kit and pipeline extras: later-stage kits, enterprise packs, slip editing, artifacts, ask the kit, win/loss, stage patterns",
+      "prompt": "prompts/BP-27-kit-pipeline-extras.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-26"
+      ]
+    },
+    {
+      "id": "BP-28",
+      "title": "Learning extras: three-state comparisons, improvement proposals, What changed badge, variant detail",
+      "prompt": "prompts/BP-28-learning-extras.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-27"
+      ]
+    },
+    {
+      "id": "BP-29",
+      "title": "Extras: saved views and bulk triage, self-host, notification toggles, retention purge",
+      "prompt": "prompts/BP-29-extras-selfhost-purge.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-28"
+      ]
+    },
+    {
+      "id": "BP-30",
+      "title": "Later: own data APIs, call recording, rehearsal mode",
+      "prompt": "prompts/BP-30-later-data-meetings.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-29"
+      ]
+    },
+    {
+      "id": "BP-31",
+      "title": "Later: company sign-in and data location, Google verification of our app",
+      "prompt": "prompts/BP-31-later-signin-data-location-verification.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-30"
+      ]
+    },
+    {
+      "id": "BP-32",
+      "title": "Shared workspaces 1 (was BP-21): design spike for multi-person sync through a shared Drive folder, then roles, proposals, Viewer, ownership and hand-off, coaching notes, sharing levels, Owner away and recovery, audit export",
+      "prompt": "prompts/BP-32-shared-workspaces-roles.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-31"
+      ]
+    },
+    {
+      "id": "BP-33",
+      "title": "Shared workspaces 2 (was BP-22): agency client workspaces, isolation, sign-off, client report, cross-client list, hidden reply categories, compliance review, agency billing (statements and invoices, no payment processing)",
+      "prompt": "prompts/BP-33-agency-client-workspaces.md",
+      "status": "todo",
+      "depends_on": [
+        "BP-32"
+      ]
+    }
+  ]
+}
