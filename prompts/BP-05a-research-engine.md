@@ -34,12 +34,14 @@ For any stage, the agents turn the founder's step 0 into a ranked set of account
 
 <scope>
 In:
-- Migrations: segments, step0_inputs, accounts, account_status_history, criterion_checks, workspace_dnc, people, suppression (per founder, hashed; kept by every deletion) and `is_suppressed()`; link BP-03e's `sends` and `replies` to people and accounts (person_id, account_id; D162) (constraints, upgrade fixtures, backfills per DB-102); extend sources and evidence_claims only if needed (created in BP-03b); the `account_fit` integer view; the Account state machine trigger with history rows. Agent questions use the BP-03a service.
+- Migrations: segments, step0_inputs, accounts, account_status_history, criterion_checks, workspace_dnc, people, `suppression_global` (the DATA_MODEL §3d name; per founder, hashed; kept by every deletion; D169) and `is_suppressed()`; link BP-03e's `sends` and `replies` to people and accounts (person_id, account_id; D162) (constraints, upgrade fixtures, backfills per DB-102); extend sources and evidence_claims only if needed (created in BP-03b); the `account_fit` integer view; the Account state machine trigger with history rows: every DATA_MODEL §4 transition is listed, and BP-05a builds the guards it can read (gates, N, required criteria, step 0, suppression, the 90-day recontact rule, parked on a disqualifier); a transition whose guard reads a table not built yet is rejected until the prompt that builds it adds the guard (DATA_MODEL §4, D169). Agent questions use the BP-03a service.
+- Hashes (D169): `email_hash` and `domain_hash` = HMAC-SHA-256 with a per-founder random pepper created once and kept in the database (so every Drive backup and restore keeps hashes matching; never rotated, D101), over the lower-cased, trimmed email or the registrable domain. The pepper is not a secret like the Claude key and is not shown in the UI.
 - Suppression check before research (GC-D3): `is_suppressed()` is called before any research of a person or domain; suppress() and its endpoints come in BP-11 and BP-13.
 - Step 0 (F-S2-18) as a setup step registered in the BP-04a wizard: pre-seed hypothesis form with the example template; seed "mark 3–5 best and 3 lost customers" by typing names or CSV import, then agent 16 shows shared facts to confirm; Series A+ closed-won import (≥3 wins) and pattern. A trigger blocks any research batch without step 0 for the current stage.
 - Rubric engine (F-S2-16): criterion checks per account per criterion (met / not met / unknown, unknown_stale when expired), freshness windows from the stage config, required criteria, disqualifier gates shown separately, founder override with a note (audited).
 - Agent 3 (account researcher) with the three stage configs (AGENTS §4: order, sources, budgets, required criteria, tie-break), at least 2 counter-evidence searches, stop reasons, partial results never half-written to review.
-- Agent 4 (criteria verifier): re-fetch, quote check (BP-03b), date in window, a Small-model yes / no / can't tell judge; mismatches become unknown and re-tier.
+- Agent 4 (criteria verifier): re-fetch, quote check (BP-03b), date in window, a Small-model yes / no / can't tell judge; mismatches become unknown and re-tier. The re-fetch is saved as a new stored snapshot (new source row) and the quote checker runs on that snapshot, never on a live page; the original card keeps its own snapshot and "seen on {date}" (WEB-32, D159, D170). Runs after agent 3 and daily on queued accounts (AGENTS §5 step 5) as a BP-03a job, so stale criteria are re-tiered before the Owner sees them.
+- Stage switch (AGENTS §6, D170): after BP-04b's switch, un-approved accounts get the new rubric with new criteria as unknown (never not met), agent 4 re-checks them and they are re-tiered; a batch running at the switch stops at the next account and keeps its partial results with a stop reason.
 - Tiers (F-S2-20): A = gates pass, N ≥ 7, fresh trigger (GC-J3: ≤30 days, 90 for regulation) → queued for Owner approval within 7 days (the queue itself is BP-08); B = N ≥ 7 without a fresh trigger; C = N 5–6; D = N < 5. Series A+ research depth 1:1 / 1:few / 1:many.
 - Dedupe (F-S2-13): same normalized domain = same company; same person = email, then LinkedIn URL (founder-entered only), then name match as a question, never an automatic merge.
 - Recontact rule (GC-C5): an ended or lost account returns to watch only with a new verified trigger at least 90 days later, never if suppressed.
@@ -87,6 +89,7 @@ Be ambitious inside the scope: handle dead links, pages that change, conflicting
 - Given the budget runs out mid-account When the researcher stops Then partial results are saved with a stop reason, the account keeps its previous tier, and nothing reaches review (agent 3).
 - Given two records for the same person (same email) When both are added to segments Then they are one person and only one first touch can ever be created for them (F-S2-13; re-tested at send in BP-12b).
 - Given a suppressed email or domain When research is requested for that person Then it is refused before any fetch or model call (GC-D3).
+- Given a seed workspace with researched un-approved accounts When the founder switches to Series A+ Then each gets the new rubric with new criteria as unknown, is re-checked by agent 4 and re-tiered, and no account is tiered on the old rubric (AGENTS §6, D170).
 </acceptance_tests>
 
 ## Checks to run
@@ -99,7 +102,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 14/14 — pasted output.
+- Acceptance tests passed: 15/15 — pasted output.
 - Bug-register rows for BP-05a (home + also) with a passing test: 100% — `bugs_for.py BP-05a --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
