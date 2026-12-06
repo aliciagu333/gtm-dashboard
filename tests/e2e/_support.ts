@@ -11,6 +11,8 @@ export interface E2EConfig {
   driveQuota?: boolean;
   forceMove?: boolean;
   seedQuestion?: boolean;
+  /** Show the test-only bulk-run estimate panel for the BULK.estimate.* e2e (BP-05b adds the real button). */
+  seedBulk?: boolean;
 }
 
 export interface CleanPage {
