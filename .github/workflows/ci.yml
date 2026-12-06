@@ -22,7 +22,7 @@
 # version keys). Mutation shards on a PR run incrementally against the reports of the last
 # green main run (saved by `verify` only when the whole main run passed); every push to
 # main runs every mutant again and refreshes them. The site is still built in each job
-# that serves it (7-10 s, faster than waiting for a shared build artifact; see the D#).
+# that serves it (7-10 s, faster than waiting for a shared build artifact; see D187).
 name: CI
 
 on:
