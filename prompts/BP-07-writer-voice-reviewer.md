@@ -37,6 +37,7 @@ For every queued account, the founder sees a whole sequence that sounds like the
 <scope>
 In:
 - Migrations: voice_profiles, sequences, sequence_steps, message_bodies (DATA_MODEL §3c) with constraints and an upgrade fixture (BP-01a).
+- Reply stop (D162): extend BP-03e's trigger on `replies` so a human reply also cancels every unsent sequence_step of the account, and link `sends.step_id` to sequence_steps; GC-C1 re-test.
 - Voice profile (F-S3-01): the founder pastes 3–5 sent emails (picking from the Sent folder arrives with the inbox in BP-03e); profile of greeting, length, formality, phrasing and sign-off; tone dials; one profile per sender for agencies and sales hires; a voice judge validated against the EVALS voice label set (≥0.7 agreement).
 - Agent 7 (sequence drafter): whole sequence per account from the stage skeleton and sequence template (3–4 emails inside 4–7 touches, LinkedIn steps as "you send"), opening with the dated fact, one ask plus an async option, one narrative across roles at Series A+, staggered contacts.
 - Draft rules in code (F-S3-02): first touch 50–80 words, follow-ups ≤100, one ask, footer present with every GC-F1 part including the privacy notice link (GC-F1), no invented connections, banned and generic lines flagged; first-value drafts are previews with a placeholder footer "added at setup" that can never be queued.
