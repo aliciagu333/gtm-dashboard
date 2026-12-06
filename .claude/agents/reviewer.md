@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews a finished build prompt's changes against that prompt's acceptance tests and docs/REQUIREMENTS.md. Use after a build prompt is implemented, before marking it passing in docs/BUILD_LOG.md.
+description: Reviews a finished build prompt's changes against that prompt's acceptance tests and docs/REQUIREMENTS.md. Use after a build prompt is implemented, before marking it passing in docs/build-log/BP-NN.md.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
