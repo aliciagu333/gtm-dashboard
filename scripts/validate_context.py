@@ -28,19 +28,10 @@ def consecutive(name, nums):
 msgs = ids(r"^## M(\d+) —", read(root / "private" / "USER_MESSAGES_VERBATIM.md")); consecutive("messages", msgs)
 reqs = ids(r"^\| R(\d+) \|", read(docs / "REQUIREMENTS.md")); consecutive("requirements", reqs)
 decs = ids(r"^\| D(\d+) \|", read(docs / "DECISIONS.md"))
-# D177: each build prompt owns a block of D# numbers (docs/build_queue.json "d_block"), so
-# parallel builders never clash. Unused numbers inside a block are allowed gaps; nothing else is.
-def reserved_numbers():
-    try: q = json.loads(read(docs / "build_queue.json"))
-    except Exception: return set()
-    out = set()
-    for row in q.get("prompts", []):
-        m = re.fullmatch(r"D(\d+)-D(\d+)", str(row.get("d_block", "")))
-        if m: out.update(range(int(m.group(1)), int(m.group(2)) + 1))
-    return out
-_res = reserved_numbers()
-if len(decs) != len(set(decs)): fails.append("decisions: duplicate IDs")
-elif decs and sorted(set(range(1, max(decs) + 1)) - set(decs) - _res): fails.append(f"decisions: IDs not consecutive (missing {sorted(set(range(1, max(decs) + 1)) - set(decs) - _res)[:5]})")
+# D177: blocks of D# numbers per prompt (docs/build_queue.json "d_block"); see scripts/dnumbers.py.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from dnumbers import reserved_numbers, decision_number_problems
+fails += decision_number_problems(decs, reserved_numbers(read(docs / "build_queue.json")))
 for row in re.findall(r"^\| D\d+ \|.*$", read(docs / "DECISIONS.md"), re.M):
     cells = [c.strip() for c in row.strip("|").split("|")]
     if len(cells) != 9: fails.append(f"decision row has {len(cells)} fields (need 9): {cells[0]}")
