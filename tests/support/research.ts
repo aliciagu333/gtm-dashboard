@@ -156,7 +156,11 @@ export interface CostCall {
   id?: string;
 }
 
-/** A fake of BP-03d's reservation: records every reserve and settle; refuses when told to. */
+/**
+ * A fake of BP-03d's reservation (src/lib/cost/reservation.ts): the same result shapes as its
+ * reserve() and settle(), so the research client takes thin closures over the real ledger.
+ * Records every reserve and settle; refuses with BP-03d's cost_cap refusal when told to.
+ */
 export function costBook(opts: { refuse?: boolean } = {}, log?: string[]) {
   const calls: CostCall[] = [];
   let n = 0;
@@ -165,13 +169,15 @@ export function costBook(opts: { refuse?: boolean } = {}, log?: string[]) {
     reserve: async (usd: number, _meta?: unknown) => {
       log?.push("reserve");
       calls.push({ kind: "reserve", usd });
-      if (opts.refuse) return { ok: false as const, reason: "daily_cap" };
+      if (opts.refuse) {
+        return { ok: false as const, code: "cost_cap" as const, message: "You reached today's research limit.", resetsAtMs: NOW + 3_600_000 };
+      }
       n++;
-      return { ok: true as const, id: `resv_${n}` };
+      return { ok: true as const, ledgerId: `ledger_${n}` };
     },
-    settle: async (id: string, usd: number) => {
+    settle: async (ledgerId: string, usd: number) => {
       log?.push("settle");
-      calls.push({ kind: "settle", usd, id });
+      calls.push({ kind: "settle", usd, id: ledgerId });
     },
   };
 }
