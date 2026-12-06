@@ -15,7 +15,7 @@
 At full ramp (30 emails a day ≈ 5 new accounts a day, researched at 1.5×), one workspace spends about **$4–7 a day** on AI.
 
 ## 2. Spend defaults
-- **Daily cost cap per workspace:** $10 default (Settings, lower or raise by the Owner); discovery stops at 80%, research and drafting at 100%; triage, opt-outs and kits never stop (AGENTS §5).
+- **Daily cost cap per founder:** $3 default (BP-03d, D167: about the Max 5x monthly API credit spread over a month; Settings → Cost, the Owner changes it); discovery stops at 80%, research and drafting at 100%; triage, opt-outs and kits never stop (AGENTS §5).
 - **First bulk run:** at most 10 accounts (GC-G3).
 - **Instance safety cap:** total model spend above $150 a day across all workspaces pages Alicia and pauses discovery jobs instance-wide.
 - **Batch API** for every non-urgent job (universe, watch list, nightly evals): half price.
