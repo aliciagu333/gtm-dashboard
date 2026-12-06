@@ -19,6 +19,7 @@ Feature IDs covered: F-S1-04, F-S1-08. Guardrail IDs enforced: none (GC-A7 shown
 
 <bug_guards>
 Run `python3 scripts/bugs_for.py BP-04a`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-91 (Back, refresh or double submit never creates a second workspace or profile), UI-65 (correct `autocomplete` values). DB-80 (invite links) is re-tested in BP-32.
+Locked files (BR-1): `tests/bugs/UI-91.test.ts` and `tests/bugs/UI-28.test.ts` already exist from the BP-01b tag and must not change; put BP-04a's wizard versions in new files (e.g. `tests/bugs/UI-91.setup.test.ts`, `tests/bugs/UI-28.setup.test.ts`), which `bugs_for.py --check` also matches (D167).
 </bug_guards>
 
 <objective>
@@ -27,9 +28,10 @@ A founder gets through the first setup steps in a couple of minutes and ends wit
 
 <scope>
 In:
-- A setup wizard built as a registry of steps, so later prompts add their steps (BP-04b stage and pace; BP-05a step 0; BP-03e/BP-11 inbox, replies, sending health, legal; BP-16 booking) without rewriting it. Setup resumes at the last unfinished step. Every step is idempotent (UI-91).
+- Migrations (D167): `workspaces.product_profile` (jsonb: product, customer, value, offering kind product / services, source url or text, confirmed_at; the offering kind feeds BP-04b's plain-language default, D111) and `memberships.data_notice_ack_at` (DATA_MODEL §3a), with an upgrade fixture and a backfill (null = not done) for the workspace BP-01a already creates (DB-102).
+- A setup wizard built as a registry of steps, so later prompts add their steps (BP-04b stage and pace; BP-05a step 0; BP-03e/BP-11 inbox, replies, sending health, legal; BP-16 booking) without rewriting it. Setup resumes at the last unfinished step, worked out from saved data (no separate progress table needed). Every step is idempotent (UI-91). Step numbers follow SCREENS_SPEC §2; step 1 "Who approves?" is not shown in v1 (D118), so the first step shown has no Back. Until BP-04b registers step 3, the tests that need a later step (resume at step 3, Back from step 3) use a test-registered fake step 3 (D167).
 - The signed-in founder is created as the workspace Owner on first sign-in (BP-01b); there is no "Who approves?" step in v1.
-- Data-use notice (sources searched, what is stored, retention, how to delete, Anthropic processes AI requests with the founder's own key, Google holds their Gmail and Drive backup, and the makers receive nothing) before the first fetch of the founder's site; acknowledgement stored; links to Settings → Your data, which explains export and delete in plain words (buttons in BP-23).
+- Data-use notice (sources searched, what is stored, retention, how to delete, Anthropic processes AI requests with the founder's own key, Google holds their Gmail and Drive backup, and the makers receive nothing) before the first fetch of the founder's site; acknowledgement stored; links to Settings → Your data, which explains export and delete in plain words (buttons in BP-23). Settings → Your data is the existing "Where your data lives" page (`/data`, BP-01b): add the explainer there, never a second data page (D167).
 - Step 2 "Your company": paste a URL, or write about 3 sentences. URL path: setup profiler (agent 15) reads the site through the web fetch (BP-03b) and QX, then drafts product, customer and value in plain words to confirm or edit. Either path alone is enough.
 Out (do NOT do): stage, cycle, pace, stage defaults, plain-language mode, agent card, Blockers panel (BP-04b); step 0 (BP-05a); inbox, replies, domain, legal (BP-03e/BP-11); booking (BP-16); "Someone else approves", invites and join (BP-32); agency workspaces (BP-33).
 Be ambitious inside the scope: site unreachable, site blocks robots, a site that is only a JS shell, setup abandoned mid-way, two tabs running setup at once.

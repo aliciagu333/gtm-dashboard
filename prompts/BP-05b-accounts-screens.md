@@ -20,6 +20,7 @@ Feature IDs covered: F-S2-01, F-S2-02, F-S2-03. Guardrail IDs enforced: none (re
 
 <bug_guards>
 Run `python3 scripts/bugs_for.py BP-05b`. Every printed row becomes a test, committed and tagged before the code. Key rows: UI-59 (no percentage from chart or tooltip defaults), UI-62 and UI-93 (names with zero-width, bidi or right-to-left characters display and sort correctly), UI-55 (Back and Forward keep filters, tab and scroll), UI-70 (dates and numbers in the user's locale), SEC-31 and UI-67 (any export from this screen neutralizes formula cells).
+Accounts has no export until BP-23, so SEC-31 and UI-67 are tested here on the shared CSV writer (`src/lib/ui/csv.ts`) that every export must use: every SEC-31/UI-67 prefix including full-width variants, every field quoted, and the round trip; this screen offers no other download path (D171). `tests/bugs/UI-92.test.ts` already exists from an earlier tag and must not change: put the 2,000-account list budget in a new file (e.g. `tests/bugs/UI-92.accounts.test.ts`).
 </bug_guards>
 
 <objective>
@@ -29,7 +30,7 @@ A founder opens Accounts and, within seconds, sees each customer type with its h
 <scope>
 In:
 - Accounts page: one tab per segment or hypothesis (2–4), plus a Lessons tab placeholder ("Lessons appear after your first replies", filled in BP-19).
-- Segment board (F-S2-01): hypothesis, kill signal and pull-signal counts with denominators (replies, meetings, commitments — zero until later prompts feed them); pre-seed header with the keep/kill rule and, past the floor (2 batches, about 80 accounts), Keep / Reframe / Kill.
+- Segment board (F-S2-01): hypothesis, kill signal and pull-signal counts with denominators (replies, meetings, commitments — zero until later prompts feed them); pre-seed header with the keep/kill rule and, past the floor (2 batches, about 80 accounts), Keep / Reframe / Kill. The floor counts the segment's accounts that got a first touch (email sent or LinkedIn marked sent), against the pre-seed reframe floor in BP-04b's stage_rules (default 80); there are no sends before BP-12, so its tests use seeded fixtures (D171).
 - Account list (F-S2-02): company, "Meets N of 10", reason to reach out, signal, evidence strength word, last contacted, owner, stage track; sort and filter on every column; default sort by fit; Series A+ tier filter.
 - Ranking (F-S2-03): order from verified count, then freshness and triggers (stage tie-break), adjusted by outcomes later (BP-19 hook); each row's "Why this rank" shows its top 3 reasons in words.
 - "Research more accounts" button replacing the BP-03d test-only route: estimate, first run capped at 10, then the run.
@@ -41,7 +42,7 @@ Be ambitious inside the scope: thousands of rows, long names, right-to-left name
 <steps>
 1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-05b` row as failing tests; commit and tag `bp-05b-tests-first`. → Gate: all fail for the right reason.
 2. Accounts page with tabs, segment board and pre-seed Keep / Reframe / Kill. → Gate: counts show denominators; Keep / Reframe / Kill appears only past the floor.
-3. Account list with sorting, filters, Mine / All and tier filter. → Gate: every column sorts and filters; seeded 2,000 accounts meet the performance budget.
+3. Account list with sorting, filters and tier filter (Mine / All is the Members' toggle, SCREENS_SPEC §5: it returns with BP-32 and stays in the permissions map, D171). → Gate: every column sorts and filters; seeded 2,000 accounts meet the performance budget.
 4. Ranking with top-3 reasons in words. → Gate: no number appears for match or confidence anywhere (DOM scan).
 5. Research-more button with estimate and caps. → Gate: GC-G3 re-test passes.
 6. States, reflow, axe, keyboard. → Gate: design checks pass.
