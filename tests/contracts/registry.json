@@ -38,6 +38,11 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "NOTIF.digest.time", "route": "/settings", "roles": ["owner"] },
+    { "id": "DATA.export", "route": "/data", "roles": ["owner"] },
+    { "id": "DATA.delete_ws", "route": "/data", "roles": ["owner"] },
+    { "id": "DSR.log", "route": "/data", "roles": ["owner"] },
+    { "id": "DSR.complete", "route": "/data", "roles": ["owner"] }
   ]
 }
