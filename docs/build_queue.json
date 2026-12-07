@@ -139,7 +139,7 @@
       "id": "BP-04a",
       "title": "Onboarding 1: setup wizard, data notice, your company",
       "prompt": "prompts/BP-04a-onboarding-start.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-03e"
       ],
@@ -158,7 +158,7 @@
       "id": "BP-04b",
       "title": "Onboarding 2: stage, sales cycle and pace, stage defaults and switch, plain-language mode, agent card, blockers",
       "prompt": "prompts/BP-04b-stage-pace-defaults.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-04a"
       ],
@@ -200,7 +200,7 @@
       "id": "BP-05b",
       "title": "Accounts screens: segment board, account list, ranking explained in words, bulk research start",
       "prompt": "prompts/BP-05b-accounts-screens.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-05a"
       ],

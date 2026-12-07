@@ -26,6 +26,7 @@ import { Rail } from "./ds/Rail";
 import { TabBar } from "./ds/TabBar";
 import { ActivityLog } from "./ds/ActivityLog";
 import { StatusLine } from "./ds/StatusLine";
+import { NameText } from "./ds/NameText";
 import { MoveScreen } from "./ds/MoveScreen";
 import { AiKeyPanel } from "./ds/AiKeyPanel";
 import { AgentQuestion } from "./ds/AgentQuestion";
@@ -37,6 +38,8 @@ import type { SendingController, SendingState } from "@/lib/app/sending";
 import type { TodayView } from "@/lib/app/stage-view";
 import type { ActiveConfig } from "@/lib/stage/config";
 import type { BlockerId } from "@/lib/setup/blockers";
+import type { AccountsInitial } from "@/lib/app/accounts-initial";
+import { recallAccountName } from "@/lib/accounts/session-memory";
 import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
@@ -56,6 +59,8 @@ interface OpenQuestion {
 // demand and stays out of the first-load bundle (UI-92 performance budget).
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
+// BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
+const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
@@ -72,7 +77,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -121,6 +126,16 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
+  // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
+  const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
+  const [accountName, setAccountName] = useState<string | null>(null);
+  // The account page shows the name the list remembered at once, before storage opens.
+  useEffect(() => {
+    if (page !== "account") return;
+    const cached = recallAccountName(new URLSearchParams(window.location.search).get("id") ?? "");
+    if (cached) setAccountName(cached);
+  }, [page]);
   // BP-05a: open "Same company?" / "Same person?" questions (Settings).
   const [dedupe, setDedupe] = useState<DedupeQuestion[]>([]);
   const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
@@ -264,6 +279,29 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           const view = await api.load();
           if (cancelled) return;
           setSetup({ api, view });
+        }
+        // Accounts (BP-05b): e2e fixtures (accounts, spend) before the screen reads anything.
+        if (page === "accounts" || page === "account") {
+          if (cfg) {
+            await (await import("@/lib/app/accounts-view")).seedAccountsForE2E(db, wsSetup, cfg);
+            const cv = await import("@/lib/app/cost-view");
+            await cv.seedCostForE2E(db, wsSetup, cfg, nowMs(), cv.founderZone());
+          }
+          if (page === "account") {
+            const id = new URLSearchParams(window.location.search).get("id") ?? "";
+            const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [wsSetup, id]);
+            if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
+          }
+          if (page === "accounts") {
+            const { loadAccountsInitial } = await import("@/lib/app/accounts-initial");
+            const initial = await loadAccountsInitial(db, wsSetup, {
+              search: window.location.search,
+              locale: navigator.language || "en-US",
+              failRead: !!cfg?.failAccountsRead,
+            });
+            if (!cancelled) setAccountsInitial(initial);
+          }
+          if (!cancelled) setAccountsWs(wsSetup);
         }
         setReady(true);
         await refreshChip();
@@ -900,13 +938,57 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     );
   }
 
+  if (page === "accounts" || page === "account") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="accounts"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {page === "accounts" ? (
+              !ready || !accountsWs || !dbRef.current ? (
+                <>
+                  <h1>Accounts</h1>
+                  <StatusLine message="Loading your accounts…" />
+                </>
+              ) : (
+                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
+              )
+            ) : (
+              <>
+                <h1 className="wrap">{accountName ? <NameText text={accountName} /> : ready ? "Account not found" : "Account"}</h1>
+                <p className="wrap">The full account page, with its people and evidence, arrives in a later update.</p>
+                <p>
+                  <a href="/accounts">Back to Accounts</a>
+                </p>
+              </>
+            )}
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="accounts" />
+        </div>
+      </div>
+    );
+  }
+
   if (page === "bulk") {
     return (
       <main>
         <h1>Bulk research run</h1>
         <p className="wrap">
-          This page is only for automated tests. The real &ldquo;Research these accounts&rdquo; button arrives with the
-          Accounts screen.
+          This page is only for automated tests. To research more accounts, use &ldquo;Research more accounts&rdquo; on
+          the Accounts screen.
         </p>
         {bulkEst ? <BulkEstimate estimate={bulkEst} onStart={onStartBulk} onCancel={onCancelBulk} /> : null}
         {bulkStatus ? (
