@@ -44,3 +44,5 @@
 - Tests-ahead: assert a column exists (write a valid value first) before asserting a constraint rejects a bad one, or the test passes today for the wrong reason (missing column) (BP-04b tests-ahead).
 - PGlite does not flush to IndexedDB after a transaction COMMIT; anything that navigates right after a write needs `syncToFs()` (now in PgliteClient.transaction), and e2e that reload need an IndexedDB-backed database (D352).
 - Playwright strict mode refuses `getByRole("status")` when a page has two role=status elements: keep one status line per screen (D353).
+- Writing test files through the editor tool can turn `​`-style escapes into the literal invisible characters; after writing red-team or Unicode tests, scan for code points above U+007F and keep them as escapes (D321).
+- A consumer prompt can merge its provider's in-progress branch (merge, never rebase) to build and test against real code before the provider lands; tests then fail only for the consumer's own missing modules (D322).
