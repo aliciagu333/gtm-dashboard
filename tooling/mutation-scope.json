@@ -1,5 +1,5 @@
 {
-  "comment": "The safety core for Stryker mutation testing (rail BR-4, CC-05/CC-27). Each glob names the prompt that creates it; after that prompt is logged passing, a glob matching no file fails verify:full. Break threshold 80% (stryker.conf.json). Nothing here exists yet at BP-00a; globs activate with their prompts. D152 (owner-approved 2026-12-06) added the BP-03a AI key store, model client, job queue, send guard and DB action wrapper. D333 activated the BP-03e outbox and send session at BP-03e.",
+  "comment": "The safety core for Stryker mutation testing (rail BR-4, CC-05/CC-27). Each glob names the prompt that creates it; after that prompt is logged passing, a glob matching no file fails verify:full. Break threshold 80% (stryker.conf.json). Nothing here exists yet at BP-00a; globs activate with their prompts. D152 (owner-approved 2026-12-06) added the BP-03a AI key store, model client, job queue, send guard and DB action wrapper. D333 activated the BP-03e outbox and send session at BP-03e. D311 (BP-03b) added the LinkedIn denylist and the visible-text extractor.",
   "break": 80,
   "modules": [
     { "glob": "src/lib/send/action-wrapper.ts", "activatedBy": "BP-03a" },
@@ -22,6 +22,8 @@
     { "glob": "src/lib/db/action.ts", "activatedBy": "BP-03a" },
     { "glob": "src/lib/compliance/qx*.ts", "activatedBy": "BP-03c" },
     { "glob": "src/lib/compliance/quote-checker*.ts", "activatedBy": "BP-03b" },
+    { "glob": "src/lib/compliance/visible-text.ts", "activatedBy": "BP-03b" },
+    { "glob": "src/lib/research/denylist.ts", "activatedBy": "BP-03b" },
     { "glob": "src/lib/compliance/region-gate*.ts", "activatedBy": "BP-12b" },
     { "glob": "src/lib/compliance/footer*.ts", "activatedBy": "BP-11" },
     { "glob": "src/lib/reply/opt-out-net*.ts", "activatedBy": "BP-11" }
