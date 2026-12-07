@@ -48,6 +48,9 @@ A prompt already being built drops its unfinished Tier 2 test work rather than f
 ## Lean build mode (D200)
 Prompts are rewritten to about 800 words (Objective, Must work with about 5-8 acceptance tests, Tier 1 rules verbatim, Out of scope, inline spec excerpts). Rewritten prompts carry no tests-first tag, "Take your time" or "Be ambitious" lines for Tier 2. Extreme cases live in docs/HARDENING_BACKLOG.md. Verification: `verify:fast` while building, `verify:full` once before the PR, CI's 3-browser e2e instead of a local one.
 
+## Scoped PR runs (D201)
+A PR runs the unit tests affected by its change (`vitest --changed`), the founder journey plus the e2e specs it changed, and mutation only when a mutate-set file (the Tier 1 safety core) changed. A change to shared helpers, config, tooling, CI, a Tier 1 test folder or a mutate-set file, or an unknown change list, runs everything. Main runs everything after every merge; a red main stops merges.
+
 ## Promotion (one-way)
 A Tier 2 row, control or module moves to Tier 1 — with tests — as soon as it touches sending, data or money. That includes a bug found in it after release (see below). Nothing ever moves from Tier 1 to Tier 2.
 

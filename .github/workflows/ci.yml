@@ -91,7 +91,12 @@ jobs:
           key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}-all
       - name: Install Playwright browsers (founder-day smoke runs in the ladder from BP-10, D131/D143)
         run: pnpm exec playwright install --with-deps
+      - name: PR scope (D201; pushes to main always run everything)
+        id: scope
+        run: node tooling/ci-shards.mjs scope >> "$GITHUB_OUTPUT"
       - name: Verify (full ladder without the sharded rungs, BR-4)
+        env:
+          CI_UNIT_CHANGED_BASE: ${{ steps.scope.outputs.scoped == 'true' && 'HEAD^1' || '' }}
         run: node tooling/verify.mjs full --except e2e,mutation --out .verify/parts/core.json
       - name: Upload ladder part
         if: always()

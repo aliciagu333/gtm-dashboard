@@ -145,8 +145,41 @@ export function isDocsOnly(files, codeRefs = new Set()) {
   });
 }
 
+// D201 (Alicia): a PR runs only what its change can affect; main runs everything after each merge
+// (and a red main stops merges). Anything unknown, any config/tooling/shared-helper change, and
+// any change to a Tier 1 file runs everything exactly as before. Conservative by construction.
+const SHARED_PREFIXES = [
+  ".github/", ".claude/", "tooling/", "scripts/", "tests/support/", "tests/fixtures/", "tests/e2e/_support",
+];
+const SHARED_FILES = new Set([
+  "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "playwright.config.ts", "vitest.config.ts",
+  "stryker.conf.json", "tsconfig.json", "next.config.ts", "eslint.config.mjs", "stylelint.config.mjs",
+]);
+const TIER1_TEST_DIRS = ["tests/acceptance/", "tests/bugs/", "tests/contracts/", "tests/db/", "tests/e2e/control-inventory/"];
+export const JOURNEY_DIR = "tests/e2e/journey/";
+
+/**
+ * Decide what a pull request must run.
+ * - scoped=false: run everything (push to main, unknown change list, docs-only handled elsewhere,
+ *   a shared/config/tooling change, or a Tier 1 file changed).
+ * - scoped=true: unit tests via `vitest --changed`; e2e = the founder journey plus the changed
+ *   e2e spec files; mutation only if a file in the mutate set (the safety core) changed.
+ */
+export function prScope({ eventName, changed, mutate = [] } = {}) {
+  const full = { scoped: false, skipMutation: false, e2eFiles: null };
+  if (eventName !== "pull_request" || !Array.isArray(changed) || changed.length === 0) return full;
+  if (isDocsOnly(changed)) return full; // handled by the docs-only path
+  const mutated = new Set(mutate);
+  const touchesMutate = changed.some((f) => mutated.has(f));
+  const shared = changed.some((f) => SHARED_FILES.has(f) || SHARED_PREFIXES.some((p) => f.startsWith(p)));
+  const tier1Tests = changed.some((f) => TIER1_TEST_DIRS.some((d) => f.startsWith(d)));
+  if (shared || tier1Tests || touchesMutate) return full;
+  const specs = changed.filter((f) => /^tests\/e2e\/.+\.spec\.ts$/.test(f) && !f.startsWith(JOURNEY_DIR));
+  return { scoped: true, skipMutation: true, e2eFiles: [JOURNEY_DIR, ...specs] };
+}
+
 /** Rebuild the full ladder result from the core part plus the sharded rungs. */
-export function mergeLadder({ core, external, passingBps, docsOnly = false }) {
+export function mergeLadder({ core, external, passingBps, docsOnly = false, skipMutation = false }) {
   const order = ladder("full").map((r) => r.name);
   const rungs = [];
   let coreFailed = 0;
@@ -161,11 +194,15 @@ export function mergeLadder({ core, external, passingBps, docsOnly = false }) {
       rungs.push({ name, applicable: false, testsRun: 0, failed: 0, seconds: 0, skipped: "docs-only" });
       continue;
     }
+    if (skipMutation && name === "mutation") {
+      rungs.push({ name, applicable: false, testsRun: 0, failed: 0, seconds: 0, skipped: "no-tier1-change" });
+      continue;
+    }
     const x = external?.[name];
     rungs.push({ name, applicable: true, testsRun: x?.testsRun ?? 0, failed: x ? x.failed || 0 : 1, seconds: x?.seconds ?? 0, sharded: true });
   }
   rungs.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
-  const inactive = checkInactiveRungs(rungs.filter((r) => r.skipped !== "docs-only"), passingBps);
+  const inactive = checkInactiveRungs(rungs.filter((r) => !r.skipped), passingBps);
   const failed = coreFailed + rungs.filter((r) => SHARDED.includes(r.name)).reduce((a, r) => a + (r.failed || 0), 0) + inactive.length;
   const summary = rungs
     .map((r) => `${r.name}:${r.applicable === false ? "n/a" : r.failed ? `FAIL(${r.failed})` : `ok(${r.testsRun})`}`)
@@ -231,6 +268,12 @@ export function changedFiles({ root = ROOT, base = process.env.CI_DIFF_BASE } = 
   return r.stdout.split("\0").filter(Boolean);
 }
 
+export function currentPrScope() {
+  let mutate = [];
+  try { mutate = mutateFiles().files; } catch { /* unknown: prScope then sees no mutate set and still runs everything shared */ }
+  return prScope({ eventName: process.env.GITHUB_EVENT_NAME, changed: changedFiles(), mutate });
+}
+
 export function docsOnlyChange() {
   const files = changedFiles();
   const docsOnly = isDocsOnly(files, codeReferencedDocs());
@@ -249,7 +292,8 @@ export function mutateFiles() {
 }
 
 function playwrightListCount(browser) {
-  const r = sh("pnpm", ["exec", "playwright", "test", "--list", `--project=${browser}`, "--reporter=json"]);
+  const files = currentPrScope().e2eFiles || [];
+  const r = sh("pnpm", ["exec", "playwright", "test", ...files, "--list", `--project=${browser}`, "--reporter=json"]);
   const j = (() => {
     try {
       return JSON.parse(r.stdout);
@@ -274,7 +318,7 @@ function e2eShard(browser, shardArg) {
   mkdirSync(dir, { recursive: true });
   const out = path.join(dir, `playwright-${browser}-${index}.json`);
   const t0 = Date.now();
-  const r = shLive("pnpm", ["exec", "playwright", "test", `--project=${browser}`, `--shard=${index}/${count}`, "--reporter=list,json"], {
+  const r = shLive("pnpm", ["exec", "playwright", "test", ...(currentPrScope().e2eFiles || []), "--pass-with-no-tests", `--project=${browser}`, `--shard=${index}/${count}`, "--reporter=list,json"], {
     PLAYWRIGHT_JSON_OUTPUT_NAME: out,
     PLAYWRIGHT_JSON_OUTPUT_FILE: out,
   });
@@ -351,7 +395,11 @@ function mutationShard(shardArg) {
   const t0 = Date.now();
   let exitCode = 0;
   let mode = "none";
-  if (assigned.length) {
+  if (currentPrScope().skipMutation) {
+    mode = "skipped-no-tier1-change";
+    console.log(`mutation shard ${index}/${count}: no file in the mutate set (Tier 1 safety core) changed; skipped on this PR (D201). Main runs every mutant.`);
+    writeFileSync(reportPath, JSON.stringify({ files: {} }));
+  } else if (assigned.length) {
     mode = strykerMode({ eventName: process.env.GITHUB_EVENT_NAME, ref: process.env.GITHUB_REF, changed: changedFiles(), mutate: files });
     console.log(`mutation shard ${index}/${count}: ${mode} run of ${assigned.join(", ")}`);
     const shardConf = shardStrykerConfig({ conf, assigned, index, mode, reportFile: path.relative(ROOT, reportPath) });
@@ -402,6 +450,7 @@ function merge(e2eCount, mutationCount, dir) {
     details.push(g.detail);
   }
 
+  const prs = currentPrScope();
   // mutation: recompute the full file set; load each shard's manifest + report.
   const { conf, files } = mutateFiles();
   const shards = [];
@@ -410,7 +459,7 @@ function merge(e2eCount, mutationCount, dir) {
     const rep = findFiles(dir, new RegExp(`^mutation-report-${i}\\.json$`)).map(readJson)[0] ?? null;
     shards.push(man ? { index: i, assigned: man.assigned, exitCode: man.exitCode, report: rep, seconds: man.seconds } : { index: i, assigned: [], exitCode: 1, report: null });
   }
-  const m = mergeMutation({ allFiles: files, shards, breakAt: conf.thresholds.break });
+  const m = prs.skipMutation ? { testsRun: 0, failed: 0, detail: "mutation: skipped, no Tier 1 file changed (D201)" } : mergeMutation({ allFiles: files, shards, breakAt: conf.thresholds.break });
   details.push(m.detail);
 
   const result = mergeLadder({
@@ -420,6 +469,7 @@ function merge(e2eCount, mutationCount, dir) {
       mutation: { testsRun: m.testsRun, failed: m.failed, seconds: Math.max(0, ...shards.map((s) => s.seconds || 0)) },
     },
     passingBps,
+    skipMutation: prs.skipMutation,
   });
   return finish(result, core, details);
 }
@@ -457,6 +507,10 @@ if (import.meta.main) {
       const { files, docsOnly } = docsOnlyChange();
       console.error(`changed files: ${files ? files.join(", ") || "(none)" : "(unknown)"}`);
       console.log(`docs_only=${docsOnly}`);
+      const ps = currentPrScope();
+      console.error(`PR scope (D201): scoped=${ps.scoped} skip_mutation=${ps.skipMutation} e2e=${ps.e2eFiles ? ps.e2eFiles.join(" ") : "all"}`);
+      console.log(`scoped=${ps.scoped}`);
+      console.log(`skip_mutation=${ps.skipMutation}`);
       break;
     }
     default:

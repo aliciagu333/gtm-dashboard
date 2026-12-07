@@ -17,6 +17,7 @@ import {
   changedFiles,
   shardStrykerConfig,
   strykerMode,
+  prScope,
 } from "../../tooling/ci-shards.mjs";
 import { ROOT, makeTempRepo } from "../support/helpers";
 
@@ -411,5 +412,48 @@ describe("CI caches (Alicia's item A)", () => {
     // The save lives in the verify gate (needs every shard), never in a shard job.
     const verifyJob = ci.slice(ci.indexOf("\n  verify:\n"));
     expect(verifyJob).toMatch(/actions\/cache\/save@/);
+  });
+});
+
+describe("PR scope: test only what changed on PRs, everything on main (D201)", () => {
+  const mutate = ["src/lib/send/gate.ts", "src/lib/optout/suppress.ts"];
+  const pr = (changed: string[] | null) => prScope({ eventName: "pull_request", changed: changed as string[], mutate });
+
+  it("runs everything on a push to main and when the change list is unknown or empty", () => {
+    expect(prScope({ eventName: "push", changed: ["src/app/page.tsx"], mutate })).toEqual({ scoped: false, skipMutation: false, e2eFiles: null });
+    expect(pr(null).scoped).toBe(false);
+    expect(pr([]).scoped).toBe(false);
+  });
+
+  it("scopes an ordinary Tier 2 change: journey + changed specs, no mutation", () => {
+    const r = pr(["src/app/inbox/page.tsx", "tests/e2e/bp-09b-help.spec.ts", "tests/unit/x.test.ts"]);
+    expect(r.scoped).toBe(true);
+    expect(r.skipMutation).toBe(true);
+    expect(r.e2eFiles).toEqual(["tests/e2e/journey/", "tests/e2e/bp-09b-help.spec.ts"]);
+  });
+
+  it("runs everything, mutation included, when a Tier 1 (mutate set) file changes", () => {
+    expect(pr(["src/lib/send/gate.ts", "src/app/x.tsx"])).toEqual({ scoped: false, skipMutation: false, e2eFiles: null });
+  });
+
+  it("runs everything when a Tier 1 test folder, a shared helper, CI, tooling or a config file changes", () => {
+    for (const f of ["tests/acceptance/a.test.ts", "tests/bugs/EM-03.test.ts", "tests/contracts/registry.json", "tests/support/helpers.ts", "tests/e2e/_support.ts", ".github/workflows/ci.yml", "tooling/verify.mjs", "package.json", "pnpm-lock.yaml", "playwright.config.ts", "stryker.conf.json"]) {
+      expect(pr(["src/app/x.tsx", f]).scoped, f).toBe(false);
+    }
+  });
+
+  it("leaves a docs-only change to the docs-only path", () => {
+    expect(pr(["docs/STATUS.md"]).scoped).toBe(false);
+  });
+
+  it("lets the merged ladder pass with mutation skipped only when asked, and still fails a scoped-out e2e that ran 0", () => {
+    const core = { mode: "full", bp: "", fingerprint: "abc", rungs: [{ name: "unit", applicable: true, testsRun: 0, failed: 0, scoped: true }] };
+    const ok = mergeLadder({ core, external: { e2e: { testsRun: 12, failed: 0 } }, passingBps: ["BP-01b"], skipMutation: true });
+    expect(ok.failed).toBe(0);
+    expect(ok.rungs.find((r: { name: string }) => r.name === "mutation")?.skipped).toBe("no-tier1-change");
+    const noE2e = mergeLadder({ core, external: { e2e: { testsRun: 0, failed: 0 } }, passingBps: ["BP-01b"], skipMutation: true });
+    expect(noE2e.failed).toBeGreaterThan(0);
+    const notSkipped = mergeLadder({ core, external: { e2e: { testsRun: 12, failed: 0 } }, passingBps: ["BP-01b"] });
+    expect(notSkipped.failed).toBeGreaterThan(0);
   });
 });
