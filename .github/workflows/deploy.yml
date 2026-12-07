@@ -74,7 +74,7 @@ jobs:
         run: node tooling/ops/deploy.mjs --env staging --out out --before "$BEFORE_SHA" --summary "$GITHUB_STEP_SUMMARY"
       - name: Smoke the live staging site (page, status.json, headers, this version)
         if: steps.deploy.outputs.skipped != 'true'
-        run: node tooling/ops/smoke.mjs --url https://gtm-dashboard-staging.pages.dev --env staging --version "${GITHUB_SHA::7}" --summary "$GITHUB_STEP_SUMMARY"
+        run: node tooling/ops/smoke.mjs --url https://gtm-dashboard-staging.pages.dev --env staging --version "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
 
   production:
     name: deploy production
@@ -127,4 +127,4 @@ jobs:
         run: node tooling/ops/deploy.mjs --env production --out out --before "$BEFORE_SHA" --summary "$GITHUB_STEP_SUMMARY"
       - name: Smoke the live production site (page, status.json, headers, this version)
         if: steps.deploy.outputs.skipped != 'true'
-        run: node tooling/ops/smoke.mjs --url https://gtm-dashboard.pages.dev --env production --version "${GITHUB_SHA::7}" --summary "$GITHUB_STEP_SUMMARY"
+        run: node tooling/ops/smoke.mjs --url https://gtm-dashboard.pages.dev --env production --version "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"

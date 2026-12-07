@@ -49,7 +49,10 @@ export async function smokeCheck({ siteUrl, env, fetch, expectVersion }) {
       } catch {
         served = null;
       }
-      if (served !== expectVersion) {
+      // The built site records the full commit sha; the deploy may pass its short form (or the
+      // other way round), so one being the start of the other is the same build (D429).
+      const same = served !== null && (served === expectVersion || served.startsWith(expectVersion) || expectVersion.startsWith(served));
+      if (!same) {
         return fail(`The site serves version ${served ?? "unknown"}, not the new ${expectVersion}.`);
       }
     }
