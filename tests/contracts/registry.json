@@ -64,6 +64,17 @@
     { "id": "SHARE.level", "route": "/settings", "roles": ["owner",  "admin",  "member"] },
     { "id": "OWNER.handoff", "route": "/settings", "roles": ["owner"] },
     { "id": "AUDIT.export", "route": "/settings", "roles": ["owner",  "admin"] },
-    { "id": "SWITCH.ws", "route": "/", "roles": ["owner",  "admin",  "member",  "viewer"] }
+    { "id": "SWITCH.ws", "route": "/", "roles": ["owner",  "admin",  "member",  "viewer"] },
+    { "id": "AGENCY.client.new", "route": "/agency", "roles": ["admin"] },
+    { "id": "SIGNOFF.create", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "SIGNOFF.revoke", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "SIGNOFF.extend", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "SIGNOFF.decide", "route": "/signoff", "roles": ["signoff_guest"] },
+    { "id": "ATTN.open", "route": "/agency", "roles": ["admin"] },
+    { "id": "REPORT.open", "route": "/agency", "roles": ["owner",  "admin"] },
+    { "id": "AGENCY.hide", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "COMPLY.toggle", "route": "/settings", "roles": ["owner"] },
+    { "id": "COMPLY.review", "route": "/drafts", "roles": ["admin",  "member"] },
+    { "id": "BILL.statement", "route": "/agency", "roles": ["owner",  "admin"] }
   ]
 }
