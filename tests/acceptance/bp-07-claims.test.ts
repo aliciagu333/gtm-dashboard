@@ -18,6 +18,7 @@ describe("BP-07 claim chips and Unverified facts (F-S3-03)", () => {
     expect(canQueue(d, { acknowledged: [1] }).ok).toBe(true);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "every factual sentence maps to a claim_id"
   it("sentences with numbers or the prospect's name need a claim; general sentences and the ask do not", () => {
     const d = goodDraft("pre_seed");
     expect(unverifiedSentences(d)).toEqual([]);
@@ -25,12 +26,14 @@ describe("BP-07 claim chips and Unverified facts (F-S3-03)", () => {
     expect(unverifiedSentences(d)).toEqual([2]);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "every factual sentence maps to a claim_id checked by code"
   it("a claim id that is not one of the account's cards does not count as a source (AI-38)", () => {
     const d = goodDraft();
     d.sentences[0].claim_ids = ["someone-elses-card"];
     expect(unverifiedSentences(d)).toContain(0);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "a chip on a non-English source reads \"translated\""
   it("a chip on a non-English source reads 'translated' (WEB-22)", () => {
     const d = goodDraft();
     d.cards[1].lang = "de";
@@ -38,6 +41,7 @@ describe("BP-07 claim chips and Unverified facts (F-S3-03)", () => {
     expect(chips[0].map((c) => c.label)).toContain("translated");
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "no stale, Wrong-flagged or injection_suspected cards"
   it("a card flagged Wrong never counts as a source", () => {
     const d = goodDraft();
     d.cards[1].flagged_wrong = true;
@@ -53,6 +57,7 @@ describe("BP-07 claim chips and Unverified facts (F-S3-03)", () => {
     expect(r.reasons).toContain("excerpt_not_found");
   });
 
+  // @spec: docs/spec/BUG_PREVENTION.md "The writer may not use \"recent\" for stale or unknown dates"
   it("'recent' wording on a stale or undated card is refused (AI-41 re-test)", () => {
     const d = goodDraft();
     d.cards[1].published_at = "2025-11-01"; // 400 days before T0
@@ -72,6 +77,7 @@ describe("BP-07 evidence level decides what gets drafted (F-S3-04, F-S9-03)", ()
     expect(evidencePlan("none", { draftAnyway: false })).toEqual({ draft: false, label: null, options: 0, reason: expect.stringMatching(/Draft anyway/) });
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "which still cannot enter review without sourced Why rows"
   it("'Draft anyway' on None makes a Low evidence draft that still cannot enter review without sourced Why rows", () => {
     const p = evidencePlan("none", { draftAnyway: true });
     expect(p.draft).toBe(true);

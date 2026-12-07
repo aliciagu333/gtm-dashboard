@@ -23,6 +23,7 @@ async function draftedStep(d: Db) {
 }
 
 describe("BP-07 contract rows (BR-2)", () => {
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "Kept unverified by {name}"
   it("DRAFT.ack: 'Keep as is' sets unverified_ack_by and writes an audit row", async () => {
     db = await openMemoryDb();
     const { ws, stepId } = await draftedStep(db);
@@ -34,6 +35,7 @@ describe("BP-07 contract rows (BR-2)", () => {
     expect(audit.rows).toHaveLength(1);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "Still blocked from review without sourced Why rows"
   it("DRAFT.anyway: a None-evidence account gets a 'Low evidence' draft and a run row; review stays blocked without sourced Why rows", async () => {
     db = await openMemoryDb();
     const s = await seedAccount(db);
@@ -48,6 +50,7 @@ describe("BP-07 contract rows (BR-2)", () => {
     await expect(db.query("update accounts set status = 'awaiting_owner' where id = $1", [s.accountId])).rejects.toThrow();
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "Choose one of 2 low-evidence options"
   it("DRAFT.option: picking one of the 2 low-evidence options keeps it", async () => {
     db = await openMemoryDb();
     const { ws, stepId } = await draftedStep(db);
@@ -56,6 +59,7 @@ describe("BP-07 contract rows (BR-2)", () => {
     expect((await getDraft(db, stepId))!.chosenOption).toBe(2);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "Over the cost cap: refused with the reason"
   it("DRAFT.regenerate: a new body version, status 'Needs review', a run row; over the cost cap it is refused with the reason", async () => {
     db = await openMemoryDb();
     const { ws, accountId, stepId } = await draftedStep(db);
@@ -81,6 +85,7 @@ describe("BP-07 contract rows (BR-2)", () => {
     expect(run.rows).toHaveLength(1);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "every control here is the Owner's"
   it("only the Owner may act (v1 one founder, D118); other roles are refused", async () => {
     db = await openMemoryDb();
     const { ws, stepId } = await draftedStep(db);
@@ -89,6 +94,7 @@ describe("BP-07 contract rows (BR-2)", () => {
     if (!r.ok) expect(r.code).toBe("forbidden");
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "actions accept only the fields they need (no role, workspace or approval flags from the client)"
   it("SEC-09: extra role / workspace_id / approved fields are a typed validation error and change nothing", async () => {
     db = await openMemoryDb();
     const { ws, stepId } = await draftedStep(db);

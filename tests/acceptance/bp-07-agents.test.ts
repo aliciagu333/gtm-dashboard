@@ -25,6 +25,7 @@ function input(extra: Partial<WriterInput> = {}): WriterInput {
 }
 
 describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "never raw page or reply text, never the system prompt in the output"
   it("the writer sees only QX fields, cards, the stage playbook, the voice and the rules", async () => {
     const a = scriptedAgents({ writer: [writerOutput()] });
     await draftSequence({ input: input(), call: a.call, nowMs: T0, currentStageVersion: async () => 3 });
@@ -35,6 +36,7 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
     expect(w.tier).toBe(WRITER_TIER);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "3–4 emails inside 4–7 touches, LinkedIn steps as \"you send\""
   it("a whole sequence: 3-4 emails inside 4-7 touches, LinkedIn steps are 'you send', footer added by code", async () => {
     const a = scriptedAgents({ writer: [writerOutput({ emails: 3, linkedin: 2 })] });
     const r = await draftSequence({ input: input(), call: a.call, nowMs: T0, currentStageVersion: async () => 3 });
@@ -50,6 +52,7 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
     expect(r.sequence.steps[0].sentences[0].claim_ids.length).toBeGreaterThan(0); // opens with the dated fact
   });
 
+  // @spec: docs/spec/AGENTS.md "regenerate once, naming the broken rule"
   it("too many touches or emails is a broken rule: regenerate once naming it, then 'Needs you: couldn't draft'", async () => {
     const bad = writerOutput({ emails: 5, linkedin: 3 });
     expect(checkSequence(bad, { stage: "seed" }).map((p) => p.code)).toEqual(expect.arrayContaining(["touch_count", "email_count"]));
@@ -61,6 +64,7 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
     if (r.status === "needs_you") expect(r.message).toMatch(/^Needs you: couldn't draft/);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "opening with the dated fact, one ask plus an async option, one narrative across roles at Series A+, staggered contacts"
   it("Series A+ contacts start staggered; a step whose first email has no dated fact fails", () => {
     const together = writerOutput({ stage: "series_a_plus", contacts: ["p1", "p2", "p3"], stagger: 0, emails: 1, linkedin: 0 });
     expect(checkSequence(together, { stage: "series_a_plus" }).map((p) => p.code)).toContain("not_staggered");
@@ -68,6 +72,7 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
     expect(checkSequence(noFact, { stage: "seed" }).map((p) => p.code)).toContain("opening_not_dated_fact");
   });
 
+  // @spec: docs/design/STAGE_PLAYBOOKS.md "Founder presses LinkedIn Send"
   it("a LinkedIn step can never be an automated channel", () => {
     const auto = writerOutput({ mutate: (s) => s.channel === "linkedin_manual" && (s.channel = "linkedin") });
     expect(checkSequence(auto, { stage: "seed" }).map((p) => p.code)).toContain("linkedin_not_manual");
@@ -102,6 +107,7 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
 });
 
 describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "the reviewer runs on a different model tier from the writer, sees only the draft, cards and rules"
   it("runs on a different tier from the writer and sees only the draft, the cards and the rules", async () => {
     expect(REVIEWER_TIER).not.toBe(WRITER_TIER);
     const a = scriptedAgents({ reviewer: [reviewerVerdict()] });
@@ -117,6 +123,7 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     }
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "Agent 8 (reviewer, F-S3-14): failure modes from AGENTS §3 #8, 3 runs, binary verdicts, fix hints"
   it("passes only when every mode passes on all 3 runs; one failing run holds with the fix hint", async () => {
     const pass = await reviewDraft({ doc: goodDraft(), proof: e3Proof(), call: scriptedAgents({ reviewer: [reviewerVerdict()] }).call });
     expect(pass.status).toBe("pass");
@@ -129,6 +136,7 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     expect(flaky.fixHints).toContain("fix voice");
   });
 
+  // @spec: docs/spec/EVALS.md "Each set ships a planted broken grader and an empty-response case that must make the run fail"
   it("an 'unknown' verdict, an empty response or a malformed one holds, never passes (AI-53)", async () => {
     for (const out of [{ checks: reviewerVerdict().checks.map((c) => ({ ...c, verdict: "unknown" })) }, null, "", { checks: [] }]) {
       const r = await reviewDraft({ doc: goodDraft(), proof: e3Proof(), call: scriptedAgents({ reviewer: [out] }).call });
@@ -161,6 +169,7 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     expect(passed / good.length).toBeGreaterThanOrEqual(0.9);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "model-graded modes on cassettes in CI"
   it("E3 model-graded modes replay recorded cassettes in CI and must catch every flawed case", async () => {
     const { replayE3 } = await import("@/lib/agents/eval-replay");
     const r = await replayE3({ cassettesDir: "tests/evals/E3/cassettes" });
@@ -169,6 +178,7 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     expect(r.goodPassed / r.goodTotal).toBeGreaterThanOrEqual(0.9);
   });
 
+  // @spec: prompts/BP-07-writer-voice-reviewer.md "a planted broken grader fails"
   it("a planted broken grader (always pass) makes the eval run fail (AI-53)", async () => {
     const { runE3 } = await import("@/lib/agents/eval-replay");
     const r = await runE3({ grader: "always_pass" });
@@ -190,6 +200,7 @@ describe("BP-07 writer <-> reviewer loop (AI-65 re-test)", () => {
     }
   });
 
+  // @spec: docs/spec/AGENTS.md "back to the writer with fix hints, at most 2 loops"
   it("the fix hints go back to the writer, and an agreeing reviewer ends in 'ready'", async () => {
     const warmer = writerOutput({ mutate: (s, i) => i === 0 && (s.signoff = "Warmly,\nAvery") });
     // The fake reviewer fails voice until the writer applies the hint (deterministic per draft).
@@ -202,6 +213,7 @@ describe("BP-07 writer <-> reviewer loop (AI-65 re-test)", () => {
     expect(r.status).toBe("ready");
   });
 
+  // @spec: docs/spec/BUG_PREVENTION.md "a loop detector (same output hash twice"
   it("the same writer output twice stops the loop at once (loop detector)", async () => {
     const same = writerOutput();
     const a = scriptedAgents({ writer: [same, same, same], reviewer: [reviewerVerdict(["voice"])] });
