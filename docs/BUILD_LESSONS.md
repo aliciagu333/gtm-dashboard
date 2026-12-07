@@ -29,3 +29,4 @@
 - A required check whose job is skipped counts as passing: any gate job after shards needs `if: ${{ !cancelled() }}` and must check the shards itself (D186).
 - `actions/upload-artifact` v4.4+ skips hidden paths such as `.verify/` unless `include-hidden-files: true` (D186).
 - Stryker incremental mode only notices changes to mutated files and test files; a change to helpers, config or the lockfile needs a full run (D187).
+- A merge of two branches that each carry the same new DECISIONS row keeps both copies without a conflict; run `python3 scripts/validate_context.py` after every docs merge (it is not a CI gate) (D188).
