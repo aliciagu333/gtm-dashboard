@@ -8,6 +8,7 @@ import { gotoApp, waitForStorage } from "./_support";
 test.describe("Settings -> AI key (BP-03a)", () => {
   test("@ctl:KEY.help shows how to get a key, including the free Max/Team credits", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await page.getByRole("button", { name: /how do i get a key/i }).click(); // @ctl:KEY.help
     await expect(page.getByText(/monthly API credits/i)).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -15,6 +16,7 @@ test.describe("Settings -> AI key (BP-03a)", () => {
 
   test("@ctl:KEY.save saves and tests the key, then @ctl:KEY.remove clears it", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await page.getByLabel(/anthropic key/i).fill("sk-ant-api03-FAKEE2EKEY");
     await page.getByRole("button", { name: /save and test/i }).click(); // @ctl:KEY.save
     await expect(page.getByText(/key works/i)).toBeVisible();
