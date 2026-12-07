@@ -8,7 +8,7 @@ import { Button } from "../ds/Button";
 
 export function AgentCard({ onOk }: { onOk: () => void }) {
   return (
-    <section className="card" aria-labelledby="agent-card-h">
+    <section className="card" aria-label={AGENT_CARD.title}>
       <h2 id="agent-card-h">{AGENT_CARD.title}</h2>
       <ul className="plain-list">
         {AGENT_CARD.does.map((line) => (

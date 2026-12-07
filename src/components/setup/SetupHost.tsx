@@ -25,7 +25,7 @@ export function SetupHost({
   if (view.step === "cycle") return <CycleStep key="cycle" onPick={onCycle} />;
   if (view.step === "pace") return <PaceStep key="pace" stage={view.stage} onSave={onPace} />;
   return (
-    <section aria-labelledby="setup-done-h">
+    <section aria-label="Setup is done">
       <h2 id="setup-done-h">Setup is done</h2>
       <p className="wrap">
         <a href="/">Go to Today</a>

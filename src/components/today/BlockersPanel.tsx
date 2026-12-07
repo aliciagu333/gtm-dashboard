@@ -24,7 +24,7 @@ export function BlockersPanel({
 }) {
   if (!blockers.heading || blockers.items.length === 0) return null;
   return (
-    <section className="card" aria-labelledby="blockers-h">
+    <section className="card" aria-label={blockers.heading}>
       <h2 id="blockers-h">{blockers.heading}</h2>
       <ul className="blocker-list">
         {blockers.items.map((b) => (

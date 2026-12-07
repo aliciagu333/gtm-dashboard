@@ -834,7 +834,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
           ) : null}
-          <section aria-labelledby="needs-you-h">
+          <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
             <p className="empty-status">All clear</p>
             <p className="wrap">New replies and approvals will appear here.</p>

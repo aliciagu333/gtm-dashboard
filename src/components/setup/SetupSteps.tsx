@@ -91,7 +91,7 @@ export function StageStep({ onPick }: { onPick: (t: Traction) => Promise<string 
     setError(await onPick(value));
   };
   return (
-    <section aria-labelledby="step-stage-h">
+    <section aria-label="Where you are">
       <h2 id="step-stage-h">Where you are</h2>
       <p className="wrap">Which is closest to your company today?</p>
       <RadioGroup name="traction" legend="Where you are" choices={TRACTION_CHOICES} value={value} onChange={setValue} error={error} firstRef={first} />
@@ -125,7 +125,7 @@ export function CycleStep({ onPick }: { onPick: (c: SalesCycle) => Promise<strin
     setError(await onPick(value));
   };
   return (
-    <section aria-labelledby="step-cycle-h">
+    <section aria-label="How long does a sale usually take to close?">
       <h2 id="step-cycle-h">How long does a sale usually take to close?</h2>
       <p className="wrap">From the first email to a signed deal. We use it to spot deals that stall.</p>
       <RadioGroup name="cycle" legend="Sales cycle" choices={CYCLE_CHOICES} value={value} onChange={setValue} error={error} firstRef={first} />
@@ -159,7 +159,7 @@ export function PaceStep({
     setError(await onSave(Number(minutes) as 10 | 20 | 30, Number(goal)));
   };
   return (
-    <section aria-labelledby="step-pace-h">
+    <section aria-label="Time and pace">
       <h2 id="step-pace-h">Time and pace</h2>
       <p className="wrap">How much time can you give this each day?</p>
       <RadioGroup name="minutes" legend="Minutes per day" choices={MINUTE_CHOICES} value={minutes} onChange={setMinutes} error={error} />
