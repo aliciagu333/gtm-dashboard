@@ -102,7 +102,7 @@
       "id": "BP-03c",
       "title": "Agent platform 4: quarantined extractor, red-team starter set, public-signal fetchers",
       "prompt": "prompts/BP-03c-quarantine-signals.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-03b"
       ],
