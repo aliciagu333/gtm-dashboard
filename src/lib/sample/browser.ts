@@ -1,0 +1,61 @@
+/**
+ * The sample in the browser (BP-24, D571). Whether this tab is in the sample is kept in
+ * sessionStorage (it survives moving between pages, never another tab or a new visit), with who
+ * entered it: a signed-in founder (back to their workspace) or a visitor (back to sign-in). The
+ * sample database is its own IndexedDB database, deleted by "Clear sample data".
+ */
+export type SampleEntry = "founder" | "visitor";
+
+const KEY = "gtm.sample";
+
+export function sampleDbName(e2e: boolean): string {
+  return e2e ? "gtm-dashboard-sample-e2e" : "gtm-dashboard-sample";
+}
+
+function store(): Storage | null {
+  try {
+    return typeof sessionStorage === "undefined" ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function sampleEntry(): SampleEntry | null {
+  const v = store()?.getItem(KEY);
+  return v === "founder" || v === "visitor" ? v : null;
+}
+
+export function enterSampleSession(entry: SampleEntry): void {
+  store()?.setItem(KEY, entry);
+}
+
+export function leaveSampleSession(): void {
+  store()?.removeItem(KEY);
+}
+
+function deleteIdb(name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(name);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    // Another tab still holds it open: it is deleted as soon as that tab lets go.
+    req.onblocked = () => resolve();
+  });
+}
+
+/**
+ * Deletes the sample's IndexedDB database. PGlite names it after the data directory (today
+ * "/pglite/<name>"); every database whose name ends with the sample's name is deleted, so a
+ * change in that prefix still clears it. The real database's name never ends that way.
+ */
+export async function deleteSampleIdb(e2e: boolean): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const name = sampleDbName(e2e);
+  const names = new Set<string>([`/pglite/${name}`]);
+  try {
+    for (const d of (await indexedDB.databases?.()) ?? []) if (d.name && d.name.endsWith(name)) names.add(d.name);
+  } catch {
+    // databases() is missing in an old browser: the known name above is still deleted.
+  }
+  for (const n of names) await deleteIdb(n);
+}

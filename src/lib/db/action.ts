@@ -9,9 +9,11 @@ import type { Db } from "./open";
 import type { PgClient } from "./client";
 import { isQuotaExceededError } from "./client";
 import { writeOnce, QUOTA_MESSAGE } from "./write";
+import { getAppMode } from "../auth/mode";
+import { isSampleDb } from "../sample/guard";
 
 export type Role = "owner" | "admin" | "member" | "viewer";
-export type ActionCode = "forbidden" | "invalid" | "version_conflict" | "read_only" | "quota_exceeded";
+export type ActionCode = "forbidden" | "invalid" | "version_conflict" | "read_only" | "quota_exceeded" | "sample_mode";
 
 export interface ActionContext {
   role: Role;
@@ -44,11 +46,27 @@ const MESSAGES: Record<ActionCode, string> = {
   version_conflict: "This changed in another tab or on another device. Reload and try again.",
   read_only: "This browser is read-only until it reloads to the newest version.",
   quota_exceeded: QUOTA_MESSAGE,
+  sample_mode: "This is sample data. Nothing in the sample can be approved or sent.",
 };
+
+/**
+ * BP-24 (F-S1-03, GC-A1, GC-A6, D571): approve and send never run on sample data. An action is
+ * an approval or a send by its name (`approval.*`, `approve.*`, `send.*`, `outbox.*`, `bulk_approve*`),
+ * so a later prompt's action is covered without opting in. Refused when the app is in sample mode
+ * or the database is the sample database: either signal alone is enough.
+ */
+const APPROVE_OR_SEND = /^(approval|approve|approvals|send|sends|outbox|bulk_approve)(\.|_|$)/i;
+
+export function isApproveOrSend(name: string): boolean {
+  return APPROVE_OR_SEND.test(name);
+}
 
 class VersionConflictError extends Error {}
 
 export async function runAction<T>(db: Db, ctx: ActionContext, spec: ActionSpec<T>): Promise<ActionResult<T>> {
+  if (isApproveOrSend(spec.name) && (getAppMode() === "sample" || isSampleDb(db) || isSampleDb(db.raw))) {
+    return { ok: false, code: "sample_mode", message: MESSAGES.sample_mode };
+  }
   const allow = spec.allowRoles ?? ["owner"];
   if (!allow.includes(ctx.role)) return { ok: false, code: "forbidden", message: MESSAGES.forbidden };
 

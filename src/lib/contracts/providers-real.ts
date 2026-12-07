@@ -5,6 +5,7 @@
 // lines appended by two branches merge trivially. tests/unit/contracts/providers.test.ts checks
 // that every provider whose home prompt is logged passing is registered here.
 
+import { assertRealDb } from "../sample/guard";
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
@@ -15,6 +16,9 @@ let appDb: Pick<PgClient, "query"> | null = null;
 /** The app shell hands over its database once it is open; until then providers that read it
  * stay fail-closed (a suppression check answers "suppressed"). */
 export function setRealProvidersDb(db: Pick<PgClient, "query"> | null): void {
+  // BP-24 (D571): the real providers (events, north star, lessons, keep store, suppression)
+  // never read or write the sample database.
+  assertRealDb(db, "The real workspace's records");
   appDb = db;
 }
 

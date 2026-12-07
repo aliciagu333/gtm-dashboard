@@ -6,6 +6,7 @@
  * A failed attempt is recorded as pending and the previous verified backup stays current.
  * Retention keeps the last 20 plus one per day for 30 days.
  */
+import { assertRealDb } from "../sample/guard";
 import type { Db } from "../db/open";
 import { PgliteClient } from "../db/client";
 import type { DriveBackupStore } from "./drive";
@@ -44,7 +45,11 @@ interface RecordInput {
 }
 
 export class BackupManager {
-  constructor(private readonly deps: ManagerDeps) {}
+  constructor(private readonly deps: ManagerDeps) {
+    // BP-24 (D571): sample data never reaches a backup.
+    assertRealDb(deps.db, "A backup");
+    assertRealDb(deps.db.raw, "A backup");
+  }
 
   private async countRows(): Promise<Record<string, number>> {
     const counts: Record<string, number> = {};
