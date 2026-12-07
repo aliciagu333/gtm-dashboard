@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery } from "./_support";
+import { gotoApp, dbQuery, waitForStorage } from "./_support";
 
 // BP-03e review fixes (D336): Google's browser sign-in lasts about an hour and renews only from a
 // click, so "Start sending" asks Google again when this tab has no fresh Gmail access (after a
@@ -11,6 +11,7 @@ const sending = (page: import("@playwright/test").Page) => page.getByRole("regio
 test.describe("Settings -> Sending renewals (BP-03e)", () => {
   test("@ctl:SEND.session.start after a reload asks Google again, then starts the session", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true, gmailTokenMissing: true });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await expect(sending(page).getByText(/let this tab use gmail again/i)).toBeVisible({ timeout: 15000 });
     await sending(page).getByRole("button", { name: /start sending/i }).click(); // @ctl:SEND.session.start
     await expect(sending(page).getByText(/sending until/i)).toBeVisible();
@@ -24,6 +25,7 @@ test.describe("Settings -> Sending renewals (BP-03e)", () => {
 
   test("@ctl:GMAIL.connect Reconnect Gmail clears a paused mailbox", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true, gmailPaused: "needs_sign_in" });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await expect(sending(page).getByText(/google access ended/i)).toBeVisible({ timeout: 15000 });
     await sending(page).getByRole("button", { name: /reconnect gmail/i }).click(); // @ctl:GMAIL.connect
     await expect(sending(page).getByText(/^replies: healthy/i)).toBeVisible({ timeout: 15000 });

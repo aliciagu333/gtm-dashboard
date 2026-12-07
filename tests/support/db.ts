@@ -76,6 +76,22 @@ export async function openMemoryDb(opts?: {
   return openDatabase(new SharedPgliteClient(pg), opts);
 }
 
+/**
+ * BP-05a (D360): the database refuses a research job until the current stage's step 0 is done.
+ * Tests of the job queue and the spend gate that use "research" as their job kind call this
+ * first: it gives the seeded workspace a stage (seed, if none) and a completed step 0.
+ * Raw state setup only.
+ */
+export async function allowResearchJobs(db: Db, ws: string): Promise<void> {
+  await db.raw.query("update workspaces set current_stage = coalesce(current_stage, 'seed') where id = $1", [ws]);
+  await db.raw.query(
+    `insert into step0_inputs (workspace_id, stage, completed_at)
+     select id, current_stage, now() from workspaces where id = $1
+     on conflict (workspace_id, stage) do update set completed_at = coalesce(step0_inputs.completed_at, now())`,
+    [ws],
+  );
+}
+
 /** A raw client on a clean (unmigrated) schema for runner-level tests. */
 export async function rawClient(): Promise<PgliteClient> {
   const pg = await sharedInstance();

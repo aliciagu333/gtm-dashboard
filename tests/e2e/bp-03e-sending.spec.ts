@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery } from "./_support";
+import { gotoApp, dbQuery, waitForStorage } from "./_support";
 
 // BP-03e: Settings -> Sending. Connect Gmail (send + read), capture health, send sessions,
 // the "Couldn't confirm this sent" card and the Reply watcher guide. Gmail is the in-browser
@@ -12,6 +12,7 @@ const sending = (page: import("@playwright/test").Page) => page.getByRole("regio
 test.describe("Settings -> Sending (BP-03e)", () => {
   test("@ctl:GMAIL.connect connects Gmail: Checking… then Healthy, scopes and audit saved", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmail: "success" });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await sending(page).getByRole("button", { name: /connect gmail/i }).click(); // @ctl:GMAIL.connect
     await expect(page.getByText(/gmail connected: founder@example\.com/i)).toBeVisible();
     await expect(sending(page).getByText(/^replies: healthy/i)).toBeVisible({ timeout: 15000 });
@@ -27,6 +28,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:GMAIL.connect with a scope unticked explains why and connects nothing", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmail: "partial_scopes" });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await sending(page).getByRole("button", { name: /connect gmail/i }).click(); // @ctl:GMAIL.connect
     await expect(page.getByText(/we need send and read to stop on replies/i)).toBeVisible();
     const rows = await dbQuery<{ n: number }>(page, "select count(*)::int as n from mailboxes");
@@ -36,6 +38,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:GMAIL.connect blocked by a Workspace admin shows the trust guide", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmail: "admin_block" });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await sending(page).getByRole("button", { name: /connect gmail/i }).click(); // @ctl:GMAIL.connect
     await expect(sending(page).getByText(/admin/i).first()).toBeVisible();
     await expect(sending(page).getByText(/trust this app/i)).toBeVisible();
@@ -46,6 +49,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:SEND.session.start starts a send session until a time and records it", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await expect(sending(page).getByText(/^replies: healthy/i)).toBeVisible({ timeout: 15000 });
     await sending(page).getByRole("button", { name: /start sending/i }).click(); // @ctl:SEND.session.start
     await expect(sending(page).getByText(/sending until/i)).toBeVisible();
@@ -57,6 +61,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:SEND.unknown.decide \"It was sent\" closes the card and records the founder's word", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true, seedUnknownSend: true });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     const card = page.getByRole("region", { name: /couldn.t confirm this sent/i });
     await expect(card).toBeVisible({ timeout: 15000 });
     await card.getByRole("button", { name: /it was sent/i }).click(); // @ctl:SEND.unknown.decide
@@ -70,6 +75,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:SEND.unknown.decide \"Send again\" queues the same row with the same Message-ID", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true, seedUnknownSend: true });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     const card = page.getByRole("region", { name: /couldn.t confirm this sent/i });
     await expect(card).toBeVisible({ timeout: 15000 });
     const before = await dbQuery<{ id: string; message_id: string }>(page, "select id, message_id from sends");
@@ -82,6 +88,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:WATCHER.setup \"Check it works\" sees the watcher's heartbeat", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true, watcherHeartbeatMinutesAgo: 2 });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await sending(page).getByText(/set up reply watcher/i).click();
     await expect(sending(page).getByText(/apps script/i).first()).toBeVisible();
     await sending(page).getByRole("button", { name: /check it works/i }).click(); // @ctl:WATCHER.setup
@@ -95,6 +102,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:WATCHER.setup with no heartbeat says what to check", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await sending(page).getByText(/set up reply watcher/i).click();
     await sending(page).getByRole("button", { name: /check it works/i }).click(); // @ctl:WATCHER.setup
     await expect(sending(page).getByText(/haven.t seen the reply watcher run/i)).toBeVisible();
@@ -103,6 +111,7 @@ test.describe("Settings -> Sending (BP-03e)", () => {
 
   test("@ctl:CAPTURE.view shows last check, last watcher run and health in words, changing nothing", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true, watcherHeartbeatMinutesAgo: 40 });
+    await waitForStorage(page); // D166/D358: Settings is storage-backed
     await expect(sending(page).getByText(/^replies: healthy/i)).toBeVisible({ timeout: 15000 });
     const before = await dbQuery<{ v: string }>(page, "select value as v from app_meta where name = 'change_counter'");
     const auditBefore = await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log");

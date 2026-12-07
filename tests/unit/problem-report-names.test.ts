@@ -1,6 +1,6 @@
 // BP-09b review fix (D428): a problem report strips every prospect and company name stored on the
-// device, not only the names the caller hands in (SEC-52, DB-92). The people/accounts tables
-// arrive with BP-05a/BP-06; here they are created minimally to stand in for them.
+// device, not only the names the caller hands in (SEC-52, DB-92). The people and accounts tables
+// come from BP-05a's migration; rows are inserted raw as state setup (D360).
 import { describe, it, expect, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { knownProspectNames, buildProblemReport } from "@/lib/ops/problem-report";
@@ -12,15 +12,16 @@ afterEach(async () => {
 });
 
 describe("knownProspectNames", () => {
-  it("is empty before the people and accounts tables exist", async () => {
+  it("is empty when no people or accounts are stored", async () => {
     db = await openMemoryDb();
     expect(await knownProspectNames(db)).toEqual([]);
   });
 
   it("reads people and account names and the report strips them", async () => {
     db = await openMemoryDb();
-    await db.raw.exec("create table people (id serial primary key, name text); create table accounts (id serial primary key, name text);");
-    await db.raw.exec("insert into people (name) values ('Dana Reyes'), (null), ('X'); insert into accounts (name) values ('Acme Robotics');");
+    const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+    const acct = await db.raw.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name) values ($1, 'acme-robotics.example', 'Acme Robotics') returning id", [ws]);
+    await db.raw.query("insert into people (workspace_id, account_id, name) values ($1, $2, 'Dana Reyes'), ($1, $2, 'X')", [ws, acct.rows[0].id]);
     const names = await knownProspectNames(db);
     expect(names.sort()).toEqual(["Acme Robotics", "Dana Reyes"]);
     const r = buildProblemReport({

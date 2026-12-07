@@ -1,0 +1,130 @@
+{
+  "stage": "seed",
+  "source": "docs/design/STAGE_PLAYBOOKS.md §2, §5, §7; docs/spec/AGENTS.md §4",
+  "criteria": [
+    {
+      "position": 1,
+      "label": "Same sub-vertical/use case as ≥2 best customers",
+      "required": true,
+      "freshnessDays": 365
+    },
+    {
+      "position": 2,
+      "label": "Size within best-customer band",
+      "required": false,
+      "freshnessDays": 365
+    },
+    {
+      "position": 3,
+      "label": "Uses the stack best customers share",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 4,
+      "label": "Named person in the champion role",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 5,
+      "label": "Missing the capability/role best customers lacked",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 6,
+      "label": "Dated (≤12 mo) evidence of the pain you solved",
+      "required": true,
+      "freshnessDays": 365
+    },
+    {
+      "position": 7,
+      "label": "Trigger that preceded best-customer purchases ≤90 days (timing only)",
+      "required": false,
+      "freshnessDays": 90
+    },
+    {
+      "position": 8,
+      "label": "Relationship path, founder-confirmed or from customer's own user list",
+      "required": false,
+      "freshnessDays": 365
+    },
+    {
+      "position": 9,
+      "label": "Budget ≥ smallest paying customer's",
+      "required": false,
+      "freshnessDays": 365
+    },
+    {
+      "position": 10,
+      "label": "Geography/compliance regime already sold into",
+      "required": false,
+      "freshnessDays": 365
+    }
+  ],
+  "sequenceTemplate": {
+    "secondContactFromDay": 4,
+    "steps": [
+      {
+        "day": 1,
+        "channel": "email"
+      },
+      {
+        "day": 2,
+        "channel": "linkedin_connect_note"
+      },
+      {
+        "day": 4,
+        "channel": "email"
+      },
+      {
+        "day": 8,
+        "channel": "email"
+      },
+      {
+        "day": 10,
+        "channel": "linkedin_message"
+      },
+      {
+        "day": 15,
+        "channel": "email",
+        "optional": true
+      }
+    ]
+  },
+  "decisionRules": {
+    "min_meetings_per_100": {
+      "value": 2,
+      "isJudgment": true
+    },
+    "change_after_accounts": {
+      "value": 200,
+      "isJudgment": true
+    },
+    "min_held_to_qualified_pct": {
+      "value": 40,
+      "isJudgment": true
+    },
+    "min_qualified_to_won_pct": {
+      "value": 15,
+      "isJudgment": true
+    },
+    "narrative_after_opps": {
+      "value": 10,
+      "isJudgment": true
+    },
+    "segment_shift_multiple": {
+      "value": 2,
+      "isJudgment": true
+    },
+    "segment_shift_volume_pct": {
+      "value": 70,
+      "isJudgment": true
+    }
+  },
+  "budgets": {
+    "search": 6,
+    "fetch": 15
+  }
+}

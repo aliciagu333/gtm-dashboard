@@ -1,7 +1,7 @@
 // EM-29: Google tokens and the AI key are never stored or logged in plaintext — the run log,
 // job payloads and any backup carry no ya29./sk-ant- pattern.
 import { describe, expect, it, afterEach } from "vitest";
-import { openMemoryDb, snapshot, type Db } from "../support/db";
+import { openMemoryDb, snapshot, type Db, allowResearchJobs } from "../support/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { maskLogEntry } from "@/lib/ai/log";
 
@@ -15,6 +15,7 @@ describe("EM-29 no token or key in jobs, logs or backups", () => {
   it("a job payload and the backup dump carry no secret patterns", async () => {
     db = await openMemoryDb();
     const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+    await allowResearchJobs(db, ws); // D360: research jobs need step 0
     // The queue stores ids only; a payload is never a place for a token.
     await enqueue(db, { ws, kind: "research", payload: { accountId: "acc_1" }, runAfterMs: 0 });
     const dump = await snapshot(db);

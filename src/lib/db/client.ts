@@ -81,8 +81,13 @@ export class PgliteClient implements PgClient {
     await this.pg.exec(sql);
   }
 
-  transaction<T>(fn: (tx: PgClient) => Promise<T>): Promise<T> {
-    return this.pg.transaction(async (tx) => fn(new PgliteTxClient(tx as unknown as RawQueryable))) as Promise<T>;
+  async transaction<T>(fn: (tx: PgClient) => Promise<T>): Promise<T> {
+    const out = (await this.pg.transaction(async (tx) => fn(new PgliteTxClient(tx as unknown as RawQueryable)))) as T;
+    // PGlite flushes to IndexedDB after a plain query but not after a transaction's COMMIT, so a
+    // committed write could be lost if the tab navigates or closes before the next query. Flush
+    // now, so "saved" always means saved to disk (D352). A no-op for an in-memory database.
+    await this.pg.syncToFs();
+    return out;
   }
 
   async close(): Promise<void> {
