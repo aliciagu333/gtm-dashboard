@@ -1193,6 +1193,64 @@ create trigger people_touch before update on people for each row execute functio
 create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
 `;
 
+const OUTREACH_COMPLIANCE_V31 = `
+-- BP-11 (D440, D441): opt-out events, sending-domain verdicts, the send mode, the region source.
+-- Opt-out events (DATA_MODEL §3d): one row per opt-out caught; confirmation due 48 h after receipt.
+create table opt_out_events (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  source text not null check (source in ('reply','unsubscribe_link','manual','import')),
+  reply_id uuid references replies(id) on delete set null,
+  received_at timestamptz not null default now(),
+  confirm_due_at timestamptz,
+  confirmed_at timestamptz,
+  leftover_found boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index opt_out_events_due on opt_out_events (confirm_due_at) where confirmed_at is null;
+create unique index opt_out_events_reply on opt_out_events (reply_id) where reply_id is not null;
+create function _opt_out_events_due() returns trigger language plpgsql as $fn$
+begin
+  new.confirm_due_at := new.received_at + interval '48 hours';
+  return new;
+end $fn$;
+create trigger opt_out_events_due before insert or update of received_at on opt_out_events
+  for each row execute function _opt_out_events_due();
+create trigger opt_out_events_no_delete before delete on opt_out_events for each row execute function _no_delete();
+
+-- Sending domains (DATA_MODEL §3c, global: one row per domain, lower-case). A verdict is never
+-- a pass by default: "unknown" until a check reads the record (BR-10).
+create table sending_domains (
+  id uuid primary key default gen_random_uuid(),
+  domain text not null check (domain = lower(btrim(domain)) and length(domain) between 3 and 253),
+  spf text not null default 'unknown' check (spf in ('pass','warn','fail','unknown','na')),
+  dkim text not null default 'unknown' check (dkim in ('pass','warn','fail','unknown','na')),
+  dmarc text not null default 'unknown' check (dmarc in ('pass','warn','fail','unknown','na')),
+  spf_reason text,
+  dkim_reason text,
+  dmarc_reason text,
+  dkim_selector text,
+  signing_confirmed_at timestamptz,
+  checked_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index sending_domains_domain on sending_domains (lower(domain));
+create trigger sending_domains_touch before update on sending_domains for each row execute function _set_updated_at();
+
+-- The inbox step's choice: Gmail (app sends) or manual (copy and send yourself). Null = not chosen.
+alter table workspaces add column send_mode text check (send_mode is null or send_mode in ('gmail','manual'));
+-- The verified sending address of a connected mailbox (signed-in Gmail or an accepted alias, GC-A8).
+alter table mailboxes add column from_address text;
+
+-- Region is never guessed (D108): unknown until a sourced fact or the Owner sets it.
+update people set region = 'unknown' where region is null;
+alter table people alter column region set default 'unknown';
+alter table people alter column region set not null;
+alter table people add column region_source text check (region_source is null or region_source in ('sourced','owner'));
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1206,4 +1264,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: "0010_setup_profile", sql: SETUP_PROFILE_V10 },
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
+  { version: 31, name: "0031_outreach_compliance", sql: OUTREACH_COMPLIANCE_V31 },
 ];

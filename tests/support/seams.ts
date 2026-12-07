@@ -9,14 +9,34 @@
 // BP-09 (D410): approve_sequence() and Undo are the only approval write paths.
 //   approveSequence(db, ctx, { sequenceId, version, idempotencyId }) -> ActionResult
 //   undoApproval(db, ctx, { sequenceId, idempotencyId }) -> ActionResult
-export { approveSequence, undoApproval } from "../../src/lib/approval/approve";
+// D442: BP-09 is not on main yet, so a static import would fail the typecheck of every branch.
+// The module is loaded when first called; until BP-09 merges, a call throws (tests that seed an
+// approval are listed under needsProvider BP-09 in tests/ci-exclusions.json).
+type ApprovalCtx = { role: "owner"; ws: string; actorId: null };
+type ApprovalResult = { ok: boolean; code?: string; message?: string };
+interface ApprovalModule {
+  approveSequence(db: unknown, ctx: ApprovalCtx, a: { sequenceId: string; version: number; idempotencyId: string }): Promise<ApprovalResult>;
+  undoApproval(db: unknown, ctx: ApprovalCtx, a: { sequenceId: string; idempotencyId: string }): Promise<ApprovalResult>;
+}
+const APPROVAL_MODULE = "../../src/lib/approval/approve";
+async function approvalModule(): Promise<ApprovalModule> {
+  return (await import(/* @vite-ignore */ APPROVAL_MODULE)) as ApprovalModule;
+}
+export async function approveSequence(...a: Parameters<ApprovalModule["approveSequence"]>): Promise<ApprovalResult> {
+  return (await approvalModule()).approveSequence(...a);
+}
+export async function undoApproval(...a: Parameters<ApprovalModule["undoApproval"]>): Promise<ApprovalResult> {
+  return (await approvalModule()).undoApproval(...a);
+}
 
 // BP-05a (CT-1 suppression-check, realModules src/lib/suppression/check.ts):
 //   createSuppressionChecker(db) -> SuppressionChecker
 export { createSuppressionChecker } from "../../src/lib/suppression/check";
 
-// BP-09 notification email to the founder's own address (D116/D118, D410): the recipient is
-// always the signed-in founder and never a `people` row (lint + database test in BP-09).
+// The founder-own-address sender that "Send a test to myself" uses (D116/D118). D442: BP-09's
+// sendEmailToSelf is tied to its notifications outbox and is not on main, so BP-11's test mail
+// has its own founder-only sender with the same two guards (recipient = signed-in founder,
+// never an address in `people`); this seam points at it.
 //   sendEmailToSelf(db, { gmail, founderEmail, nowMs }, { to, subject, text }) ->
-//     { ok: true, sendId } | { ok: false, code: "not_founder" | "is_prospect" | ..., message }
-export { sendEmailToSelf } from "../../src/lib/notify/email-self";
+//     { ok: true, messageId } | { ok: false, code: "not_founder" | "recipient_in_people" | ..., message }
+export { sendToFounderOnly as sendEmailToSelf } from "../../src/lib/health/test-mail";
