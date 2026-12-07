@@ -12,7 +12,7 @@
 //   @/lib/stage/seed     LOCKED, LOCKED_KEYS (rule keys that are locked: shown fixed, never saved)
 //   @/lib/stage/config   readActiveConfig(db, ws)
 import { describe, it, expect, afterEach } from "vitest";
-import { openMemoryDb, type Db } from "../support/db";
+import { openMemoryDb, type Db, allowResearchJobs } from "../support/db";
 import { auditRows, changeCounter, count, idem, ownerCtx } from "../support/stage";
 import { pickTraction, previewSwitch, switchStage, saveDefaults, undoDefaults } from "@/lib/stage/actions";
 import { readActiveConfig } from "@/lib/stage/config";
@@ -120,6 +120,7 @@ describe("BP-04b stage switch (acceptance 2, F-S1-05)", () => {
     // @spec: prompts/BP-04b-stage-pace-defaults.md "D104"
     const s = await onSeed();
     db = s.db;
+    await allowResearchJobs(db, s.ws); // D360: research jobs need step 0
     const { jobId } = await enqueue(db, { ws: s.ws, kind: "research", payload: { configVersion: 1 }, runAfterMs: 1_765_000_000_000, maxAttempts: 1 });
     const before = await getJob(db, jobId);
     expect((await switchStage(db, s.ctx, { to: "pre_seed", idempotencyId: idem("switch") })).ok).toBe(true);

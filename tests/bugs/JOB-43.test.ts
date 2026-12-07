@@ -3,7 +3,7 @@
 // alert (a masked diagnostics row) — once per episode. A thrown job error records one masked
 // error event. (In-app health line is the notification until BP-23 adds email-to-self, D301.)
 import { describe, expect, it, afterEach } from "vitest";
-import { openMemoryDb, type Db } from "../support/db";
+import { openMemoryDb, type Db, allowResearchJobs } from "../support/db";
 import { T0, MIN, wsId } from "../support/cost";
 import { beat, healthLine, runWatchdog } from "@/lib/jobs/health";
 import { enqueue, getJob, runJob } from "@/lib/jobs/queue";
@@ -55,6 +55,7 @@ describe("JOB-43 stale heartbeats turn the health line red", () => {
   it("a thrown job error records exactly one masked error event", async () => {
     db = await openMemoryDb();
     const ws = await wsId(db);
+    await allowResearchJobs(db, ws); // D360: research jobs need step 0
     const { jobId } = await enqueue(db, { ws, kind: "research", payload: { schemaVersion: 1, n: 43 }, runAfterMs: T0 });
     await runJob(db, await getJob(db, jobId), async () => { throw new Error("boom for dana@acme.com"); }, { nowMs: T0 });
     const rows = await db.query<{ context: unknown }>("select context from diagnostics where code = 'job_failed'");

@@ -32,7 +32,7 @@ async function account(d: Db, ctx: Awaited<ReturnType<typeof withStage>>, domain
 
 describe("BP-05a Meets N of 10 (acceptance 3, F-S2-16)", () => {
   it("10 criteria with resolving sources inside their windows: 'Meets 10 of 10'", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 3
+    // @spec: prompts/BP-05a-research-engine.md "Given an account whose 10 criteria all have resolving sources inside their windows Then"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -43,7 +43,7 @@ describe("BP-05a Meets N of 10 (acceptance 3, F-S2-16)", () => {
   });
 
   it("one source past its window: 'Meets 9 of 10 · 1 unknown' (stale counts as unknown)", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 3; DATA_MODEL §3b account_fit "stale criteria count as unknown"
+    // @spec: prompts/BP-05a-research-engine.md "Given an account whose 10 criteria all have resolving sources inside their windows Then"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -54,7 +54,7 @@ describe("BP-05a Meets N of 10 (acceptance 3, F-S2-16)", () => {
   });
 
   it("a met check with no card can never be stored (state = unknown or claim_id not null)", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b criterion_checks "C: state = unknown or claim_id not null"
+    // @spec: docs/spec/DATA_MODEL.md "C: state = unknown or claim_id not null"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -65,7 +65,7 @@ describe("BP-05a Meets N of 10 (acceptance 3, F-S2-16)", () => {
   });
 
   it("expires_at is set by the database from the source date and the criterion's window", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b criterion_checks "T: expires_at = source_date + freshness_days"
+    // @spec: docs/spec/DATA_MODEL.md "T: expires_at = source_date + freshness_days"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -79,7 +79,7 @@ describe("BP-05a Meets N of 10 (acceptance 3, F-S2-16)", () => {
   });
 
   it("account_fit returns integers only, never a percentage or score", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b "The view account_fit returns integers only"; CLAUDE.md "never a %"
+    // @spec: docs/spec/DATA_MODEL.md "returns integers only"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -100,7 +100,7 @@ describe("BP-05a Meets N of 10 (acceptance 3, F-S2-16)", () => {
     [0, 10, "Meets 0 of 10 · 10 unknown"],
   ] as const) {
     it(`fitLabel(${n}, ${u}) = "${want}"`, () => {
-      // @spec: docs/design/STAGE_PLAYBOOKS.md §2 'display "Meets 7 of 10 · 2 unknown"'
+      // @spec: docs/design/STAGE_PLAYBOOKS.md "Meets 7 of 10 · 2 unknown"
       expect(fitLabel({ met: n, unknown: u })).toBe(want);
       expect(fitLabel({ met: n, unknown: u })).not.toMatch(/%/);
     });
@@ -110,46 +110,46 @@ describe("BP-05a Meets N of 10 (acceptance 3, F-S2-16)", () => {
 describe("BP-05a tiers (acceptance 5–7, F-S2-20, GC-J3)", () => {
   const base = { gatesPass: true, requiredMet: true, regulation: false };
   it("N ≥ 7, gates pass, trigger 12 days old: tier A", () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 5
+    // @spec: prompts/BP-05a-research-engine.md "Given N ≥ 7, gates pass and a trigger 12 days old Then tier A; Given the same with a"
     expect(tierFor({ ...base, met: 7, triggerAgeDays: 12 })).toBe("A");
   });
   it("same with a 45-day-old trigger: tier B", () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 5; GC-J3 "Trigger 45 days old; account not tier A"
+    // @spec: prompts/BP-05a-research-engine.md "Given N ≥ 7, gates pass and a trigger 12 days old Then tier A; Given the same with a"
     expect(tierFor({ ...base, met: 7, triggerAgeDays: 45 })).toBe("B");
   });
   it("a regulation trigger stays fresh for 90 days", () => {
-    // @spec: docs/spec/GUARDRAILS_CODE.md GC-J3 "≤30 days old (90 for regulation)"
+    // @spec: docs/spec/GUARDRAILS_CODE.md "≤30 days old (90 for regulation, L)"
     expect(tierFor({ ...base, met: 8, triggerAgeDays: 60, regulation: true })).toBe("A");
     expect(tierFor({ ...base, met: 8, triggerAgeDays: 91, regulation: true })).toBe("B");
   });
   it("the 30-day edge: 30 days is fresh, 31 is not", () => {
-    // @spec: docs/spec/GUARDRAILS_CODE.md GC-J3 "≤30 days"
+    // @spec: docs/spec/GUARDRAILS_CODE.md "≤30 days"
     expect(tierFor({ ...base, met: 7, triggerAgeDays: 30 })).toBe("A");
     expect(tierFor({ ...base, met: 7, triggerAgeDays: 31 })).toBe("B");
   });
   it("no trigger at all: B at N ≥ 7", () => {
-    // @spec: docs/design/STAGE_PLAYBOOKS.md §2 "B = N ≥ 7, no trigger"
+    // @spec: docs/design/STAGE_PLAYBOOKS.md "B = N ≥ 7, no trigger"
     expect(tierFor({ ...base, met: 9, triggerAgeDays: null })).toBe("B");
   });
   it("N = 6 or 5: tier C; N = 4: tier D", () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 6
+    // @spec: prompts/BP-05a-research-engine.md "Given N = 6 Then tier C; Given N = 4 Then tier D"
     expect(tierFor({ ...base, met: 6, triggerAgeDays: 3 })).toBe("C");
     expect(tierFor({ ...base, met: 5, triggerAgeDays: 3 })).toBe("C");
     expect(tierFor({ ...base, met: 4, triggerAgeDays: 3 })).toBe("D");
   });
   it("a missing required criterion is never tier A or B, however many others are met", () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 7
+    // @spec: prompts/BP-05a-research-engine.md "Given a pre-seed account missing a required criterion When tiered Then it is never tier A"
     for (const met of [7, 8, 9]) {
       expect(["A", "B"]).not.toContain(tierFor({ ...base, met, requiredMet: false, triggerAgeDays: 2 }));
     }
   });
   it("failed gates are never tier A or B", () => {
-    // @spec: docs/design/STAGE_PLAYBOOKS.md §2 "A = gates pass, N ≥ 7, fresh trigger"
+    // @spec: docs/design/STAGE_PLAYBOOKS.md "A = gates pass, N ≥ 7, fresh trigger"
     expect(["A", "B"]).not.toContain(tierFor({ ...base, gatesPass: false, met: 9, triggerAgeDays: 2 }));
   });
 
   it("in the database: a 45-day-old trigger still counts toward N but the account is tier B (GC-J3)", async () => {
-    // @spec: docs/spec/GUARDRAILS_CODE.md GC-J3 "still counts as met"; acceptance 5
+    // @spec: docs/spec/GUARDRAILS_CODE.md "still counts as met"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed"); // seed: trigger is criterion 7 (≤90 days)
     const a = await account(db, ctx);
@@ -161,7 +161,7 @@ describe("BP-05a tiers (acceptance 5–7, F-S2-20, GC-J3)", () => {
   });
 
   it("in the database: the same account with a 12-day-old trigger is tier A", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 5
+    // @spec: prompts/BP-05a-research-engine.md "Given N ≥ 7, gates pass and a trigger 12 days old Then tier A; Given the same with a"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -170,7 +170,7 @@ describe("BP-05a tiers (acceptance 5–7, F-S2-20, GC-J3)", () => {
   });
 
   it("in the database: a pre-seed account with 8 met but required criterion 4 unknown is not A or B", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 7; AGENTS §4 pre-seed required #1, #4, #6
+    // @spec: prompts/BP-05a-research-engine.md "Given a pre-seed account missing a required criterion When tiered Then it is never tier A"
     db = await openMemoryDb();
     const ctx = await withStage(db, "pre_seed");
     const a = await account(db, ctx);
@@ -184,7 +184,7 @@ describe("BP-05a tiers (acceptance 5–7, F-S2-20, GC-J3)", () => {
 
 describe("BP-05a founder override (CRIT.override)", () => {
   it("sets the state with a note, records who, and writes an audit row", async () => {
-    // @spec: prompts/BP-05a-research-engine.md CRIT.override "criterion_checks override fields; audit row"
+    // @spec: prompts/BP-05a-research-engine.md "criterion_checks override fields; audit row"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -201,7 +201,7 @@ describe("BP-05a founder override (CRIT.override)", () => {
   });
 
   it("an empty note is refused and nothing changes", async () => {
-    // @spec: prompts/BP-05a-research-engine.md CRIT.override "Empty note refused"
+    // @spec: prompts/BP-05a-research-engine.md "Empty note refused"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -215,7 +215,7 @@ describe("BP-05a founder override (CRIT.override)", () => {
 
 describe("BP-05a Account state machine (DATA_MODEL §4, D169)", () => {
   it("an unlisted transition is rejected by the database (universe -> approved)", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §4 "A trigger rejects any transition not listed"
+    // @spec: docs/spec/DATA_MODEL.md "A trigger rejects any transition not listed"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -224,7 +224,7 @@ describe("BP-05a Account state machine (DATA_MODEL §4, D169)", () => {
   });
 
   it("universe -> watch needs N ≥ 5; a valid move writes a history row", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §4 "universe → watch | gates pass, N ≥ 5"; "every move writes a history row"
+    // @spec: docs/spec/DATA_MODEL.md "universe → watch | gates pass, N ≥ 5"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);
@@ -237,7 +237,7 @@ describe("BP-05a Account state machine (DATA_MODEL §4, D169)", () => {
   });
 
   it("watch -> queued needs N ≥ 7 and the required criteria", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §4 "watch → queued | N ≥ 7, required criteria met, step 0 done"
+    // @spec: docs/spec/DATA_MODEL.md "watch → queued | N ≥ 7, required criteria met, step 0 done"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed"); // required #1, #6
     await completeStep0(db, ctx, "seed");
@@ -248,7 +248,7 @@ describe("BP-05a Account state machine (DATA_MODEL §4, D169)", () => {
   });
 
   it("queued -> awaiting_owner is rejected until BP-06 builds its guard (sourced Why them + Why now, verified emails)", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §4 "A transition whose guard reads a table not built yet is rejected" (D169)
+    // @spec: docs/spec/DATA_MODEL.md "A transition whose guard reads a table not built yet is rejected"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     await completeStep0(db, ctx, "seed");
@@ -260,7 +260,7 @@ describe("BP-05a Account state machine (DATA_MODEL §4, D169)", () => {
   });
 
   it("any pre-send status -> parked when a disqualifier is found", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §4 "any pre-send → parked | disqualifier found"
+    // @spec: docs/spec/DATA_MODEL.md "any pre-send → parked | disqualifier found"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = await account(db, ctx);

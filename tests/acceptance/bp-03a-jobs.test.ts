@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { openMemoryDb, type Db } from "../support/db";
+import { openMemoryDb, type Db, allowResearchJobs } from "../support/db";
 import { enqueue, runJob, getJob, reevaluateOverdue } from "@/lib/jobs/queue";
 import { recomputeSchedulesInDb, detectTimeZoneChange, localHourInZone } from "@/lib/jobs/schedule";
 import { openQuestion, expireQuestions, SendDefaultError } from "@/lib/jobs/questions";
@@ -19,6 +19,7 @@ describe("BP-03a a retried job never repeats a side effect (AI-66, JOB-01 re-tes
     // @spec: prompts/BP-03a-ai-key-model-client-jobs.md "the fact is not duplicated"
     db = await openMemoryDb();
     const ws = await WS(db);
+    await allowResearchJobs(db, ws); // D360: research jobs need step 0
     const { runId } = await startRun(db, { ws, jobType: "researcher", model: "claude-haiku-5-5", promptVersion: "r-v1" });
     const { jobId } = await enqueue(db, { ws, kind: "research", payload: { runId }, runAfterMs: nowMs, maxAttempts: 2 });
 

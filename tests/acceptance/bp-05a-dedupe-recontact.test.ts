@@ -34,7 +34,7 @@ const accountId = (r: Awaited<ReturnType<typeof upsertAccount>>) => {
 
 describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
   it("the same normalized domain is one account, however it is written", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 9 "Given the same normalized domain Then they are one account"
+    // @spec: prompts/BP-05a-research-engine.md "Given the same normalized domain Then they are one account"
     expect(normalizeDomain("HTTPS://www.Acme.example/about?x=1")).toBe("acme.example");
     expect(normalizeDomain("acme.example.")).toBe("acme.example");
     expect(normalizeDomain("app.acme.co.uk")).toBe("acme.co.uk");
@@ -48,7 +48,7 @@ describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
   });
 
   it("two companies with the same name and different domains stay separate, and a 'Same company?' question is asked", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 9; bug_guards "fuzzy matches go to a human question"
+    // @spec: prompts/BP-05a-research-engine.md "fuzzy matches go to a human question"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = accountId(await upsertAccount(db, ctx, { domain: "delta-robotics.example", name: "Delta", idempotencyId: idem("a") }));
@@ -59,7 +59,7 @@ describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
   });
 
   it("'No' to 'Same company?' keeps them apart; an expired question keeps them apart (safe default)", async () => {
-    // @spec: prompts/BP-05a-research-engine.md DEDUPE.answer "Merge or keep apart; audit row | Expired: safe default keeps apart"
+    // @spec: prompts/BP-05a-research-engine.md "Merge or keep apart; audit row | Expired: safe default keeps apart"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     await upsertAccount(db, ctx, { domain: "delta-robotics.example", name: "Delta", idempotencyId: idem("a") });
@@ -77,7 +77,7 @@ describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
   });
 
   it("two records for the same person (same email, any case or spacing) are one person (acceptance 13)", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 13
+    // @spec: prompts/BP-05a-research-engine.md "Given two records for the same person (same email) When both are added to segments Then"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = accountId(await upsertAccount(db, ctx, { domain: "acme.example", name: "Acme", idempotencyId: idem("a") }));
@@ -90,7 +90,7 @@ describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
   });
 
   it("two people with the same name at different companies stay separate, with no question", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 9 "two people with the same name at different companies Then they stay separate"
+    // @spec: prompts/BP-05a-research-engine.md "two people with the same name at different companies Then they stay separate"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = accountId(await upsertAccount(db, ctx, { domain: "acme.example", name: "Acme", idempotencyId: idem("a") }));
@@ -103,7 +103,7 @@ describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
   });
 
   it("the same name at the same company with no email is a 'Same person?' question, never an automatic merge; Yes merges", async () => {
-    // @spec: prompts/BP-05a-research-engine.md scope "name match as a question, never an automatic merge"; DEDUPE.answer
+    // @spec: prompts/BP-05a-research-engine.md "name match as a question, never an automatic merge"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = accountId(await upsertAccount(db, ctx, { domain: "acme.example", name: "Acme", idempotencyId: idem("a") }));
@@ -117,7 +117,7 @@ describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
   });
 
   it("a LinkedIn URL dedupes only when the founder entered it; any other origin is refused", async () => {
-    // @spec: prompts/BP-05a-research-engine.md scope "LinkedIn URL (founder-entered only)"; DATA_MODEL §3b people "linkedin_url needs origin ∈ {founder_entered, public_page_link}"
+    // @spec: prompts/BP-05a-research-engine.md "LinkedIn URL (founder-entered only)"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const a = accountId(await upsertAccount(db, ctx, { domain: "acme.example", name: "Acme", idempotencyId: idem("a") }));
@@ -132,22 +132,23 @@ describe("BP-05a dedupe (acceptance 9 and 13, F-S2-13, AI-42)", () => {
 describe("BP-05a recontact rule (acceptance 8, GC-C5)", () => {
   const ended = NOW - 100 * DAY;
   it("a sequence that ended 30 days ago is rejected", () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 8; GUARDRAILS_CODE GC-C5 "Sequence ended 30 days ago; re-queue; rejected"
+    // @spec: prompts/BP-05a-research-engine.md "Given a sequence that ended 30 days ago When the account is re-queued Then it is"
     expect(recontactAllowed({ endedAtMs: NOW - 30 * DAY, triggerAtMs: NOW - DAY, suppressed: false, nowMs: NOW }).ok).toBe(false);
   });
   it("a new verified trigger 95 days after the end returns it to watch", () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 8
+    // @spec: prompts/BP-05a-research-engine.md "Given a sequence that ended 30 days ago When the account is re-queued Then it is"
     expect(recontactAllowed({ endedAtMs: ended, triggerAtMs: ended + 95 * DAY, suppressed: false, nowMs: NOW }).ok).toBe(true);
   });
   it("a trigger only 80 days after the end is not enough, however old the end is", () => {
-    // @spec: docs/spec/DATA_MODEL.md §4 "new dated trigger ≥90 days later"
+    // @spec: docs/spec/DATA_MODEL.md "new dated trigger ≥90 days later"
     expect(recontactAllowed({ endedAtMs: ended, triggerAtMs: ended + 80 * DAY, suppressed: false, nowMs: NOW }).ok).toBe(false);
   });
   it("no trigger at all: never", () => {
+    // @spec: prompts/BP-05a-research-engine.md "returns to watch only with a new verified trigger at least 90 days later"
     expect(recontactAllowed({ endedAtMs: ended, triggerAtMs: null, suppressed: false, nowMs: NOW }).ok).toBe(false);
   });
   it("a suppressed person: never, even with a fresh trigger", () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 8 "Given the person is suppressed Then never"
+    // @spec: prompts/BP-05a-research-engine.md "Given the person is suppressed Then never"
     const r = recontactAllowed({ endedAtMs: ended, triggerAtMs: ended + 95 * DAY, suppressed: true, nowMs: NOW });
     expect(r.ok).toBe(false);
     expect(r.reason).toMatch(/suppress|opted out/i);
@@ -156,7 +157,7 @@ describe("BP-05a recontact rule (acceptance 8, GC-C5)", () => {
 
 describe("BP-05a hashes with a per-founder pepper (D169)", () => {
   it("email and domain hashes normalize case and spacing, and survive a backup and restore", async () => {
-    // @spec: prompts/BP-05a-research-engine.md "Hashes (D169)"; DATA_MODEL §0 Pepper
+    // @spec: prompts/BP-05a-research-engine.md "Hashes (D169)"
     db = await openMemoryDb();
     const h1 = await emailHash(db, " Bob@Acme.example ");
     expect(await emailHash(db, "bob@acme.example")).toBe(h1);
@@ -167,7 +168,7 @@ describe("BP-05a hashes with a per-founder pepper (D169)", () => {
   });
 
   it("two founders' databases hash the same address differently (random pepper)", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §0 "a per-founder random pepper created once"
+    // @spec: docs/spec/DATA_MODEL.md "a per-founder random pepper created once"
     db = await openMemoryDb();
     const h1 = await emailHash(db, "bob@acme.example");
     await db.close();
@@ -179,7 +180,7 @@ describe("BP-05a hashes with a per-founder pepper (D169)", () => {
 
 describe("BP-05a migrations and upgrade fixture (DB-102)", () => {
   it("creates the research tables, the account_fit view and links BP-03e's sends and replies to people and accounts", async () => {
-    // @spec: prompts/BP-05a-research-engine.md "Migrations: segments, step0_inputs, accounts, ... link BP-03e's sends and replies"
+    // @spec: prompts/BP-05a-research-engine.md "link BP-03e's `sends` and `replies` to people and accounts"
     db = await openMemoryDb();
     const tables = await db.query<{ t: string }>("select table_name as t from information_schema.tables where table_schema = 'public'");
     const names = tables.rows.map((r) => r.t);
@@ -195,8 +196,8 @@ describe("BP-05a migrations and upgrade fixture (DB-102)", () => {
   });
 
   it("a database from before BP-05a upgrades cleanly with nothing invented for existing rows", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md DB-102; prompts/BP-05a "constraints, upgrade fixtures, backfills per DB-102"
-    const first = MIGRATIONS.find((m) => /create table (if not exists )?accounts\b/i.test(m.sql));
+    // @spec: prompts/BP-05a-research-engine.md "(constraints, upgrade fixtures, backfills per DB-102)"
+    const first = MIGRATIONS.find((m) => m.sql.search(/create table (if not exists )?accounts\b/i) >= 0);
     expect(first, "BP-05a's migration creates accounts").toBeDefined();
     const client = await rawClient();
     await runMigrations(client, MIGRATIONS.filter((m) => m.version < first!.version));

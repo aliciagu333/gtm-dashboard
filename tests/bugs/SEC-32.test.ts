@@ -18,7 +18,13 @@ describe("SEC-32 oversized and malformed CSV", () => {
     const lines: string[] = ["name,domain"];
     lines.push(`"${"A".repeat(1_000_000)}",big.example`);
     lines.push('"Unclosed quote,broken.example');
-    while (lines.join("\n").length < 10_000_000) lines.push(`Company ${lines.length},c${lines.length}.example`);
+    // D363: a running length (re-joining the array each pass took minutes before parseCsv ran).
+    let size = lines.join("\n").length;
+    while (size < 10_000_000) {
+      const line = `Company ${lines.length},c${lines.length}.example`;
+      lines.push(line);
+      size += line.length + 1;
+    }
     const r = await parseCsv(blob(bytes(lines.join("\n"))));
     if (r.refused) {
       expect(r.reason.trim().length).toBeGreaterThan(0);
