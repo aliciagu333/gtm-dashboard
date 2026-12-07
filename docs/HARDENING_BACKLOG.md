@@ -13,7 +13,7 @@
 
 ## BP-12a send gate (D459)
 - A pause arriving between reservation and the Gmail call, and a backup going stale mid-session, beyond the tests 9-10 coverage.
-- Gmail rolling-24-hour limit refinement (EM-04) and delayed quota 429s (EM-18) beyond "no retry loop".
+- Nothing from EM-03/04/17/18: they are Tier 1 home rows and stay tested.
 
 ## BP-12b scheduler and pause (D469)
 - Half-hour-offset time zones beyond the DST property test.

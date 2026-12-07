@@ -26,7 +26,7 @@ Approved sequences go out one email at a time, in each recipient's working hours
 - Account guard: add `approved → in_sequence` to BP-05a's Account trigger, firing exactly once, when the first step reaches `sent` (email) or `marked_sent` (LinkedIn; BP-14 builds that control and the guard rejects it before then).
 - A step that ended `send_unknown` (BP-03e) is never retried; later steps of that account wait as `blocked` until the Owner decides on the BP-03e card.
 - Cross-device pause: only the sending-lock device sends; a device without it is read-only (BP-01b). Pause pressed there is appended to a separate add-only `pause` file in appDataFolder (never inside the lock file); the sending device re-reads it every 30 s and before every send, applies it, and only it clears it. The pressing device shows "Paused — {device} confirms within a minute"; Drive unreachable: "Couldn't reach Drive — open {device} and pause there".
-- Contract rows (all Tier 1): SEND.pause.workspace, SEND.resume.workspace (health pause: "Only {Owner} can resume, after the checklist"), SEND.pause.mailbox, SEND.pause.crossdevice, SEND.undo, SEND.next.view, KILL.operator (not a product control).
+- Contract rows (all Tier 1): SEND.pause.workspace (Blockers show "Sending paused", strip shows Paused, writes workspaces.paused_at, scheduled steps blocked, audit row), SEND.resume.workspace (clears paused_at, shows next send time, audit row; health pause: "Only {Owner} can resume, after the checklist"), SEND.pause.mailbox (mailboxes.paused_reason, audit row), SEND.pause.crossdevice, SEND.undo (steps unscheduled, audit row), SEND.next.view (next sends with time, person, mailbox; blocked items with reasons), KILL.operator (not a product control).
 
 ## Must work
 <acceptance_tests>
@@ -48,7 +48,7 @@ Approved sequences go out one email at a time, in each recipient's working hours
 </acceptance_tests>
 
 ## Out of scope
-The gate, counters and outbox (BP-12a); opt-out link (BP-11); bounces and health (BP-13); LinkedIn copy flow (BP-14); reply triage (BP-15). Moved to docs/HARDENING_BACKLOG.md: half-hour-offset zones beyond the DST property test, a reply arriving one second before hand-off, an app update arriving during a send session, holiday calendars beyond Mon–Fri.
+The gate, counters and outbox (BP-12a); opt-out link (BP-11); bounces and health (BP-13); LinkedIn copy flow (BP-14); reply triage (BP-15). Moved to docs/HARDENING_BACKLOG.md: half-hour-offset zones beyond the DST property test, a reply arriving one second before hand-off, an app update arriving during a send session, holiday calendars beyond Mon–Fri (weekends are Sat/Sun), pause mid-batch beyond tests 3 and 7.
 
 ## Checks
 <checks>

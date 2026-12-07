@@ -8,7 +8,7 @@ Status: lean rewrite (Alicia's lean build mode, 2026-12-07, D459). Rare cases mo
 Nothing goes out unless every rule says yes at that moment, and nothing goes over a limit, even with two tabs or two devices open.
 </objective>
 
-## Tier 1 rules this touches (verbatim)
+## Tier 1 rules this touches (condensed for the one-founder v1; docs/spec/GUARDRAILS_CODE.md wins)
 **One gate.** The worker runs `canSend(item)` no more than 60 s before every Gmail call, inside one database transaction in the leader tab. It checks, in this order: kill switch → pauses → Owner seat and sign-off → Owner away → approval (content hash) → suppression → account stopped or new reply → open reply check → reply capture healthy → legal identity and footer → email valid → region → domain authentication and health → cap → send window (D100, DATA_MODEL §5). The operator status flag (`src/lib/ops/operator-status.ts`, BP-09b) comes first, and the `sending_device` check (sending lock + send session + backup verified in 24 h, GC-A7) sits right after pauses, as in the tests-ahead gate. If any check fails or is UNKNOWN, the item stays unsent and records a plain reason (fail closed, BR-10, CC-20). The order is one list in code, tested against this text.
 - GC-A7: nothing sends while the Owner seat is pending (v1: no Gmail, no verified backup in the last 24 h, no legal identity, or the sending lock on another device) and the "Nothing can send yet" blocker names the missing item. Only the device holding the sending lock (BP-01b) sends, only inside a send session (BP-03e).
 - GC-B1: each mailbox sends ≤30 a day. It starts at 10 and adds 5 every 3 clean days. The cap can be lowered, never raised past the ramp.
@@ -47,7 +47,7 @@ Nothing goes out unless every rule says yes at that moment, and nothing goes ove
 </acceptance_tests>
 
 ## Out of scope
-Scheduler, sequences, message builder, pause and kill-switch controls, send confirmation (BP-12b); unsubscribe (BP-11); outbox and Gmail calls (BP-03e); bounces and health thresholds (BP-13). Moved to docs/HARDENING_BACKLOG.md: a pause arriving between reservation and the Gmail call and a backup going stale mid-session beyond what tests 9-10 already cover, Gmail rolling-24h-window refinements (EM-04) beyond the product day, delayed 429s (EM-18) beyond "no retry loop".
+Scheduler, sequences, message builder, pause and kill-switch controls, send confirmation (BP-12b); unsubscribe (BP-11); outbox and Gmail calls (BP-03e); bounces and health thresholds (BP-13). Moved to docs/HARDENING_BACKLOG.md: a pause arriving between reservation and the Gmail call and a backup going stale mid-session beyond what tests 9-10 already cover. EM-03/04/17/18 are Tier 1 home rows and stay tested (rolling 24 h window, no 429 retry loop, delayed 429s).
 
 ## Checks
 <checks>
