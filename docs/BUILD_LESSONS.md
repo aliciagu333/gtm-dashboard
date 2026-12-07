@@ -44,3 +44,6 @@
 - Firefox e2e: follow page-loading links from the keyboard (a Playwright mouse click logs "Layout was forced" from its own script), and never use a page after axe has run in it (the content process crashes); check a DOM copy in a second tab instead (D342).
 - `CI=1 pnpm exec playwright test` serves the existing `out/` and never rebuilds: run `pnpm build` after every code change or merge first, or you debug a stale build (D358).
 - Usage saver for CI (Alicia 2026-12-07): wait for CI with one blocking call (`gh pr checks --watch` locally, a PR-activity subscription in cloud), never a polling loop; when a check fails, read only the failing step's last ~200 lines (`gh api repos/aliciagu333/gtm-dashboard/actions/jobs/<job id>/logs | tail -200`), never whole logs or full test reports.
+- Before tagging tests-first, run it against a throwaway stub implementation: tests that pass on a stub, or fail for import reasons only, are not real red tests (D315).
+- `tooling/checks/spec-tags.mjs` counts any `.test(` as a test: in test files use `regex.exec(s) !== null`, not `regex.test(s)` (BP-03b).
+- In the cloud, webkit fails in ~2 ms per test with "Host system is missing dependencies": run `pnpm exec playwright install-deps webkit` once, then rerun webkit only.
