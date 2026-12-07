@@ -10,7 +10,7 @@
   "tier2Patterns": [
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|TRACKER)\\."
   ],
-  "generatedFor": "BP-05b, BP-11",
+  "generatedFor": "BP-05b, BP-11, BP-12a",
   "controls": [
     {
       "id": "SHELL.rail.today",
@@ -794,6 +794,13 @@
     {
       "id": "REGION.ask",
       "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SEND.cap.lower",
+      "route": "/settings",
       "roles": [
         "owner"
       ]
