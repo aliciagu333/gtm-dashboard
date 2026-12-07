@@ -42,7 +42,7 @@ export function FitBadge({
       {infoId ? (
         <>
           {" "}
-          <Info id={infoId} label="What Meets N of 10 means" text={FIT_INFO} contract="CMP.info.fit" />
+          <Info id={infoId} label="What Meets N of 10 means" text={FIT_INFO} contract="CMP.info" />
         </>
       ) : null}
     </span>

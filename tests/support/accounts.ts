@@ -34,8 +34,12 @@ export interface SegmentSeed {
 /** A segment row (raw insert: state setup only; BP-05a's step 0 writes the pre-seed one). */
 export async function addSegment(db: Db, ws: string, s: SegmentSeed): Promise<string> {
   const r = await db.raw.query<{ id: string }>(
-    `insert into segments (workspace_id, stage, hypothesis, keep_kill_rule, kill_signal, state)
-     values ($1, (select current_stage from workspaces where id = $1), $2, $3, $4, $5) returning id`,
+    // created_at strictly after the previous segment, so the board's order (oldest first) is the
+    // order added even when the clock has not moved between two inserts.
+    `insert into segments (workspace_id, stage, hypothesis, keep_kill_rule, kill_signal, state, created_at)
+     values ($1, (select current_stage from workspaces where id = $1), $2, $3, $4, $5,
+             greatest(now(), (select max(created_at) + interval '1 millisecond' from segments where workspace_id = $1)))
+     returning id`,
     [
       ws,
       s.hypothesis,

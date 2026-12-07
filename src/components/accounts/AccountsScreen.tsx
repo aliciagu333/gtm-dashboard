@@ -15,6 +15,7 @@ import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import type { SegmentCard, SegmentDecision, SegmentState } from "@/lib/accounts/segments";
 import type { BulkEstimate } from "@/lib/cost/estimate";
 import { DEFAULT_LIST_STATE, listStateFromSearch, listStateToSearch, type ListState } from "@/lib/accounts/url-state";
+import { recallListScroll, rememberAccountName, rememberListScroll } from "@/lib/accounts/session-memory";
 import { formatCount, formatUsdUpTo } from "@/lib/ui/format-number";
 import { formatShortDate } from "@/lib/ui/format-date";
 import { Button } from "@/components/ds/Button";
@@ -49,9 +50,7 @@ const COLUMNS: Column[] = [
 let seq = 0;
 const idem = (label: string) => `${label}-${++seq}-${crypto.randomUUID()}`;
 
-function scrollKey(): string {
-  return `gtm-scroll:${window.location.pathname}${window.location.search}`;
-}
+const currentUrl = (): string => `${window.location.pathname}${window.location.search}`;
 
 export function AccountsScreen({
   db,
@@ -69,9 +68,7 @@ export function AccountsScreen({
 }) {
   const ctx: ActionContext = useMemo(() => ({ role: "owner", ws, actorId: null }), [ws]);
   const locale = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
-  const [state, setState] = useState<ListState>(() =>
-    typeof window === "undefined" ? DEFAULT_LIST_STATE : listStateFromSearch(window.location.search),
-  );
+  const [state, setState] = useState<ListState>(initial?.listState ?? DEFAULT_LIST_STATE);
   const [board, setBoard] = useState<{ stage: string | null; segments: SegmentCard[] } | null>(initial?.board ?? null);
   const [data, setData] = useState<AccountListData | null>(initial && initial.list !== "error" ? initial.list : null);
   const [loadError, setLoadError] = useState(initial?.list === "error");
@@ -144,14 +141,14 @@ export function AccountsScreen({
   useEffect(() => {
     if (!view || restoredRef.current) return;
     restoredRef.current = true;
-    const saved = Number(sessionStorage.getItem(scrollKey()) ?? "");
-    if (Number.isFinite(saved) && saved > 0) {
+    const saved = recallListScroll(currentUrl());
+    if (saved !== null) {
       requestAnimationFrame(() => window.scrollTo(0, saved));
     }
   }, [view]);
 
   useEffect(() => {
-    const save = () => sessionStorage.setItem(scrollKey(), String(window.scrollY));
+    const save = () => rememberListScroll(currentUrl(), window.scrollY);
     window.addEventListener("pagehide", save);
     return () => window.removeEventListener("pagehide", save);
   }, []);
@@ -512,14 +509,7 @@ function AccountRowView({
       <th scope="row" className="wrap" data-label="Company">
         <a
           href={`/accounts/view?id=${encodeURIComponent(r.accountId)}`}
-          onClick={() => {
-            // The account page shows the name at once, before storage opens (it re-reads it).
-            try {
-              sessionStorage.setItem(`gtm-account-name:${r.accountId}`, r.company);
-            } catch {
-              /* storage blocked: the page reads the name from the database instead */
-            }
-          }}
+          onClick={() => rememberAccountName(r.accountId, r.company)}
         >
           <NameText text={r.company} />
         </a>

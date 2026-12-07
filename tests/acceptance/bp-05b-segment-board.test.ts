@@ -208,7 +208,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   });
 
   it("v1: a non-Owner role is forbidden by the wrapper; the map keeps Admin's right for BP-32", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md critical "every control here is the Owner's ... Keep their rules in the permissions map"; PERMISSIONS.md "Edit segments; Keep/Kill segment | ✓ | ✓ | – | –"
+    // @spec: prompts/BP-05b-accounts-screens.md critical "Keep their rules in the permissions map so BP-32 only switches them on"; docs/design/PERMISSIONS.md "Keep/Kill segment"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     await setReframeFloor(db, ctx, 1);

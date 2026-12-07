@@ -40,6 +40,7 @@ import type { ActiveConfig } from "@/lib/stage/config";
 import type { SalesCycle, Traction } from "@/lib/stage/seed";
 import type { BlockerId } from "@/lib/setup/blockers";
 import type { AccountsInitial } from "@/lib/app/accounts-initial";
+import { recallAccountName } from "@/lib/accounts/session-memory";
 import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
@@ -129,13 +130,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   // The account page shows the name the list remembered at once, before storage opens.
   useEffect(() => {
     if (page !== "account") return;
-    try {
-      const id = new URLSearchParams(window.location.search).get("id") ?? "";
-      const cached = sessionStorage.getItem(`gtm-account-name:${id}`);
-      if (cached) setAccountName(cached);
-    } catch {
-      /* storage blocked: the name comes from the database */
-    }
+    const cached = recallAccountName(new URLSearchParams(window.location.search).get("id") ?? "");
+    if (cached) setAccountName(cached);
   }, [page]);
 
   const cfgRef = useRef<E2EConfig | null>(null);

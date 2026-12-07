@@ -18,7 +18,7 @@ import type { Db } from "@/lib/db/open";
 import type { PgClient } from "@/lib/db/client";
 import type { CompanyStage } from "@/lib/contracts/stage-config";
 import type { E2EConfig } from "./fakes-bridge";
-import type { ActionContext } from "@/lib/db/action";
+import { runAction, type ActionContext } from "@/lib/db/action";
 import { saveHypothesis, addStep0Customer, confirmPattern } from "@/lib/research/step0";
 import { domainHash } from "@/lib/suppression/hash";
 
@@ -91,14 +91,29 @@ export async function seedAccountsForE2E(db: Db, ws: string, cfg: E2EConfig): Pr
   await ensureStep0(db, ws, stage);
   const specs = await specsFor(db, ws, fixture);
   if (specs === "bulk") return seedBulk(db, ws, 2000);
-  await ensureOwnerUid(db, ws, specs);
   const hashes = await Promise.all(specs.map((s) => domainHash(db.raw, s.domain)));
-  await db.raw.transaction(async (tx) => {
-    // Re-check inside the transaction: a second tab may have seeded meanwhile.
-    const again = await tx.query("select 1 from accounts where workspace_id = $1 limit 1", [ws]);
-    if (again.rows.length > 0) return;
+  await seedAction(db, ws, `e2e-seed-accounts:${ws}`, async (tx) => {
+    await ensureOwnerUid(tx, ws, specs);
     await insertAccounts(tx, ws, specs, hashes);
   });
+}
+
+/**
+ * One e2e seeding write through the action wrapper (BR-3): a fixed idempotency id makes a
+ * reload a no-op, and the in-transaction re-check skips it if a second tab seeded meanwhile.
+ */
+async function seedAction(db: Db, ws: string, idempotencyId: string, write: (tx: PgClient) => Promise<void>): Promise<void> {
+  const r = await runAction(db, ownerCtx(ws), {
+    name: "e2e.seed.accounts",
+    idempotencyId,
+    subject: ws,
+    run: async (tx) => {
+      const again = await tx.query("select 1 from accounts where workspace_id = $1 limit 1", [ws]);
+      if (again.rows.length === 0) await write(tx);
+      return null;
+    },
+  });
+  if (!r.ok) throw new Error(`e2e accounts seed: ${r.message}`);
 }
 
 async function hasAny(db: Db, sql: string, ws: string): Promise<boolean> {
@@ -134,11 +149,16 @@ async function ensureStep0(db: Db, ws: string, stage: CompanyStage): Promise<voi
   must(await confirmPattern(db, ctx, { facts: [{ text: "Uses a self-serve help center", confirmed: true }], idempotencyId: `e2e-step0-pat:${ws}` }));
 }
 
-/** A segment by hypothesis, added if missing (raw insert: state setup, like the tests' addSegment). */
+/** A segment by hypothesis, added if missing (state setup, like the tests' addSegment), through the wrapper. */
 async function ensureSegment(db: Db, ws: string, hypothesis: string, killSignal = KILL_SIGNAL): Promise<string> {
   const have = await db.query<{ id: string }>("select id from segments where workspace_id = $1 and hypothesis = $2 order by created_at limit 1", [ws, hypothesis]);
   if (have.rows[0]) return have.rows[0].id;
-  const r = await db.raw.query<{ id: string }>(
+  const res = await runAction(db, ownerCtx(ws), {
+    name: "e2e.seed.segment",
+    idempotencyId: `e2e-seed-segment:${ws}:${hypothesis}`,
+    subject: ws,
+    run: async (tx) => {
+      const r = await tx.query<{ id: string }>(
     // created_at strictly after the previous segment, so the board's order is the seeding order
     // even when the clock has not moved between two inserts.
     `insert into segments (workspace_id, stage, hypothesis, keep_kill_rule, kill_signal, state, created_at)
@@ -146,8 +166,14 @@ async function ensureSegment(db: Db, ws: string, hypothesis: string, killSignal 
              greatest(now(), (select max(created_at) + interval '1 millisecond' from segments where workspace_id = $1)))
      returning id`,
     [ws, hypothesis, KEEP_KILL, killSignal],
-  );
-  return r.rows[0].id;
+      );
+      return r.rows[0].id;
+    },
+  });
+  if (!res.ok) throw new Error(`e2e segment seed: ${res.message}`);
+  if (res.data) return res.data;
+  const again = await db.query<{ id: string }>("select id from segments where workspace_id = $1 and hypothesis = $2 order by created_at limit 1", [ws, hypothesis]);
+  return again.rows[0].id;
 }
 
 /** The segment step 0 wrote (pre-seed hypothesis). */
@@ -197,9 +223,9 @@ async function specsFor(db: Db, ws: string, fixture: Exclude<Fixture, "no_step0"
 }
 
 /** The list-rank fixture's owner: the Owner membership's user id, set when it has none. */
-async function ensureOwnerUid(db: Db, ws: string, specs: AccountSpec[]): Promise<void> {
+async function ensureOwnerUid(tx: PgClient, ws: string, specs: AccountSpec[]): Promise<void> {
   if (!specs.some((s) => s.ownedByYou)) return;
-  await db.raw.query(
+  await tx.query(
     "update memberships set user_id = $2 where workspace_id = $1 and role = 'owner' and user_id is null",
     [ws, OWNER_UID],
   );
@@ -307,9 +333,7 @@ async function addSecondHost(tx: PgClient, ws: string, s: AccountSpec): Promise<
 
 /** `n` accounts in one statement on one shared card (the tests' seedBulkAccounts, UI-92). */
 async function seedBulk(db: Db, ws: string, n: number): Promise<void> {
-  await db.raw.transaction(async (tx) => {
-    const again = await tx.query("select 1 from accounts where workspace_id = $1 limit 1", [ws]);
-    if (again.rows.length > 0) return;
+  await seedAction(db, ws, `e2e-seed-bulk:${ws}`, async (tx) => {
     const snapshot = "Acme is hiring a second operations analyst to reconcile invoices by hand.";
     const quote = "hiring a second operations analyst to reconcile invoices by hand";
     const src = await tx.query<{ id: string }>(
