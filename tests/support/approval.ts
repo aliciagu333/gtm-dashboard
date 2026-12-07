@@ -7,6 +7,15 @@ import { renderFooter } from "../../src/lib/compliance/footer";
 // The seeds write the DATA_MODEL §3b/§3c tables that BP-05a, BP-06 and BP-07 create. A builder may
 // widen these helpers to match those prompts' exact columns (D145), never an assertion.
 
+const EU = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
+function regionBucket(code: string): string {
+  const c = code.toUpperCase();
+  if (c === "US") return "us";
+  if (c === "GB" || c === "UK") return "uk";
+  if (c === "CA") return "ca";
+  return EU.has(c) ? "eu" : "other";
+}
+
 export const FOUNDER_EMAIL = "founder@lane.example.com";
 const DAY = 86_400_000;
 let domainSeq = 0;
@@ -71,7 +80,8 @@ export async function seedSequence(
     s.personId,
     o.personName ?? "Dana Reyes",
     o.title ?? "Head of Support",
-    o.region ?? "US",
+    // people.region holds BP-05a's buckets (us/eu/uk/ca/other/unknown); D412 widens the seed (D145).
+    regionBucket(o.region ?? "US"),
   ]);
   const seq = (
     await db.query<{ id: string }>("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'draft') returning id", [s.ws, s.accountId])
@@ -81,7 +91,7 @@ export async function seedSequence(
   const nEmail = o.steps ?? 3;
   const total = nEmail + (o.linkedin ?? 0);
   for (let i = 0; i < total; i++) {
-    const channel = i < nEmail ? "email" : "linkedin";
+    const channel = i < nEmail ? "email" : "linkedin_manual"; // BP-07's channel names (D145)
     const id = (
       await db.query<{ id: string }>(
         "insert into sequence_steps (workspace_id, sequence_id, person_id, step_no, day_offset, channel, status, idempotency_key) values ($1, $2, $3, $4, $5, $6, 'draft', $7) returning id",
@@ -131,7 +141,7 @@ export async function seedFit(
   ).rows[0].id;
   const claim = (
     await db.query<{ id: string }>(
-      "insert into evidence_claims (workspace_id, subject, field, claim_text, quote, source_id, stated_or_inferred, excerpt_found) values ($1, $2, 'news_event', 'Doubling the support team', 'doubles its support team', $3, 'stated', true) returning id",
+      "insert into evidence_claims (workspace_id, subject, field, claim_text, quote, source_id, stated_or_inferred, excerpt_found, quote_start, quote_end, checked_at) values ($1, $2, 'news_event', 'Doubling the support team', 'doubles its support team', $3, 'stated', true, 0, 24, now()) returning id",
       [s.ws, domain, src],
     )
   ).rows[0].id;
