@@ -51,3 +51,4 @@
 - In an e2e that moves between pages, wait for `waitForStorage(page)` before `page.goto`: leaving a page while PGlite's wasm is still downloading cancels it and the clean-page check fails (Chromium); clicking the rail instead tripped Firefox's 'Layout was forced' warning.
 - When a CI mutation shard is cancelled at its time limit, check main's last full run of the same shard before blaming the PR: a slower runner setting (D196 forks) can push a whole shard past the limit; add shards (D199) rather than skip mutants.
 - Lean prompts (D439-D469): a rewritten prompt keeps every Tier 1 test verbatim, so word count stays ~1,100 for all-Tier-1 prompts; the saving is in dropped spec-reading lists, tests-first tag/KPI lines for Tier 2, and backlog items.
+- Contracts wave (D203): give every prompt a fixed migration-number block and a fail-closed provider seam up front; renumbering migrations at merge time cost three rounds on 03b/03c/04a/04b/05a in one day.

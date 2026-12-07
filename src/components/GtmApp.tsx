@@ -20,6 +20,7 @@ import type { BackupManager } from "@/lib/backup/manager";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
+import { registerRealProviders } from "@/lib/contracts/providers-real";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
@@ -34,6 +35,9 @@ import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
+
+// Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
+registerRealProviders();
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 

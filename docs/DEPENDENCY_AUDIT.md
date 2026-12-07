@@ -1,11 +1,19 @@
 # Dependency audit: contract-first build order
-> Purpose: what each remaining build prompt really needs from earlier ones, the contract-first DAG that decides when a prompt may start and when it may merge, and the contracts that let prompts build in parallel · Load: warm (when planning lanes or starting a prompt) · Updated: 2026-12-06 (D184) · Format: STANDARDS.md §1
+> Purpose: what each remaining build prompt really needs from earlier ones, the contract-first DAG that decides when a prompt may start and when it may merge, and the contracts that let prompts build in parallel · Load: warm (when planning lanes or starting a prompt) · Updated: 2026-12-07 (D184, D203 contracts wave) · Format: STANDARDS.md §1
 
 ## In plain words (for Alicia)
 - Before, every prompt waited for the one before it to be finished. Most of those waits were only the order on paper, not a real need.
 - Now each prompt has two moments: **when it may start** and **when it may merge**. A builder can start as soon as the pieces it builds against exist, even if only as an agreed "contract" (the names and shapes of what an earlier prompt will provide, with a stand-in for testing). It still merges only after the earlier prompts it really uses are finished, so every check runs against the real code.
 - The first contracts (web research, the safety filter for web text, the setup steps, the stage settings, the opt-out list) are in this change. They let research, onboarding and the research engine be built side by side instead of one after another.
 - Nothing about what gets built or how it is checked changes: same prompts, same tests, same gates. Only the order and the overlap change.
+
+## Contracts wave CT-W (D203, 2026-12-07): read this first
+This supersedes the start and merge rules below wherever they differ.
+- **Start:** every remaining prompt (BP-03c to BP-33) starts as soon as CT-W is on main (`starts_after: ["CT-W"]`).
+- **Merge:** a prompt waits only for its schema gates (`merges_after`): the owners of tables its migration alters or references that are not merged yet. `src/lib/contracts/migration-plan.ts` is the source; `tests/unit/contracts/migration-plan.test.ts` derives and checks the list. Tests that need another prompt's real code (`post_merge_needs`) run post-merge on main, never block the PR (FINISH-TODAY item 4).
+- **Migration numbers:** each prompt owns a fixed block (BP-04a v9, BP-04b v10, BP-03c v11, BP-05a v12, then 3 per prompt from v13 in build order: BP-05b 13-15, BP-06 16-18, BP-07 19-21, BP-08 22-24, BP-09 25-27, BP-10 28-30, BP-11 31-33, BP-12a 34-36, BP-12b 37-39, BP-13 40-42, BP-13b 43-45, BP-14 46-48, BP-15 49-51, BP-16 52-54, BP-17 55-57, BP-18 58-60, BP-19 61-63, BP-20 64-66, BP-23 67-69, BP-24 70-72, BP-25 73-75, BP-26 76-78, BP-27 79-81, BP-28 82-84, BP-29 85-87, BP-30 88-90, BP-31 91-93, BP-32 94-96, BP-33 97-99). Use your block's first number; never renumber. A table the plan lacks is added to the plan in your PR.
+- **Seams:** call `provider("<name>")` from `src/lib/contracts/providers.ts`, never another prompt's real module. Until the home registers its module in `providers-real.ts`, the default fails closed. A home prompt adds its `provide(...)` line and `tests/unit/contracts/<name>.real.test.ts` (the fake's suite run on the real module).
+- **Routes and screen slots:** `src/lib/contracts/routes.ts` (pages, rail item, Today sections, `/settings?section=` ids). **Enums:** `src/lib/contracts/enums.ts` (DATA_MODEL §2).
 
 ## How to use it (rules, D184)
 1. **Start rule.** A builder may start a prompt once every item in its `starts_after` (in `docs/build_queue.json`, and the table below) is on main: a contract wave (CT-n) merged, or a prompt logged passing. Up to 3 builders run at once (speed push, 2026-12-06); when more prompts are startable than slots, a P6a (core) prompt always wins over a P6b/P6c/P6d one (D185, beta-ready first), and among equals the one earliest in the table's order (the critical path).
@@ -75,8 +83,7 @@ A contract is the agreed shape of what one prompt provides to later ones: TypeSc
 | CT-1 | this PR | stage-config: `StageConfigReader.active` → 10 criteria, required, freshness, AGENTS §4 budgets | BP-04b (`src/lib/stage/config.ts`) | 05a, 05b, 07, 08, 18, 19 |
 | CT-1 | this PR | suppression-check: `isSuppressed` (raw email/domain in, hashing inside) | BP-05a (`src/lib/suppression/check.ts`) | 07, 11, 12a, 13, 14, 15, 25, 26 |
 | CT-1 | this PR | suppression-write: `suppress` (add-only, no remove) | BP-11 (`src/lib/suppression/suppress.ts`) | 13, 14, 15 |
-| CT-2 | when 06 starts, before 07 merges | approvals-read, operator-status, legal-identity-read, notify-founder, events-append | 09, 09b, 11, 09, 06 | 10, 11, 12a, 12b, 13, 15–19, 23 |
-| CT-3 | when 15 starts | learning-canary (canary ≤20% and rollback hooks) | 19 | 20, 28 |
+| CT-W | contracts wave PR (D203; supersedes CT-2 and CT-3) | approvals-read, send-gate, legal-identity-read, notify-founder, events-append, draft-input, proof-policy, meetings-read, deals-read, reply-intents, learning-canary (operator-status needs none: BP-09b is merged) | 09, 12a, 07, 09, 06, 06, 06, 16, 17, 15, 19 | see `src/lib/contracts/registry.ts` |
 
 CT-2 and CT-3 are landed by a contracts PR from this lane (or the coordinator's choice of thread) at the time shown, with the same shape: types, fake, conformance suite, registry entry and a D#.
 
