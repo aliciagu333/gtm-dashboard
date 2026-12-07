@@ -46,6 +46,17 @@
     { "id": "DRAFT.anyway", "route": "/gallery", "roles": ["owner"] },
     { "id": "DRAFT.option", "route": "/gallery", "roles": ["owner"] },
     { "id": "DRAFT.why", "route": "/gallery", "roles": ["owner"] },
-    { "id": "DRAFT.regenerate", "route": "/gallery", "roles": ["owner"] }
+    { "id": "DRAFT.regenerate", "route": "/gallery", "roles": ["owner"] },
+    { "id": "TODAY.needs.cell", "route": "/", "roles": ["owner"] },
+    { "id": "TODAY.ask.answer", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.edit", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.skip", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.later", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.next", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.prev", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.sequence", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.regenerate", "route": "/", "roles": ["owner"] },
+    { "id": "SETTINGS.keys", "route": "/settings", "roles": ["owner"] },
+    { "id": "QUEUE.nudge.ok", "route": "/", "roles": ["owner"] }
   ]
 }
