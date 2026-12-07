@@ -195,7 +195,7 @@
       "id": "BP-05b",
       "title": "Accounts screens: segment board, account list, ranking explained in words, bulk research start",
       "prompt": "prompts/BP-05b-accounts-screens.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-05a"
       ],
