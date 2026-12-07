@@ -30,7 +30,9 @@ export interface SearchHit {
 export type SearchResult =
   /** `dropped` counts LinkedIn hits removed before anything is stored (AI-44). */
   | { status: "ok"; results: readonly SearchHit[]; dropped: number }
-  | { status: "refused"; reason: ResearchRefusal };
+  | { status: "refused"; reason: ResearchRefusal }
+  /** The call ran but failed (the API or the search tool returned an error); nothing was found (D310). */
+  | { status: "error"; errorCode: string };
 
 /**
  * A fetch either stores one `sources` row (whatever its outcome, so a "couldn't read" page is
