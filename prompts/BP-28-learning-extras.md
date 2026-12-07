@@ -8,7 +8,7 @@ The product proposes one evidence-based improvement per area each week, the foun
 ## Tier 1 rules this touches (verbatim)
 - No improvement reaches drafts without the Owner's approval, a passing regression suite, a canary of at most 20% of sends and automatic rollback (LG-4, LG-5). Versions are immutable and the changelog is visible.
 - Canary, rollback, Keep and Undo already exist from BP-19 and the regression runner from BP-20: call them, never write a second copy (CC-09). Changes to caps, gates or thresholds that LG-1 forbids cannot be proposed at all (validated in code). The proposer is not the applier (LG-4).
-- One founder per workspace (D118): every control is the Owner's.
+- One founder per workspace (D118): every control is the Owner's; keep Admin/Member/Viewer rules in the permissions map so BP-32 only switches them on.
 
 ## Must work
 1. Migrations with constraints and an upgrade fixture: `proposals` (bucket, cycle, diff, evidence refs, status proposed/approved/declined/canary/kept/rolled_back/expired, config_key, from_version, to_version, regression_run_id, decided_by, decided_at; unique (bucket, cycle)) and `config_changelog` (append-only). A new config version is a new row; old rows are never edited.
@@ -17,6 +17,10 @@ The product proposes one evidence-based improvement per area each week, the foun
 4. Approve path: Owner approves, BP-20's regression runner must pass (else Approve is disabled with the reason), then BP-19's canary and auto-rollback, then Keep or Undo. No answer in 7 days leaves it at canary size. One active canary per config key; a second waits as "queued behind {name}".
 5. "What changed" changelog and a badge on drafts generated under an applied version (older drafts show none).
 6. Variant detail: n, posterior mean and 90% range, segment, from the same stats function the digest and BP-19 use. Under 20 trials: counts and "Too early to tell".
+
+
+## Tier 1 controls (each needs a contract row + e2e asserting screen and database; all other controls are Tier 2)
+- PROPOSAL.approve / .decline (Approve disabled with the reason while the regression suite fails). Rollback triggers (BP-19): bounces >1%, complaints >=0.1%, reject rate +15 points, P(worse) >= 0.9. The regression run uses the recorded set and public synthetic cases only; any live part counts against the cost cap and is shown first. Features/front-end ideas have no canary and send nothing.
 
 ## Acceptance tests
 - Given P(B>A) on each side of 0.90 and 0.10 and arms of 19, 20, 39, 40 trials Then states read ahead / no clear difference / behind / Too early (F-S7-04).
