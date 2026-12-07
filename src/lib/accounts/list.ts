@@ -5,11 +5,12 @@
 // verified (met and fresh) count, then the freshness of the newest met evidence, then the
 // stage's trigger criterion ("Why now": pre-seed #9, seed #7, Series A+ #4, AGENTS §4), then
 // the company name. Each row explains its rank in three plain reasons.
+import { TRIGGER_POSITION } from "@/lib/research/tiers";
 import type { Db } from "../db/open";
 import { compareNames } from "../ui/names";
 
 export type SortKey = "company" | "fit" | "reason" | "signal" | "strength" | "last_contacted" | "owner" | "stage_track";
-export const SORT_KEYS: readonly SortKey[] = ["company", "fit", "reason", "signal", "strength", "last_contacted", "owner", "stage_track"];
+const LIST_SORT_KEYS: readonly SortKey[] = ["company", "fit", "reason", "signal", "strength", "last_contacted", "owner", "stage_track"];
 export type SortDir = "asc" | "desc";
 export type Strength = "Strong" | "Some" | "None";
 export type Tier = "A" | "B" | "C" | "D";
@@ -45,7 +46,6 @@ export interface AccountRow {
 }
 
 /** The stage's "Why now" criterion (AGENTS §4): pre-seed #9, seed #7, Series A+ #4. */
-export const TRIGGER_POSITION: Record<string, number> = { pre_seed: 9, seed: 7, series_a_plus: 4 };
 
 /** Account status in the founder's words (DATA_MODEL §2 account_status). */
 export const STAGE_TRACK: Record<string, string> = {
@@ -103,7 +103,7 @@ export interface Ranked extends Raw {
 async function readRaw(db: Db, ws: string, segmentId: string | null | undefined): Promise<{ stage: string | null; rows: Raw[] }> {
   const w = await db.query<{ stage: string | null }>("select current_stage as stage from workspaces where id = $1", [ws]);
   const stage = w.rows[0]?.stage ?? null;
-  const trigger = stage ? (TRIGGER_POSITION[stage] ?? 0) : 0;
+  const trigger = stage ? (TRIGGER_POSITION[stage as keyof typeof TRIGGER_POSITION] ?? 0) : 0;
   const r = await db.query<Raw>(
     `with active as (
        select c.id as criterion_id, c.position, c.required
@@ -345,7 +345,7 @@ export async function readAccountList(db: Db, ws: string, opts: { segmentId?: st
 /** Sort and filter a list already read: pure and fast, so a header click responds at once. */
 export function viewAccountList(data: AccountListData, opts: { sort?: ListOptions["sort"]; filter?: ListFilter } = {}): { rows: AccountRow[]; total: number } {
   const sort = opts.sort ?? null;
-  if (sort && !SORT_KEYS.includes(sort.key)) throw new Error(`Unknown sort column: ${String(sort.key)}`);
+  if (sort && !LIST_SORT_KEYS.includes(sort.key)) throw new Error(`Unknown sort column: ${String(sort.key)}`);
   if (sort && sort.dir !== "asc" && sort.dir !== "desc") throw new Error(`Unknown sort direction: ${String(sort.dir)}`);
   const filtered = opts.filter ? data.items.filter((r) => passes(r, opts.filter!)) : [...data.items];
   if (sort) {
@@ -359,6 +359,6 @@ export function viewAccountList(data: AccountListData, opts: { sort?: ListOption
 /** The account list: rank order by default; any column sorts (asc/desc) and filters. */
 export async function listAccounts(db: Db, ws: string, opts: ListOptions = {}): Promise<{ rows: AccountRow[]; total: number }> {
   const sort = opts.sort ?? null;
-  if (sort && !SORT_KEYS.includes(sort.key)) throw new Error(`Unknown sort column: ${String(sort.key)}`);
+  if (sort && !LIST_SORT_KEYS.includes(sort.key)) throw new Error(`Unknown sort column: ${String(sort.key)}`);
   return viewAccountList(await readAccountList(db, ws, { segmentId: opts.segmentId }), { sort, filter: opts.filter });
 }

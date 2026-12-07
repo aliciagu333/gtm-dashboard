@@ -959,6 +959,8 @@ input:not([type]) {
     color: var(--muted-foreground);
     content: attr(data-label);
   }
+}
+
 /* Setup step 0 (BP-05a): customer lists, the CSV import and the shared facts. */
 .step0-list,
 .step0-import {

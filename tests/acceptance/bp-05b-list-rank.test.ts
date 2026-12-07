@@ -54,7 +54,7 @@ const ids = (rows: { accountId: string }[]) => rows.map((r) => r.accountId);
 
 describe("BP-05b ranking (F-S2-03)", () => {
   it("the default order is fit first: more verified criteria rank higher", async () => {
-    // @spec: docs/design/SCREENS_SPEC.md §5 "The default sort is fit, highest first"; prompt scope "order from verified count"
+    // @spec: docs/design/SCREENS_SPEC.md "The default sort is fit, highest first"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await addAccount(db, ctx, { domain: "five.example", name: "Five", checks: metN(5) });
@@ -68,7 +68,7 @@ describe("BP-05b ranking (F-S2-03)", () => {
   });
 
   it("stale evidence does not count: a met criterion past its window ranks as unknown", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b account_fit "stale criteria count as unknown"; prompt scope "verified count"
+    // @spec: docs/spec/DATA_MODEL.md "stale criteria count as unknown"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await addAccount(db, ctx, { domain: "stale.example", name: "Stale", checks: [...Array(6).fill("met"), "met_stale", "met_stale", "met_stale", "unknown"] });
@@ -79,7 +79,7 @@ describe("BP-05b ranking (F-S2-03)", () => {
   });
 
   it("tie on verified count: fresher evidence ranks first", async () => {
-    // @spec: AGENTS §9 "Daily ranking ... verified count, then freshness, then trigger"
+    // @spec: docs/spec/AGENTS.md "Daily ranking"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await addAccount(db, ctx, { domain: "older.example", name: "Older", checks: seedChecks(7, true, 40) });
@@ -88,7 +88,7 @@ describe("BP-05b ranking (F-S2-03)", () => {
   });
 
   it("tie on count and freshness: the account with the stage's trigger (seed #7) ranks first", async () => {
-    // @spec: AGENTS §9 "then trigger"; STAGE_PLAYBOOKS §3 stage tie-break; AGENTS §4 seed "Why now" = criterion 7
+    // @spec: docs/spec/AGENTS.md "then trigger"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await addAccount(db, ctx, { domain: "notrigger.example", name: "No trigger", checks: seedChecks(7, false, 5) });
@@ -97,7 +97,7 @@ describe("BP-05b ranking (F-S2-03)", () => {
   });
 
   it("a full tie is ordered predictably (by company name), the same on every call", async () => {
-    // @spec: prompt scope "Be ambitious inside the scope: ... ties"
+    // @spec: prompts/BP-05b-accounts-screens.md "Be ambitious inside the scope:"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     for (const n of ["Gamma", "alpha", "Beta"]) await addAccount(db, ctx, { domain: `${n.toLowerCase()}.example`, name: n, checks: seedChecks(6, true, 5) });
@@ -108,7 +108,7 @@ describe("BP-05b ranking (F-S2-03)", () => {
   });
 
   it("each row's \"Why this rank\" gives its top 3 reasons in words; no number for match or confidence", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md AT3 "each shows its top 3 reasons in words"; critical "never a hidden number shown to the founder"
+    // @spec: prompts/BP-05b-accounts-screens.md "each shows its top 3 reasons in words"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await addAccount(db, ctx, { domain: "trigger.example", name: "Trigger", checks: seedChecks(8, true, 3), signal: "hiring" });
@@ -151,7 +151,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   }
 
   it("each row shows company, fit in words, reason, signal, evidence strength, last contacted, owner and stage track", async () => {
-    // @spec: FEATURES F-S2-02 "table with reason to reach out, signal, evidence strength, last contacted, owner"; prompt scope account list columns
+    // @spec: docs/design/FEATURES.md "table with reason to reach out, signal, evidence strength, last contacted, owner"
     db = await openMemoryDb();
     const f = await fixture(db);
     const { rows } = await listAccounts(db, f.ctx.ws, { segmentId: f.seg });
@@ -177,7 +177,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   });
 
   it("pre-seed rows add \"Required n of n\"", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md critical "plus \"Required n of n\" at pre-seed"; UI_COPY "Pre-seed adds \"Required 3 of 3\""
+    // @spec: prompts/BP-05b-accounts-screens.md "Required n of n"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed"); // required #1, #4, #6 (AGENTS §4)
     await addAccount(db, ctx, { domain: "req.example", name: "Req", checks: ["met", "unknown", "unknown", "met", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown"] });
@@ -194,7 +194,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   ];
   for (const s of SORTS) {
     it(`sorting by ${s.key} orders the rows, and desc reverses it`, async () => {
-      // @spec: prompts/BP-05b-accounts-screens.md AT2 "When any column is sorted ... Then the order ... changes accordingly"; LIST.sort
+      // @spec: prompts/BP-05b-accounts-screens.md
       db = await openMemoryDb();
       const f = await fixture(db);
       const asc = await listAccounts(db, f.ctx.ws, { sort: { key: s.key as never, dir: "asc" } });
@@ -206,7 +206,7 @@ describe("BP-05b account list (F-S2-02)", () => {
 
   for (const key of ["reason", "signal", "owner", "stage_track"]) {
     it(`sorting by ${key} is accepted and stable (every column sorts)`, async () => {
-      // @spec: FEATURES F-S2-02 "Sort and filter on every column"
+      // @spec: docs/design/FEATURES.md "Sort and filter on every column"
       db = await openMemoryDb();
       const f = await fixture(db);
       const a = await listAccounts(db, f.ctx.ws, { sort: { key: key as never, dir: "asc" } });
@@ -219,7 +219,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   }
 
   it("an unknown sort key is refused, not silently ignored", async () => {
-    // @spec: docs/STANDARDS.md validate inputs at the boundary
+    // @spec: docs/STANDARDS.md
     db = await openMemoryDb();
     const f = await fixture(db);
     await expect(listAccounts(db, f.ctx.ws, { sort: { key: "score" as never, dir: "asc" } })).rejects.toThrow();
@@ -239,7 +239,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   ];
   for (const f0 of FILTERS) {
     it(`filter ${JSON.stringify(f0.filter)} keeps exactly ${JSON.stringify(f0.want)} and reports the count`, async () => {
-      // @spec: prompts/BP-05b-accounts-screens.md LIST.filter "(owner, tier, strength, last contacted) | Rows filtered; count shown"
+      // @spec: prompts/BP-05b-accounts-screens.md
       db = await openMemoryDb();
       const f = await fixture(db);
       const r = await listAccounts(db, f.ctx.ws, { filter: f0.filter as never });
@@ -249,7 +249,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   }
 
   it("a segment tab lists only that segment's accounts", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md ACCTS.tab "That segment's board and list"
+    // @spec: prompts/BP-05b-accounts-screens.md "That segment's board and list"
     db = await openMemoryDb();
     const f = await fixture(db);
     const other = await addSegment(db, f.ctx.ws, { hypothesis: "Clinics" });
@@ -259,7 +259,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   });
 
   it("a suppressed account is not listed for outreach ranking", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §2 account_status suppressed; GUARDRAILS opt-outs immediate everywhere
+    // @spec: docs/spec/DATA_MODEL.md
     db = await openMemoryDb();
     const f = await fixture(db);
     await db.raw.query("set session_replication_role = replica");
@@ -270,7 +270,7 @@ describe("BP-05b account list (F-S2-02)", () => {
   });
 
   it("a stage switch while the list is open: the next read uses the new stage's rubric without error", async () => {
-    // @spec: prompt scope "Be ambitious inside the scope: ... a stage switch while the list is open"
+    // @spec: prompts/BP-05b-accounts-screens.md "Be ambitious inside the scope:"
     db = await openMemoryDb();
     const f = await fixture(db);
     expect((await switchStage(db, f.ctx, { to: "series_a_plus", idempotencyId: idem("sw") })).ok).toBe(true);

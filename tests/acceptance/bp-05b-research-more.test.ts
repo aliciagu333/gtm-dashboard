@@ -26,7 +26,7 @@ afterEach(async () => {
 
 describe("BP-05b Research more accounts (RESEARCH.more, GC-G3 re-test)", () => {
   it("a first request for 25 accounts shows the estimate and is capped at 10 with the reason", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md AT7 "Given a first \"Research more accounts\" request for 25 accounts Then the estimate shows and the run is capped at 10 with the reason (GC-G3 re-test)"
+    // @spec: prompts/BP-05b-accounts-screens.md "Given a first"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const est = await estimateResearchMore(db, ctx.ws, { accounts: 25 });
@@ -44,7 +44,7 @@ describe("BP-05b Research more accounts (RESEARCH.more, GC-G3 re-test)", () => {
   });
 
   it("after the first run, the next request is not capped at 10", async () => {
-    // @spec: docs/spec/GUARDRAILS_CODE.md GC-G3 "first bulk run capped at 10"; BP-03d estimateBulkRun firstRun
+    // @spec: docs/spec/GUARDRAILS_CODE.md
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await capTo(db, ctx.ws, 1000);
@@ -54,7 +54,7 @@ describe("BP-05b Research more accounts (RESEARCH.more, GC-G3 re-test)", () => {
   });
 
   it("step 0 missing: estimate and start both refuse with \"Finish step 0 first\"; nothing reserved", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md RESEARCH.more "step 0 missing: \"Finish step 0 first\""
+    // @spec: prompts/BP-05b-accounts-screens.md "step 0 missing:"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed", { step0: false });
     expect(await estimateResearchMore(db, ctx.ws, { accounts: 5 })).toEqual({ ok: false, message: "Finish step 0 first" });
@@ -65,7 +65,7 @@ describe("BP-05b Research more accounts (RESEARCH.more, GC-G3 re-test)", () => {
   });
 
   it("over the daily limit: refused with the reason; no run row, nothing reserved", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md RESEARCH.more "Over the cap ...: capped or refused with the reason"
+    // @spec: prompts/BP-05b-accounts-screens.md
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await capTo(db, ctx.ws, 0.01);
@@ -77,7 +77,7 @@ describe("BP-05b Research more accounts (RESEARCH.more, GC-G3 re-test)", () => {
   });
 
   it("a request for 0 or a non-whole number of accounts is refused", async () => {
-    // @spec: docs/STANDARDS.md validate inputs at the boundary
+    // @spec: docs/STANDARDS.md
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     for (const accounts of [0, -3, 2.5]) {
@@ -88,7 +88,7 @@ describe("BP-05b Research more accounts (RESEARCH.more, GC-G3 re-test)", () => {
   });
 
   it("the same Start twice with one idempotency id starts one run", async () => {
-    // @spec: docs/spec/ARCHITECTURE_V2_INTEGRITY.md idempotent actions; BUG_PREVENTION double press
+    // @spec: docs/spec/ARCHITECTURE_V2_INTEGRITY.md
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const key = idem("more");
@@ -98,7 +98,7 @@ describe("BP-05b Research more accounts (RESEARCH.more, GC-G3 re-test)", () => {
   });
 
   it("v1: a Viewer cannot start research (the map keeps Member's right for BP-32)", async () => {
-    // @spec: PERMISSIONS.md "Run research / add accounts / bulk run (within cost cap) | ✓ | ✓ | ✓ | –"; D118
+    // @spec: docs/design/PERMISSIONS.md "Run research / add accounts / bulk run (within cost cap) | ✓ | ✓ | ✓ | –"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const r = await startResearchMore(db, { ...ctx, role: "viewer" }, { accounts: 4, nowMs: T0, zone: ZONE, idempotencyId: idem("more") });

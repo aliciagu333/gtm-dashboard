@@ -47,7 +47,7 @@ const SEGMENTS = [
 
 describe("BP-05b segment board (F-S2-01)", () => {
   it("3 segments: each shows its hypothesis, kill signal and counts with denominators", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md AT1 "each segment shows its hypothesis, kill signal and counts with denominators (for example \"0 replies from 40 accounts\")"; FEATURES F-S2-01
+    // @spec: prompts/BP-05b-accounts-screens.md "each segment shows its hypothesis, kill signal and counts with denominators (for example"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const ids: string[] = [];
@@ -73,7 +73,7 @@ describe("BP-05b segment board (F-S2-01)", () => {
   });
 
   it("an account in no segment is not counted in any segment's denominator", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b accounts.segment_id; FEATURES F-S2-01 "counted per segment"
+    // @spec: docs/spec/DATA_MODEL.md
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const seg = await addSegment(db, ctx.ws, SEGMENTS[0]);
@@ -84,7 +84,7 @@ describe("BP-05b segment board (F-S2-01)", () => {
   });
 
   it("countLine formats numbers in the user's locale and uses singular nouns for 1", () => {
-    // @spec: docs/spec/BUG_PREVENTION.md UI-70 "Intl.NumberFormat with explicit locale"; docs/design/UI_COPY.md plain words
+    // @spec: docs/spec/BUG_PREVENTION.md
     expect(countLine(0, "replies", 40)).toBe("0 replies from 40 accounts");
     expect(countLine(1, "replies", 1, "en-US")).toBe("1 reply from 1 account");
     expect(countLine(1234, "meetings", 12345, "en-US")).toBe("1,234 meetings from 12,345 accounts");
@@ -94,7 +94,7 @@ describe("BP-05b segment board (F-S2-01)", () => {
 
 describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () => {
   it("the pre-seed header carries the hypothesis and its keep/kill rule from step 0", async () => {
-    // @spec: docs/design/SCREENS_SPEC.md §5 "The header states the hypothesis and its keep/kill rule"
+    // @spec: docs/design/SCREENS_SPEC.md "The header states the hypothesis and its keep/kill rule"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     const [s] = (await segmentBoard(db, ctx.ws)).segments;
@@ -103,7 +103,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   });
 
   it("the floor is BP-04b's pre-seed reframe_after_accounts (default 80)", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md scope "against the pre-seed reframe floor in BP-04b's stage_rules (default 80)" (D171)
+    // @spec: prompts/BP-05b-accounts-screens.md "against the pre-seed reframe floor in BP-04b's stage_rules (default 80)"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     expect(await reframeFloor(db, ctx.ws)).toBe(80);
@@ -112,7 +112,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   });
 
   it("before the floor the decision is hidden; at the floor it appears (default 80, first touches only)", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md AT4 "past 2 batches (about 80 accounts) Then Keep / Reframe / Kill appears; before that it does not"
+    // @spec: prompts/BP-05b-accounts-screens.md "past 2 batches (about 80 accounts) Then Keep / Reframe / Kill appears; before that it does not"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     const seg = await onlySegment(db, ctx.ws);
@@ -129,7 +129,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   });
 
   it("the floor follows an edited stage rule", async () => {
-    // @spec: docs/design/STAGE_PLAYBOOKS.md §7 "all thresholds L, editable"; D171
+    // @spec: docs/design/STAGE_PLAYBOOKS.md "all thresholds L, editable"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     await setReframeFloor(db, ctx, 5);
@@ -142,7 +142,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   });
 
   it("seed and Series A+ segments never show Keep / Reframe / Kill, however many touches", async () => {
-    // @spec: docs/design/SCREENS_SPEC.md §5 "Pre-seed hypothesis tab ... Keep / Reframe / Kill"
+    // @spec: docs/design/SCREENS_SPEC.md
     for (const stage of ["seed", "series_a_plus"] as const) {
       db = await openMemoryDb();
       const ctx = await seedWorkspace(db, stage);
@@ -163,7 +163,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
     ["kill", "killed"],
   ] as const) {
     it(`past the floor, ${decision} sets segments.state = ${state} with one audit row; Undo restores it`, async () => {
-      // @spec: prompts/BP-05b-accounts-screens.md SEG.decide "Segment state chip updates; Undo | segments.state; audit row"
+      // @spec: prompts/BP-05b-accounts-screens.md "Segment state chip updates; Undo | segments.state; audit row"
       db = await openMemoryDb();
       const ctx = await seedWorkspace(db, "pre_seed");
       await setReframeFloor(db, ctx, 2);
@@ -182,7 +182,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   }
 
   it("before the floor the decision is refused by the action, not only hidden; nothing changes", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md SEG.decide "Before the floor: hidden"; ARCHITECTURE_V2_INTEGRITY shared action wrapper
+    // @spec: prompts/BP-05b-accounts-screens.md "Before the floor: hidden"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     const seg = await onlySegment(db, ctx.ws);
@@ -195,7 +195,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   });
 
   it("the same decision twice with one idempotency id applies once", async () => {
-    // @spec: docs/spec/ARCHITECTURE_V2_INTEGRITY.md idempotent actions (one audit row per decision)
+    // @spec: docs/spec/ARCHITECTURE_V2_INTEGRITY.md
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     await setReframeFloor(db, ctx, 1);
@@ -208,7 +208,7 @@ describe("BP-05b pre-seed Keep / Reframe / Kill (SCREENS_SPEC §5, D171)", () =>
   });
 
   it("v1: a non-Owner role is forbidden by the wrapper; the map keeps Admin's right for BP-32", async () => {
-    // @spec: prompts/BP-05b-accounts-screens.md critical "Keep their rules in the permissions map so BP-32 only switches them on"; docs/design/PERMISSIONS.md "Keep/Kill segment"
+    // @spec: prompts/BP-05b-accounts-screens.md "Keep their rules in the permissions map so BP-32 only switches them on"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "pre_seed");
     await setReframeFloor(db, ctx, 1);

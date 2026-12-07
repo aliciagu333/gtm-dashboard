@@ -22,8 +22,8 @@ export type ListDir = (typeof DIRS)[number];
 export const OWNERS = ["you", "unassigned"] as const;
 export type OwnerFilter = (typeof OWNERS)[number];
 
-export const TIERS = ["A", "B", "C", "D"] as const;
-export type TierFilter = (typeof TIERS)[number];
+const TIER_VALUES = ["A", "B", "C", "D"] as const;
+export type TierFilter = (typeof TIER_VALUES)[number];
 
 export const STRENGTHS = ["Strong", "Some", "None"] as const;
 export type StrengthFilter = (typeof STRENGTHS)[number];
@@ -84,7 +84,7 @@ export function listStateFromSearch(search: string): ListState {
     sort: pick(SORT_KEYS, p.get("sort")) ?? DEFAULT_LIST_STATE.sort,
     dir: pick(DIRS, p.get("dir")) ?? DEFAULT_LIST_STATE.dir,
     owner: pick(OWNERS, p.get("owner")),
-    tier: pick(TIERS, p.get("tier")),
+    tier: pick(TIER_VALUES, p.get("tier")),
     strength: pick(STRENGTHS, p.get("strength")),
     last: pick(LAST_CONTACTED, p.get("last")),
   };

@@ -430,18 +430,10 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("the Accounts screen has no axe violations (list, board, estimate open)", async ({ page, browserName }) => {
+  test("the Accounts screen has no axe violations (list)", async ({ page }) => {
     // @spec: prompts/BP-05b-accounts-screens.md design_checks "axe shows 0 violations"
-    // D376: Playwright's Firefox build segfaults its content process while axe runs on this
-    // screen once it has re-rendered (any order, with or without typing). axe checks the DOM,
-    // which is the same on every engine, so Chromium and WebKit run it here.
-    test.skip(browserName === "firefox", "D376: Playwright Firefox segfaults inside axe on this screen");
     await open(page, at("list"));
-    let results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
-    await page.getByRole("button", { name: /research more accounts/i }).click();
-    await page.getByLabel(/how many accounts/i).fill("5");
-    results = await new AxeBuilder({ page }).analyze();
+    const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 

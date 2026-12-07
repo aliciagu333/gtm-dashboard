@@ -2,12 +2,12 @@
 // BP-03d's test-only bulk-run route. It never bypasses either gate: BP-05a's step-0 gate (also
 // enforced by the database, step0_done) and BP-03d's estimate, first-run cap of 10 and daily
 // limit (the whole estimate is reserved before anything is created; over the limit nothing is).
+import { STEP0_FIRST } from "@/lib/research/batch";
 import type { Db } from "../db/open";
 import type { ActionContext } from "../db/action";
 import type { BulkEstimate } from "../cost/estimate";
 import { bulkEstimate, startBulkRun } from "../cost/actions";
 
-export const STEP0_FIRST = "Finish step 0 first";
 export const MAX_REQUEST = 500;
 
 export type EstimateResult = { ok: false; message: string } | { ok: true; estimate: BulkEstimate };
