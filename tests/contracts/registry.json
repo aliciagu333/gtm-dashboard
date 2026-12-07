@@ -1,5 +1,5 @@
 {
-  "comment": "Control inventory registry (rail BR-2). Generated for BP-03a, BP-03d and BP-04b from its <interaction_contract> table plus the controls earlier prompts render. Every rendered data-contract must appear here (tracked); every id must be exercised by a test tagged @ctl:<id>. Gallery-only controls are flagged non_production.",
+  "comment": "Control inventory registry (rail BR-2). Generated for BP-03a, BP-03d, BP-03e and BP-04b from their <interaction_contract> table plus the controls earlier prompts render. Every rendered data-contract must appear here (tracked); every id must be exercised by a test tagged @ctl:<id>. Gallery-only controls are flagged non_production.",
   "generatedFor": "BP-04b",
   "controls": [
     { "id": "SHELL.rail.today", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
@@ -31,6 +31,11 @@
     { "id": "SETTINGS.cost.table", "route": "/settings", "roles": ["owner"] },
     { "id": "BULK.estimate.confirm", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "BP-05b adds the real button" },
     { "id": "BULK.estimate.cancel", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "BP-05b adds the real button" },
+    { "id": "GMAIL.connect", "route": "/settings", "roles": ["owner"] },
+    { "id": "SEND.session.start", "route": "/settings", "roles": ["owner"] },
+    { "id": "SEND.unknown.decide", "route": "/settings", "roles": ["owner"] },
+    { "id": "WATCHER.setup", "route": "/settings", "roles": ["owner"] },
+    { "id": "CAPTURE.view", "route": "/settings", "roles": ["owner"] },
     { "id": "SETUP.stage.pick", "route": "/setup", "roles": ["owner"] },
     { "id": "SETUP.cycle.pick", "route": "/setup", "roles": ["owner"] },
     { "id": "SETUP.pace.save", "route": "/setup", "roles": ["owner"] },

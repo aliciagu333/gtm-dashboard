@@ -25,6 +25,18 @@ export interface E2EConfig {
   seedHeartbeat?: "stale";
   /** BP-03d: how many accounts the test-only bulk-run route requests. */
   bulkAccounts?: number;
+  /** BP-03e: what Google answers to "Connect Gmail" (never set in normal use). */
+  gmail?: "success" | "partial_scopes" | "admin_block";
+  /** BP-03e: start with Gmail already connected to the in-browser fake. */
+  gmailConnected?: boolean;
+  /** BP-03e: Gmail connected but this tab has no Gmail access yet (as after a reload). */
+  gmailTokenMissing?: boolean;
+  /** BP-03e: the connected mailbox starts paused (e.g. Google access ended). */
+  gmailPaused?: "needs_sign_in" | "admin_blocked" | "scope_missing";
+  /** BP-03e: seed one send Gmail never confirmed (the Owner card). */
+  seedUnknownSend?: boolean;
+  /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
+  watcherHeartbeatMinutesAgo?: number;
   /** BP-04b: setup state reached through the real actions ("complete" = steps 2–5 done). */
   setup?: "company_done" | "complete";
   /** BP-04b: the traction answer used by setup "complete". */

@@ -414,12 +414,182 @@ create trigger cost_ledger_touch before update on cost_ledger for each row execu
 create trigger batch_items_touch before update on batch_items for each row execute function _set_updated_at();
 `;
 
-// v7 (BP-04b): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
+// v7 (BP-03e, D162): the mail tables. No earlier prompt creates them. DATA_MODEL §3c/§3d with the
+// §0 browser-first amendments: no vault/provider/inbound columns (Google tokens live in memory
+// only); person/account/step links stay nullable until BP-05a and BP-07 add those tables.
+// `sends` is the outbox (GC-B6): one row per email, Message-ID fixed at creation, unique
+// send_key, a state machine enforced by a trigger, never retried automatically. A human reply
+// stops every unsent send on its thread or to its sender at once (trigger; BP-07 extends it to
+// sequence_steps). Reply text is untrusted and kept apart in reply_bodies (read only through
+// the BP-03c quarantine). All instants timestamptz; no secret-named column.
+const MAIL_V7 = `
+create table mailboxes (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  address text not null,
+  scopes_granted text[] not null default '{}',
+  capture_status text not null default 'checking' check (capture_status in ('checking','healthy','bad')),
+  capture_reason text,
+  last_check_ok_at timestamptz,
+  first_full_check_at timestamptz,
+  last_check_error text,
+  backoff_until timestamptz,
+  backoff_ms integer,
+  paused_reason text check (paused_reason in ('needs_sign_in','admin_blocked','scope_missing')),
+  watcher_last_run_at timestamptz,
+  daily_cap integer not null default 10 check (daily_cap between 0 and 30),
+  clean_days integer not null default 0 check (clean_days >= 0),
+  connected_at timestamptz not null default now(),
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index mailboxes_address on mailboxes (workspace_id, lower(address));
+
+create table sends (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  mailbox_id uuid not null references mailboxes(id) on delete restrict,
+  person_id uuid,
+  account_id uuid,
+  step_id uuid,
+  kind text not null check (kind in ('first_touch','follow_up','reply','manual_marked')),
+  status text not null default 'queued'
+    check (status in ('queued','sending','sent','failed_not_sent','send_unknown','cancelled')),
+  send_key text not null,
+  message_id text not null unique,
+  gmail_message_id text,
+  thread_id text,
+  in_reply_to text,
+  recipient text not null,
+  session_id text,
+  attempted_at timestamptz,
+  sent_at timestamptz,
+  proof_source text check (proof_source in ('sent_folder','bcc_copy','owner_confirmed','none')),
+  failure_reason text,
+  cancel_reason text,
+  reconcile_attempts integer not null default 0,
+  last_reconcile_at timestamptz,
+  needs_owner boolean not null default false,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, send_key)
+);
+create index sends_status on sends (workspace_id, status);
+create index sends_thread on sends (workspace_id, thread_id);
+create index sends_recipient on sends (workspace_id, lower(recipient));
+
+-- The outbox state machine (DATA_MODEL §4, GC-B6). message_id and send_key never change.
+create function _sends_guard() returns trigger language plpgsql as $fn$
+begin
+  if new.message_id is distinct from old.message_id then
+    raise exception 'sends: message_id is fixed at creation';
+  end if;
+  if new.send_key is distinct from old.send_key then
+    raise exception 'sends: send_key is fixed at creation';
+  end if;
+  if new.status is distinct from old.status and not (
+       (old.status = 'queued' and new.status in ('sending','sent','cancelled','failed_not_sent'))
+    or (old.status = 'sending' and new.status in ('sent','failed_not_sent','send_unknown','queued'))
+    or (old.status = 'send_unknown' and new.status in ('sent','queued'))
+  ) then
+    raise exception 'sends: transition % -> % not allowed', old.status, new.status;
+  end if;
+  new.updated_at := now();
+  return new;
+end
+$fn$;
+create trigger sends_guard before update on sends for each row execute function _sends_guard();
+
+-- Test sends' content until BP-07/BP-12b bring message_bodies (bodies sit apart, DATA_MODEL §1).
+create table send_contents (
+  send_id uuid primary key references sends(id) on delete cascade,
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  subject text not null,
+  body_text text not null,
+  created_at timestamptz not null default now()
+);
+
+-- One table, two kinds (DATA_MODEL §0): the Gmail history checkpoint, and the manual-path
+-- "Any replies?" answer BP-11 uses.
+create table reply_checks (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null check (kind in ('gmail','manual')),
+  mailbox_id uuid references mailboxes(id) on delete cascade,
+  history_id text,
+  checked_at timestamptz,
+  send_id uuid references sends(id) on delete set null,
+  answer text,
+  answered_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (kind <> 'gmail' or mailbox_id is not null)
+);
+create unique index reply_checks_gmail on reply_checks (mailbox_id) where kind = 'gmail';
+
+create table replies (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  mailbox_id uuid references mailboxes(id) on delete restrict,
+  person_id uuid,
+  account_id uuid,
+  step_id uuid,
+  send_id uuid references sends(id) on delete set null,
+  gmail_message_id text not null,
+  thread_id text not null,
+  from_address text not null,
+  received_at timestamptz not null,
+  folder text not null default 'inbox' check (folder in ('inbox','spam','other')),
+  is_auto_reply boolean not null default false,
+  auto_reason text,
+  source text not null default 'gmail_check' check (source in ('gmail_check','full_search','watcher','manual')),
+  intent text check (intent in ('meeting_request','interested','question_objection','referral','wrong_person',
+    'not_now','not_interested','unsubscribe','out_of_office','unsure')),
+  status text not null default 'captured' check (status in ('captured','handled','needs_owner','waiting_owner',
+    'returned','approved','scheduled','sent','failed_not_sent','dont_reply')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, gmail_message_id)
+);
+create index replies_thread on replies (workspace_id, thread_id);
+
+-- Untrusted reply text (DATA_MODEL §3d): read only through the BP-03c quarantine.
+create table reply_bodies (
+  reply_id uuid primary key references replies(id) on delete cascade,
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  subject text,
+  body_text text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- A human reply stops every unsent send on its thread or to its sender at once (F-S5-12, D162).
+create function _replies_stop_sends() returns trigger language plpgsql as $fn$
+begin
+  if not new.is_auto_reply then
+    update sends set status = 'cancelled', cancel_reason = 'reply'
+     where workspace_id = new.workspace_id
+       and status = 'queued'
+       and ((thread_id is not null and thread_id = new.thread_id)
+            or lower(recipient) = lower(new.from_address));
+  end if;
+  return new;
+end
+$fn$;
+create trigger replies_stop_sends after insert on replies for each row execute function _replies_stop_sends();
+
+create trigger mailboxes_touch before update on mailboxes for each row execute function _set_updated_at();
+create trigger reply_checks_touch before update on reply_checks for each row execute function _set_updated_at();
+create trigger replies_touch before update on replies for each row execute function _set_updated_at();
+`;
+
+// v8 (BP-04b): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
 // data: every config version owns its own rubric (copy on write), so records made under an
 // older version keep reading it. Existing workspaces get NO default stage (DB-102 backfill):
 // current_stage stays null, which Today shows as "Finish setup" and a blocker. Every
 // membership gets its user_settings row (one per membership in v1), now and on insert.
-const STAGE_DEFAULTS_V7 = `
+const STAGE_DEFAULTS_V8 = `
 alter table workspaces add column current_stage text
   check (current_stage in ('pre_seed','seed','series_a_plus'));
 alter table workspaces add column sales_cycle text
@@ -528,5 +698,6 @@ export const MIGRATIONS: Migration[] = [
   { version: 4, name: "0004_jobs", sql: JOBS_V4 },
   { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
   { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
-  { version: 7, name: "0007_stage_defaults", sql: STAGE_DEFAULTS_V7 },
+  { version: 7, name: "0007_mail", sql: MAIL_V7 },
+  { version: 8, name: "0008_stage_defaults", sql: STAGE_DEFAULTS_V8 },
 ];

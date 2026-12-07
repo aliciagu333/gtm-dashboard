@@ -77,7 +77,7 @@
       "merges_after": [
         "BP-03a"
       ],
-      "why": "building now",
+      "why": "merged (PR 29, 2026-12-07)",
       "wave": "P6a",
       "beta_ready": true
     },
@@ -121,7 +121,7 @@
       "id": "BP-03e",
       "title": "Gmail core: send with our Message-ID, outbox + Sent reconcile, reply checks every 60 s, capture health, send sessions, optional Reply watcher (Apps Script), DNS-over-HTTPS helper",
       "prompt": "prompts/BP-03e-gmail-core-replies.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-03c"
       ],
