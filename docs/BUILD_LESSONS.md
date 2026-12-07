@@ -25,3 +25,5 @@
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
 - Parallel builders: write your log row to docs/build-log/BP-NN.md and number D#s from your prompt's d_block in build_queue.json; never edit BUILD_LOG/STATUS in a build PR (D177).
 - Most "Depends on" lines were order, not need: start a prompt from its `starts_after` in docs/build_queue.json and build against `src/lib/contracts/` fakes; `tests/unit/contracts/dag.test.ts` proves every bug re-test's home still merges first (D184).
+- Writing test files through the editor tool can turn `​`-style escapes into the literal invisible characters; after writing red-team or Unicode tests, scan for code points above U+007F and keep them as escapes (D321).
+- A consumer prompt can merge its provider's in-progress branch (merge, never rebase) to build and test against real code before the provider lands; tests then fail only for the consumer's own missing modules (D322).
