@@ -56,8 +56,13 @@ export async function seedHumanReply(db: Db, p: { ws: string; personId: string }
   await db.query("insert into replies (workspace_id, person_id, intent, intent_by, status, received_at) values ($1, $2, 'interested', 'agent', 'needs_owner', to_timestamp($3 / 1000.0))", [p.ws, p.personId, atMs]);
 }
 
-export async function seedMeeting(db: Db, p: { ws: string; accountId: string }, startsAtMs: number) {
-  await db.query("insert into meetings (workspace_id, account_id, starts_at, booking_source, external_id, status) values ($1, $2, to_timestamp($3 / 1000.0), 'manual', $4, 'booked')", [p.ws, p.accountId, startsAtMs, `ext-${++seq}`]);
+export async function seedMeeting(db: Db, p: { ws: string; accountId: string }, startsAtMs: number, status = "booked") {
+  return (
+    await db.query<{ id: string }>(
+      "insert into meetings (workspace_id, account_id, starts_at, booking_source, external_id, status) values ($1, $2, to_timestamp($3 / 1000.0), 'manual', $4, $5) returning id",
+      [p.ws, p.accountId, startsAtMs, `ext-${++seq}`, status],
+    )
+  ).rows[0].id;
 }
 
 export async function seedOpenDeal(db: Db, p: { ws: string; accountId: string }) {
@@ -72,4 +77,76 @@ export async function seedManyPeople(db: Db, n: number, firstCollectedMs: number
     [a.ws, a.accountId, a.domain, firstCollectedMs, n],
   );
   return a;
+}
+
+/** A held meeting with one person at a meeting-stage account. */
+export async function seedHeldMeeting(db: Db, o: { startsAtMs?: number; firstCollectedMs?: number } = {}) {
+  const p = await seedPerson(db, { status: "meeting", firstCollectedMs: o.firstCollectedMs });
+  const meetingId = await seedMeeting(db, p, o.startsAtMs ?? T0 - DAY, "held");
+  return { ...p, meetingId };
+}
+
+export interface KitItem {
+  id: string;
+  section: "pains" | "questions" | "objections" | "talk_track" | "ask";
+  text: string;
+}
+
+/**
+ * BP-17's meeting_kits row; each item carries an id the rehearsal feedback must cite (D632).
+ * `stage` is the kit stage (D601, D605: discovery … handoff), never the company stage.
+ */
+export async function seedKit(db: Db, o: { ws: string; meetingId: string; items: KitItem[]; kitStage?: string }) {
+  const sections: Record<string, Array<{ id: string; text: string; claim_ids: string[] }>> = {};
+  for (const it of o.items) (sections[it.section] ??= []).push({ id: it.id, text: it.text, claim_ids: [] });
+  await db.query(
+    "insert into meeting_kits (workspace_id, meeting_id, stage, kind, kit_version, content, partial) values ($1, $2, $3, $3, 1, $4::jsonb, false)",
+    [o.ws, o.meetingId, o.kitStage ?? "discovery", JSON.stringify({ sections })],
+  );
+}
+
+/** Scripted model outputs per agent, recording every call (the quarantine sees inputs as data). */
+export function scriptedAgents(outputs: Record<string, unknown[]>) {
+  const calls: Array<{ agent: string; input: unknown }> = [];
+  const queues = Object.fromEntries(Object.entries(outputs).map(([k, v]) => [k, [...v]]));
+  return {
+    calls,
+    async call(agent: string, input: unknown) {
+      calls.push({ agent, input });
+      const q = queues[agent];
+      if (!q || q.length === 0) throw new Error(`no scripted output left for ${agent}`);
+      return q.shift();
+    },
+  };
+}
+
+/** An in-memory stand-in for the browser's private file storage (OPFS); never part of a backup. */
+export function fakePrivateFiles() {
+  const files = new Map<string, Uint8Array>();
+  return {
+    files,
+    async put(name: string, bytes: Uint8Array) {
+      files.set(name, bytes);
+    },
+    async get(name: string) {
+      return files.get(name) ?? null;
+    },
+    async del(name: string) {
+      files.delete(name);
+    },
+    async list() {
+      return [...files.keys()];
+    },
+  };
+}
+
+/** Every text value in every public table, for "this string is stored nowhere" checks. */
+export async function tablesContaining(db: Db, needle: string): Promise<string[]> {
+  const tables = (await db.query<{ t: string }>("select table_name as t from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'")).rows.map((r) => r.t);
+  const hits: string[] = [];
+  for (const t of tables) {
+    const r = await db.query<{ n: number }>(`select count(*)::int as n from "${t}" x where x::text ilike $1`, [`%${needle}%`]);
+    if (r.rows[0].n > 0) hits.push(t);
+  }
+  return hits;
 }
