@@ -8,7 +8,7 @@
     "^SHELL\\.(signout|switcher)$"
   ],
   "tier2Patterns": [
-    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|FV)\\."
   ],
   "generatedFor": "BP-06",
   "controls": [
