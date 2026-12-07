@@ -2,8 +2,9 @@
 Serves: R1, R9, R23, R25, R37 | Decisions: D79, D81, D99, D101, D117, D118 | Depends on: BP-32 (merged; builds on docs/spec/SHARED_WORKSPACES.md) | Recommended effort: high (isolation, sign-off and compliance gating are Tier 1; reports, cross-client list and billing are Tier 2)
 Status: approved, lean rewrite (D200)
 
-## Objective
+<objective>
 An agency runs outbound for many clients from one login; each client's data stays its own, each client founder approves their own sends after signing off the plan, and the agency can review claims and bill each client, all at no cost.
+</objective>
 
 ## Tier 1 rules this touches (verbatim)
 - Spend zero dollars (R37): built on BP-32's shared-Drive design; no server, payment processor or paid service.
@@ -24,7 +25,7 @@ An agency runs outbound for many clients from one login; each client's data stay
 ## Tier 1 controls (each needs a contract row + e2e asserting screen and database; all other controls are Tier 2)
 - AGENCY.client.new, SIGNOFF.create / .revoke / .extend, SIGNOFF.decide (wrong account: "shared with another address"; expired: ask the agency), AGENCY.hide, COMPLY.toggle, COMPLY.review (reviewer has no Approve button; other op kinds rejected). ATTN.open, REPORT.open, BILL.statement are Tier 2.
 
-## Acceptance tests
+<acceptance_tests>
 - Given a user of client workspace X Then nothing from client Y is in X's database or Drive folder except suppression hashes (F-S8-03). [Tier 1]
 - Given an agency-managed workspace with the Owner pending or sign-off missing Then nothing can send; given the agency Admin trying to remove the Owner Then refused (F-S8-04, GC-A7). [Tier 1]
 - Given the sign-off page opened without pressing a button Then nothing changes; an expired or revoked share is refused; no response by any deadline approves nothing (F-S8-13). [Tier 1]
@@ -36,15 +37,22 @@ An agency runs outbound for many clients from one login; each client's data stay
 - Given 3 client workspaces Then there is one weekly report per workspace with only its own data (F-S8-10).
 - Given the cross-client list Then it shows counts only for workspaces the Admin can open, loaded from counts files, never opening more than one workspace database at a time (F-S8-16, D661).
 - Given a month of agency activity Then each client gets one usage statement matching the client's own meter and an invoice built only from the agency's fee lines, with no payment step (F-S9-07, R37).
+</acceptance_tests>
 
 ## Out of scope
 Payment collection or any processor; anything that weakens an existing guardrail. Rare cases (30 real workspaces memory profile, guest with a different Google account than the shared one beyond the ignored-decision test, guest rejecting after partial approval, agency member removed from one client, disputed usage line edge cases) are in docs/HARDENING_BACKLOG.md.
 
-## Checks (lean mode, D200)
+<bug_guards>
+Run `python3 scripts/bugs_for.py BP-33` (prints only this prompt's rows). Tier 1 rows need a passing test; Tier 2 rows are a reviewer checklist item.
+</bug_guards>
+
+<checks>
 - While building: `pnpm verify:fast`. Once before the PR: `pnpm verify:full`. CI runs the 3-browser e2e; do not also run it locally.
 - `python3 scripts/bugs_for.py BP-33`: Tier 1 rows need a passing test; Tier 2 rows are a reviewer checklist item. Never load DECISIONS.md or BUG_PREVENTION.md whole.
 - Tier 1 parts: tests are committed before the code and the commit hash goes in the build-log (cloud cannot push tags). Tier 2 parts: tests with the code, no tag, no per-control e2e; extend the founder-journey e2e if a journey step is added.
 - Use only this prompt's D# block (D660-D669). Log to docs/build-log/BP-33.md.
+</checks>
 
-## When done
+<on_failure>
 Reviewer agent (fresh context) checks against this prompt; then build-log entry, PR, merge when all 4 checks are green. If something fails: Resolution Loop (docs/STANDARDS.md §6), record the conclusion as a D#, and keep going. Never weaken a Tier 1 rule.
+</on_failure>

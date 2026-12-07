@@ -1,9 +1,10 @@
 # BP-32: Shared workspaces 1: sync design spike, roles, Viewer, ownership, Owner away, audit export
-Serves: R1, R12, R23, R29, R37 | Decisions: D79, D80, D81, D84, D99, D115, D118 | Depends on: BP-31 (merged) | Recommended effort: high (roles, approvals and merge rules are Tier 1; the whole prompt is Tier 1 except the screens noted)
+Feature IDs include F-S8-05 (Viewer mode) and F-S8-17 (role-aware actions). Serves: R1, R12, R23, R29, R37 | Decisions: D79, D80, D81, D84, D99, D115, D118 | Depends on: BP-31 (merged) | Recommended effort: high (roles, approvals and merge rules are Tier 1; the whole prompt is Tier 1 except the screens noted)
 Status: approved, lean rewrite (D200)
 
-## Objective
+<objective>
 A founder can bring in teammates and stakeholders at no cost: everyone sees and does only what their role allows, the founder stays the only approver and sender, and nothing slips out while they're away.
+</objective>
 
 ## Tier 1 rules this touches (verbatim)
 - Spend zero dollars (R37): sharing uses only the free Google Drive API and Google sign-in; no server, database host or paid sync service.
@@ -26,7 +27,7 @@ A founder can bring in teammates and stakeholders at no cost: everyone sees and 
 ## Tier 1 controls (each needs a contract row + e2e asserting screen and database; all other controls are Tier 2)
 - SETUP.approver (invitee not a Google account: plain message); PEOPLE.invite (invites use Drive's own share notification via permissions.create sendNotificationEmail, never Gmail send, D116; shows "Data you share can't be recalled from their device"; existing member says so; Admin cannot invite an Owner); PEOPLE.role (Owner row not editable by Admin); PEOPLE.remove (Owner never removable; Undo for 10 s); PEOPLE.delegate (no "approve sends" option exists); PEOPLE.kits; WS.redaction (Admin read-only); AWAY.set (end before start refused); OWNER.handoff (not accepted in 7 days: nothing changes); COACH.note; SHARE.level; AUDIT.export. Exactly one Owner counting pending seats (DB-81). DRAFT.propose, ACCT.owner and SWITCH.ws are Tier 2.
 
-## Acceptance tests
+<acceptance_tests>
 - Given the spike Then the design record and D# show (a)-(i) proven, or the build stopped with a D# and issue (R37). [Tier 1]
 - Given a member's writer access used to overwrite, delete or trash the Owner's log or key file Then every device detects it, restores from its own copy and logs a security event (D651). [Tier 1]
 - Given "Someone else" at setup Then a pending Owner seat and invite exist and nothing can send until that Owner signs in (F-S1-02). [Tier 1]
@@ -44,15 +45,22 @@ A founder can bring in teammates and stakeholders at no cost: everyone sees and 
 - Given an Owner hand-off or recovery Then it leaves an audit entry and never happens without the new Owner accepting (F-S8-15b). [Tier 1]
 - Given every send Then it has an audit row, and the CSV opens cleanly in Google Sheets (F-S8-06). [Tier 1]
 - Given the workspace switcher Then it is keyboard reachable and shows the role in words (F-S8-02).
+</acceptance_tests>
 
 ## Out of scope
 Agency workspaces, sign-off, client reports, cross-client list, compliance review, agency billing, hiding reply categories (BP-33). Rare cases (member removed mid-session, role changed with a form open, 50,000-op stress beyond gate (e), Viewer with redaction off) are in docs/HARDENING_BACKLOG.md.
 
-## Checks (lean mode, D200)
+<bug_guards>
+Run `python3 scripts/bugs_for.py BP-32` (prints only this prompt's rows). Tier 1 rows need a passing test; Tier 2 rows are a reviewer checklist item.
+</bug_guards>
+
+<checks>
 - While building: `pnpm verify:fast`. Once before the PR: `pnpm verify:full`. CI runs the 3-browser e2e; do not also run it locally.
 - `python3 scripts/bugs_for.py BP-32`: Tier 1 rows need a passing test; Tier 2 rows are a reviewer checklist item. Never load DECISIONS.md or BUG_PREVENTION.md whole.
 - Tier 1 parts: tests are committed before the code and the commit hash goes in the build-log (cloud cannot push tags). Tier 2 parts: tests with the code, no tag, no per-control e2e; extend the founder-journey e2e if a journey step is added.
 - Use only this prompt's D# block (D650-D659). Log to docs/build-log/BP-32.md.
+</checks>
 
-## When done
+<on_failure>
 Reviewer agent (fresh context) checks against this prompt; then build-log entry, PR, merge when all 4 checks are green. If something fails: Resolution Loop (docs/STANDARDS.md §6), record the conclusion as a D#, and keep going. Never weaken a Tier 1 rule.
+</on_failure>
