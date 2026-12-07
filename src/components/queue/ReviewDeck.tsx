@@ -1,0 +1,206 @@
+"use client";
+
+/**
+ * Today's review deck (BP-08, F-S3-06/07). One mixed list sorted by recommendation; the deck is a
+ * focusable region whose keys act only on the focused card (src/lib/queue/keys.ts). Verdicts go
+ * through the action wrapper; the deck re-reads on every change notice, in this tab and others
+ * (UI-04), and a card reviewed elsewhere says "Already reviewed" and acts on nothing (UI-52).
+ * Nothing here sends. The card position is kept in the URL (?card=) so Back/Forward keep it (UI-07).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Db } from "@/lib/db/open";
+import type { ActionContext } from "@/lib/db/action";
+import type { DeckView, DeckCardView, SkipReason } from "@/lib/queue/deck";
+import type { KeySettings } from "@/lib/queue/key-settings";
+import { createShortcutHandler, DEFAULT_KEYS, type DeckAction } from "@/lib/queue/keys";
+import { progressLine } from "@/lib/queue/progress";
+import { QUEUE_NOTE, DECK_EMPTY, DECK_DONE } from "@/lib/queue/copy";
+import { DeckCard } from "./DeckCard";
+import { Button } from "@/components/ds/Button";
+
+export interface ReviewDeckProps {
+  db: Db;
+  ws: string;
+  ctx: ActionContext;
+  nowMs: () => number;
+}
+
+function cardFromUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URL(window.location.href).searchParams.get("card");
+}
+
+function putCardInUrl(id: string | null): void {
+  const u = new URL(window.location.href);
+  if (id) u.searchParams.set("card", id);
+  else u.searchParams.delete("card");
+  window.history.replaceState(window.history.state, "", u.toString());
+}
+
+export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
+  const [view, setView] = useState<DeckView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(cardFromUrl());
+  const [asking, setAsking] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [keys, setKeys] = useState<KeySettings>({ enabled: true, keys: DEFAULT_KEYS });
+  const [startTotal, setStartTotal] = useState<number | null>(null);
+  const [seen, setSeen] = useState<string[]>([]);
+  const regionRef = useRef<HTMLElement | null>(null);
+  const viewRef = useRef<DeckView | null>(null);
+  viewRef.current = view;
+  const focusRef = useRef<string | null>(focusId);
+  focusRef.current = focusId;
+
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [{ watchDeck }, { getKeySettings }] = await Promise.all([import("@/lib/queue/deck"), import("@/lib/queue/key-settings")]);
+        if (cancelled) return;
+        setKeys(await getKeySettings(db, ws));
+        stop = watchDeck(db, ws, { nowMs: nowMs(), keepReviewed: seen }, (v) => {
+          setView(v);
+          setStartTotal((t) => t ?? v.cards.length);
+        });
+      } catch {
+        setError("The review list couldn't load. Reload the page to try again.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+    // seen changes only when a card is first shown; re-subscribing then is cheap
+  }, [db, ws, nowMs, seen]);
+
+  const cards: DeckCardView[] = useMemo(() => view?.cards ?? [], [view]);
+  useEffect(() => {
+    if (!cards.length) return;
+    const ids = cards.map((c) => c.id);
+    if (ids.some((id) => !seen.includes(id))) setSeen((s) => [...new Set([...s, ...ids])]);
+  }, [cards, seen]);
+
+  // Cards reviewed elsewhere stay visible with "Already reviewed" (UI-52) until the founder moves on.
+  const reviewed = useMemo(() => new Set(view?.reviewedIds ?? []), [view]);
+  const shown: DeckCardView[] = useMemo(() => {
+    const ghosts = seen
+      .filter((id) => reviewed.has(id) && !cards.some((c) => c.id === id) && id === focusId)
+      .map((id) => ({ id, version: 0, kind: "draft" as const, accountId: "", title: "", domain: "", tier: null, recommendation: 0, statusWords: "", stepIds: [], later: false }));
+    return [...ghosts, ...cards];
+  }, [cards, seen, reviewed, focusId]);
+
+  const focused = shown.find((c) => c.id === focusId) ?? cards[0] ?? null;
+  useEffect(() => {
+    if (focused && focused.id !== focusId) setFocusId(focused.id);
+  }, [focused, focusId]);
+  useEffect(() => {
+    if (typeof window !== "undefined" && focused) putCardInUrl(focused.id);
+  }, [focused]);
+
+  const move = useCallback((d: 1 | -1) => {
+    const list = viewRef.current?.cards ?? [];
+    const i = list.findIndex((c) => c.id === focusRef.current);
+    const next = list[Math.min(list.length - 1, Math.max(0, i + d))];
+    if (next) setFocusId(next.id);
+  }, []);
+
+  const afterVerdict = useCallback((id: string) => {
+    const list = viewRef.current?.cards ?? [];
+    const i = list.findIndex((c) => c.id === id);
+    const next = list[i + 1] ?? list[i - 1] ?? null;
+    setFocusId(next?.id ?? null);
+    requestAnimationFrame(() => (document.querySelector(`[data-item-id='${next?.id ?? ""}'] h3`) as HTMLElement | null)?.focus());
+  }, []);
+
+  const verdict = useCallback(
+    async (card: { id: string; version: number }, v: "skip" | "later", reason?: SkipReason) => {
+      if (reviewed.has(card.id)) {
+        setStatus("Already reviewed");
+        return;
+      }
+      const { recordVerdict } = await import("@/lib/queue/deck");
+      const r = await recordVerdict(db, ctx, { itemId: card.id, version: card.version, verdict: v, reason });
+      if (!r.ok) {
+        setStatus(r.message);
+        return;
+      }
+      setAsking(null);
+      afterVerdict(card.id);
+    },
+    [db, ctx, reviewed, afterVerdict],
+  );
+
+  const act = useCallback(
+    async (a: DeckAction, card: { id: string; version: number }) => {
+      if (a === "next") return move(1);
+      if (a === "prev") return move(-1);
+      if (a === "later") return verdict(card, "later");
+      if (a === "skip") {
+        setAsking(card.id);
+        return;
+      }
+      if (a === "edit") {
+        setEditing(card.id);
+        return;
+      }
+      // approve is BP-09's: the key does nothing until then.
+    },
+    [move, verdict],
+  );
+
+  const handler = useMemo(
+    () =>
+      createShortcutHandler({
+        settings: () => keys,
+        focusedCard: () => {
+          const c = (viewRef.current?.cards ?? []).find((x) => x.id === focusRef.current) ?? (viewRef.current?.cards ?? [])[0];
+          return c ? { id: c.id, version: c.version } : null;
+        },
+        dialogOpen: () => !!document.querySelector("dialog[open], [role='dialog']"),
+        act,
+      }),
+    [keys, act],
+  );
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!view) return <p aria-busy="true">Loading your review list…</p>;
+
+  const total = Math.max(startTotal ?? 0, cards.length + view.reviewedToday);
+  return (
+    <section
+      aria-label="Review accounts"
+      tabIndex={0}
+      ref={regionRef}
+      className="deck"
+      onKeyDown={(e) => handler(e.nativeEvent as unknown as Parameters<typeof handler>[0])}
+    >
+      <h2>Review</h2>
+      <p className="note wrap" role="note">
+        {QUEUE_NOTE}
+      </p>
+      {total > 0 ? <p role="status">{progressLine(Math.min(view.reviewedToday, total), total)}</p> : null}
+      {status ? <p role="status">{status}</p> : null}
+      {shown.length === 0 ? <p className="empty-status">{total > 0 ? DECK_DONE : DECK_EMPTY}</p> : null}
+      <div className="stack">
+        {shown.map((c) => (
+          <DeckCard
+            key={c.id}
+            card={c}
+            focused={c.id === focused?.id}
+            reviewed={reviewed.has(c.id)}
+            askingReason={asking === c.id}
+            onSkip={() => setAsking(c.id)}
+            onLater={() => void verdict(c, "later")}
+            onEdit={() => setEditing(c.id)}
+            onReason={(r) => void verdict(c, "skip", r)}
+            onCancelReason={() => setAsking(null)}
+          />
+        ))}
+      </div>
+      {editing ? <Button contract="DECK.edit.done" onClick={() => setEditing(null)}>Done editing</Button> : null}
+    </section>
+  );
+}
