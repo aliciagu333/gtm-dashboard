@@ -4,7 +4,8 @@ import { walk, read, lineOf, result, stripCode } from "./_util.mjs";
 
 function callbackBodies(text) {
   const bodies = [];
-  const re = /\b(it|test)\s*\(/g;
+  // A method call such as /re/.test(x) is not a test (D351).
+  const re = /(?<![.\w])(it|test)\s*\(/g;
   let m;
   while ((m = re.exec(text))) {
     const arrow = text.indexOf("=>", m.index);

@@ -14,7 +14,7 @@ import type { CompanyStage } from "@/lib/contracts/stage-config";
 import type { ActiveConfig } from "@/lib/stage/config";
 import type { DefaultsEdit } from "@/lib/stage/validate";
 import type { StageChange } from "@/lib/stage/actions";
-import { MESSAGES, checkCriterion, checkRule, checkSteps } from "@/lib/stage/validate";
+import { DEFAULTS_MESSAGES, checkCriterion, checkRule, checkSteps } from "@/lib/stage/validate";
 import {
   CHANNELS,
   CHANNEL_NAMES,
@@ -276,7 +276,7 @@ function CriteriaEditor({ config, onSave }: { config: ActiveConfig; onSave: (e: 
       const edit = { position: c.position, label: d.label, required: d.required, freshnessDays: toInt(d.days) };
       const verdict = checkCriterion(edit);
       if (verdict !== true) {
-        errs[verdict === MESSAGES.window ? `crit-${c.position}-days` : `crit-${c.position}-label`] = verdict;
+        errs[verdict === DEFAULTS_MESSAGES.window ? `crit-${c.position}-days` : `crit-${c.position}-label`] = verdict;
         continue;
       }
       if (edit.label.trim() !== c.label || edit.required !== c.required || edit.freshnessDays !== c.freshnessDays) items.push(edit);

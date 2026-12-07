@@ -35,3 +35,5 @@
 - Keep screen copy from repeating a word an e2e locates by (e.g. "daily limit", "reply check"): Playwright strict mode fails on two matches.
 - Run Stryker on just the new files first (`stryker run --mutate "a.ts,b.ts"`); Stryker sandboxes the tree at start, so tests added mid-run are not counted.
 - Tests-ahead: assert a column exists (write a valid value first) before asserting a constraint rejects a bad one, or the test passes today for the wrong reason (missing column) (BP-04b tests-ahead).
+- PGlite does not flush to IndexedDB after a transaction COMMIT; anything that navigates right after a write needs `syncToFs()` (now in PgliteClient.transaction), and e2e that reload need an IndexedDB-backed database (D352).
+- Playwright strict mode refuses `getByRole("status")` when a page has two role=status elements: keep one status line per screen (D353).

@@ -27,7 +27,7 @@ import {
   type StageSeed,
   type Traction,
 } from "./seed";
-import { validateEdit, MESSAGES, type DefaultsEdit, type CriterionEdit } from "./validate";
+import { validateEdit, DEFAULTS_MESSAGES, type DefaultsEdit, type CriterionEdit } from "./validate";
 import { readActiveConfig, readConfigVersion, readCurrentStage, readLatestConfig, type ActiveConfig } from "./config";
 
 type Tx = PgClient;
@@ -300,7 +300,7 @@ export async function switchStage(
 // --- SETTINGS.defaults.save ---------------------------------------------------------------------
 
 export type { DefaultsEdit, CriterionEdit };
-export { MESSAGES, validateEdit };
+export { DEFAULTS_MESSAGES, validateEdit };
 
 function applyEdit(content: ConfigContent, edit: DefaultsEdit): ConfigContent {
   const next = contentOf(content as StageSeed);
@@ -368,7 +368,7 @@ export async function undoDefaults(
     idempotencyId: input.idempotencyId,
     input: cfg?.version ?? 0,
     subject: ctx.ws,
-    validate: (v) => (typeof v === "number" && v >= 2 ? true : MESSAGES.nothingToUndo),
+    validate: (v) => (typeof v === "number" && v >= 2 ? true : DEFAULTS_MESSAGES.nothingToUndo),
     run: async (tx) => {
       const latest = await readActiveConfig(tx, ctx.ws);
       if (!latest || latest.version < 2) return { version: null };
