@@ -1,13 +1,24 @@
 # Hardening backlog
-> Purpose: rare, extreme or "be ambitious" cases moved out of build prompts by lean build mode (D200); fixed after beta from real bugs · Load: cold · Updated: 2026-12-07 · Decisions: D200
+> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here.
 
-Nothing here is deleted work: each item was cut from a build prompt so the prompt stays small. After beta, pick items by what real founders actually hit (QA bugs S1/S2/S3, D198), not by order. Tier 1 safety rules are never moved here (D200).
+## BP-10 first value (D439)
+- A founder who switches stage right after first value: re-rank or re-check shown accounts and leave no stale reason on screen (D170).
+- Slow sites, a services company, a very large site.
 
-How to add: each prompt-rewrite thread edits only its own section, one bullet per moved item: `- BP-NN: <the case, in one line> (was: <where in the old prompt>)`.
+## BP-11 inbox, domain, legal, region (D449)
+- Registrar-specific fix steps and "send these steps to whoever set up your website" tailoring.
+- Separate-domain advice and the 14–28-day warm-up task.
+- "Test not received in 5 minutes" guidance for the DKIM test mail.
+- Sending-alias edge cases beyond the verified-alias check.
 
-## Batch BP-06 to BP-09
+## BP-12a send gate (D459)
+- A pause arriving between reservation and the Gmail call, and a backup going stale mid-session, beyond the tests 9-10 coverage.
+- Nothing from EM-03/04/17/18: they are Tier 1 home rows and stay tested.
 
-## Batch BP-10 to BP-12b
+## BP-12b scheduler and pause (D469)
+- Half-hour-offset time zones beyond the DST property test.
+- A reply arriving one second before hand-off; an app update during a send session.
+- Holiday calendars beyond Mon–Fri.
 
 ## Batch BP-13 to BP-15
 - BP-13: an opt-out arriving between reservation and hand-off (was: BP-13 scope "Be ambitious", covered by GC-B6/EM-39 re-tests elsewhere)
@@ -20,8 +31,3 @@ How to add: each prompt-rewrite thread edits only its own section, one bullet pe
 - BP-15: growing the labelled reply set past 120 (e.g. Alicia's private anonymized set) (was: BP-15 context, optional)
 - Tests-ahead branches now partly Tier 2 hardening (D197, D200): BP-14 `UI-14`, `bp-14-list.test.ts` and the layout parts of `tests/e2e/bp-14-linkedin.spec.ts`; BP-15 `UI-40` (its only Tier 2 row) and the card-layout parts of `tests/e2e/bp-15-replies.spec.ts`; BP-13 `UI-13`, `SEC-14`/`EM-59`/`JOB-40` re-tests stay (Tier 1). Keep them if already passing; do not extend them.
 
-## Batch BP-16 to BP-20
-
-## Batch BP-23 to BP-27
-
-## Batch BP-28 to BP-33
