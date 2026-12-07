@@ -20,7 +20,9 @@ import { bumpConfigVersion } from "../stage/actions";
 import { jobKey, CURRENT_JOB_SCHEMA_VERSION } from "../jobs/queue";
 import { parseCsv } from "../import/csv";
 import { now } from "../clock";
-import { normalizeDomain } from "./domain";
+import { customerKey, customerOf, importRowsOf, sameCustomer, type Customer, type CustomerKind, type ImportRows } from "./step0-rows";
+
+export type { CustomerKind } from "./step0-rows";
 
 export const STEP0_MESSAGES = {
   customerType: "Say which kind of customer you think has this problem.",
@@ -38,14 +40,6 @@ export const STEP0_MESSAGES = {
   preview: "That import preview has closed. Pick the file again.",
   empty: "No rows in that file could be used.",
 } as const;
-
-export type CustomerKind = "best" | "lost" | "won";
-
-interface Customer {
-  kind: CustomerKind;
-  name: string;
-  domain: string | null;
-}
 
 interface Step0Payload {
   hypothesis?: { customerType: string; problem: string; evidence: string; keepKillRule: string };
@@ -138,16 +132,6 @@ export async function saveHypothesis(db: Db, ctx: ActionContext, input: Hypothes
 
 // --- seed and Series A+: customers ----------------------------------------------------------
 
-function customerOf(kind: CustomerKind, nameOrDomain: string): Customer | null {
-  const t = text(nameOrDomain, 300);
-  if (!t) return null;
-  const domain = /[.]/.test(t) && !/\s/.test(t) ? normalizeDomain(t) : null;
-  return { kind, name: domain ?? t, domain };
-}
-
-const sameCustomer = (a: Customer, b: Customer) =>
-  a.domain !== null || b.domain !== null ? a.domain === b.domain : a.name.toLowerCase() === b.name.toLowerCase();
-
 export interface AddCustomerInput {
   kind: CustomerKind;
   nameOrDomain: string;
@@ -230,57 +214,46 @@ interface Preview {
 /** Previews live in memory only: nothing is saved until Confirm (and Cancel drops it). */
 const previews = new Map<string, Preview>();
 
-const pick = (row: Record<string, string>, keys: string[]): string => {
-  for (const [k, v] of Object.entries(row)) if (keys.includes(k.trim().toLowerCase()) && v.trim()) return v;
-  return "";
-};
-
 export interface ImportPreview {
   previewId: string;
   accepted: number;
   rejected: { line: number; reason: string }[];
 }
 
-/** Reads the file (streamed) and reports accepted and rejected rows; saves nothing. */
+/**
+ * Reads the file (streamed) and reports accepted and rejected rows; saves nothing. The page
+ * passes `parse` to read a big file in short slices (UI-68, SEC-32); tests call it plain.
+ */
 export async function previewStep0Import(
   db: Db,
   ctx: ActionContext,
-  input: { kind: CustomerKind; file: Blob | ReadableStream<Uint8Array> },
+  input: {
+    kind: CustomerKind;
+    file: Blob | ReadableStream<Uint8Array>;
+    parse?: (file: Blob | ReadableStream<Uint8Array>, kind: CustomerKind, existing: Customer[]) => Promise<ImportRows | { refused: true; reason: string }>;
+  },
 ): Promise<ActionResult<ImportPreview>> {
   if (ctx.role !== "owner") return { ok: false, code: "forbidden", message: "You don't have permission to do that." };
   const stage = await readCurrentStage(db, ctx.ws);
   if (!stage) return { ok: false, code: "invalid", message: STEP0_MESSAGES.stage };
   if (!KINDS_FOR[stage].includes(input.kind)) return { ok: false, code: "invalid", message: STEP0_MESSAGES.kind };
-  const parsed = await parseCsv(input.file);
-  if (parsed.refused) return { ok: false, code: "invalid", message: parsed.reason };
   const existing = (await readPayload(db, ctx.ws, stage)).customers ?? [];
-  const rejected = [...parsed.rejected];
-  const rows: Customer[] = [];
-  parsed.rows.forEach((row, i) => {
-    const line = i + 2; // the header is line 1
-    const domain = pick(row, ["domain", "website", "url", "site"]);
-    const name = pick(row, ["name", "company", "company name", "account"]);
-    // A formula-looking name is kept as typed text (SEC-32): it is never evaluated here, and the
-    // shared CSV writer neutralises it on export.
-    const c = customerOf(input.kind, domain || name);
-    if (!c) {
-      rejected.push({ line, reason: "No company name or website in this row." });
-      return;
-    }
-    if (domain && !c.domain) {
-      rejected.push({ line, reason: "The website in this row doesn't look right." });
-      return;
-    }
-    const named = name.trim() ? { ...c, name: name.trim().slice(0, 300) } : c;
-    if ([...existing, ...rows].some((x) => sameCustomer(x, named))) {
-      rejected.push({ line, reason: STEP0_MESSAGES.duplicate });
-      return;
-    }
-    rows.push(named);
-  });
+  let built: ImportRows;
+  if (input.parse) {
+    const out = await input.parse(input.file, input.kind, existing);
+    if ("refused" in out) return { ok: false, code: "invalid", message: out.reason };
+    built = out;
+  } else {
+    const parsed = await parseCsv(input.file);
+    if (parsed.refused) return { ok: false, code: "invalid", message: parsed.reason };
+    built = await importRowsOf(parsed, input.kind, existing);
+  }
+  // Rows from the worker are checked again here, cheaply, against what is saved now.
+  const saved = new Set(existing.map(customerKey));
+  const rows = built.rows.filter((c) => c.kind === input.kind && !saved.has(customerKey(c)));
   const previewId = crypto.randomUUID();
   previews.set(previewId, { ws: ctx.ws, stage, kind: input.kind, rows });
-  return { ok: true, applied: false, data: { previewId, accepted: rows.length, rejected: rejected.sort((a, b) => a.line - b.line) } };
+  return { ok: true, applied: false, data: { previewId, accepted: rows.length, rejected: built.rejected } };
 }
 
 /** Saves the previewed rows once (a second Confirm adds nothing) and starts agent 16. */

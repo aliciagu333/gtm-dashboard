@@ -24,6 +24,35 @@ async function pickStage(page: Page, choice: RegExp): Promise<void> {
   await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.stage.pick
 }
 
+// D365: BP-05a's step 0 (SCREENS_SPEC §2 step 4) now sits between the sales cycle and step 5, so
+// the paths below finish it the way a founder does before they reach "Time and pace".
+async function finishStep0(page: Page): Promise<void> {
+  const heading = page.getByRole("heading", { name: /^step 0/i });
+  await expect(heading).toBeVisible();
+  const name = (await heading.textContent()) ?? "";
+  if (name.toLowerCase().includes("hypothesis")) {
+    await page.getByLabel(/customer type/i).fill("small accounting firms");
+    await page.getByLabel(/^problem/i).fill("month-end reconciliation takes days");
+    await page.getByLabel(/evidence/i).fill("job posts asking for reconciliation analysts");
+    await page.getByLabel(/keep.*kill|keep it if/i).fill("Keep it if 2 of the first 80 accounts agree to a call; rethink it if none do.");
+    await page.getByRole("button", { name: /^save$/i }).click();
+    return;
+  }
+  const lists: [RegExp, string][] = name.toLowerCase().includes("closed-won")
+    ? [[/closed-won/i, "w"]]
+    : [[/best customers/i, "b"], [/lost/i, "l"]];
+  for (const [region, prefix] of lists) {
+    const r = page.getByRole("region", { name: region });
+    for (const i of [1, 2, 3]) {
+      await r.getByLabel(/name or domain/i).fill(`${prefix}${i}.example`);
+      await r.getByRole("button", { name: /^add$/i }).click();
+      await expect(r.getByRole("listitem").filter({ hasText: `${prefix}${i}.example` })).toBeVisible();
+    }
+  }
+  await expect(page.getByRole("list", { name: /shared facts|pattern/i }).getByRole("listitem").first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^confirm$|looks right/i }).click();
+}
+
 test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
   test("@ctl:SETUP.stage.pick shows three traction answers with stage descriptions and seeds the chosen stage", async ({ page }) => {
     // @spec: docs/design/SCREENS_SPEC.md §2 step 3; docs/design/STAGE_PLAYBOOKS.md §1 picker descriptions
@@ -72,6 +101,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     }
     await page.getByRole("radio", { name: /3–6 months/i }).check(); // @ctl:SETUP.cycle.pick
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.cycle.pick
+    await finishStep0(page); // D365: step 0 comes before step 5
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
 
     expect((await dbQuery<{ c: string }>(page, "select sales_cycle as c from workspaces"))[0].c).toBe("3_6m");
@@ -92,6 +122,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await pickStage(page, /1–30 paying customers/i);
     await page.getByRole("radio", { name: /1–3 months/i }).check(); // @ctl:SETUP.cycle.pick
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.cycle.pick
+    await finishStep0(page); // D365: step 0 comes before step 5
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
     await expect(page.getByText("Starts at 10 a day and grows to at most 30")).toBeVisible();
     for (const m of ["10", "20", "30"]) await expect(page.getByRole("radio", { name: new RegExp(`^${m} minutes`, "i") })).toBeVisible();
@@ -113,6 +144,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await pickStage(page, /no customers yet/i);
     await page.getByRole("radio", { name: /under 1 month/i }).check(); // @ctl:SETUP.cycle.pick
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.cycle.pick
+    await finishStep0(page); // D365: step 0 comes before step 5
     await expect(page.getByLabel(/commitments per month/i)).toBeVisible();
     await page.getByLabel(/commitments per month/i).selectOption("5");
     await page.getByRole("radio", { name: /^10 minutes/i }).check(); // @ctl:SETUP.pace.save
@@ -129,6 +161,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await pickStage(page, /repeatable sales/i);
     await page.getByRole("radio", { name: /6\+ months/i }).check(); // @ctl:SETUP.cycle.pick
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.cycle.pick
+    await finishStep0(page); // D365: step 0 comes before step 5
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
     await page.goto("/");
     await waitForStorage(page); // D356: let Today finish loading before leaving (D166 rule)
@@ -157,6 +190,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.keyboard.press("Space");
     await page.getByRole("button", { name: /^continue$/i }).focus();
     await page.keyboard.press("Enter");
+    await finishStep0(page); // D365: step 0 comes before step 5
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -177,6 +211,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await pickStage(page, /1–30 paying customers/i);
     await page.getByRole("radio", { name: /1–3 months/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
+    await finishStep0(page); // D365: step 0 comes before step 5
     await page.getByRole("radio", { name: /^10 minutes/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
     await expect(page.getByText("Nothing can send yet")).toBeVisible();

@@ -15,6 +15,8 @@ import { registerStageSteps } from "@/lib/stage/setup-steps";
 import { listBlockers, type BlockerList } from "@/lib/setup/blockers";
 import { readPlainLanguage } from "@/lib/ui/plain-language";
 import type { SetupStepDef, SetupStepRegistry } from "@/lib/contracts/setup-steps";
+import { registerStep0 } from "@/lib/research/step0";
+import { loadStep0View, type Step0View } from "./step0-view";
 
 export const ownerCtx = (ws: string): ActionContext => ({ role: "owner", ws, actorId: null });
 
@@ -40,7 +42,7 @@ async function hasColumn(db: Db, table: string, column: string): Promise<boolean
  */
 export async function seedStageForE2E(db: Db, ws: string, cfg: E2EConfig): Promise<void> {
   const ctx = ownerCtx(ws);
-  if (cfg.setup === "company_done" || cfg.setup === "complete") {
+  if (cfg.setup === "company_done" || cfg.setup === "complete" || cfg.setup === "stage_done") {
     const profile = await hasColumn(db, "workspaces", "product_profile");
     const notice = await hasColumn(db, "memberships", "data_notice_ack_at");
     if (profile || notice) {
@@ -69,6 +71,11 @@ export async function seedStageForE2E(db: Db, ws: string, cfg: E2EConfig): Promi
     await pickSalesCycle(db, ctx, { cycle: "1_3m", idempotencyId: `e2e-seed-cycle:${ws}` });
     await savePace(db, ctx, { minutes: 20, weeklyGoal: 3, idempotencyId: `e2e-seed-pace:${ws}` });
     if (cfg.agentCardSeen !== false) await markAgentCardSeen(db, ctx, { idempotencyId: `e2e-seed-card:${ws}` });
+  } else if (cfg.setup === "stage_done" && (await readCurrentStage(db, ws)) === null) {
+    // BP-05a: steps up to the sales cycle done, so /setup opens step 0 for this stage.
+    await pickTraction(db, ctx, { traction: TRACTION_FOR[cfg.stage ?? "seed"], idempotencyId: `e2e-seed-stage:${ws}` });
+    await pickSalesCycle(db, ctx, { cycle: "1_3m", idempotencyId: `e2e-seed-cycle:${ws}` });
+    if (cfg.agentCardSeen === true) await markAgentCardSeen(db, ctx, { idempotencyId: `e2e-seed-card:${ws}` });
   } else if (cfg.agentCardSeen === true) {
     await markAgentCardSeen(db, ctx, { idempotencyId: `e2e-seed-card:${ws}` });
   }
@@ -76,13 +83,15 @@ export async function seedStageForE2E(db: Db, ws: string, cfg: E2EConfig): Promi
 
 // --- setup host --------------------------------------------------------------------------------
 
-export type StageStepId = "stage" | "cycle" | "pace";
+export type StageStepId = "stage" | "cycle" | "step0" | "pace";
 
 export interface SetupView {
   /** The first unfinished BP-04b step, or null when they are all done. */
   step: StageStepId | null;
   stage: CompanyStage | null;
   plain: boolean;
+  /** BP-05a: what step 0 shows (the saved list), read before the screen paints. */
+  step0: Step0View | null;
 }
 
 /** A minimal in-page step registry for the BP-04b setup host (BP-04a's wizard replaces it). */
@@ -105,11 +114,14 @@ function hostRegistry(): SetupStepRegistry {
 export async function loadSetupView(db: Db, ws: string): Promise<SetupView> {
   const registry = hostRegistry();
   registerStageSteps(registry, db);
+  registerStep0(registry, db);
   const next = await registry.resumeAt({ ws });
+  const step = (next?.id as StageStepId | undefined) ?? null;
   return {
-    step: (next?.id as StageStepId | undefined) ?? null,
+    step,
     stage: await readCurrentStage(db, ws),
     plain: await readPlainLanguage(db, ws),
+    step0: step === "step0" ? await loadStep0View(db, ws) : null,
   };
 }
 

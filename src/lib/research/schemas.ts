@@ -7,6 +7,11 @@
  */
 import { z } from "zod";
 
+// No code generation (SEC-11): the page's CSP and Trusted Types block eval and new Function, and
+// zod's speed-up probe (`Function("")`) would log a blocked-script error on every page that loads
+// these schemas. Plain checking is just as strict.
+z.config({ jitless: true });
+
 export const CRITERION_STATES = ["met", "not_met", "unknown"] as const;
 export type CriterionState = (typeof CRITERION_STATES)[number];
 

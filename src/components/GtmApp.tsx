@@ -43,6 +43,8 @@ import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
 import { SetupHost } from "./setup/SetupHost";
 import { BasicsPanel, type BasicsHandlers, type SaveOutcome } from "./settings/BasicsPanel";
+import type { Step0Handlers } from "./setup/Step0Step";
+import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -118,6 +120,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
   const [setupView, setSetupView] = useState<SetupView | null>(null);
+  // BP-05a: open "Same company?" / "Same person?" questions (Settings).
+  const [dedupe, setDedupe] = useState<DedupeQuestion[]>([]);
+  const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -221,11 +226,13 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         wsIdRef.current = wsStage;
         const sv = await import("@/lib/app/stage-view");
         if (cfg) await sv.seedStageForE2E(db, wsStage, cfg);
+        // BP-05a: a researched account or an open dedupe question (real actions only).
+        if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsStage, cfg);
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
         }
-        if (page === "home" || page === "settings") {
+        if (page === "home" || page === "settings" || page === "setup") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
           keyStoreRef.current = keyStore;
@@ -300,8 +307,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             });
           }
           const q = await db.query<{ id: string; question: string; options: { id: string; label: string }[] }>(
-            "select id, question, options from agent_questions where status = 'open' order by created_at desc limit 1",
+            "select id, question, options from agent_questions where status = 'open' and (unlocks is null or unlocks not like 'dedupe:%') order by created_at desc limit 1",
           );
+          // BP-05a: "Same company?" / "Same person?" questions are answered with DEDUPE.answer.
+          const { openDedupeQuestions } = await import("@/lib/research/accounts");
+          const dq = await openDedupeQuestions(db, wsIdRef.current);
+          if (!cancelled) setDedupe(dq);
           if (!cancelled && q.rows.length) {
             setQuestion({ id: q.rows[0].id, question: q.rows[0].question, options: q.rows[0].options });
           }
@@ -701,6 +712,94 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     return null;
   };
 
+  // --- BP-05a: step 0 -------------------------------------------------------------------------
+  const step0Handlers: Step0Handlers = {
+    saveHypothesis: async (h) => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const r = await (await import("@/lib/research/step0")).saveHypothesis(db, ownerCtx(), { ...h, idempotencyId: idem("hypothesis") });
+      if (!r.ok) return { ok: false, message: r.message };
+      await reloadSetup();
+      return { ok: true, data: null };
+    },
+    add: async (kind, nameOrDomain) => {
+      const db = dbRef.current;
+      const ws = wsIdRef.current;
+      if (!db || !ws) return { ok: false, message: "Still loading. Try again." };
+      const r = await (await import("@/lib/research/step0")).addStep0Customer(db, ownerCtx(), { kind, nameOrDomain, idempotencyId: idem("customer") });
+      if (!r.ok) return { ok: false, message: r.message };
+      return { ok: true, data: await (await import("@/lib/app/step0-view")).loadStep0View(db, ws) };
+    },
+    preview: async (kind, file) => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const [{ previewStep0Import }, { parseSliced }] = await Promise.all([import("@/lib/research/step0"), import("@/lib/app/step0-view")]);
+      let sample: { name: string; domain: string | null }[] = [];
+      const r = await previewStep0Import(db, ownerCtx(), {
+        kind,
+        file,
+        parse: async (f, k, existing) => {
+          const out = await parseSliced(f, k, existing);
+          if (!("refused" in out)) sample = out.rows.slice(0, 20).map((c) => ({ name: c.name, domain: c.domain }));
+          return out;
+        },
+      });
+      if (!r.ok || !r.data) return { ok: false, message: r.ok ? "This file couldn't be read." : r.message };
+      return { ok: true, data: { ...r.data, sample } };
+    },
+    confirmImport: async (previewId) => {
+      const db = dbRef.current;
+      const ws = wsIdRef.current;
+      if (!db || !ws) return { ok: false, message: "Still loading. Try again." };
+      const r = await (await import("@/lib/research/step0")).confirmStep0Import(db, ownerCtx(), { previewId, idempotencyId: idem("import") });
+      if (!r.ok) return { ok: false, message: r.message };
+      const view = await (await import("@/lib/app/step0-view")).loadStep0View(db, ws);
+      return { ok: true, data: { saved: r.data?.saved ?? 0, view } };
+    },
+    cancelImport: async (previewId) => {
+      const db = dbRef.current;
+      if (!db) return;
+      await (await import("@/lib/research/step0")).cancelStep0Import(db, ownerCtx(), { previewId });
+    },
+    findFacts: async () => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const store = keyStoreRef.current;
+      if (!cfgRef.current && !(await store?.has())) {
+        return { ok: false, message: "Add your Claude key in Settings, then come back: the agent needs it to find the shared facts." };
+      }
+      const [{ findSharedFacts }, { founderZone }] = await Promise.all([import("@/lib/research/pattern"), import("@/lib/app/cost-view")]);
+      const transport = cfgRef.current
+        ? (await import("@/lib/app/fakes-bridge")).fakeAnthropicTransport()
+        : (await import("@/lib/ai/transport")).anthropicTransport(() => store!.get());
+      const r = await findSharedFacts(db, ownerCtx(), { transport, nowMs, sleep: sleepMs, zone: founderZone() });
+      return r.ok ? { ok: true, data: r.facts } : { ok: false, message: r.message };
+    },
+    confirmFacts: async (facts) => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const r = await (await import("@/lib/research/step0")).confirmPattern(db, ownerCtx(), { facts, idempotencyId: idem("pattern") });
+      if (!r.ok) return { ok: false, message: r.message };
+      await reloadSetup();
+      return { ok: true, data: null };
+    },
+  };
+
+  // --- BP-05a: Settings -> dedupe questions (DEDUPE.answer) ----------------------------------
+  const onAnswerDedupe = async (questionId: string, same: boolean) => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const { answerDedupe, openDedupeQuestions } = await import("@/lib/research/accounts");
+    const r = await answerDedupe(db, ownerCtx(), { questionId, same, idempotencyId: idem("dedupe") });
+    if (!r.ok) {
+      setDedupeStatus(r.message);
+      return;
+    }
+    setDedupe(await openDedupeQuestions(db, ws));
+    setDedupeStatus(same ? "Saved. They are now one record." : "Saved. They stay separate.");
+  };
+
   // --- BP-04b: Settings -> Basics ------------------------------------------------------------
   const reloadBasics = async () => {
     const db = dbRef.current;
@@ -818,7 +917,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         {!ready || !setupView ? (
           <StatusLine message="Loading your setup…" />
         ) : (
-          <SetupHost view={setupView} onStage={onSetupStage} onCycle={onSetupCycle} onPace={onSetupPace} />
+          <SetupHost view={setupView} onStage={onSetupStage} onCycle={onSetupCycle} onPace={onSetupPace} step0={step0Handlers} />
         )}
       </main>
     );
@@ -859,6 +958,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onHelp={() => setKeyHelp((v) => !v)}
             />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
+            <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
             <CostPanel
               view={costView}
               value={capInput}

@@ -706,7 +706,8 @@ input:not([type]) {
   box-shadow: var(--shadow-overlay);
 }
 
-.report-text {
+.report-text,
+.text-area {
   width: 100%;
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-sans);
@@ -746,5 +747,31 @@ input:not([type]) {
   justify-content: center;
   padding: 0;
   margin: 0;
+  list-style: none;
+}
+
+/* Setup step 0 (BP-05a): customer lists, the CSV import and the shared facts. */
+.step0-list,
+.step0-import {
+  min-width: 0;
+  margin: var(--space-4) 0;
+}
+
+.step0-fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+/* The criteria list (CRIT.override fixture): one criterion per row. */
+.criteria-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  margin: var(--space-3) 0;
   list-style: none;
 }
