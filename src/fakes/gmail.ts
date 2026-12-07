@@ -70,6 +70,7 @@ export interface FakeMessage {
   body: string;
   internalDateMs: number;
   historyId: number;
+  calendar?: string;
 }
 
 export interface DeliverInput {
@@ -83,6 +84,8 @@ export interface DeliverInput {
   folder?: "INBOX" | "SPAM";
   headers?: Record<string, string>;
   atMs?: number;
+  /** An attached text/calendar part (a booking or an invitation, BP-16). */
+  calendar?: string;
 }
 
 export class FakeGmailNetworkError extends Error {
@@ -231,6 +234,7 @@ export class FakeGmail {
       headers,
       body: input.body ?? "Thanks, tell me more.",
       internalDateMs: input.atMs ?? this.clock(),
+      ...(input.calendar ? { calendar: input.calendar } : {}),
     });
   }
 
@@ -330,8 +334,18 @@ export class FakeGmail {
         const m = this.messages.find((x) => x.id === id);
         if (!m) return { status: 404, body: { error: { code: 404, message: "Requested entity was not found.", status: "NOT_FOUND" } } };
         const headers = Object.entries(m.headers).map(([name, value]) => ({ name, value }));
-        const payload: Record<string, unknown> = { mimeType: "text/plain", headers };
+        let payload: Record<string, unknown> = { mimeType: "text/plain", headers };
         if ((q.format ?? "full") === "full") payload.body = { size: m.body.length, data: b64urlEncodeString(m.body) };
+        if (m.calendar && (q.format ?? "full") === "full") {
+          payload = {
+            mimeType: "multipart/mixed",
+            headers,
+            parts: [
+              { mimeType: "text/plain", body: { size: m.body.length, data: b64urlEncodeString(m.body) } },
+              { mimeType: "text/calendar", filename: "invite.ics", body: { size: m.calendar.length, data: b64urlEncodeString(m.calendar) } },
+            ],
+          };
+        }
         return {
           status: 200,
           body: { id: m.id, threadId: m.threadId, labelIds: [...m.labelIds], snippet: m.body.slice(0, 100), internalDate: String(m.internalDateMs), historyId: String(m.historyId), payload },

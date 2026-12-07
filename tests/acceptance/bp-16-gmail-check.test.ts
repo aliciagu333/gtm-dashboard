@@ -3,7 +3,7 @@
 // while the app was closed is captured by the fresh check every send runs first (EM-69).
 // Uses the real Gmail adapter against the in-browser fake Gmail (src/fakes/gmail.ts).
 import { describe, expect, it, afterEach } from "vitest";
-import { mailRig, ALLOWLIST, TEST_RECIPIENT, ZONE, MIN, type MailRig } from "../support/mail";
+import { mailRig, gmailToken, ALLOWLIST, TEST_RECIPIENT, ZONE, MIN, type MailRig } from "../support/mail";
 import { seedSequence, stepStatuses, accountStatus, count } from "../support/booking-seed";
 import { bookingEmail, DAY } from "../support/booking";
 import { runReplyCheck } from "@/lib/mail/reply-check";
@@ -54,6 +54,7 @@ describe("capture inside the Gmail check (F-S5-10, GC-C3)", () => {
     await runReplyCheck(rig.db, rig.mailboxId, { gmail: rig.gmail, nowMs: rig.clock.now });
     deliverBooking(rig, bookingEmail({ tool: "cal_com", kind: "new", uid: "closed-1", startMs: rig.clock.now + 2 * DAY, invitee: s.email, receivedMs: rig.clock.now + MIN }));
     rig.clock.now += 2 * 60 * MIN;
+    rig.token = gmailToken(rig.clock.now); // the founder's click renews Google access after the app was closed
     const q = await queueSend(rig.db, { ws: rig.ws, mailboxId: rig.mailboxId, to: TEST_RECIPIENT, subject: "Following up", text: "Hi Dana", sendKey: "bp16:due" }, { nowMs: rig.clock.now });
     const session = await startSendSession(rig.db, rig.ctx, {
       clicked: true,
