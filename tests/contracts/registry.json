@@ -38,6 +38,14 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "VOICE.paste", "route": "/settings", "roles": ["owner"] },
+    { "id": "VOICE.build", "route": "/settings", "roles": ["owner"] },
+    { "id": "VOICE.dials", "route": "/settings", "roles": ["owner"] },
+    { "id": "DRAFT.ack", "route": "/gallery", "roles": ["owner"] },
+    { "id": "DRAFT.anyway", "route": "/gallery", "roles": ["owner"] },
+    { "id": "DRAFT.option", "route": "/gallery", "roles": ["owner"] },
+    { "id": "DRAFT.why", "route": "/gallery", "roles": ["owner"] },
+    { "id": "DRAFT.regenerate", "route": "/gallery", "roles": ["owner"] }
   ]
 }
