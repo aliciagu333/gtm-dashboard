@@ -2,6 +2,15 @@
 // ladder in order and writes .verify/result.json with the code fingerprint, the
 // failed count, a summary, per-rung counts, and inactive_rungs_after_activation.
 // The Stop hook reads that file; it never trusts a claim of "done" without it.
+//
+// Two-tier testing (D189, docs/TESTING_TIERS.md): every rung still runs, and no check is
+// removed. Two rungs are scoped to the Tier 1 safety core (rungs.json "scope": "tier1"):
+//   control-inventory  requires a registry row + an @ctl e2e only for Tier 1 controls
+//                      (tooling/checks/control-inventory.mjs, registry tier1Patterns)
+//   bugs               requires a test only for register rows whose Lane is tier1
+//                      (scripts/bugs_for.py --check, through the bug-presence check)
+// Both rungs keep running every test that exists, Tier 2 tests included, and the Tier 1
+// mutation scope (tooling/mutation-scope.json) is unchanged.
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
