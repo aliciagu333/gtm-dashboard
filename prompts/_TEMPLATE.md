@@ -13,6 +13,7 @@ The happy path plus the common errors a real founder will hit, as about 5-8 acce
 </must_work>
 
 <tier1_rules>
+(Tier 1 areas keep every safeguard unchanged (D197): tests-first commit (record its hash in docs/build-log/BP-NN.md), a contract row plus e2e for each Tier 1 control, a test per Tier 1 bug row, and the full reviewer checklist.)
 The Tier 1 rules this prompt touches, pasted verbatim (GUARDRAILS_CODE ids, send gate, opt-outs ...). Delete the section if the prompt is all Tier 2.
 </tier1_rules>
 

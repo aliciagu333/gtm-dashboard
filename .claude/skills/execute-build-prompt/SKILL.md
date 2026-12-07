@@ -59,11 +59,11 @@ One docs thread, never a builder: on a branch from latest main, copy each new ro
 
 ## Example
 User says: "run BP-03a"
-Actions: load context, confirm BP-02 passing in BUILD_LOG, plan, build, run checks, log.
-Result: BP-03a built, tests passing with pasted output, BUILD_LOG and STATUS updated.
+Actions: load context, confirm BP-02 passing, plan, build, run checks, log.
+Result: BP-03a built, tests passing with pasted output, docs/build-log/BP-03a.md written.
 
 ## Troubleshooting
-- Dependency not passing: stop; tell the user which prompt to run or fix first. Pre-flight threads fix only contradictions and blockers in prompts; they add no requirements (D200).
+- Dependency not passing: do not START the prompt; tell the user which prompt to run or fix first. (A prompt already built before its `merges_after` provider merges is different: its PR stays draft, runs no mutation shards, and is marked ready after `git merge origin/main` once the provider is on main and `verify:full` is re-run.) Pre-flight threads fix only contradictions and blockers in prompts; they add no requirements (D200).
 - Prompt is ambiguous: grep docs/REQUIREMENTS.md and docs/DECISIONS.md for the term first (never load them whole); resolve from them. Ask only if it is a pure preference.
 - Tests flaky: run 3 times; report the pass rate, do not mark passing below 3 of 3.
 - A test, rail or config seems wrong: check it against the prompt and specs; if it is wrong, fix it, record a D# with the evidence, and keep going. Never weaken a safety rule.
