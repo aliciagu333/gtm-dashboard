@@ -13,9 +13,13 @@ Companies can restrict a workspace to their own domain and see where every piece
 
 ## Must work
 1. "Only allow accounts from {domain}" in `settings_local` and the backup header, checked on every Google sign-in; the Owner's own account must match when turning it on. Plain errors when a company blocks the app. A guide for Workspace admins to trust our client ID.
-2. "Where your data lives" (one existing list, now generated from `src/lib/data-location/stores.ts`): this device, the founder's Google Drive, Gmail, Anthropic (with the founder's key). Every CSP connect/script/frame/font host must appear as a store written to or "loads only, sends nothing"; a test diffs the registry against CSP and storage adapters both ways. "Export to move" instead of region switching. Open a GitHub issue to bundle fonts.
-3. Google verification materials (F-S9-06, D642): privacy page with Limited Use statement, scope justification per scope, demo video script, domain checks, pre-submission checklist, the in-app "unverified app" explainer kept until approval; a runbook for the hand-edited test-user list (never commit a test user's address) and a plain in-app message for the 101st user.
+2. "Where your data lives" (one existing list, now generated from `src/lib/data-location/stores.ts`): this device, the founder's Google Drive, Gmail, Anthropic (with the founder's key; link Anthropic's current data-handling terms). Every CSP connect/script/frame/font host must appear as a store written to or "loads only, sends nothing"; a test diffs the registry against CSP and storage adapters both ways. "Export to move" instead of region switching. Open a GitHub issue to bundle fonts.
+3. Google verification materials (F-S9-06, D642): privacy page with Limited Use statement and the note that reply text goes to Anthropic only from the founder's own browser with their own key; the `drive.file` scope is added once BP-32 ships, scope justification per scope, demo video script, domain checks, pre-submission checklist, the in-app "unverified app" explainer kept until approval; a runbook for the hand-edited test-user list (never commit a test user's address) and a plain in-app message for the 101st user.
 4. **Human step (Alicia), opened as a `needs-alicia` issue at the start:** submit the verification request in Google Cloud console (click-by-click guide; free). If Google needs a paid domain (about $10 a year, D119) or a paid assessment, stop that step, record the cost in a D# and ask. The product works for up to 100 test users meanwhile.
+
+
+## Tier 1 controls (each needs a contract row + e2e asserting screen and database; all other controls are Tier 2)
+- SIGNIN.domain (Owner's own account not on that domain: refused). DATA.where is Tier 2.
 
 ## Acceptance tests
 - Given a workspace restricted to a domain When another domain, a personal Gmail, an on-domain email whose `hd` is not the domain, or an unverified email signs in Then it is refused with a plain reason and nothing is loaded (D640). [Tier 1]
@@ -24,7 +28,7 @@ Companies can restrict a workspace to their own domain and see where every piece
 - Given a step that would need payment Then it is not started and a D# plus `needs-alicia` issue exist (R37).
 
 ## Out of scope
-Paying for anything; SAML; multi-region hosting; compliance review and agency billing (BP-33). Rare cases (alias-domain account, Google asking for changes after submission) are in docs/HARDENING_BACKLOG.md.
+Paying for anything; SAML; multi-region hosting; anything that weakens an existing guardrail; compliance review and agency billing (BP-33). Rare cases (alias-domain account, Google asking for changes after submission) are in docs/HARDENING_BACKLOG.md.
 
 ## Checks (lean mode, D200)
 - While building: `pnpm verify:fast`. Once before the PR: `pnpm verify:full`. CI runs the 3-browser e2e; do not also run it locally.

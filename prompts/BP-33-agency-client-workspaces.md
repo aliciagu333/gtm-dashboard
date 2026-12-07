@@ -20,6 +20,10 @@ An agency runs outbound for many clients from one login; each client's data stay
 5. Per-client weekly report (same rules as Last week). Cross-client "needs attention" list (counts only) read from one small `attention` counts file per client folder with one Drive listing call; a device opens one workspace database at a time.
 6. Billing (D663, Tier 2): monthly usage statement per client (sends, runs, meetings; AI cost shown as information, "paid with your own key, not billed"); downloadable invoice total from the agency's own fee lines only, numbered `{YYYYMM}-{client}-{n}` with revisions; a disputed line keeps its original amount in an append-only adjustment; PDF via the browser's print stylesheet; CSV via the shared safe writer; no payment processing.
 
+
+## Tier 1 controls (each needs a contract row + e2e asserting screen and database; all other controls are Tier 2)
+- AGENCY.client.new, SIGNOFF.create / .revoke / .extend, SIGNOFF.decide (wrong account: "shared with another address"; expired: ask the agency), AGENCY.hide, COMPLY.toggle, COMPLY.review (reviewer has no Approve button; other op kinds rejected). ATTN.open, REPORT.open, BILL.statement are Tier 2.
+
 ## Acceptance tests
 - Given a user of client workspace X Then nothing from client Y is in X's database or Drive folder except suppression hashes (F-S8-03). [Tier 1]
 - Given an agency-managed workspace with the Owner pending or sign-off missing Then nothing can send; given the agency Admin trying to remove the Owner Then refused (F-S8-04, GC-A7). [Tier 1]
@@ -34,7 +38,7 @@ An agency runs outbound for many clients from one login; each client's data stay
 - Given a month of agency activity Then each client gets one usage statement matching the client's own meter and an invoice built only from the agency's fee lines, with no payment step (F-S9-07, R37).
 
 ## Out of scope
-Payment collection or any processor. Rare cases (30 real workspaces memory profile, guest with a different Google account than the shared one beyond the ignored-decision test, guest rejecting after partial approval, agency member removed from one client, disputed usage line edge cases) are in docs/HARDENING_BACKLOG.md.
+Payment collection or any processor; anything that weakens an existing guardrail. Rare cases (30 real workspaces memory profile, guest with a different Google account than the shared one beyond the ignored-decision test, guest rejecting after partial approval, agency member removed from one client, disputed usage line edge cases) are in docs/HARDENING_BACKLOG.md.
 
 ## Checks (lean mode, D200)
 - While building: `pnpm verify:fast`. Once before the PR: `pnpm verify:full`. CI runs the 3-browser e2e; do not also run it locally.
