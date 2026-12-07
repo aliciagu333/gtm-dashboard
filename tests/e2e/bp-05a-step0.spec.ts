@@ -157,6 +157,31 @@ test.describe("Step 0, seed and Series A+ (BP-05a)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("@ctl:STEP0.pattern.confirm editing a fact saves the edited words; an empty edit is refused", async ({ page }) => {
+    // @spec: prompts/BP-05a-research-engine.md Confirm or edit each shared fact
+    const clean = await gotoApp(page, "/setup", at("series_a_plus"));
+    await waitForStorage(page);
+    await page.getByLabel(/import csv/i).setInputFiles(csv(["name,domain", "W1,w1.example", "W2,w2.example", "W3,w3.example"])); // @ctl:STEP0.import.csv
+    await page.getByRole("button", { name: /confirm import/i }).click(); // @ctl:STEP0.import.confirm
+    const facts = page.getByRole("list", { name: /shared facts|pattern/i });
+    await expect(facts.getByRole("listitem")).toHaveCount(2, { timeout: 15_000 });
+    await facts.getByRole("listitem").first().getByRole("button", { name: /^edit$/i }).click(); // @ctl:STEP0.pattern.confirm
+    const box = page.getByRole("textbox", { name: /edit fact/i });
+    await box.fill("   ");
+    await page.getByRole("button", { name: /^save$/i }).click(); // @ctl:STEP0.pattern.confirm
+    await expect(page.getByText(/write the fact/i)).toBeVisible();
+    await expect(box).toHaveAttribute("aria-invalid", "true");
+    await box.fill("Buyers are heads of RevOps at 50-200 person SaaS companies");
+    await page.getByRole("button", { name: /^save$/i }).click(); // @ctl:STEP0.pattern.confirm
+    await expect(facts).toContainText("Buyers are heads of RevOps at 50-200 person SaaS companies");
+    await page.getByRole("button", { name: /looks right/i }).click(); // @ctl:STEP0.pattern.confirm
+    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+    const saved = await dbQuery<{ f: string }>(page, "select jsonb_array_elements_text(payload->'facts') as f from step0_inputs where stage = 'series_a_plus'");
+    expect(saved.map((r) => r.f)).toContain("Buyers are heads of RevOps at 50-200 person SaaS companies");
+    expect(saved).toHaveLength(2);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
   test("step 0 screens pass axe and reflow at 320 px", async ({ page }) => {
     // @spec: prompts/BP-05a design_checks
     await page.setViewportSize({ width: 320, height: 800 });

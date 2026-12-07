@@ -338,6 +338,7 @@ function FactsPanel({
   busy,
   error,
   onNotTrue,
+  onEdit,
   onConfirm,
 }: {
   stage: CompanyStage;
@@ -345,26 +346,60 @@ function FactsPanel({
   busy: boolean;
   error: string | null;
   onNotTrue: (fact: string) => void;
+  onEdit: (fact: string, next: string) => void;
   onConfirm: () => void;
 }) {
+  const [editing, setEditing] = useState<{ fact: string; draft: string; error: string | null } | null>(null);
+  const saveEdit = () => {
+    if (!editing) return;
+    const next = editing.draft.trim();
+    if (!next) return setEditing({ ...editing, error: "Write the fact, or mark it \u201cNot true\u201d." });
+    if (next.length > 500) return setEditing({ ...editing, error: "Keep it under 500 characters." });
+    onEdit(editing.fact, next);
+    setEditing(null);
+  };
   const title = stage === "series_a_plus" ? "The pattern we found" : "Shared facts we found";
   return (
     <section aria-labelledby="facts-h" className="card">
       <h3 id="facts-h">{title}</h3>
-      <p className="wrap">Check each one. Mark anything that isn&rsquo;t right as &ldquo;Not true&rdquo;; the agents only use what you keep.</p>
+      <p className="wrap">Check each one. Edit anything that is nearly right, and mark anything that isn&rsquo;t as &ldquo;Not true&rdquo;; the agents only use what you keep.</p>
       <ul className="plain-list" aria-label="Shared facts">
-        {facts.map((f) => (
-          <li key={f} className="step0-fact">
-            <span className="wrap">{f}</span>
-            <Button contract="STEP0.pattern.confirm" onClick={() => onNotTrue(f)} disabled={busy}>
-              Not true
-            </Button>
-          </li>
-        ))}
+        {facts.map((f, i) =>
+          editing?.fact === f ? (
+            <li key={`${i}:${f}`} className="step0-fact">
+              <input
+                id={`fact-edit-${i}`}
+                type="text"
+                aria-label="Edit fact"
+                value={editing.draft}
+                aria-invalid={editing.error ? true : undefined}
+                aria-describedby={editing.error ? `fact-edit-${i}-error` : undefined}
+                onChange={(e) => setEditing({ ...editing, draft: e.target.value, error: null })}
+              />
+              <Button contract="STEP0.pattern.confirm" onClick={saveEdit} disabled={busy}>
+                Save
+              </Button>
+              <Button contract="STEP0.pattern.confirm" onClick={() => setEditing(null)} disabled={busy}>
+                Cancel
+              </Button>
+              {editing.error ? <FieldError fieldId={`fact-edit-${i}`} message={editing.error} /> : null}
+            </li>
+          ) : (
+            <li key={`${i}:${f}`} className="step0-fact">
+              <span className="wrap">{f}</span>
+              <Button contract="STEP0.pattern.confirm" onClick={() => setEditing({ fact: f, draft: f, error: null })} disabled={busy || editing !== null}>
+                Edit
+              </Button>
+              <Button contract="STEP0.pattern.confirm" onClick={() => onNotTrue(f)} disabled={busy || editing !== null}>
+                Not true
+              </Button>
+            </li>
+          ),
+        )}
       </ul>
       {error ? <p role="alert" className="field-error wrap">{error}</p> : null}
       <div className="action-row">
-        <Button contract="STEP0.pattern.confirm" primary onClick={onConfirm} disabled={busy || facts.length === 0}>
+        <Button contract="STEP0.pattern.confirm" primary onClick={onConfirm} disabled={busy || editing !== null || facts.length === 0}>
           Looks right
         </Button>
       </div>
@@ -527,6 +562,7 @@ function ListsStep({ view, handlers }: { view: Step0View; handlers: Step0Handler
           busy={busy}
           error={factsError}
           onNotTrue={(f) => setFacts((all) => all?.map((x) => (x.text === f ? { ...x, removed: true } : x)) ?? null)}
+          onEdit={(f, next) => setFacts((all) => all?.map((x) => (x.text === f && !x.removed ? { ...x, text: next } : x)) ?? null)}
           onConfirm={() => void onConfirmFacts()}
         />
       ) : null}
