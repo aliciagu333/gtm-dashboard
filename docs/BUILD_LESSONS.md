@@ -37,3 +37,5 @@
 - Run Stryker on just the new files first (`stryker run --mutate "a.ts,b.ts"`); Stryker sandboxes the tree at start, so tests added mid-run are not counted.
 - The cloud git proxy refuses tag pushes (403); record the tests-first commit hash in BUILD_LOG and a D# instead of retrying (D331).
 - e2e of anything stored in the browser database needs a read-only query hook; build it with the first screen that writes, not later (D335).
+- In WebKit, `page.route` misses requests a service worker passes through; use `test.use({ serviceWorkers: "block" })` when stubbing a file the app fetches (D423).
+- Usage saver for CI (Alicia 2026-12-07): wait for CI with one blocking call (`gh pr checks --watch` locally, a PR-activity subscription in cloud), never a polling loop; when a check fails, read only the failing step's last ~200 lines (`gh api repos/aliciagu333/gtm-dashboard/actions/jobs/<job id>/logs | tail -200`), never whole logs or full test reports.

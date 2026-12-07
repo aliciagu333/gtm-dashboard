@@ -28,6 +28,10 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // cross-origin stays on the network
+  // The operator status flag (GC-I2, BP-09b) is never answered from a cache: the browser
+  // fetches it from the network (cache "no-store"), and a missing or unreachable file stops
+  // sending (fail closed) instead of an old cached "on".
+  if (url.pathname === "/status.json") return;
 
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {

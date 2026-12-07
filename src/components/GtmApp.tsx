@@ -46,6 +46,9 @@ interface OpenQuestion {
 // Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
 // demand and stays out of the first-load bundle (UI-92 performance budget).
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
+// BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
+const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
@@ -804,6 +807,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
             <p className="wrap">
               <a href="/data">Where your data lives</a>
             </p>
+            <ReportProblem
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current}
+              version={APP_VERSION}
+              redactNames={[name, email].filter((v): v is string => !!v)}
+            />
           </section>
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {notice ? <StatusLine message={notice} /> : null}

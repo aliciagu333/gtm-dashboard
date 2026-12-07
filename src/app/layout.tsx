@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from "next";
 import "../../docs/design/tokens.css";
 import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { SiteFooter } from "@/components/ds/SiteFooter";
 
 export const metadata: Metadata = {
   title: "GTM dashboard",
@@ -24,6 +25,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         {children}
+        <SiteFooter />
         <ServiceWorker />
       </body>
     </html>
