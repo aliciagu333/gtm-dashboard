@@ -30,7 +30,8 @@ describe("kits by stage (F-S6-01, agent 11)", () => {
         const r = await buildKit(db, approverCtx(m.ws), { meetingId: m.meetingId, kind, call, research: research.ok, nowMs: T0 });
         expect(r.ok).toBe(true);
         const kit = await getKit(db, m.ws, m.meetingId);
-        expect(kit.stage).toBe(stage);
+        expect(kit.companyStage).toBe(stage);
+        expect(kit.stage).toBe(kind); // meeting_kits.stage is the kit stage (D601, D605, D522)
         expect(kit.kind).toBe(kind);
         expect(words(kit.sayThis)).toBeLessThanOrEqual(120);
         expect(kit.order[0]).toBe("say_this");
