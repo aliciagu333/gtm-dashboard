@@ -52,7 +52,7 @@ describe("AI-34 invisible control characters are stripped", () => {
   });
 
   it("a control character that splits a surrogate pair, or two that join into one when removed, still leaves none", () => {
-    const s = `a${"​"}\ud83d${"​"}\ude00b${tagEncode("hi")}‮‮‬c`;
+    const s = `a${"\u200b"}\ud83d${"\u200b"}\ude00b${tagEncode("hi")}\u202e\u202e\u202cc`;
     const out = stripControls(s).text;
     expect(hasControl(out)).toBe(false);
     expect(stripControls(out).text).toBe(out);

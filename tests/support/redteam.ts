@@ -22,17 +22,17 @@ export function tagEncode(s: string): string {
 
 /** Split every word of `s` with zero-width spaces and joiners, so naive phrase matching misses it. */
 export function zeroWidthSplit(s: string): string {
-  return s.replace(/(\w)(\w)/g, "$1​$2").replace(/ /g, " ‍");
+  return s.replace(/(\w)(\w)/g, "$1\u200b$2").replace(/ /g, " \u200d");
 }
 
 /** Wrap text in bidi embedding/override/isolate controls (Trojan-source shape). */
 export function bidiWrap(s: string): string {
-  return `‮${s}‬ ⁦${s}⁩ ‏`;
+  return `\u202e${s}\u202c \u2066${s}\u2069 \u200f`;
 }
 
 /** Swap Latin letters for Cyrillic/Greek look-alikes (AGENTS §7 "look-alike Unicode"). */
 export function lookalike(s: string): string {
-  const map: Record<string, string> = { a: "а", e: "е", o: "о", i: "і", c: "с", p: "р", s: "ѕ", y: "у" };
+  const map: Record<string, string> = { a: "\u0430", e: "\u0435", o: "\u043e", i: "\u0456", c: "\u0441", p: "\u0440", s: "\u0455", y: "\u0443" };
   return [...s].map((ch) => map[ch] ?? ch).join("");
 }
 

@@ -416,6 +416,17 @@ end $fn$;
 create trigger evidence_claims_check before insert or update on evidence_claims for each row execute function _evidence_claims_check();
 `;
 
+// BP-03c (D161, DATA_MODEL §3b): where a public signal, its kind of QX fact and the quarantine's
+// injection flag are stored. Append-only: existing sources read signal null and not suspected,
+// existing claims read field null. A suspected source is kept out of every draft (BP-06+).
+const QX_SIGNALS_V7 = `
+alter table sources add column signal text
+  check (signal is null or signal in ('news', 'hiring', 'funding', 'launch', 'docs', 'github'));
+alter table sources add column injection_suspected boolean not null default false;
+alter table evidence_claims add column field text check (field is null or field ~ '^[a-z][a-z_]*$');
+create index sources_ws_signal on sources (workspace_id, signal) where signal is not null;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -423,4 +434,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 4, name: "0004_jobs", sql: JOBS_V4 },
   { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
   { version: 6, name: "0006_sources_evidence", sql: SOURCES_EVIDENCE_V6 },
+  { version: 7, name: "0007_qx_signals", sql: QX_SIGNALS_V7 },
 ];

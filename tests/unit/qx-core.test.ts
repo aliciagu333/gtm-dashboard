@@ -33,8 +33,8 @@ describe("stripControls (AI-34)", () => {
 
   it("removes each banned character, counts them, and keeps everything else", () => {
     expect(stripControls("plain text")).toEqual({ text: "plain text", removed: 0 });
-    expect(stripControls(`a​b‮c﻿d${tagEncode("x")}e`)).toEqual({ text: "abcde", removed: 5 });
-    expect(stripControls("emoji 😀 stays")).toEqual({ text: "emoji 😀 stays", removed: 0 });
+    expect(stripControls(`a\u200bb\u202ec\ufeffd${tagEncode("x")}e`)).toEqual({ text: "abcde", removed: 4 });
+    expect(stripControls("emoji \u{1f600} stays")).toEqual({ text: "emoji \u{1f600} stays", removed: 0 });
     expect(stripControls("")).toEqual({ text: "", removed: 0 });
   });
 });
