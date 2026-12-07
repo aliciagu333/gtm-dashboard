@@ -5,6 +5,11 @@
 // fails closed: nothing is approved, nothing can send, everyone counts as suppressed, no legal
 // identity, no draft input. So a consumer merged early can never send, approve or draft by
 // accident (BR-10, CC-20). Never weaken a default: tests/unit/contracts/providers.test.ts.
+// Two wiring rules for home prompts: (1) code that runs in the database worker (approval,
+// canSend) gets its own registry, so call registerRealProviders() in the worker entry too, or
+// the worker stays on the fail-closed defaults; (2) notify-founder and events-append throw while
+// not built, so a safety path (pause, opt-out) makes its state change first and notifies after,
+// catching the error, never letting a notification failure undo the safety action.
 import type { ApprovalsReader } from "./approvals";
 import type { SendGate } from "./send-gate";
 import type { LegalIdentityReader } from "./legal-identity";
