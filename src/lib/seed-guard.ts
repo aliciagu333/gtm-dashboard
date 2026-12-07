@@ -1,6 +1,11 @@
 /**
  * Seed guard (CC-32). Seed/test data may only ever run against a local, in-memory
  * or explicitly-local target — never a production address.
+ *
+ * DB-75 (BP-09b): with no server database, this is what keeps seed and sample data out of
+ * real use. The staging site (gtm-dashboard-staging.pages.dev) and the production site
+ * (gtm-dashboard.pages.dev) are not local, so seeding refuses both; seed addresses are
+ * reserved test domains, which the send guard refuses on every deployed site.
  */
 export class SeedEnvError extends Error {
   constructor(target: string) {

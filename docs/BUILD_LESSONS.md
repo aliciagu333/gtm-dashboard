@@ -28,3 +28,13 @@
 - Most "Depends on" lines were order, not need: start a prompt from its `starts_after` in docs/build_queue.json and build against `src/lib/contracts/` fakes; `tests/unit/contracts/dag.test.ts` proves every bug re-test's home still merges first (D184).
 - A required check whose job is skipped counts as passing: any gate job after shards needs `if: ${{ !cancelled() }}` and must check the shards itself (D186).
 - `actions/upload-artifact` v4.4+ skips hidden paths such as `.verify/` unless `include-hidden-files: true` (D186).
+- Stryker incremental mode only notices changes to mutated files and test files; a change to helpers, config or the lockfile needs a full run (D187).
+- A merge of two branches that each carry the same new DECISIONS row keeps both copies without a conflict; run `python3 scripts/validate_context.py` after every docs merge (it is not a CI gate) (D188).
+- The cloud git proxy refuses tag pushes (HTTP 403): push the branch, keep the `bp-NN-tests-first` tag local and name the tests-first commit by SHA in the build log (D304).
+- `@spec` notes must be verbatim substrings of the prompt (CC-14 checks them); never paraphrase with "..." (D302).
+- A fake clock shared by concurrent sleepers must be an ordered timer queue, not `clock += ms`, or every start lands at the end (D302).
+- Keep screen copy from repeating a word an e2e locates by (e.g. "daily limit", "reply check"): Playwright strict mode fails on two matches.
+- Run Stryker on just the new files first (`stryker run --mutate "a.ts,b.ts"`); Stryker sandboxes the tree at start, so tests added mid-run are not counted.
+- The cloud git proxy refuses tag pushes (403); record the tests-first commit hash in BUILD_LOG and a D# instead of retrying (D331).
+- e2e of anything stored in the browser database needs a read-only query hook; build it with the first screen that writes, not later (D335).
+- In WebKit, `page.route` misses requests a service worker passes through; use `test.use({ serviceWorkers: "block" })` when stubbing a file the app fetches (D423).

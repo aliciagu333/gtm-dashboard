@@ -16,6 +16,7 @@ export function Button({
   ariaLabel,
   ariaExpanded,
   ariaControls,
+  disabled: disabledProp,
 }: {
   contract: string;
   children?: ReactNode;
@@ -25,10 +26,11 @@ export function Button({
   ariaLabel?: string;
   ariaExpanded?: boolean;
   ariaControls?: string;
+  disabled?: boolean;
 }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
-  const disabled = pendingUntilHydrated ? !hydrated : undefined;
+  const disabled = disabledProp || (pendingUntilHydrated ? !hydrated : undefined) || undefined;
   return (
     <button
       type="button"

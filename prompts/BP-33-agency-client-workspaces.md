@@ -18,11 +18,11 @@ Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", th
 - docs/spec/DATA_MODEL.md §3a (agencies, agency_members, signoff_decisions), §9 Multi-workspace and agency isolation
 - docs/design/IA.md SCR-36 (lightweight Owner home) and SCR-41 (sign-off page); docs/design/SCREENS_SPEC.md §6 (agency email), §7 (switcher)
 - docs/design/FEATURES.md rows F-S5-09, F-S8-03, F-S8-04, F-S8-09, F-S8-10, F-S8-13, F-S8-16, F-S9-07 (F-S8-09 and F-S9-07: "test set at promotion", R36)
-Feature IDs covered: F-S5-09, F-S8-03, F-S8-04, F-S8-09, F-S8-10, F-S8-13, F-S8-16, F-S9-07. Guardrail IDs enforced: none (re-tests GC-A1, GC-A7).
+Pre-flight D660–D663 (this prompt's plan fixes). Feature IDs covered: F-S5-09, F-S8-03, F-S8-04, F-S8-09, F-S8-10, F-S8-13, F-S8-16, F-S9-07. Guardrail IDs enforced: none (re-tests GC-A1, GC-A7).
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-33`. Every printed row becomes a test, committed and tagged before the code. Key rows: DB-26 (the current workspace is never taken from a URL alone; the opened Drive folder and membership decide), SEC-01 re-test (no data from another client workspace in any table), EM-34 re-test (replies routed to the right client), DB-100 re-test (exports never include other clients). Rows written for the retired server design are re-scoped by BP-32's D#.
+Run `python3 scripts/bugs_for.py BP-33`. Every printed row becomes a test, committed and tagged before the code. Key rows: DB-26 (the current workspace is never taken from a URL alone; the opened Drive folder and membership decide), SEC-01 re-test (no data from another client workspace in any table), EM-34 re-test (replies routed to the right client), DB-100 re-test (exports never include other clients). The rows written for the retired server design are re-scoped by D650 and D662 (the open workspace is the opened Drive folder plus a valid role certificate; no token carries a workspace list; sign-off and invite pages are safe to open); write the tests to those, not to the row text.
 </bug_guards>
 
 <objective>
@@ -31,16 +31,16 @@ An agency can run outbound for many clients from one login, each client's data s
 
 <scope>
 In:
-- Agency client workspaces (F-S8-04): the agency Admin creates a client workspace (a Drive folder they then hand to the client founder with BP-32's hand-off, so the client owns it), flagged agency-managed; the client founder joins as pending Owner and connects their own Gmail on their own device; lightweight Owner home (SCR-36): approvals, replies, kits, weekly report, full app one click away.
+- Agency client workspaces (F-S8-04, D661): the agency is itself a small shared Drive folder (BP-32's design) holding only the roster, invoice settings and invoices, never client data; the agency Admin creates a client workspace (a Drive folder they then hand to the client founder with BP-32's hand-off, or its guided-rebuild fallback if folders cannot be transferred, so the client owns it; a client who never accepts leaves it blocked with "waiting for {name}"), flagged agency-managed; the client founder joins as pending Owner and connects their own Gmail on their own device; lightweight Owner home (SCR-36): approvals, replies, kits, weekly report, full app one click away.
 - Isolation (F-S8-03): one Drive folder and one on-device database per client; per-client voice, lessons, rubrics, do-not-contact and proof; an agency device's shared suppression hash set is the only thing that crosses.
-- Sign-off (F-S8-13): the Owner or agency Admin shares a sign-off file with a guest's Google account (comment-free, one decisions file they can write); the guest signs in on the SCR-41 page, approves or rejects ICP, account sample and message angles with notes; every decision logged; expiry 30 days with revoke and extend (Drive permission expiry or removal); the workspace can't send before a logged sign-off; no approval on silence. Guests without a Google account: the Owner records the guest's decisions with their own sign-in, marked "recorded by {Owner}".
+- Sign-off (F-S8-13, D660): DATA_MODEL `signoff_links` becomes `signoff_shares` (no token or password columns) and `signoff_decisions` gains `recorded_by`; the Owner or agency Admin shares a sign-off file with a guest's Google account (comment-free, one decisions file they can write, expiring through Drive's `expirationTime`; a decision counts only when the file's `lastModifyingUser` is that guest and a strict schema passes, notes shown as text); the guest signs in on the SCR-41 page, approves or rejects ICP, account sample and message angles with notes; every decision logged; expiry 30 days with revoke and extend (Drive permission expiry or removal); the workspace can't send before a logged sign-off; no approval on silence. Guests without a Google account: the Owner records the guest's decisions with their own sign-in, marked "recorded by {Owner}".
 - Per-client weekly report (F-S8-10): one per workspace, same content rules as Last week, built on the device that opens it.
-- Cross-client "needs attention" list (F-S8-16) on the agency member's device: counts only (approvals waiting, replies, risks) per client workspace they can open.
-- Hide chosen reply categories from the client view (F-S5-09).
-- Compliance review step (F-S8-09): optional per workspace; a member with the `compliance_reviewer` flag (D117: a flag on an Admin or Member membership, set only by the Owner) checks factual claims on drafts before the Owner sees them; decisions logged; never approves sends.
-- Agency billing per client (F-S9-07): monthly usage statements per client (sends, research runs, AI cost from the cost meter) and a downloadable invoice (PDF and CSV) the agency sends with their own tools; no payment processing in the product.
+- Cross-client "needs attention" list (F-S8-16) on the agency member's device: counts only (approvals waiting, replies, risks) per client workspace they can open, read from one small `attention` counts file per client folder (written by the client's Owner device and any device with that workspace open) with one Drive listing call; a device opens one workspace database at a time, so 30 clients never means 30 open databases (D661).
+- Hide chosen reply categories from the client view (F-S5-09, D662): the lightweight Owner home and weekly report only, never the Owner's reply inbox; opt-out, unsubscribe and bounce categories cannot be hidden.
+- Compliance review step (F-S8-09): optional per workspace; a member with the `compliance_reviewer` flag (D117: a flag on an Admin or Member membership, set only by the Owner) checks factual claims on drafts before the Owner sees them; decisions logged; never approves sends; `approve_*` refuses while the review is on and the draft's current content hash has no "Claims OK", and an edit voids the decision (D662).
+- Agency billing per client (F-S9-07, D663): one monthly usage statement per client (sends, research runs, meetings, and the client's AI cost shown as information, "paid with your own key, not billed", because members use their own keys) and a downloadable invoice whose total comes only from the agency's own fee lines; numbered `{YYYYMM}-{client}-{n}` with revisions; a disputed line keeps its original amount in an append-only adjustment; PDF is the browser's Save as PDF from a print stylesheet (no new dependency) and CSV uses the shared safe writer; no payment processing in the product.
 Out (do NOT do): payment collection, card entry or any payment processor; anything that weakens an existing guardrail.
-Be ambitious inside the scope: 30 client workspaces, a client who never accepts, an expired sign-off share, a guest who rejects after a partial approval, an agency member removed from one client only, and a client disputing a usage line.
+Be ambitious inside the scope: 30 client workspaces (memory stays flat while switching), a client who never accepts, a guest signing in with a different Google account than the one the file was shared with, an expired sign-off share, a guest who rejects after a partial approval, an agency member removed from one client only, and a client disputing a usage line.
 </scope>
 
 <steps>
@@ -80,7 +80,10 @@ Be ambitious inside the scope: 30 client workspaces, a client who never accepts,
 - Given hidden categories Then they are absent from the client's view (F-S5-09).
 - Given compliance review on Then every draft passes the reviewer before the Owner sees it, and the reviewer can never approve a send (F-S8-09, GC-A1).
 - Given a Member without the compliance_reviewer flag Then "Claims OK" / "Needs change" are hidden and their review ops are rejected; Given the flag set by the Owner Then they appear; Given an Admin trying to set the flag Then refused (D117).
-- Given a month of agency activity Then each client gets a usage statement matching the cost meter and a downloadable invoice, with no payment step in the product (F-S9-07, R37).
+- Given a month of agency activity Then each client gets one usage statement whose counts match the client's own meter and a downloadable invoice built only from the agency's fee lines, with no payment step in the product (F-S9-07, R37, D663).
+- Given a sign-off decision written by a Google account other than the invited guest, or after expiry, Then it is ignored and logged (F-S8-13, D660).
+- Given 30 client workspaces Then the cross-client list loads from counts files only and never opens more than one workspace database at a time (F-S8-16, D661).
+- Given compliance review on and a draft edited after "Claims OK" Then approval is refused until reviewed again (F-S8-09, D662).
 - Given any control in the contract When used Then the screen and data change as its row says (BR-2).
 </acceptance_tests>
 
@@ -94,7 +97,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 11/11 — pasted output.
+- Acceptance tests passed: 14/14 — pasted output.
 - Bug-register rows for BP-33 (home + also) with a passing test: 100% — `bugs_for.py BP-33 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
