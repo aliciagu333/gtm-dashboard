@@ -38,6 +38,12 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "SUPP.add", "route": "/settings", "roles": ["owner"] },
+    { "id": "SUPP.import", "route": "/settings", "roles": ["owner"] },
+    { "id": "SUPP.export", "route": "/settings", "roles": ["owner"] },
+    { "id": "MANUAL.check", "route": "/", "roles": ["owner"] },
+    { "id": "HEALTH.resume", "route": "/settings", "roles": ["owner"] },
+    { "id": "BOUNCE.suggest", "route": "/accounts", "roles": ["owner"] }
   ]
 }
