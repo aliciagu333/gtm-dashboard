@@ -17,8 +17,8 @@ How to add: each prompt-rewrite thread edits only its own section, one bullet pe
 - BP-13b: combined-failure drills: Safari purge while a send session was open; corrupt newest backup plus an opt-out in between (was: BP-13b "Be ambitious")
 - BP-14: LinkedIn layout change breaking the extension's focused-box detection; extension installed but notice not accepted (covered by the "Paste for me" error cell); an opt-out arriving while the list is open on a second tab (was: BP-14 "Be ambitious"; the stale-tab Copy refusal stays an acceptance test)
 - BP-15: a reply forwarded by a colleague; a one-word "stop" in other languages beyond the ≥8 non-English set; an auto-reply that quotes the email in an unusual encoding; two replies in a minute; a model outage mid-triage beyond the AI-70 re-test (was: BP-15 "Be ambitious")
-- BP-15: growing the labelled reply set past the tests-ahead 120 (e.g. Alicia's private anonymized set) (was: BP-15 context, optional)
-- Tests-ahead branches now partly Tier 2 hardening (D197, D200): BP-14 `UI-14`, `bp-14-list.test.ts` and the layout parts of `tests/e2e/bp-14-linkedin.spec.ts`; BP-15 `UI-33`, `UI-40`, `UI-53`, `UI-93` bug tests and the card-layout parts of `tests/e2e/bp-15-replies.spec.ts`; BP-13 `UI-13`, `SEC-14`/`EM-59`/`JOB-40` re-tests stay (Tier 1). Keep them if already passing; do not extend them.
+- BP-15: growing the labelled reply set past 120 (e.g. Alicia's private anonymized set) (was: BP-15 context, optional)
+- Tests-ahead branches now partly Tier 2 hardening (D197, D200): BP-14 `UI-14`, `bp-14-list.test.ts` and the layout parts of `tests/e2e/bp-14-linkedin.spec.ts`; BP-15 `UI-40` (its only Tier 2 row) and the card-layout parts of `tests/e2e/bp-15-replies.spec.ts`; BP-13 `UI-13`, `SEC-14`/`EM-59`/`JOB-40` re-tests stay (Tier 1). Keep them if already passing; do not extend them.
 
 ## Batch BP-16 to BP-20
 

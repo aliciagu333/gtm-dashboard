@@ -19,7 +19,7 @@ Anyone who says stop — by link, by reply or by bouncing — is never emailed a
 </objective>
 
 <tier>
-Whole prompt is Tier 1 (compliance, sending, restore). Tests first and tag/hash in the build log, a bug test for every Tier 1 row of `python3 scripts/bugs_for.py BP-13` (Home and Also lists only; ignore Standing), a contract row + e2e (screen and database) for every control below, full reviewer checklist. Do not read DECISIONS.md or BUG_PREVENTION.md whole. Read only GUARDRAILS_CODE.md GC-D1…D7, GC-E1, GC-E2, GC-C3, GC-C4 and DATA_MODEL.md §3d, §3b workspace_dnc, §3c health_events, §5 suppress()/is_suppressed().
+Whole prompt is Tier 1 (compliance, sending, restore). Tests first and tag/hash in the build log, a bug test for every Tier 1 row of `python3 scripts/bugs_for.py BP-13` (Home and Also lists only; ignore Standing), a contract row + e2e (screen and database) for every control below, full reviewer checklist. Do not read DECISIONS.md or BUG_PREVENTION.md whole. Read only GUARDRAILS_CODE.md GC-D1…D7 (GC-D6 re-test), GC-E1, GC-E2, GC-C3, GC-C4 and DATA_MODEL.md §8 (opt-out survives everything), §3d, §3b workspace_dnc, §3c health_events, §5 suppress()/is_suppressed().
 </tier>
 
 <must_work>
@@ -71,6 +71,7 @@ Controls (Owner only; each needs a registry row and an e2e checking screen and d
 </acceptance_tests>
 
 <checks>
+Tier 1 parts keep: acceptance tests carry `@spec:` tags and contract rows have state drivers, all in the tests-first commit; `git diff <tests-first-hash> -- tests/acceptance tests/bugs tests/contracts tooling/rail-fixtures` shows no change after it; Tier 1 KPIs: acceptance tests passed N/N and controls without a proven contract test = 0.
 Evidence (command and output) in docs/build-log/BP-13.md: `pnpm verify:fast` while building; `pnpm verify:full` once on the final tree; `python3 scripts/bugs_for.py BP-13 --check`; `python3 scripts/validate_context.py`. Rely on CI for 3-browser e2e. Reviewer agent in fresh context.
 </checks>
 

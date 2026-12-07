@@ -4,6 +4,7 @@ Recommended effort: high (Tier 1: backup, restore, send safety)
 Status: lean rewrite (D200, D481). Same Tier 1 tests as before; combined-failure drills moved to docs/HARDENING_BACKLOG.md.
 
 <critical>
+- GC-D1, GC-B6 and GC-J1 are re-tested under failure; no drill may ever produce a second email or an email to an opted-out person.
 - Proves the "it remembers, it saves" promises under failure, on real browser engines, before more is built on top.
 - An opt-out made at any time survives every restore; nothing can be sent to that person after any recovery path.
 - One founder per workspace (D118). No server, no paid service (R37).
@@ -57,6 +58,7 @@ New product features; any server or paid service. Combined-failure drills (Safar
 </acceptance_tests>
 
 <checks>
+Tier 1 parts keep: acceptance tests carry `@spec:` tags and contract rows have state drivers, all in the tests-first commit; `git diff <tests-first-hash> -- tests/acceptance tests/bugs tests/contracts tooling/rail-fixtures` shows no change after it; Tier 1 KPIs: acceptance tests passed N/N and controls without a proven contract test = 0.
 Evidence in docs/build-log/BP-13b.md: `pnpm verify:fast` while building; `pnpm verify:full` once on the final tree; `python3 scripts/bugs_for.py BP-13b --check`; `python3 scripts/validate_context.py`; the dry-run output. Rely on CI for 3-browser e2e. Reviewer agent in fresh context.
 </checks>
 
