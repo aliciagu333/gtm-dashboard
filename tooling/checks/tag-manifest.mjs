@@ -1,4 +1,5 @@
-// BR-1: the locked test/fixture files committed at each `*-tests-first` tag must
+// BR-1: the locked test/fixture files committed at each `*-tests-first` tag (or its re-issued
+// `*-tests-first-rN` form, used when the original tag name is taken by a stray tag, D304) must
 // stay byte-identical afterwards. CI fails if any file present at a tag was later
 // modified, deleted or renamed (adding new files is allowed).
 import { execSync } from "node:child_process";
@@ -18,7 +19,7 @@ export function checkTagManifest({ root = process.cwd() } = {}) {
   const violations = [];
   let tags = [];
   try {
-    tags = execSync("git tag -l '*-tests-first'", { cwd: root, encoding: "utf8" })
+    tags = execSync("git tag -l '*-tests-first' '*-tests-first-r[0-9]*'", { cwd: root, encoding: "utf8" })
       .split("\n")
       .filter(Boolean);
   } catch {

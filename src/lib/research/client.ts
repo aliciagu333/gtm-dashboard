@@ -18,7 +18,9 @@
  *    at once, and each reservation is settled to the cost the response's usage fields report.
  */
 import { callModel, type CallModelDeps } from "../ai/client";
-import { MODEL_REGISTRY, costUsd, modelForTier } from "../ai/registry";
+import { MODEL_REGISTRY, modelForTier } from "../ai/registry";
+import { PRICE_TABLE, costFromUsage, priceFor, tierPrices } from "../cost/prices";
+import { reserve as ledgerReserve, settle as ledgerSettle } from "../cost/reservation";
 import type { ModelResult, Tier } from "../ai/types";
 import type { Db } from "../db/open";
 import type {
@@ -34,8 +36,8 @@ import { hostOf, isBlockedUrl } from "./denylist";
 import { DEFAULT_SEARCH_MAX_USES, FETCH_MAX_CONTENT_TOKENS, SEARCH_MAX_USES_CEILING, webFetchTool, webSearchTool } from "./tools";
 import { storeSource } from "./store";
 
-/** Web search price (Anthropic pricing: $10 per 1,000 searches). */
-export const WEB_SEARCH_USD = 0.01;
+/** Web search price, from the versioned price table ($10 per 1,000 searches). */
+export const WEB_SEARCH_USD = PRICE_TABLE.webSearchPerSearch;
 /** Fetches per host in one research run (politeness; GitHub pages count like any other host). */
 export const PER_HOST_FETCH_LIMIT = 5;
 /** Output tokens a research call may use; the model's own text is discarded anyway. */
@@ -98,16 +100,16 @@ interface Block {
   [k: string]: unknown;
 }
 
-/** The searches a response says ran (usage.server_tool_use.web_search_requests). */
-function searchRequests(r: ModelResult): number {
-  const stu = r.usage?.server_tool_use as { web_search_requests?: unknown } | undefined;
-  const n = Number(stu?.web_search_requests ?? 0);
-  return Number.isFinite(n) && n > 0 ? n : 0;
+/** What a call cost, from its usage fields (BP-03d's price table: tokens, cache, web searches). */
+export function actualCostUsd(r: ModelResult): number {
+  return costFromUsage(r.model, r.usage).usd;
 }
 
-/** What a call cost, from its usage fields: tokens at the model's price plus searches. */
-export function actualCostUsd(r: ModelResult): number {
-  return costUsd(r.model, r.usage) + searchRequests(r) * WEB_SEARCH_USD;
+/** Input and output price per token for a call of this many input tokens (long-context tier aware). */
+function perToken(tier: Tier, inTok: number): { input: number; output: number } {
+  const price = priceFor(modelForTier(tier, MODEL_REGISTRY).id);
+  const { prices } = tierPrices(price, inTok);
+  return { input: prices.input / 1e6, output: prices.output / 1e6 };
 }
 
 function promptTokens(text: string): number {
@@ -116,19 +118,37 @@ function promptTokens(text: string): number {
 
 /** Worst-case cost of one web search call (D159): searches, their results, the prompt, the output. */
 export function estimateSearchUsd(opts: { query: string; maxUses: number; tier?: Tier }): number {
-  const spec = modelForTier(opts.tier ?? "small", MODEL_REGISTRY);
   const inTok = promptTokens(opts.query) + opts.maxUses * SEARCH_RESULT_TOKENS_PER_USE;
-  const outTok = SEARCH_MAX_TOKENS;
+  const outTok = SEARCH_MAX_TOKENS * 2;
+  const p = perToken(opts.tier ?? "small", inTok);
   // A max_tokens stop is retried once at twice the budget (AI-03), so allow for two turns.
-  return opts.maxUses * WEB_SEARCH_USD + 2 * ((inTok / 1e6) * spec.inPerMTok + (outTok * 2 / 1e6) * spec.outPerMTok);
+  return opts.maxUses * WEB_SEARCH_USD + 2 * (inTok * p.input + outTok * p.output);
 }
 
 /** Worst-case cost of one web fetch call (D159): the whole capped page at input price, plus output. */
 export function estimateFetchUsd(opts: { url: string; tier?: Tier }): number {
-  const spec = modelForTier(opts.tier ?? "small", MODEL_REGISTRY);
   const inTok = promptTokens(opts.url) + FETCH_MAX_CONTENT_TOKENS;
   const outTok = FETCH_MAX_TOKENS * 2;
-  return 2 * ((inTok / 1e6) * spec.inPerMTok + (outTok / 1e6) * spec.outPerMTok);
+  const p = perToken(opts.tier ?? "small", inTok);
+  return 2 * (inTok * p.input + outTok * p.output);
+}
+
+/**
+ * reserve/settle wired to BP-03d's cost ledger for job kind "research" (GC-G3): a refusal carries
+ * BP-03d's code (cost_cap, spend_paused), and settlement records the real cost on the ledger row.
+ */
+export function ledgerCostDeps(
+  db: Db,
+  ws: string,
+  opts: { nowMs: () => number; zone: string; runId?: string | null },
+): Pick<ResearchDeps, "reserve" | "settle"> {
+  return {
+    reserve: async (usd) => {
+      const r = await ledgerReserve(db, { ws, kind: "research", usd, nowMs: opts.nowMs(), zone: opts.zone, runId: opts.runId ?? null });
+      return r.ok ? { ok: true, ledgerId: r.ledgerId } : { ok: false, code: r.code, message: r.message };
+    },
+    settle: (ledgerId, actualUsd) => ledgerSettle(db, ledgerId, actualUsd, { runId: opts.runId ?? null }),
+  };
 }
 
 function searchPrompt(query: string): string {

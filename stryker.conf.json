@@ -17,6 +17,8 @@
     "src/lib/backup/verify*.ts",
     "src/lib/backup/restore-chooser*.ts",
     "src/lib/cost/reservation*.ts",
+    "src/lib/cost/prices.ts",
+    "src/lib/cost/guarded.ts",
     "src/lib/ai/keystore.ts",
     "src/lib/ai/client.ts",
     "src/lib/jobs/queue.ts",
