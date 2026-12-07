@@ -296,7 +296,7 @@
       "id": "BP-09b",
       "title": "Ops for a static site: free hosting (staging + production), OAuth clients per environment, security headers, \"Report a problem\", privacy page, Search Console",
       "prompt": "prompts/BP-09b-static-site-ops.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-09"
       ],

@@ -20,6 +20,7 @@ import { captureHealth, type CaptureView } from "@/lib/mail/capture";
 import { runReplyCheck, type CapturedReply } from "@/lib/mail/reply-check";
 import { readWatcher, confirmWatcher, watcherStatus, type WatcherState } from "@/lib/mail/watcher";
 import { startSendSession, sessionAllows, type SendSession } from "@/lib/send/session";
+import { readOperatorStatus, operatorAllows, operatorBlockMessage, type OperatorCheck } from "@/lib/ops/operator-status";
 import { reapStaleSending, reconcileSends, unconfirmedSends, decideUnknown, type SendRow } from "@/lib/send/outbox";
 
 export interface SendingState {
@@ -32,6 +33,8 @@ export interface SendingState {
   sessionAction: "start" | "keep" | null;
   /** This tab has no fresh Google access for Gmail (after a reload or after about an hour). */
   needsGoogle: boolean;
+  /** Set when the operator flag (GC-I2, public/status.json) stopped or refused sending. */
+  operatorMessage: string | null;
 }
 
 export interface SendingDeps {
@@ -45,11 +48,17 @@ export interface SendingDeps {
   /** Under Playwright: the fake Gmail transport. Otherwise the real fetch transport is used. */
   transport?: GmailTransport;
   notify?: (r: CapturedReply) => void;
+  /** The operator flag reader (GC-I2). Defaults to fetching /status.json (no-store). */
+  readOperator?: () => Promise<OperatorCheck>;
 }
 
 export class SendingController {
   readonly gmail: GmailAdapter;
   private session: SendSession | null = null;
+  /** The last operator-flag check (GC-I2); a running session needs one from the last 60 s. */
+  private operator: OperatorCheck | null = null;
+  /** The operator's words after the flag refused or stopped sending, until a start succeeds. */
+  private operatorMessage: string | null = null;
   private readonly d: SendingDeps;
 
   constructor(d: SendingDeps) {
@@ -58,11 +67,19 @@ export class SendingController {
   }
 
   async state(): Promise<SendingState> {
+    if (!this.operator) {
+      // On open: read the flag once so an "off" flag shows on the Sending panel before any click.
+      const first = await this.checkOperator();
+      if (!first.ok) this.operatorMessage = first.message;
+    }
+    // A running session needs an "on" operator check from the last 60 s (GC-I2): a stale one is
+    // read again now, and off or unreachable stops the session.
+    if (this.session && !operatorAllows(this.operator, this.d.nowMs())) await this.recheckOperator();
     const now = this.d.nowMs();
     const mailbox = await getActiveMailbox(this.d.db);
     const w = watcherStatus(mailbox?.watcherLastRunAtMs ?? null, now);
     const token = this.d.getToken();
-    const gate = sessionAllows(this.session, token, { nowMs: now, zone: this.d.zone });
+    const gate = sessionAllows(this.session, token, { nowMs: now, zone: this.d.zone, operator: this.session ? this.operator : undefined });
     return {
       mailbox,
       capture: captureHealth(mailbox, now),
@@ -71,11 +88,41 @@ export class SendingController {
       session: gate.ok ? this.session : null,
       sessionAction: gate.ok ? null : this.session && gate.code === "KEEP_SENDING" ? "keep" : "start",
       needsGoogle: !!mailbox && (!token || needsRenewal(token, now)),
+      operatorMessage: this.operatorMessage,
     };
+  }
+
+  /** Read the operator flag now (GC-I2). Never throws: a failed read is a fail-closed check. */
+  async checkOperator(): Promise<OperatorCheck> {
+    let check: OperatorCheck;
+    try {
+      check = this.d.readOperator ? await this.d.readOperator() : await readOperatorStatus({ nowMs: this.d.nowMs });
+    } catch {
+      check = { ok: false, reason: "unreachable", message: operatorBlockMessage(null), checkedAtMs: this.d.nowMs() };
+    }
+    this.operator = check;
+    return check;
+  }
+
+  /** The flag turned off or could not be read: the session ends; Start sending checks again. */
+  private stopForOperator(message: string): void {
+    this.session = null;
+    this.operatorMessage = message;
+  }
+
+  /**
+   * During a session the flag is re-read on every tick (every 60 s, within OPERATOR_RECHECK_MS
+   * of the last check); off or unreachable stops the session at once.
+   */
+  private async recheckOperator(): Promise<void> {
+    if (!this.session) return;
+    const check = await this.checkOperator();
+    if (!operatorAllows(check, this.d.nowMs())) this.stopForOperator(operatorBlockMessage(check));
   }
 
   /** On open and every 60 s: watcher labels first, then replies, then stuck sends. */
   async tick(opts: { opening?: boolean } = {}): Promise<void> {
+    await this.recheckOperator();
     const mailbox = await getActiveMailbox(this.d.db);
     if (!mailbox || mailbox.pausedReason) return;
     const now = this.d.nowMs();
@@ -127,6 +174,7 @@ export class SendingController {
     const mailbox = await getActiveMailbox(this.d.db);
     if (!mailbox) return { ok: false, message: "Connect Gmail first." };
     const r = await startSendSession(this.d.db, this.d.ctx, {
+      operator: () => this.checkOperator(),
       clicked: true,
       token: this.d.getToken(),
       lease: await this.lease(),
@@ -136,8 +184,12 @@ export class SendingController {
       gmail: this.gmail,
       mailboxId: mailbox.id,
     });
-    if (!r.ok) return { ok: false, message: r.message };
+    if (!r.ok) {
+      if (r.code === "operator_off" || r.code === "operator_unreachable") this.stopForOperator(r.message);
+      return { ok: false, message: r.message };
+    }
     this.session = r.session;
+    this.operatorMessage = null;
     await reapStaleSending(this.d.db, { currentSessionId: r.session.id, nowMs: this.d.nowMs() });
     return { ok: true, untilMs: r.session.untilMs };
   }
