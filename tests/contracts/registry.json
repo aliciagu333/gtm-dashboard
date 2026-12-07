@@ -1,5 +1,5 @@
 {
-  "comment": "Control inventory registry (rail BR-2), scoped to Tier 1 by two-tier testing (D197, docs/TESTING_TIERS.md). Every rendered Tier 1 data-contract must appear here (tracked) and be exercised by a test tagged @ctl:<id>; Tier 2 controls need neither and are covered by the founder-journey e2e. Fails closed: a control is Tier 2 only if it matches tier2Patterns (and no tier1Patterns exception) or carries \"tier\": 2; every other id is Tier 1. Adding a tier2 pattern needs a D#. Generated for BP-03a, BP-03d, BP-03e, BP-04a, BP-04b, BP-05a and BP-05b from their <interaction_contract> table plus the controls earlier prompts render. Gallery-only controls are flagged non_production.",
+  "comment": "Control inventory registry (rail BR-2), scoped to Tier 1 by two-tier testing (D197, docs/TESTING_TIERS.md). Every rendered Tier 1 data-contract must appear here (tracked) and be exercised by a test tagged @ctl:<id>; Tier 2 controls need neither and are covered by the founder-journey e2e. Fails closed: a control is Tier 2 only if it matches tier2Patterns (and no tier1Patterns exception) or carries \"tier\": 2; every other id is Tier 1. Adding a tier2 pattern needs a D#. Generated for BP-03a, BP-03d, BP-03e, BP-04a, BP-04b, BP-05a and BP-05b from their <interaction_contract> table plus the controls earlier prompts render. Gallery-only controls are flagged non_production. BP-24 (D575): WEEK, CMDK, TIP, REJECTED, DIFF and HEALTH are Tier 2 (guided week, command menu, tips, review helpers: they navigate, read or save a local preference); SAMPLE stays Tier 1 (it gates sample mode).",
   "tier1Patterns": [
     "^(SEND|OUTBOX|APPROVE|BULK|GMAIL|WATCHER|CAPTURE|OPTOUT|SUPPRESS|DATA|KEY|AUTH|AUDIT|PERM|COST|SEQ|CAP)\\.",
     "^SETTINGS\\.(cost|keys|defaults)(\\.|$)",
@@ -8,7 +8,8 @@
     "^SHELL\\.(signout|switcher)$"
   ],
   "tier2Patterns": [
-    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\.",
+    "^(WEEK|CMDK|TIP|REJECTED|DIFF|HEALTH)\\."
   ],
   "generatedFor": "BP-05b",
   "controls": [

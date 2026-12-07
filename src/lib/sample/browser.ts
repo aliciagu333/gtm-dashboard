@@ -59,3 +59,22 @@ export async function deleteSampleIdb(e2e: boolean): Promise<void> {
   }
   for (const n of names) await deleteIdb(n);
 }
+
+/** The open sample database, so "Clear sample data" can close it before deleting it. */
+let activeSample: { close: () => Promise<void> } | null = null;
+
+export function setActiveSampleDb(db: { close: () => Promise<void> } | null): void {
+  activeSample = db;
+}
+
+export async function closeActiveSampleDb(): Promise<void> {
+  const db = activeSample;
+  activeSample = null;
+  await db?.close().catch(() => undefined);
+}
+
+/** Reload into (or out of) the sample. The storage marker is cleared first, so nothing reads the old page as ready. */
+export function reloadForSample(): void {
+  if (typeof document !== "undefined") delete document.body.dataset.storage;
+  window.location.reload();
+}

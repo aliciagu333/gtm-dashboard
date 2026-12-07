@@ -986,3 +986,36 @@ input:not([type]) {
   margin: var(--space-3) 0;
   list-style: none;
 }
+
+/* ---- BP-24: sample banner, command menu, highlights --------------------------- */
+.sample-banner {
+  background: var(--warning-background);
+}
+
+.cmdk-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.cmdk-item {
+  width: 100%;
+  text-align: left;
+}
+
+.likely-edit {
+  color: inherit;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.draft-text ins {
+  text-decoration: underline;
+  background: var(--accent);
+}
+
+.draft-text del {
+  color: var(--muted-foreground);
+}

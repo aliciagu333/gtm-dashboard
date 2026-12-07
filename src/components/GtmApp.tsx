@@ -47,6 +47,12 @@ import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
+import { sampleEntry, enterSampleSession, reloadForSample, setActiveSampleDb, type SampleEntry } from "@/lib/sample/browser";
+import { setAppMode } from "@/lib/auth/mode";
+import { SampleBanner } from "./extras/SampleBanner";
+import { CommandMenu, CMDK_EVENT } from "./extras/CommandMenu";
+import { GuidePanel, TipCard, ReviewHelpers } from "./extras/TodayExtras";
+import { SampleSettings } from "./extras/SampleSettings";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
 registerRealProviders();
@@ -81,7 +87,48 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
+type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account";
+
+/**
+ * BP-24: every page gets the "Sample data" banner while the sample is open (D571) and the ⌘K
+ * menu and "?" sheet (D572), around the page itself.
+ */
+export function GtmApp({ page }: { page: PageName }) {
+  const [entry, setEntry] = useState<SampleEntry | null>(null);
+  const [e2e, setE2e] = useState(false);
+  useEffect(() => {
+    setEntry(sampleEntry());
+    setE2e(!!readE2EConfig(APP_ENV));
+  }, []);
+  return (
+    <>
+      {entry ? <SampleBanner entry={entry} email={null} e2e={e2e} /> : null}
+      <CommandMenu
+        role="owner"
+        mode={entry ? "sample" : "connected"}
+        buttonless
+        onRun={(r) => {
+          if (r === "sample") {
+            enterSampleSession("founder");
+            reloadForSample();
+          }
+        }}
+      />
+      <GtmAppPage page={page} sample={entry} />
+    </>
+  );
+}
+
+/** The Search button in an app bar: opens the one command menu the wrapper mounts. */
+function SearchButton() {
+  return (
+    <button type="button" className="btn" data-contract="CMDK.open" onClick={() => window.dispatchEvent(new Event(CMDK_EVENT))}>
+      Search
+    </button>
+  );
+}
+
+function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | null }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -195,6 +242,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
 
     // Signing in does not need the database — render the right screen immediately so the
     // sign-in buttons (or the connected view) never wait on storage opening.
+    // BP-24 (D571): the sample opens its own database; nothing real is touched.
+    const sampleNow = sampleEntry();
+    setAppMode(sampleNow ? "sample" : "signed_out");
     if (cfg?.autoSignedIn) {
       const token: GoogleToken = {
         accessToken: "ya29.e2e",
@@ -206,10 +256,49 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       sharedRef.current.set(token);
       setEmail(token.email);
       setName(cfg.name ?? token.email);
-      setPhase("connected");
+      setPhase(sampleNow ? "sample" : "connected");
+      if (!sampleNow) setAppMode("connected");
     } else {
-      setPhase("signed_out");
+      setPhase(sampleNow ? "sample" : "signed_out");
     }
+
+    // BP-24 (D571): the sample's own database. No backup manager, no real providers, no e2e
+    // seeds and no Gmail: only what each page reads to show the demo company.
+    const openSamplePage = async (c: E2EConfig | null): Promise<void> => {
+      const { initSampleDb } = await import("@/lib/app/browser-db");
+      const db = await initSampleDb({ e2e: !!c });
+      if (cancelled) {
+        await db.close();
+        return;
+      }
+      setActiveSampleDb(db);
+      dbRef.current = db;
+      if (c) (await import("@/lib/app/cost-view")).exposeTestDb(db);
+      const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+      wsIdRef.current = ws;
+      if (page === "home") {
+        const view = await (await import("@/lib/app/stage-view")).loadTodayView(db, ws, false);
+        if (cancelled) return;
+        setToday(view);
+        setPlain(view.plain);
+      } else if (page === "setup") {
+        const api = (await import("@/lib/app/setup-view")).createSetupApi(db, ws, null, null);
+        const view = await api.load();
+        if (!cancelled) setSetup({ api, view });
+      } else if (page === "accounts") {
+        const { loadAccountsInitial } = await import("@/lib/app/accounts-initial");
+        const initial = await loadAccountsInitial(db, ws, { search: window.location.search, locale: navigator.language || "en-US", failRead: false });
+        if (!cancelled) setAccountsInitial(initial);
+      } else if (page === "account") {
+        const id = new URLSearchParams(window.location.search).get("id") ?? "";
+        const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [ws, id]);
+        if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
+      }
+      if (cancelled) return;
+      if (page === "accounts" || page === "account") setAccountsWs(ws);
+      setReady(true);
+      document.body.dataset.storage = "ready";
+    };
 
     // Open the local database and wire the backup manager in the background. The storage
     // stack (PGlite + Drive backup) is a large dependency, so it is loaded on demand with
@@ -236,6 +325,10 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             import("@/lib/backup/drive-transport"),
             import("@/lib/backup/manager"),
           ]);
+        if (sampleNow) {
+          await openSamplePage(cfg);
+          return;
+        }
         const db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
         dbRef.current = db;
@@ -483,7 +576,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
 
   const onSample = useCallback(() => {
     setError(null);
-    setPhase("sample");
+    // BP-24 (D571): a visitor opens the sample in its own database; clearing it returns to sign-in.
+    enterSampleSession("visitor");
+    reloadForSample();
   }, []);
 
   const onBackupNow = useCallback(async () => {
@@ -885,14 +980,20 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       <div className="shell-body">
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
-          <StatusChip status={chip} onFix={onBackupNow} />
+          <div className="appbar-tools">
+            <SearchButton />
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </div>
         </header>
       <main>
         <h1>Settings</h1>
         {!ready ? (
           <StatusLine message="Loading your settings…" />
+        ) : sample ? (
+          <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample />
         ) : (
           <>
+            <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample={false} />
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
             <AiKeyPanel
               keyMasked={keyMasked}
@@ -958,7 +1059,10 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         <div className="shell-body">
           <header className="appbar">
             <span className="appbar-name wrap">{name}</span>
-            <StatusChip status={chip} onFix={onBackupNow} />
+            <div className="appbar-tools">
+              <SearchButton />
+              <StatusChip status={chip} onFix={onBackupNow} />
+            </div>
           </header>
           <main>
             {page === "accounts" ? (
@@ -1016,6 +1120,13 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           Your data is in this browser and your Google Drive. AI requests go to Anthropic with your key. Email goes
           through your Gmail. We never receive any of it.
         </p>
+        {sample ? (
+          <p className="notice wrap">
+            You&rsquo;re looking at the sample company. Sample data is never backed up, exported or sent; your own data and its
+            backups are not touched.
+          </p>
+        ) : (
+          <>
         <p>
           <StatusChip status={chip} onFix={onBackupNow} />
         </p>
@@ -1053,6 +1164,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             Delete everything on this device
           </button>
         </section>
+          </>
+        )}
         {notice ? (
           <p role="status" className="notice">
             {notice}
@@ -1105,18 +1218,6 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     );
   }
 
-  if (phase === "sample") {
-    return (
-      <main>
-        <h1>Sample workspace</h1>
-        <p>You&rsquo;re exploring with example data. Nothing here can send. Sign in with Google when you&rsquo;re ready for real work.</p>
-        <button type="button" onClick={() => setPhase("signed_out")}>
-          Back to sign in
-        </button>
-      </main>
-    );
-  }
-
   // Connected: the full shell.
   return (
     <div className="shell">
@@ -1133,6 +1234,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
           <div className="appbar-tools">
+            <SearchButton />
             <StatusChip status={chip} onFix={onBackupNow} />
             <div className="help-wrap">
               <button
@@ -1164,8 +1266,15 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         <main>
           <h1 className="sr-only">Today</h1>
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
-          {today ? (
+          {today && !sample ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
+          ) : null}
+          {ready && dbRef.current && wsIdRef.current ? (
+            <>
+              {sample ? null : <GuidePanel db={dbRef.current} ws={wsIdRef.current} />}
+              <TipCard db={dbRef.current} ws={wsIdRef.current} />
+              <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} />
+            </>
           ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>

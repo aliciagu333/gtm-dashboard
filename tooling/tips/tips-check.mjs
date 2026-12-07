@@ -22,6 +22,6 @@ const byUrl = new Map();
 for (const t of tips) byUrl.set(t.url, [...(byUrl.get(t.url) ?? []), t.id]);
 const dead = [];
 for (const [url, ids] of byUrl) if (!(await resolves(url))) for (const id of ids) dead.push({ id, url });
-const checkedOn = new Date().toISOString().slice(0, 10); // eslint-disable-line no-restricted-syntax -- tooling, not domain code
+const checkedOn = new Date().toISOString().slice(0, 10);
 writeFileSync(HIDDEN_JSON, JSON.stringify({ checkedOn, hidden: dead }, null, 2) + "\n");
 console.log(`tips:check: ${byUrl.size} sources, ${dead.length} tips hidden. Now run pnpm tips:gen.`);

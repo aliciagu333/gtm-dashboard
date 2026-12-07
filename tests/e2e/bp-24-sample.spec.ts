@@ -74,6 +74,8 @@ test.describe("BP-24 sample workspace", () => {
     await page.locator("[data-contract='SAMPLE.clear']").click();
     await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
     await expect(page.locator("[data-contract='AUTH.google']")).toBeVisible();
+    // The sign-in page still opens local storage in the background: let it finish (D576).
+    await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
     expect(await sampleIdbs(page)).toEqual([]);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
