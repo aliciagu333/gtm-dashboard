@@ -1,5 +1,5 @@
 # Hardening backlog
-> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here.
+> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here. How to add (D200): a new section per rewrite batch, one bullet per cut item, `- <the case, one line> (was: where in the old prompt)`.
 
 ## BP-10 first value (D439)
 - A founder who switches stage right after first value: re-rank or re-check shown accounts and leave no stale reason on screen (D170).
@@ -19,3 +19,64 @@
 - Half-hour-offset time zones beyond the DST property test.
 - A reply arriving one second before hand-off; an app update during a send session.
 - Holiday calendars beyond Mon–Fri.
+
+## BP-06 to BP-09 (batch lean/bp-06-09)
+
+### BP-06 account page, people, evidence, email verification
+- People who changed jobs since the source was written (AI-43 beyond the same-name and ex-employee fixtures). Tier 2.
+- Shared inboxes (info@, sales@) beyond the "role address flagged" rule; companies with no team page; sources that disappear between re-checks (beyond "Source no longer available"). Tier 2.
+- Proof items with "anonymized" permission in every Why-you phrasing variant. Tier 2.
+- Tests-ahead Tier 2 hardening dropped from the first pass: bug tests AI-39, AI-41, AI-42, UI-32, WEB-33, WEB-34 and per-control e2e cases (the behaviour is still required; a reviewer checks it).
+
+### BP-07 voice, writer, reviewer
+- Thin or conflicting evidence cards across one account; a founder with an unusual voice; accented names and very long company names in subject and body; a stage switch mid-draft. Tier 2.
+- Voice judge κ per test voice beyond plumbing on cassettes (live eval on Alicia's key stays a needs-alicia item, needed before BP-20). Tier 2.
+- Reviewer rubber-stamp cases beyond E3 on cassettes (AI-50), IME composition, paste cleaning, form reset (UI-17, UI-40, UI-63), locale pages (WEB-22). Tier 2.
+
+### BP-08 review queue
+- Empty deck, one item, 30 items at 320 px, a card that disappears while open, slow network, two tabs with remapped keys. Tier 2 (the two-tab "Already reviewed" and key-repeat cases stay Tier 1 in the prompt).
+- Invalid nesting and focus obscured by sticky bars (UI-34, UI-71); extra per-screen timing beyond the 200 ms card render. Tier 2 (UI-92 itself stays Tier 1 via BP-02).
+
+### BP-09 owner approval
+- Network failure mid-batch beyond the all-or-nothing-per-account test; an account that loses its trigger while the summary is open; an edit in another tab during approval beyond the GC-A2 test. These touch approvals, so they are Tier 1 the moment a real bug shows: promote with tests.
+- Toast announcement timing for assistive tech (UI-44) and the stage-switch question UI states. Tier 2.
+
+## BP-28 to BP-33 (lean/bp-28-33)
+Tests-ahead tests for these prompts that cover only Tier 2 behaviour are Tier 2 hardening: keep them if already passing, do not finish unfinished ones.
+
+### BP-28 learning extras
+- Rollback during a canary beyond the single breach test; Owner answering on day 8; approval while the regression runner is over the cost cap; variant with no data on every screen.
+### BP-29 extras, self-host, purge
+- Saved view naming a filter that no longer exists; self-hoster without a custom domain edge cases; laptop closed for a month (purge catch-up); engaged person first collected 13 months ago (kept) beyond the acceptance test.
+### BP-30 data APIs, recording, rehearsal
+- 2-hour transcript over the cost cap; audio file when storage is full; transcript with extra attendees; rehearsal at thin history and at the 20-turn cap beyond the main test.
+### BP-31 company sign-in, verification
+- Alias-domain account joining a domain-restricted workspace; Workspace account with no `hd` beyond the main test; Google asking for changes after submission; planted extra store variants.
+### BP-32 shared workspaces 1
+- Member removed mid-session; role changed while a form is open; Owner away across a weekend; Viewer with redaction off; 50,000-op stress beyond spike gate (e).
+### BP-33 agency workspaces
+- 30 real client workspaces memory profile while switching; guest signing in with a different Google account beyond the ignored-decision test; guest rejecting after partial approval; agency member removed from one client only; disputed usage line edge cases.
+## BP-16 booking capture (D511)
+- BP-16: a booking reschedule that crosses a daylight-saving change (was: "Be ambitious" line, scope)
+- BP-16: a booking made by a colleague of the prospect (was: "Be ambitious" line, scope)
+- BP-16: a booking email that lands in Spam (was: "Be ambitious" line, scope)
+- BP-16: booking tools other than Calendly and Cal.com (was: scope, "other tools allowed")
+
+## BP-17 meeting kits (D521)
+- BP-17: a meeting with five attendees; a prospect with no public news beyond the "partial" label (was: "Be ambitious" line)
+- BP-17: design-partner terms editor (PARTNER.terms.edit) and needs extracted by the AI and the founder independently, then merged (was: scope, commitment ladder)
+
+## BP-18 pipeline and proof (D531)
+- BP-18: a deal moved backwards; a close date moved twice (was: "Be ambitious" line)
+
+## BP-19 learning loop (D546)
+- BP-19: the "Your numbers" panel after about 200 accounts or 10 opportunities (was: scope, stage decision rules)
+- BP-19: one big-swing variable per test enforcement; intervals clustered by account; the ~750-per-arm "Directional" rule (was: scope, lesson thresholds F-S7-05/12)
+- BP-19: a founder who never answers beyond the 7-day canary rule; one huge segment (was: "Be ambitious" line)
+
+## BP-20 judges and evals (D554)
+- BP-20: pairwise judge result with A and B swapped (AI-51); judges re-validated after a model update (AI-52); repeated-run tolerance bands (AI-54); same-ID drift by comparing hand-run weekly results (AI-13) (was: acceptance tests and bug_guards; the register rows are Tier 2)
+- BP-20: a model ID retired overnight; a prompt change that helps one stage and hurts another; a judge that drifts after an update; a test set with only easy cases beyond the should / should-not rule (was: "Be ambitious" line)
+
+## BP-16 to BP-20 tests-ahead note
+- Tests-ahead branches tests-ahead/bp-16..bp-20: tests for the Tier 2 items above (BP-16 invitation suggestion and booking-link-in-draft, BP-17 kits/outcome/ladder, BP-18 pipeline, BP-19 stats/loop display and north star, BP-20 judge, set and gate checks other than red-team, cassette, budget) are Tier 2 and may be trimmed by the builder; passing ones stay. Tier 1 tests (JOB-20/23/24/25/26/29, EM-66, GC-C3, LG-1…LG-9, SEC-35, DB-63, AI-35, AI-55, AI-56, AI-58, R37 budget) stay unchanged.
