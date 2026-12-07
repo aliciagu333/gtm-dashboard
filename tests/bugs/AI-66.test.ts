@@ -1,7 +1,7 @@
 // AI-66: a job retry re-runs no side effect. Each step is persisted by (job, step); a crash
 // after a step means the retry skips that step — 0 extra calls, no duplicate rows.
 import { describe, expect, it, afterEach } from "vitest";
-import { openMemoryDb, type Db } from "../support/db";
+import { openMemoryDb, type Db, allowResearchJobs } from "../support/db";
 import { enqueue, runJob, getJob } from "@/lib/jobs/queue";
 
 let db: Db | null = null;
@@ -14,6 +14,7 @@ describe("AI-66 steps are not re-run on retry", () => {
   it("runs a billed step once across a crash and a retry", async () => {
     db = await openMemoryDb();
     const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+    await allowResearchJobs(db, ws); // D360: research jobs need step 0
     const { jobId } = await enqueue(db, { ws, kind: "research", payload: {}, runAfterMs: 0, maxAttempts: 2 });
     let aiCalls = 0;
 

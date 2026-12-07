@@ -1,82 +1,717 @@
 {
-  "comment": "Control inventory registry (rail BR-2). Generated for BP-03a, BP-03d, BP-03e, BP-04b and BP-05a from their <interaction_contract> table plus the controls earlier prompts render. Every rendered data-contract must appear here (tracked); every id must be exercised by a test tagged @ctl:<id>. Gallery-only controls are flagged non_production.",
-  "generatedFor": "BP-05a",
+  "comment": "Control inventory registry (rail BR-2), scoped to Tier 1 by two-tier testing (D197, docs/TESTING_TIERS.md). Every rendered Tier 1 data-contract must appear here (tracked) and be exercised by a test tagged @ctl:<id>; Tier 2 controls need neither and are covered by the founder-journey e2e. Fails closed: a control is Tier 2 only if it matches tier2Patterns (and no tier1Patterns exception) or carries \"tier\": 2; every other id is Tier 1. Adding a tier2 pattern needs a D#. Generated for BP-03a, BP-03d, BP-03e, BP-04a, BP-04b, BP-05a and BP-05b from their <interaction_contract> table plus the controls earlier prompts render. Gallery-only controls are flagged non_production.",
+  "tier1Patterns": [
+    "^(SEND|OUTBOX|APPROVE|BULK|GMAIL|WATCHER|CAPTURE|OPTOUT|SUPPRESS|DATA|KEY|AUTH|AUDIT|PERM|COST|SEQ|CAP)\\.",
+    "^SETTINGS\\.(cost|keys|defaults)(\\.|$)",
+    "^(SETUP|SETTINGS)\\.pace(\\.|$)",
+    "^SETUP\\.(approver|notice)(\\.|$)",
+    "^SHELL\\.(signout|switcher)$"
+  ],
+  "tier2Patterns": [
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
+  ],
+  "generatedFor": "BP-05b",
   "controls": [
-    { "id": "SHELL.rail.today", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.rail.accounts", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.rail.meetings", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.rail.settings", "route": "/", "roles": ["owner", "admin", "member"] },
-    { "id": "SHELL.tabbar.today", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.tabbar.accounts", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.tabbar.meetings", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.tabbar.settings", "route": "/", "roles": ["owner", "admin", "member"] },
-    { "id": "SHELL.switcher", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.newversion.reload", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "SHELL.signout", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "CMP.activity.open", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
-    { "id": "AUTH.google", "route": "/", "roles": ["owner"] },
-    { "id": "AUTH.sample", "route": "/", "roles": ["owner"] },
-    { "id": "CHIP.status", "route": "/", "roles": ["owner"] },
-    { "id": "CHIP.fix", "route": "/", "roles": ["owner"] },
-    { "id": "DATA.backup_now", "route": "/data", "roles": ["owner"] },
-    { "id": "DATA.download", "route": "/data", "roles": ["owner"] },
-    { "id": "DATA.restore", "route": "/data", "roles": ["owner"] },
-    { "id": "DATA.disconnect", "route": "/data", "roles": ["owner"] },
-    { "id": "DATA.delete_device", "route": "/data", "roles": ["owner"] },
-    { "id": "KEY.save", "route": "/settings", "roles": ["owner"] },
-    { "id": "KEY.remove", "route": "/settings", "roles": ["owner"] },
-    { "id": "KEY.help", "route": "/settings", "roles": ["owner"] },
-    { "id": "ASK.answer", "route": "/settings", "roles": ["owner"] },
-    { "id": "SETTINGS.cost.cap", "route": "/settings", "roles": ["owner"] },
-    { "id": "SETTINGS.cost.table", "route": "/settings", "roles": ["owner"] },
-    { "id": "BULK.estimate.confirm", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "D378: kept as the reserve/cancel harness; the real button is RESEARCH.more on /accounts" },
-    { "id": "BULK.estimate.cancel", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "D378: kept as the reserve/cancel harness; the real button is RESEARCH.more on /accounts" },
-    { "id": "GMAIL.connect", "route": "/settings", "roles": ["owner"] },
-    { "id": "SEND.session.start", "route": "/settings", "roles": ["owner"] },
-    { "id": "SEND.unknown.decide", "route": "/settings", "roles": ["owner"] },
-    { "id": "WATCHER.setup", "route": "/settings", "roles": ["owner"] },
-    { "id": "CAPTURE.view", "route": "/settings", "roles": ["owner"] },
-    { "id": "STEP0.preseed.save", "route": "/setup", "roles": ["owner"] },
-    { "id": "STEP0.seed.add", "route": "/setup", "roles": ["owner"] },
-    { "id": "STEP0.import.csv", "route": "/setup", "roles": ["owner"] },
-    { "id": "STEP0.import.confirm", "route": "/setup", "roles": ["owner"] },
-    { "id": "STEP0.pattern.confirm", "route": "/setup", "roles": ["owner"] },
-    { "id": "CRIT.override", "route": "/gallery", "roles": ["owner"] },
-    { "id": "DEDUPE.answer", "route": "/settings", "roles": ["owner"] },
-    { "id": "SETUP.stage.pick", "route": "/setup", "roles": ["owner"] },
-    { "id": "SETUP.cycle.pick", "route": "/setup", "roles": ["owner"] },
-    { "id": "SETUP.pace.save", "route": "/setup", "roles": ["owner"] },
-    { "id": "SETTINGS.stage.switch", "route": "/settings", "roles": ["owner"] },
-    { "id": "SETTINGS.stage.cancel", "route": "/settings", "roles": ["owner"] },
-    { "id": "SETTINGS.defaults.save", "route": "/settings", "roles": ["owner"] },
-    { "id": "SETTINGS.plain.toggle", "route": "/settings", "roles": ["owner"] },
-    { "id": "SETUP.agentcard.ok", "route": "/", "roles": ["owner"] },
-    { "id": "HELP.agentcard", "route": "/", "roles": ["owner"] },
-    { "id": "BLOCKER.action", "route": "/", "roles": ["owner"] },
-    { "id": "ACCTS.tab", "route": "/accounts", "roles": ["owner"] },
-    { "id": "ACCTS.tab.lessons", "route": "/accounts", "roles": ["owner"] },
-    { "id": "SEG.decide", "route": "/accounts", "roles": ["owner"] },
-    { "id": "LIST.sort", "route": "/accounts", "roles": ["owner"] },
-    { "id": "LIST.filter", "route": "/accounts", "roles": ["owner"] },
-    { "id": "LIST.filter.clear", "route": "/accounts", "roles": ["owner"] },
-    { "id": "LIST.row", "route": "/accounts", "roles": ["owner"] },
-    { "id": "LIST.rank.why", "route": "/accounts", "roles": ["owner"] },
-    { "id": "RESEARCH.more", "route": "/accounts", "roles": ["owner"] },
-    { "id": "LIST.more", "route": "/accounts", "roles": ["owner"] },
-    { "id": "LIST.retry", "route": "/accounts", "roles": ["owner"] },
-    { "id": "CMP.info", "route": "/gallery", "non_production": true },
-    { "id": "CMP.disclosure.sequence", "route": "/gallery", "non_production": true },
-    { "id": "CMP.disclosure.criteria", "route": "/gallery", "non_production": true },
-    { "id": "CMP.undo", "route": "/gallery", "non_production": true },
-    { "id": "CMP.toast.close", "route": "/gallery", "non_production": true },
-    { "id": "CMP.chart.table", "route": "/gallery", "non_production": true },
-    { "id": "CMP.empty.action", "route": "/gallery", "non_production": true },
-    { "id": "CMP.glance.action", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
-    { "id": "HELP.report", "route": "/", "roles": ["owner"] },
-    { "id": "HELP.privacy", "route": "/", "roles": ["owner", "admin", "member", "viewer"] }
+    {
+      "id": "SHELL.rail.today",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.rail.accounts",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.rail.meetings",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.rail.settings",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member"
+      ]
+    },
+    {
+      "id": "SHELL.tabbar.today",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.tabbar.accounts",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.tabbar.meetings",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.tabbar.settings",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member"
+      ]
+    },
+    {
+      "id": "SHELL.switcher",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.newversion.reload",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SHELL.signout",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "CMP.activity.open",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "AUTH.google",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "AUTH.sample",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "CHIP.status",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "CHIP.fix",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.backup_now",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.download",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.restore",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.disconnect",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.delete_device",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.back",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.notice.ack",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.notice.yourdata",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.company.url",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.company.text",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.company.confirm",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.stage.pick",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.cycle.pick",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.pace.save",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.stage.switch",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.stage.cancel",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.defaults.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.plain.toggle",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.agentcard.ok",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "HELP.agentcard",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "BLOCKER.action",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "KEY.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "KEY.remove",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "KEY.help",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ASK.answer",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.cost.cap",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.cost.table",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "BULK.estimate.confirm",
+      "route": "/test/bulk-run",
+      "roles": [
+        "owner"
+      ],
+      "test_only_route": "BP-05b adds the real button"
+    },
+    {
+      "id": "BULK.estimate.cancel",
+      "route": "/test/bulk-run",
+      "roles": [
+        "owner"
+      ],
+      "test_only_route": "BP-05b adds the real button"
+    },
+    {
+      "id": "GMAIL.connect",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SEND.session.start",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SEND.unknown.decide",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "WATCHER.setup",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "CAPTURE.view",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "CMP.info",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "CMP.disclosure.sequence",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "CMP.disclosure.criteria",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "CMP.undo",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "CMP.toast.close",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "CMP.chart.table",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "CMP.empty.action",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "CMP.glance.action",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "GALLERY.demo_reversible",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "GALLERY.approve",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "GALLERY.edit",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "GALLERY.skip",
+      "route": "/gallery",
+      "non_production": true
+    },
+    {
+      "id": "HELP.report",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "HELP.privacy",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ]
+    },
+    {
+      "id": "SETUP.back",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.notice.ack",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.notice.yourdata",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.company.url",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.company.text",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.company.confirm",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "STEP0.preseed.save",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "STEP0.seed.add",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "STEP0.import.csv",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "STEP0.import.confirm",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "STEP0.pattern.confirm",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "CRIT.override",
+      "route": "/gallery",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DEDUPE.answer",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.stage.pick",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.cycle.pick",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.pace.save",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.stage.switch",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.stage.cancel",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.defaults.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETTINGS.plain.toggle",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SETUP.agentcard.ok",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "HELP.agentcard",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "BLOCKER.action",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ACCTS.tab",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ACCTS.tab.lessons",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SEG.decide",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.sort",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.filter",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.filter.clear",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.row",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.rank.why",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "RESEARCH.more",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.more",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.retry",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    }
   ]
 }

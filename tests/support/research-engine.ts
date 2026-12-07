@@ -267,7 +267,7 @@ export function fakeWeb(
       if (!seen.has(url) && !pages.some((x) => x.url === url)) return { status: "refused", reason: "not_in_provenance" };
       used.fetches++;
       const p = pages.find((x) => x.url === url);
-      const outcome: PageOutcome = p?.outcome ?? "not_found";
+      const outcome: PageOutcome = p ? (p.outcome ?? "ok") : "not_found"; // a listed page reads "ok" unless it says otherwise (D360)
       const id = await insertSource(db, ws, {
         url,
         outcome,

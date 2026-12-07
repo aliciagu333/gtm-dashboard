@@ -1,5 +1,5 @@
 {
-  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column. The builder updates the row in each prompt's PR. d_block (D177): the D# numbers this prompt's builder uses, 10 per prompt from D300, fixed up front so parallel builders never clash; if a prompt needs more, it takes the next free number outside every block at merge time. Fixer, pre-flight and docs threads take the next free number outside every block (D177-D299, then after the last block). Contract-first DAG (D184, docs/DEPENDENCY_AUDIT.md): a builder may START a prompt once every starts_after item is on main (a CT-n contracts wave merged, or a prompt passing); it may MERGE only once every merges_after prompt is passing and merged. Priority (D185): P6a prompts (beta_ready: true) take every slot first; P6b/P6c/P6d fill only slots no startable P6a prompt can use.",
+  "comment": "Build prompts in docs/BUILD_PLAN.md run order (D157). status: todo | in_progress | passing. depends_on = the map's 'Depends on' column. The builder updates the row in each prompt's PR. d_block (D177): the D# numbers this prompt's builder uses, 10 per prompt from D300, fixed up front so parallel builders never clash; if a prompt needs more, it takes the next free number outside every block at merge time. Fixer, pre-flight and docs threads take the next free number outside every block (D177-D299, then after the last block). Contract-first DAG (D184, docs/DEPENDENCY_AUDIT.md): a builder may START a prompt once every starts_after item is on main (a CT-n contracts wave merged, or a prompt passing); it may MERGE only once every merges_after prompt is passing and merged. Shared D# claims: D199 CI mutation shards (PR 84), D200 lean build mode (PRs 86, 93), D201 scoped PR tests, parallel review, fold-in cadence (PR 94), D202 finish-today CI (PR ci/finish-today), D203 contracts wave. Priority (D185): P6a prompts (beta_ready: true) take every slot first; P6b/P6c/P6d fill only slots no startable P6a prompt can use.",
   "updated": "2026-12-07",
   "prompts": [
     {
@@ -102,7 +102,7 @@
       "id": "BP-03c",
       "title": "Agent platform 4: quarantined extractor, red-team starter set, public-signal fetchers",
       "prompt": "prompts/BP-03c-quarantine-signals.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-03b"
       ],
@@ -139,7 +139,7 @@
       "id": "BP-04a",
       "title": "Onboarding 1: setup wizard, data notice, your company",
       "prompt": "prompts/BP-04a-onboarding-start.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-03e"
       ],
@@ -158,7 +158,7 @@
       "id": "BP-04b",
       "title": "Onboarding 2: stage, sales cycle and pace, stage defaults and switch, plain-language mode, agent card, blockers",
       "prompt": "prompts/BP-04b-stage-pace-defaults.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-04a"
       ],
@@ -178,7 +178,7 @@
       "id": "BP-05a",
       "title": "Research engine: step 0, stage rubric and criterion checks, account researcher and criteria verifier, tiers, dedupe, recontact rule",
       "prompt": "prompts/BP-05a-research-engine.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-04b"
       ],

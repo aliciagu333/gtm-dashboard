@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-04b tests-first (tests-ahead draft): Today's first-run agent card (and Help), and the
 // Blockers panel. Controls: SETUP.agentcard.ok, HELP.agentcard, BLOCKER.action.
@@ -87,6 +87,8 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
     expect(Number((await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log"))[0].n)).toBeGreaterThan(audit0);
 
     await key.getByRole("button", { name: /add key/i }).or(key.getByRole("link", { name: /add key/i })).click(); // @ctl:BLOCKER.action
+    await expect(page).toHaveURL(/\/settings/);
+    await waitForStorage(page); // D166/D358: Settings opens storage again after the move
     await expect(page.getByLabel(/anthropic key/i)).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
@@ -135,6 +137,7 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
     await expect(page.getByRole("region", { name: /what the agent does/i })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+    const appErrors = withoutAxeFontFetch(clean.errors); // D368
+    expect(appErrors, appErrors.join("\n")).toEqual([]);
   });
 });

@@ -35,6 +35,16 @@ export interface CleanPage {
   errors: string[];
 }
 
+/**
+ * axe-core XHR-fetches cross-origin stylesheets to read their rules, which trips connect-src
+ * for the Google Fonts sheet tokens.css @imports (Chromium logs it). That request is the test
+ * tool's, not the app's; widening connect-src for it would weaken the real policy (D193, D368).
+ * Drops only that one report, so every other error still fails the test.
+ */
+export function withoutAxeFontFetch(errors: string[]): string[] {
+  return errors.filter((e) => !(e.includes("fonts.googleapis.com") && e.includes("connect-src")));
+}
+
 export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Promise<CleanPage> {
   const errors: string[] = [];
   page.on("console", (m) => {

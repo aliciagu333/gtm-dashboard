@@ -24,17 +24,20 @@ afterEach(async () => {
 
 describe("BP-05a step-0 CSV import (acceptance 11)", () => {
   it("BOM + semicolons + a formula cell + 50,000 rows: streamed, formula kept as text, every rejected row listed", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 11 (DB-96, SEC-32)
+    // @spec: prompts/BP-05a-research-engine.md "Given a CSV with a BOM, semicolons, a formula cell and 50,000 rows When imported Then it"
     const file = blob(bigCsv(50_000));
+    // D363: browsers stream a file in 64 KB chunks; Node hands an in-memory Blob over as one
+    // chunk, so the test feeds the same bytes in 64 KB pulls and counts what the parser pulls.
+    const bytesIn = new Uint8Array(await file.arrayBuffer());
     let pulled = 0;
-    const stream = file.stream().pipeThrough(
-      new TransformStream<Uint8Array, Uint8Array>({
-        transform(chunk, c) {
-          pulled++;
-          c.enqueue(chunk);
-        },
-      }),
-    );
+    let offset = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        if (offset >= bytesIn.length) return c.close();
+        c.enqueue(bytesIn.subarray(offset, (offset += 65_536)));
+      },
+    });
     const r = await parseCsv(stream);
     expect(r.refused).toBe(false);
     if (r.refused) return;
@@ -57,7 +60,7 @@ describe("BP-05a step-0 CSV import (acceptance 11)", () => {
   });
 
   it("preview saves nothing; Confirm saves the accepted rows once with an audit row; Cancel saves nothing", async () => {
-    // @spec: prompts/BP-05a-research-engine.md STEP0.import.csv "Nothing saved until Confirm"; STEP0.import.confirm "Rows saved; run started; audit row | Cancel: nothing saved"
+    // @spec: prompts/BP-05a-research-engine.md "Nothing saved until Confirm"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     const cc0 = await db.changeCounter();

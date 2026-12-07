@@ -35,17 +35,17 @@ import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
-import type { SetupView, TodayView } from "@/lib/app/stage-view";
+import type { TodayView } from "@/lib/app/stage-view";
 import type { ActiveConfig } from "@/lib/stage/config";
-import type { SalesCycle, Traction } from "@/lib/stage/seed";
 import type { BlockerId } from "@/lib/setup/blockers";
 import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import { recallAccountName } from "@/lib/accounts/session-memory";
 import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
-import { SetupHost } from "./setup/SetupHost";
-import { BasicsPanel, type BasicsHandlers, type SaveOutcome } from "./settings/BasicsPanel";
+import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
+import type { SetupApi, SetupView } from "@/lib/app/setup-types";
+import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -62,6 +62,10 @@ const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.Sen
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
+// The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
+// they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -122,7 +126,6 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
-  const [setupView, setSetupView] = useState<SetupView | null>(null);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
@@ -133,6 +136,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     const cached = recallAccountName(new URLSearchParams(window.location.search).get("id") ?? "");
     if (cached) setAccountName(cached);
   }, [page]);
+  // BP-05a: open "Same company?" / "Same person?" questions (Settings).
+  const [dedupe, setDedupe] = useState<DedupeQuestion[]>([]);
+  const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
+  // Setup wizard (BP-04a) and Settings -> Your data reached from it.
+  const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  const [fromSetup, setFromSetup] = useState(false);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -167,6 +176,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     let cancelled = false;
     let tickTimer: ReturnType<typeof setInterval> | null = null;
     document.body.dataset.hydrated = "true";
+    setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
     sharedRef.current = new SharedToken(browserTokenChannel());
@@ -230,61 +240,68 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
 
-        // BP-04b: e2e setup state (real actions only), then what this page shows. Loaded on
-        // demand (UI-92); done before data-storage="ready" so a test never sees a half state.
-        const wsStage = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
-        wsIdRef.current = wsStage;
+        // BP-04a + BP-04b: e2e setup state (real actions only), then what this page shows. Loaded
+        // on demand (UI-92); done before data-storage="ready" so a test never sees a half state.
+        const wsSetup = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+        wsIdRef.current = wsSetup;
+        const setupMod = await import("@/lib/app/setup-view");
         const sv = await import("@/lib/app/stage-view");
-        if (cfg) await sv.seedStageForE2E(db, wsStage, cfg);
+        if (cfg) await setupMod.seedSetupForE2E(db, wsSetup, cfg);
+        if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
+        // BP-05a: a researched account or an open dedupe question (real actions only).
+        if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
         }
-        if (page === "home" || page === "settings") {
+        // The key store exists before the page is ready, so "Save and test" never silently
+        // no-ops when pressed right after the page shows (D142, D341).
+        // Setup needs it too: step 0's shared-facts agent uses the founder's key (BP-05a).
+        if (page === "home" || page === "settings" || page === "setup") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
           keyStoreRef.current = keyStore;
           if (cfg?.claudeKey && !(await keyStore.has())) await keyStore.save(["sk-ant-api03", "E2EFAKE"].join("-"));
         }
         if (page === "home") {
-          const view = await sv.loadTodayView(db, wsStage, await keyStoreRef.current!.has());
+          const view = await sv.loadTodayView(db, wsSetup, await keyStoreRef.current!.has());
           if (cancelled) return;
           setToday(view);
           setPlain(view.plain);
           setCardOpen(!view.agentCardSeen);
         } else if (page === "settings") {
-          const view = await sv.loadBasicsView(db, wsStage);
+          const view = await sv.loadBasicsView(db, wsSetup);
           if (cancelled) return;
           setBasics(view.config);
           setPlain(view.plain);
         } else if (page === "setup") {
-          const view = await sv.loadSetupView(db, wsStage);
+          const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current);
+          const view = await api.load();
           if (cancelled) return;
-          setSetupView(view);
-          setPlain(view.plain);
+          setSetup({ api, view });
         }
         // Accounts (BP-05b): e2e fixtures (accounts, spend) before the screen reads anything.
         if (page === "accounts" || page === "account") {
           if (cfg) {
-            await (await import("@/lib/app/accounts-view")).seedAccountsForE2E(db, wsStage, cfg);
+            await (await import("@/lib/app/accounts-view")).seedAccountsForE2E(db, wsSetup, cfg);
             const cv = await import("@/lib/app/cost-view");
-            await cv.seedCostForE2E(db, wsStage, cfg, nowMs(), cv.founderZone());
+            await cv.seedCostForE2E(db, wsSetup, cfg, nowMs(), cv.founderZone());
           }
           if (page === "account") {
             const id = new URLSearchParams(window.location.search).get("id") ?? "";
-            const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [wsStage, id]);
+            const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [wsSetup, id]);
             if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
           }
           if (page === "accounts") {
             const { loadAccountsInitial } = await import("@/lib/app/accounts-initial");
-            const initial = await loadAccountsInitial(db, wsStage, {
+            const initial = await loadAccountsInitial(db, wsSetup, {
               search: window.location.search,
               locale: navigator.language || "en-US",
               failRead: !!cfg?.failAccountsRead,
             });
             if (!cancelled) setAccountsInitial(initial);
           }
-          if (!cancelled) setAccountsWs(wsStage);
+          if (!cancelled) setAccountsWs(wsSetup);
         }
         setReady(true);
         await refreshChip();
@@ -338,8 +355,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             });
           }
           const q = await db.query<{ id: string; question: string; options: { id: string; label: string }[] }>(
-            "select id, question, options from agent_questions where status = 'open' order by created_at desc limit 1",
+            "select id, question, options from agent_questions where status = 'open' and (unlocks is null or unlocks not like 'dedupe:%') order by created_at desc limit 1",
           );
+          // BP-05a: "Same company?" / "Same person?" questions are answered with DEDUPE.answer.
+          const { openDedupeQuestions } = await import("@/lib/research/accounts");
+          const dq = await openDedupeQuestions(db, wsIdRef.current);
+          if (!cancelled) setDedupe(dq);
           if (!cancelled && q.rows.length) {
             setQuestion({ id: q.rows[0].id, question: q.rows[0].question, options: q.rows[0].options });
           }
@@ -701,42 +722,23 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       setSendingBusy(false);
     }
   }, [refreshSending]);
-  // --- BP-04b: setup steps ------------------------------------------------------------------
+  // --- BP-04b: shared helpers (setup steps now live in the wizard, src/lib/app/setup-view.ts) ---
   const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
   const ownerCtx = () => ({ role: "owner" as const, ws: wsIdRef.current ?? "", actorId: null });
 
-  const reloadSetup = useCallback(async () => {
+  // --- BP-05a: Settings -> dedupe questions (DEDUPE.answer) ----------------------------------
+  const onAnswerDedupe = async (questionId: string, same: boolean) => {
     const db = dbRef.current;
     const ws = wsIdRef.current;
     if (!db || !ws) return;
-    const view = await (await import("@/lib/app/stage-view")).loadSetupView(db, ws);
-    setSetupView(view);
-    setPlain(view.plain);
-  }, []);
-
-  const onSetupStage = async (traction: Traction): Promise<string | null> => {
-    const db = dbRef.current;
-    if (!db) return null;
-    const r = await (await import("@/lib/stage/actions")).pickTraction(db, ownerCtx(), { traction, idempotencyId: idem("stage") });
-    if (!r.ok) return r.message;
-    await reloadSetup();
-    return null;
-  };
-  const onSetupCycle = async (cycle: SalesCycle): Promise<string | null> => {
-    const db = dbRef.current;
-    if (!db) return null;
-    const r = await (await import("@/lib/stage/actions")).pickSalesCycle(db, ownerCtx(), { cycle, idempotencyId: idem("cycle") });
-    if (!r.ok) return r.message;
-    await reloadSetup();
-    return null;
-  };
-  const onSetupPace = async (minutes: 10 | 20 | 30, weeklyGoal: number): Promise<string | null> => {
-    const db = dbRef.current;
-    if (!db) return null;
-    const r = await (await import("@/lib/stage/actions")).savePace(db, ownerCtx(), { minutes, weeklyGoal, idempotencyId: idem("pace") });
-    if (!r.ok) return r.message;
-    window.location.assign("/"); // Today, with the remaining blockers
-    return null;
+    const { answerDedupe, openDedupeQuestions } = await import("@/lib/research/accounts");
+    const r = await answerDedupe(db, ownerCtx(), { questionId, same, idempotencyId: idem("dedupe") });
+    if (!r.ok) {
+      setDedupeStatus(r.message);
+      return;
+    }
+    setDedupe(await openDedupeQuestions(db, ws));
+    setDedupeStatus(same ? "Saved. They are now one record." : "Saved. They stay separate.");
   };
 
   // --- BP-04b: Settings -> Basics ------------------------------------------------------------
@@ -792,12 +794,17 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   };
 
   // --- BP-04b: Today (agent card, Help, blockers) --------------------------------------------
+  // The card closes once the seen flag is saved, so a reload right after "Got it" never shows it
+  // again (D359); if saving fails it still closes, and shows again on the next visit.
   const onCardOk = async () => {
     const db = dbRef.current;
-    setCardOpen(false);
-    if (!db || today?.agentCardSeen) return; // reopened from Help: nothing to save
+    if (!db || today?.agentCardSeen) {
+      setCardOpen(false); // reopened from Help: nothing to save
+      return;
+    }
     const r = await (await import("@/lib/stage/actions")).markAgentCardSeen(db, ownerCtx(), { idempotencyId: idem("card") });
     if (r.ok) setToday((t) => (t ? { ...t, agentCardSeen: true } : t));
+    setCardOpen(false);
   };
 
   const reloadToday = async () => {
@@ -853,11 +860,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     return (
       <main>
         <h1 className="sr-only">Setup</h1>
-        {!ready || !setupView ? (
-          <StatusLine message="Loading your setup…" />
-        ) : (
-          <SetupHost view={setupView} onStage={onSetupStage} onCycle={onSetupCycle} onPace={onSetupPace} />
-        )}
+        {!ready || !setup ? <StatusLine message="Loading your setup…" /> : <SetupWizard api={setup.api} initial={setup.view} />}
       </main>
     );
   }
@@ -897,6 +900,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onHelp={() => setKeyHelp((v) => !v)}
             />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
+            <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
             <CostPanel
               view={costView}
               value={capInput}
@@ -1049,6 +1053,28 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             {notice}
           </p>
         ) : null}
+        <section id="your-data" aria-labelledby="your-data-h">
+          <h2 id="your-data-h">Your data</h2>
+          <p className="wrap">
+            Everything you add lives in this browser and in your Google Drive. Anthropic processes AI requests made with your
+            own key. Google holds your Gmail and your Drive backup. We, the makers of this app, receive nothing.
+          </p>
+          <h3>Export</h3>
+          <p className="wrap">
+            &ldquo;Download a backup file&rdquo; above gives you a full copy of your data to keep. An export as plain spreadsheets
+            comes in a later version.
+          </p>
+          <h3>Delete</h3>
+          <p className="wrap">
+            &ldquo;Delete everything on this device&rdquo; above removes your data from this browser. Copies in your Google Drive
+            stay until you remove them there. Deleting one person&rsquo;s data comes with the people list.
+          </p>
+          {fromSetup ? (
+            <p>
+              <a href="/setup">Back to setup</a>
+            </p>
+          ) : null}
+        </section>
         <p>
           <a href="/">Back to the app</a>
         </p>

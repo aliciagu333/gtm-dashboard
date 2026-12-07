@@ -87,7 +87,7 @@ async function setup(stage: CompanyStage, domain = "acme.example") {
 describe("BP-05a agent 3 follows each stage's order and budget (acceptance 2)", () => {
   for (const stage of ["pre_seed", "seed", "series_a_plus"] as const) {
     it(`${stage}: plan in AGENTS §4 order, budget kept, ≥2 counter-searches, all 10 criteria resolved`, async () => {
-      // @spec: prompts/BP-05a-research-engine.md acceptance 2; AGENTS §3 agent 3 "Pass"
+      // @spec: prompts/BP-05a-research-engine.md "Given each stage's step 0 completed on fixtures When the batch runs Then the researcher"
       const s = await setup(stage);
       db = s.db;
       expect(RESEARCH_ORDER[stage]).toEqual(ORDER[stage]);
@@ -135,7 +135,7 @@ describe("BP-05a agent 3 follows each stage's order and budget (acceptance 2)", 
   }
 
   it("a missing page is never evidence: a not_found fetch adds no card", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 3 prompt 5 "A missing page is never evidence"
+    // @spec: docs/spec/AGENTS.md "A missing page is never evidence"
     const s = await setup("seed");
     db = s.db;
     const web = fakeWeb(db, s.ctx.ws, [{ url: "https://acme.example/gone", text: "", outcome: "not_found" }]);
@@ -147,7 +147,7 @@ describe("BP-05a agent 3 follows each stage's order and budget (acceptance 2)", 
 
 describe("BP-05a budget runs out mid-account (acceptance 12)", () => {
   it("partial results are saved with a stop reason, the account keeps its tier, nothing reaches review, it is re-queued once", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 12; AGENTS §3 agent 3 "Fail"
+    // @spec: prompts/BP-05a-research-engine.md "Given the budget runs out mid-account When the researcher stops Then partial results are"
     const s = await setup("seed");
     db = s.db;
     await setChecks(db, s.ctx.ws, s.accountId, ["met", "met", "met", "met", "met", "unknown", "unknown", "unknown", "unknown", "unknown"]);
@@ -170,7 +170,7 @@ describe("BP-05a budget runs out mid-account (acceptance 12)", () => {
 
 describe("BP-05a suppression is checked before research (acceptance 14, GC-D3)", () => {
   it("a suppressed domain is refused before any search, fetch or model call", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 14
+    // @spec: prompts/BP-05a-research-engine.md "Given a suppressed email or domain When research is requested for that person Then it is"
     const s = await setup("seed", "optedout.example");
     db = s.db;
     const h = await domainHash(db, "optedout.example");
@@ -189,7 +189,7 @@ describe("BP-05a suppression is checked before research (acceptance 14, GC-D3)",
 
 describe("BP-05a agent 4 verifier (acceptance 10, WEB-32, D170)", () => {
   it("a card whose quote no longer appears on the page becomes unknown and the account is re-tiered; the re-fetch is a new snapshot", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 10; scope "The re-fetch is saved as a new stored snapshot (new source row)"
+    // @spec: prompts/BP-05a-research-engine.md "The re-fetch is saved as a new stored snapshot (new source row)"
     const s = await setup("seed");
     db = s.db;
     const seeded = await setChecks(db, s.ctx.ws, s.accountId, ["met", "met", "met", "met", "met", "met", { state: "met", ageDays: 5 }, "unknown", "unknown", "unknown"]);
@@ -217,7 +217,7 @@ describe("BP-05a agent 4 verifier (acceptance 10, WEB-32, D170)", () => {
   });
 
   it("the judge saying 'no' or 'can't tell' makes the criterion unknown; a dead link too", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 4 "Pass: the URL resolves, the quote is found, the date is inside the window and the judge says yes"
+    // @spec: docs/spec/AGENTS.md "the URL resolves, the quote is found, the date is inside the window and the judge says yes"
     const s = await setup("seed");
     db = s.db;
     const seeded = await setChecks(db, s.ctx.ws, s.accountId, ["met", "met", "met", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown", "unknown"]);
@@ -226,7 +226,7 @@ describe("BP-05a agent 4 verifier (acceptance 10, WEB-32, D170)", () => {
       .map((x) => ({ url: x.url!, text: `On this page: ${x.quote}. More text follows.` }));
     pages.push({ url: seeded[2].url!, text: "", outcome: "not_found" });
     const web = fakeWeb(db, s.ctx.ws, pages);
-    const model = modelSeams({ verify: (input) => ({ answer: /criterion 2 /.test(input.quote) ? "cant_tell" : "yes" }) });
+    const model = modelSeams({ verify: (input) => ({ answer: input.quote.includes("criterion 2 ") ? "cant_tell" : "yes" }) });
     const out = await runVerifier(db, { research: web.client, sources: web.sources, ...model }, { ws: s.ctx.ws, accountId: s.accountId, nowMs: NOW });
     const byPos = Object.fromEntries(out.results.map((r) => [r.position, r.outcome]));
     expect(byPos[1]).toBe("verified");
@@ -240,7 +240,7 @@ describe("BP-05a agent 4 verifier (acceptance 10, WEB-32, D170)", () => {
   });
 
   it("a stale card (past its window) is reported stale and never counted", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 4 "Out: verified, mismatch, stale or link_dead"
+    // @spec: docs/spec/AGENTS.md "verified, mismatch, stale or link_dead"
     const s = await setup("seed");
     db = s.db;
     const seeded = await setChecks(db, s.ctx.ws, s.accountId, ["met_stale"]);
@@ -252,7 +252,7 @@ describe("BP-05a agent 4 verifier (acceptance 10, WEB-32, D170)", () => {
 
 describe("BP-05a stage switch re-checks un-approved accounts (acceptance 15, AGENTS §6, D170)", () => {
   it("seed -> Series A+: new rubric with new criteria unknown (never not met), re-checked by agent 4 and re-tiered", async () => {
-    // @spec: prompts/BP-05a-research-engine.md acceptance 15
+    // @spec: prompts/BP-05a-research-engine.md "Given a seed workspace with researched un-approved accounts When the founder switches to"
     const s = await setup("seed");
     db = s.db;
     const b = await upsertAccount(db, s.ctx, { domain: "beta.example", name: "Beta", idempotencyId: idem("a") });
@@ -278,7 +278,7 @@ describe("BP-05a stage switch re-checks un-approved accounts (acceptance 15, AGE
   });
 
   it("a batch running at the switch stops at the next account and keeps its partial results with a stop reason", async () => {
-    // @spec: prompts/BP-05a-research-engine.md scope "a batch running at the switch stops at the next account"
+    // @spec: prompts/BP-05a-research-engine.md "a batch running at the switch stops at the next account"
     const s = await setup("seed");
     db = s.db;
     const more: string[] = [];

@@ -28,7 +28,7 @@ const STAGES = ["pre_seed", "seed", "series_a_plus"] as const;
 describe("BP-05a no research batch without step 0 (acceptance 1, F-S2-18)", () => {
   for (const stage of STAGES) {
     it(`${stage}: a batch before step 0 is refused with "Finish step 0 first" and queues nothing`, async () => {
-      // @spec: prompts/BP-05a-research-engine.md acceptance 1
+      // @spec: prompts/BP-05a-research-engine.md "Given a workspace without step 0 for its current stage When a research batch is requested"
       db = await openMemoryDb();
       const ctx = await withStage(db, stage);
       const a = await upsertAccount(db, ctx, { domain: "acme.example", name: "Acme", idempotencyId: idem("a") });
@@ -40,7 +40,7 @@ describe("BP-05a no research batch without step 0 (acceptance 1, F-S2-18)", () =
     });
 
     it(`${stage}: after step 0 the same batch is accepted and queued`, async () => {
-      // @spec: prompts/BP-05a-research-engine.md acceptance 1 (the converse); AGENTS §5 step 1 "No batch runs before step 0"
+      // @spec: prompts/BP-05a-research-engine.md "Given a workspace without step 0 for its current stage When a research batch is requested"
       db = await openMemoryDb();
       const ctx = await withStage(db, stage);
       await completeStep0(db, ctx, stage);
@@ -64,7 +64,7 @@ describe("BP-05a no research batch without step 0 (acceptance 1, F-S2-18)", () =
   });
 
   it("the database itself refuses a research job for a stage without step 0 (not only the action)", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b step0_inputs "T: no research batch without step 0 for the current stage"
+    // @spec: docs/spec/DATA_MODEL.md "T: no research batch without step 0 for the current stage"
     db = await openMemoryDb();
     const ctx = await withStage(db, "pre_seed");
     await expect(
@@ -78,7 +78,7 @@ describe("BP-05a no research batch without step 0 (acceptance 1, F-S2-18)", () =
 
 describe("BP-05a step 0 per stage (SCREENS_SPEC §2 step 4)", () => {
   it("pre-seed: the hypothesis saves a step0_inputs row and a segment with its keep/kill rule, with an audit row", async () => {
-    // @spec: prompts/BP-05a-research-engine.md STEP0.preseed.save "step0_inputs row; segment row with keep/kill rule; audit row"
+    // @spec: prompts/BP-05a-research-engine.md "step0_inputs row; segment row with keep/kill rule; audit row"
     db = await openMemoryDb();
     const ctx = await withStage(db, "pre_seed");
     const audit0 = await count(db, "select 1 from audit_log");
@@ -99,7 +99,7 @@ describe("BP-05a step 0 per stage (SCREENS_SPEC §2 step 4)", () => {
   });
 
   it("pre-seed: a missing keep/kill rule is a field message; nothing is saved", async () => {
-    // @spec: prompts/BP-05a-research-engine.md STEP0.preseed.save "Missing keep/kill rule: field message"
+    // @spec: prompts/BP-05a-research-engine.md "Missing keep/kill rule: field message"
     db = await openMemoryDb();
     const ctx = await withStage(db, "pre_seed");
     const r = await saveHypothesis(db, ctx, { customerType: "firms", problem: "p", evidence: "e", keepKillRule: " ", idempotencyId: idem("hyp") });
@@ -110,7 +110,7 @@ describe("BP-05a step 0 per stage (SCREENS_SPEC §2 step 4)", () => {
   });
 
   it("seed: 3 best and 3 lost are founder-input rows; a duplicate domain is 'Already added'", async () => {
-    // @spec: prompts/BP-05a-research-engine.md STEP0.seed.add "Founder-input rows | Duplicate domain: 'Already added'"
+    // @spec: prompts/BP-05a-research-engine.md "Founder-input rows | Duplicate domain: \"Already added\""
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     for (const [kind, d] of [["best", "a"], ["best", "b"], ["best", "c"], ["lost", "x"], ["lost", "y"], ["lost", "z"]] as const) {
@@ -122,7 +122,7 @@ describe("BP-05a step 0 per stage (SCREENS_SPEC §2 step 4)", () => {
   });
 
   it("seed: fewer than 3 best customers is not enough for step 0", async () => {
-    // @spec: docs/design/SCREENS_SPEC.md §2 step 4 "mark your 3–5 best customers and 3 lost ones"
+    // @spec: docs/design/SCREENS_SPEC.md "mark your 3–5 best customers and 3 lost ones"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     await addStep0Customer(db, ctx, { kind: "best", nameOrDomain: "a.example", idempotencyId: idem("s0") });
@@ -134,7 +134,7 @@ describe("BP-05a step 0 per stage (SCREENS_SPEC §2 step 4)", () => {
   });
 
   it("seed: confirming the shared facts completes step 0 and bumps the config version; 'Not true' removes a fact", async () => {
-    // @spec: prompts/BP-05a-research-engine.md STEP0.pattern.confirm "Confirmed facts saved; config version bumped | 'Not true' removes the fact"
+    // @spec: prompts/BP-05a-research-engine.md "Confirmed facts saved; config version bumped | \"Not true\" removes the fact"
     db = await openMemoryDb();
     const ctx = await withStage(db, "seed");
     for (const [kind, d] of [["best", "a"], ["best", "b"], ["best", "c"], ["lost", "x"], ["lost", "y"], ["lost", "z"]] as const) {
@@ -157,7 +157,7 @@ describe("BP-05a step 0 per stage (SCREENS_SPEC §2 step 4)", () => {
   });
 
   it("Series A+: fewer than 3 closed-won deals cannot complete step 0", async () => {
-    // @spec: docs/design/STAGE_PLAYBOOKS.md §2 Step 0 "Agent extracts closed-won pattern from ≥3 wins"; SCREENS_SPEC §2 step 4 "(at least 3)"
+    // @spec: docs/design/STAGE_PLAYBOOKS.md "Agent extracts closed-won pattern from ≥3 wins"
     db = await openMemoryDb();
     const ctx = await withStage(db, "series_a_plus");
     await addStep0Customer(db, ctx, { kind: "won", nameOrDomain: "w1.example", idempotencyId: idem("s0") });

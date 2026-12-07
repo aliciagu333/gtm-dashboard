@@ -445,6 +445,88 @@ input:not([type]) {
   color: var(--destructive);
 }
 
+/* ---- BP-04a: setup wizard (notice, your company) and Settings -> Your data ---------- */
+.setup-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.setup-eyebrow,
+.setup-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.setup-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.setup-facts dt {
+  font-weight: var(--weight-semibold);
+}
+
+.setup-facts dd {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.setup-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.setup-field input,
+.setup-field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2);
+  font: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+.setup-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.setup-choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.setup-choice input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.setup-text-toggle {
+  align-self: flex-start;
+}
+
+.setup-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
 .empty-status {
   font-weight: var(--weight-semibold);
 }
@@ -706,7 +788,8 @@ input:not([type]) {
   box-shadow: var(--shadow-overlay);
 }
 
-.report-text {
+.report-text,
+.text-area {
   width: 100%;
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-sans);
@@ -876,4 +959,28 @@ input:not([type]) {
     color: var(--muted-foreground);
     content: attr(data-label);
   }
+/* Setup step 0 (BP-05a): customer lists, the CSV import and the shared facts. */
+.step0-list,
+.step0-import {
+  min-width: 0;
+  margin: var(--space-4) 0;
+}
+
+.step0-fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+/* The criteria list (CRIT.override fixture): one criterion per row. */
+.criteria-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  margin: var(--space-3) 0;
+  list-style: none;
 }

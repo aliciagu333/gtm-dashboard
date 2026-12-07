@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-05a tests-first (tests-ahead draft): step 0 screens (setup step 4) for each stage, the CSV
 // import preview and confirm, the shared-facts confirm, the criterion override (gallery fixture
@@ -157,15 +157,45 @@ test.describe("Step 0, seed and Series A+ (BP-05a)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("@ctl:STEP0.pattern.confirm editing a fact saves the edited words; an empty edit is refused", async ({ page }) => {
+    // @spec: prompts/BP-05a-research-engine.md Confirm or edit each shared fact
+    const clean = await gotoApp(page, "/setup", at("series_a_plus"));
+    await waitForStorage(page);
+    await page.getByLabel(/import csv/i).setInputFiles(csv(["name,domain", "W1,w1.example", "W2,w2.example", "W3,w3.example"])); // @ctl:STEP0.import.csv
+    await page.getByRole("button", { name: /confirm import/i }).click(); // @ctl:STEP0.import.confirm
+    const facts = page.getByRole("list", { name: /shared facts|pattern/i });
+    await expect(facts.getByRole("listitem")).toHaveCount(2, { timeout: 15_000 });
+    await facts.getByRole("listitem").first().getByRole("button", { name: /^edit$/i }).click(); // @ctl:STEP0.pattern.confirm
+    const box = page.getByRole("textbox", { name: /edit fact/i });
+    await box.fill("   ");
+    await page.getByRole("button", { name: /^save$/i }).click(); // @ctl:STEP0.pattern.confirm
+    await expect(page.getByText(/write the fact/i)).toBeVisible();
+    await expect(box).toHaveAttribute("aria-invalid", "true");
+    await box.fill("Buyers are heads of RevOps at 50-200 person SaaS companies");
+    await page.getByRole("button", { name: /^save$/i }).click(); // @ctl:STEP0.pattern.confirm
+    await expect(facts).toContainText("Buyers are heads of RevOps at 50-200 person SaaS companies");
+    await page.getByRole("button", { name: /looks right/i }).click(); // @ctl:STEP0.pattern.confirm
+    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+    const saved = await dbQuery<{ f: string }>(page, "select jsonb_array_elements_text(payload->'facts') as f from step0_inputs where stage = 'series_a_plus'");
+    expect(saved.map((r) => r.f)).toContain("Buyers are heads of RevOps at 50-200 person SaaS companies");
+    expect(saved).toHaveLength(2);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
   test("step 0 screens pass axe and reflow at 320 px", async ({ page }) => {
     // @spec: prompts/BP-05a design_checks
     await page.setViewportSize({ width: 320, height: 800 });
     for (const stage of ["pre_seed", "seed"] as const) {
       const clean = await gotoApp(page, "/setup", at(stage));
       await waitForStorage(page);
+      // The page's own load must be clean before axe runs (D193, D367).
+      expect(clean.errors, clean.errors.join("\n")).toEqual([]);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-      expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+      // axe XHR-fetches the Google Fonts sheet tokens.css @imports, which trips connect-src:
+      // that request is the test tool's, not the app's, so only that one report is ignored.
+      const appErrors = withoutAxeFontFetch(clean.errors);
+      expect(appErrors, appErrors.join("\n")).toEqual([]);
     }
   });
 });
