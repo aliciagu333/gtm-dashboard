@@ -35,14 +35,16 @@ afterEach(async () => {
 describe("BP-04b seed files match STAGE_PLAYBOOKS (KPI: 0 stage defaults that differ)", () => {
   for (const stage of STAGES) {
     it(`${stage}: the 10 rubric criteria are the §2 criteria, in order`, () => {
-      // @spec: prompts/BP-04b-stage-pace-defaults.md "the 10-criterion rubric ... from STAGE_PLAYBOOKS, as seed data files checked against the doc by a test"
+      // ref: prompts/BP-04b-stage-pace-defaults.md "the 10-criterion rubric ... from STAGE_PLAYBOOKS, as seed data files checked against the doc by a test"
+      // @spec: prompts/BP-04b-stage-pace-defaults.md "from STAGE_PLAYBOOKS, as seed data files checked against the doc by a test"
       const seed = STAGE_SEEDS[stage];
       expect(seed.criteria.map((c) => c.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(seed.criteria.map((c) => c.label)).toEqual(docCriteria()[stage].map((c) => c.label));
     });
 
     it(`${stage}: required flags are the AGENTS §4 defaults (pre-seed: also the §2 **required** marks)`, () => {
-      // @spec: docs/spec/AGENTS.md §4 "Required criteria (default)"; docs/design/STAGE_PLAYBOOKS.md §2
+      // ref: docs/spec/AGENTS.md §4 "Required criteria (default)"; docs/design/STAGE_PLAYBOOKS.md §2
+      // @spec: docs/spec/AGENTS.md "Required criteria (default)"
       const seed = STAGE_SEEDS[stage];
       expect(seed.criteria.filter((c) => c.required).map((c) => c.position)).toEqual(REQUIRED[stage]);
       const marked = docCriteria()[stage].filter((c) => c.requiredInDoc).map((c) => c.position);
@@ -50,7 +52,8 @@ describe("BP-04b seed files match STAGE_PLAYBOOKS (KPI: 0 stage defaults that di
     });
 
     it(`${stage}: freshness windows match the windows written in §2, and every window is positive`, () => {
-      // @spec: docs/design/STAGE_PLAYBOOKS.md §2 "it counts only with a source URL and a date inside its freshness window"
+      // ref: docs/design/STAGE_PLAYBOOKS.md §2 "it counts only with a source URL and a date inside its freshness window"
+      // @spec: docs/design/STAGE_PLAYBOOKS.md "it counts only with a source URL and a date inside its freshness window"
       const seed = STAGE_SEEDS[stage];
       for (const c of seed.criteria) expect(c.freshnessDays).toBeGreaterThan(0);
       for (const [pos, days] of Object.entries(docWindows()[stage])) {
@@ -59,13 +62,15 @@ describe("BP-04b seed files match STAGE_PLAYBOOKS (KPI: 0 stage defaults that di
     });
 
     it(`${stage}: search / fetch budgets are AGENTS §4's`, () => {
-      // @spec: docs/spec/AGENTS.md §4 "Search / fetch budget (L) 8 / 20 · 6 / 15 · 8 / 25"
+      // ref: docs/spec/AGENTS.md §4 "Search / fetch budget (L) 8 / 20 · 6 / 15 · 8 / 25"
+      // @spec: docs/spec/AGENTS.md
       const want = { pre_seed: [8, 20], seed: [6, 15], series_a_plus: [8, 25] }[stage];
       expect([STAGE_SEEDS[stage].budgets.search, STAGE_SEEDS[stage].budgets.fetch]).toEqual(want);
     });
 
     it(`${stage}: decision rules are the §7 thresholds, every one a judgment ("our estimate")`, () => {
-      // @spec: docs/design/STAGE_PLAYBOOKS.md §7 "Metrics and decision rules (all thresholds L, editable)"
+      // ref: docs/design/STAGE_PLAYBOOKS.md §7 "Metrics and decision rules (all thresholds L, editable)"
+      // @spec: docs/design/STAGE_PLAYBOOKS.md "Metrics and decision rules (all thresholds L, editable)"
       const rules = STAGE_SEEDS[stage].decisionRules;
       for (const [key, value] of Object.entries(DOC_DECISION_RULES[stage])) {
         expect({ key, rule: rules[key] }).toEqual({ key, rule: { value, isJudgment: true } });
@@ -74,7 +79,8 @@ describe("BP-04b seed files match STAGE_PLAYBOOKS (KPI: 0 stage defaults that di
   }
 
   it("sequence templates are the §5 defaults", () => {
-    // @spec: docs/design/STAGE_PLAYBOOKS.md §5 "Default"
+    // ref: docs/design/STAGE_PLAYBOOKS.md §5 "Default"
+    // @spec: docs/design/STAGE_PLAYBOOKS.md "Default"
     const strip = (steps: readonly { day: number; channel: string; optional?: boolean }[]) =>
       steps.map((s) => ({ day: s.day, channel: s.channel, ...(s.optional ? { optional: true } : {}) }));
     expect(strip(STAGE_SEEDS.pre_seed.sequenceTemplate.steps)).toEqual(DOC_SEQUENCE.pre_seed);
@@ -87,12 +93,14 @@ describe("BP-04b seed files match STAGE_PLAYBOOKS (KPI: 0 stage defaults that di
   });
 
   it("the locked items are exactly the §9 'Locked (all stages)' column", () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md "Locked items are exactly the STAGE_PLAYBOOKS §9 'Locked' column"
+    // ref: prompts/BP-04b-stage-pace-defaults.md "Locked items are exactly the STAGE_PLAYBOOKS §9 'Locked' column"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Locked"
     expect(LOCKED).toEqual(docLocked());
   });
 
   it("no seed value carries a score, a percentage fit or an internal code in founder-facing text", () => {
-    // @spec: CLAUDE.md "fit shown as 'Meets N of 10', never a %"; docs/design/UI_COPY.md §3 rule 6
+    // ref: CLAUDE.md "fit shown as 'Meets N of 10', never a %"; docs/design/UI_COPY.md §3 rule 6
+    // @spec: CLAUDE.md "Meets N of 10"
     for (const stage of STAGES) {
       for (const c of STAGE_SEEDS[stage].criteria) {
         expect(c.label).not.toMatch(/\(L\)|\bF-S|\bD\d{2,}|\bAG-\d/);
@@ -104,7 +112,8 @@ describe("BP-04b seed files match STAGE_PLAYBOOKS (KPI: 0 stage defaults that di
 describe("BP-04b step 3 maps the traction answer to a stage and seeds its defaults", () => {
   for (const [traction, stage] of Object.entries(TRACTION) as [keyof typeof TRACTION, (typeof STAGES)[number]][]) {
     it(`"${traction}" -> ${stage}: stage, history row, config v1, rubric, rules and sequence template seeded`, async () => {
-      // @spec: prompts/BP-04b-stage-pace-defaults.md SETUP.stage.pick "Stage history row; config v1, rubric, rules, sequence template seeded"
+      // ref: prompts/BP-04b-stage-pace-defaults.md SETUP.stage.pick "Stage history row; config v1, rubric, rules, sequence template seeded"
+      // @spec: prompts/BP-04b-stage-pace-defaults.md "Stage history row; config v1, rubric, rules, sequence template seeded"
       db = await openMemoryDb();
       const ctx = await ownerCtx(db);
       const res = await pickTraction(db, ctx, { traction, idempotencyId: idem("stage") });
@@ -130,7 +139,8 @@ describe("BP-04b step 3 maps the traction answer to a stage and seeds its defaul
   }
 
   it("the three stages give three different default sets (rubric, required flags, windows, sequence, decision rules)", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 1 (F-S1-05) "differ per STAGE_PLAYBOOKS"
+    // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 1 (F-S1-05) "differ per STAGE_PLAYBOOKS"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "differ per STAGE_PLAYBOOKS"
     const sets: Record<string, unknown>[] = [];
     for (const traction of Object.keys(TRACTION) as (keyof typeof TRACTION)[]) {
       db = await openMemoryDb();
@@ -154,7 +164,8 @@ describe("BP-04b step 3 maps the traction answer to a stage and seeds its defaul
   });
 
   it("Back and Continue again on step 3 (same answer) seeds once: one history row, one config (UI-91)", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md UI-91 (standing); prompts/BP-04a-onboarding-start.md "Every step is idempotent"
+    // ref: docs/spec/BUG_PREVENTION.md UI-91 (standing); prompts/BP-04a-onboarding-start.md "Every step is idempotent"
+    // @spec: docs/spec/BUG_PREVENTION.md "UI-91"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const id = idem("stage");
@@ -167,7 +178,8 @@ describe("BP-04b step 3 maps the traction answer to a stage and seeds its defaul
   });
 
   it("an unknown traction answer is refused and seeds nothing", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md UI-60 (one validation schema); prompts/BP-04b SETUP.stage.pick
+    // ref: docs/spec/BUG_PREVENTION.md UI-60 (one validation schema); prompts/BP-04b SETUP.stage.pick
+    // @spec: docs/spec/BUG_PREVENTION.md "UI-60"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const res = await pickTraction(db, ctx, { traction: "unicorn" as never, idempotencyId: idem("stage") });

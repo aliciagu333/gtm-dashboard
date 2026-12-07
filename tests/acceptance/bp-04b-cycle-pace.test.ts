@@ -31,7 +31,8 @@ async function seeded(): Promise<{ db: Db; ctx: Awaited<ReturnType<typeof ownerC
 describe("BP-04b sales-cycle answer sets the slip-flag defaults (acceptance 5, F-S1-13)", () => {
   for (const cycle of Object.keys(SLIP_DEFAULTS) as SalesCycle[]) {
     it(`"${cycle}" stores sales_cycle and the prompt's table values, each marked as our estimate`, async () => {
-      // @spec: prompts/BP-04b-stage-pace-defaults.md sales-cycle table (D168); acceptance 5
+      // ref: prompts/BP-04b-stage-pace-defaults.md sales-cycle table (D168); acceptance 5
+      // @spec: prompts/BP-04b-stage-pace-defaults.md "D168"
       const s = await seeded();
       db = s.db;
       const audit0 = await auditRows(db);
@@ -47,7 +48,8 @@ describe("BP-04b sales-cycle answer sets the slip-flag defaults (acceptance 5, F
   }
 
   it("changing the answer changes the defaults accordingly (short -> long cycle)", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 5 "the slip-flag defaults in stage_rules change accordingly"
+    // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 5 "the slip-flag defaults in stage_rules change accordingly"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "the slip-flag defaults in stage_rules change accordingly"
     const s = await seeded();
     db = s.db;
     await pickSalesCycle(db, s.ctx, { cycle: "lt_1m", idempotencyId: idem("cycle") });
@@ -60,7 +62,8 @@ describe("BP-04b sales-cycle answer sets the slip-flag defaults (acceptance 5, F
   });
 
   it("an unknown cycle is refused; nothing is written", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md UI-60; FEATURES F-S1-13 "(<1 mo / 1–3 / 3–6 / 6+)"
+    // ref: docs/spec/BUG_PREVENTION.md UI-60; FEATURES F-S1-13 "(<1 mo / 1–3 / 3–6 / 6+)"
+    // @spec: docs/spec/BUG_PREVENTION.md "UI-60"
     const s = await seeded();
     db = s.db;
     const cc = await changeCounter(db);
@@ -69,7 +72,8 @@ describe("BP-04b sales-cycle answer sets the slip-flag defaults (acceptance 5, F
   });
 
   it("the slip thresholds survive a stage switch (they follow the sales cycle, not the stage)", async () => {
-    // @spec: prompts/BP-04b sales-cycle defaults; BP-18 reads them "from the sales-cycle answer (BP-04b stage_rules)"
+    // ref: prompts/BP-04b sales-cycle defaults; BP-18 reads them "from the sales-cycle answer (BP-04b stage_rules)"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "BP-18"
     const s = await seeded();
     db = s.db;
     await pickSalesCycle(db, s.ctx, { cycle: "3_6m", idempotencyId: idem("cycle") });
@@ -83,7 +87,8 @@ describe("BP-04b sales-cycle answer sets the slip-flag defaults (acceptance 5, F
 describe("BP-04b step 5 Time and pace", () => {
   for (const minutes of [10, 20, 30] as const) {
     it(`${minutes} minutes a day and a weekly goal are saved on the Owner's membership and the workspace`, async () => {
-      // @spec: prompts/BP-04b SETUP.pace.save "time_budget_min, goal saved"; SCREENS_SPEC §2 step 5
+      // ref: prompts/BP-04b SETUP.pace.save "time_budget_min, goal saved"; SCREENS_SPEC §2 step 5
+      // @spec: prompts/BP-04b-stage-pace-defaults.md "time_budget_min, goal saved"
       const s = await seeded();
       db = s.db;
       const audit0 = await auditRows(db);
@@ -104,7 +109,8 @@ describe("BP-04b step 5 Time and pace", () => {
   ];
   for (const b of bad) {
     it(`refuses minutes ${b.minutes} / goal ${b.weeklyGoal} (choices are 10/20/30 and 1–10)`, async () => {
-      // @spec: prompts/BP-04b-stage-pace-defaults.md step 5 "minutes per day (10 / 20 / 30) ... choices 1–10, default 3"
+      // ref: prompts/BP-04b-stage-pace-defaults.md step 5 "minutes per day (10 / 20 / 30) ... choices 1–10, default 3"
+      // @spec: prompts/BP-04b-stage-pace-defaults.md "minutes per day (10 / 20 / 30)"
       const s = await seeded();
       db = s.db;
       const cc = await changeCounter(db);
@@ -116,7 +122,8 @@ describe("BP-04b step 5 Time and pace", () => {
 
 describe("BP-04b registers its setup steps in the wizard registry (CT-1 setup-steps)", () => {
   it("adds stage (30), cycle (35) and pace (50) after BP-04a's company step; resume follows saved answers", async () => {
-    // @spec: src/lib/contracts/setup-steps.ts "BP-04b (stage, sales cycle, time and pace)"; prompts/BP-04b "a founder who never finishes step 5"
+    // ref: src/lib/contracts/setup-steps.ts "BP-04b (stage, sales cycle, time and pace)"; prompts/BP-04b "a founder who never finishes step 5"
+    // @spec: src/lib/contracts/setup-steps.ts "BP-04b (stage, sales cycle, time and pace)"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const registry = createFakeSetupRegistry();
@@ -136,7 +143,8 @@ describe("BP-04b registers its setup steps in the wizard registry (CT-1 setup-st
   });
 
   it("isDone is read-only (no writes while the wizard works out where to resume)", async () => {
-    // @spec: src/lib/contracts/setup-steps.ts "isDone ... Read-only and idempotent"
+    // ref: src/lib/contracts/setup-steps.ts "isDone ... Read-only and idempotent"
+    // @spec: src/lib/contracts/setup-steps.ts "Read-only and idempotent"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const registry = createFakeSetupRegistry();

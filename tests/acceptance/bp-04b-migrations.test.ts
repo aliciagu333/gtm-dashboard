@@ -25,7 +25,8 @@ async function columns(d: Db, table: string): Promise<string[]> {
 
 describe("BP-04b migrations: tables and columns (DATA_MODEL §3a/§3b/§3e, D168)", () => {
   it("creates workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules and user_settings", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md "Migrations: workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules ... user_settings"
+    // ref: prompts/BP-04b-stage-pace-defaults.md "Migrations: workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules ... user_settings"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Migrations: workspace_stage_history, agent_configs, icp_rubrics, icp_criteria, stage_rules"
     db = await openMemoryDb();
     expect(await columns(db, "workspace_stage_history")).toEqual(expect.arrayContaining(["workspace_id", "stage", "started_at", "ended_at", "changed_by"]));
     expect(await columns(db, "agent_configs")).toEqual(
@@ -42,7 +43,8 @@ describe("BP-04b migrations: tables and columns (DATA_MODEL §3a/§3b/§3e, D168
   });
 
   it("user_settings defaults: li_daily_cap 15, plain_language off; one row per membership", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3a user_settings "li_daily_cap (default 15)"; D168 "one row per membership in v1"
+    // ref: docs/spec/DATA_MODEL.md §3a user_settings "li_daily_cap (default 15)"; D168 "one row per membership in v1"
+    // @spec: docs/spec/DATA_MODEL.md "one row per membership in v1"
     db = await openMemoryDb();
     const r = await db.query<{ cap: number; plain: boolean; n: number }>(
       "select u.li_daily_cap as cap, u.plain_language as plain, (select count(*)::int from user_settings) as n from user_settings u join memberships m on m.id = u.membership_id",
@@ -55,7 +57,8 @@ describe("BP-04b constraints", () => {
   const ws = async (d: Db) => wsId(d);
 
   it("workspace_stage_history allows only one open row per workspace", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3a "partial unique: one open row"
+    // ref: docs/spec/DATA_MODEL.md §3a "partial unique: one open row"
+    // @spec: docs/spec/DATA_MODEL.md "partial unique: one open row"
     db = await openMemoryDb();
     const w = await ws(db);
     await db.raw.query("insert into workspace_stage_history (workspace_id, stage, started_at) values ($1, 'seed', '2026-12-01T00:00:00Z')", [w]);
@@ -65,7 +68,8 @@ describe("BP-04b constraints", () => {
   });
 
   it("agent_configs is unique on (workspace_id, stage, version)", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b "C: unique (workspace_id, stage, version)"
+    // ref: docs/spec/DATA_MODEL.md §3b "C: unique (workspace_id, stage, version)"
+    // @spec: docs/spec/DATA_MODEL.md "C: unique (workspace_id, stage, version)"
     db = await openMemoryDb();
     const w = await ws(db);
     const rub = await db.raw.query<{ id: string }>("insert into icp_rubrics (workspace_id, stage) values ($1, 'seed') returning id", [w]);
@@ -75,7 +79,8 @@ describe("BP-04b constraints", () => {
   });
 
   it("icp_criteria position is 1–10 and unique per rubric; freshness window is positive", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b "C: position 1–10, unique per rubric"
+    // ref: docs/spec/DATA_MODEL.md §3b "C: position 1–10, unique per rubric"
+    // @spec: docs/spec/DATA_MODEL.md "C: position 1–10, unique per rubric"
     db = await openMemoryDb();
     const w = await ws(db);
     const rub = (await db.raw.query<{ id: string }>("insert into icp_rubrics (workspace_id, stage) values ($1, 'seed') returning id", [w])).rows[0].id;
@@ -88,7 +93,8 @@ describe("BP-04b constraints", () => {
   });
 
   it("stage enum, sales cycle, minutes, weekly goal and LinkedIn cap only take their allowed values", async () => {
-    // @spec: DATA_MODEL §2 company_stage; §3a user_settings "C: li_daily_cap 0–30"; prompts/BP-04b steps 3 and 5
+    // ref: DATA_MODEL §2 company_stage; §3a user_settings "C: li_daily_cap 0–30"; prompts/BP-04b steps 3 and 5
+    // @spec: docs/spec/DATA_MODEL.md "C: li_daily_cap 0–30"
     db = await openMemoryDb();
     const w = await ws(db);
     // The columns exist and take a valid value first, so a refusal below is the constraint, not a missing column.
@@ -105,7 +111,8 @@ describe("BP-04b constraints", () => {
   });
 
   it("no stage table has a score, confidence or probability column", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §1 "No scores"
+    // ref: docs/spec/DATA_MODEL.md §1 "No scores"
+    // @spec: docs/spec/DATA_MODEL.md "No scores"
     db = await openMemoryDb();
     for (const t of ["workspace_stage_history", "agent_configs", "icp_rubrics", "icp_criteria", "stage_rules", "user_settings"]) {
       const cols = await columns(db, t);
@@ -117,8 +124,9 @@ describe("BP-04b constraints", () => {
 
 describe("BP-04b upgrade fixture and backfill (DB-102)", () => {
   it("a workspace created before BP-04b upgrades with no stage, a user_settings row, and setup left to finish", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md "Backfill per DB-102: an existing workspace without a stage shows 'Finish setup' and a blocker, never a default stage"
-    const first = MIGRATIONS.find((m) => /create table (if not exists )?workspace_stage_history/i.test(m.sql));
+    // ref: prompts/BP-04b-stage-pace-defaults.md "Backfill per DB-102: an existing workspace without a stage shows 'Finish setup' and a blocker, never a default stage"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Finish setup"
+    const first = MIGRATIONS.find((m) => /create table (if not exists )?workspace_stage_history/i.exec(m.sql) !== null);
     expect(first, "BP-04b's migration creates workspace_stage_history").toBeDefined();
     client = await rawClient();
     const before = MIGRATIONS.filter((m) => m.version < first!.version);

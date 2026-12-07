@@ -34,7 +34,8 @@ async function withProfile(d: Db, offering: "product" | "services"): Promise<voi
 
 describe("BP-04b plain-language mode (acceptance 6, F-S9-09, D111)", () => {
   it("'No customers yet' turns plain language on; the word list swaps 'sequence' for 'follow-up emails'", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 6; src/lib/ui/terms.ts PLAIN_TERMS
+    // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 6; src/lib/ui/terms.ts PLAIN_TERMS
+    // @spec: prompts/BP-04b-stage-pace-defaults.md
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await withProfile(db, "product");
@@ -44,7 +45,8 @@ describe("BP-04b plain-language mode (acceptance 6, F-S9-09, D111)", () => {
   });
 
   it("a services founder gets plain language on by default whatever the traction answer", async () => {
-    // @spec: docs/DECISIONS.md D111 "on by default for 'No customers yet' and services founders"; D167 offering kind
+    // ref: docs/DECISIONS.md D111 "on by default for 'No customers yet' and services founders"; D167 offering kind
+    // @spec: docs/DECISIONS.md "No customers yet"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await withProfile(db, "services");
@@ -53,7 +55,8 @@ describe("BP-04b plain-language mode (acceptance 6, F-S9-09, D111)", () => {
   });
 
   it("a product founder with customers keeps plain language off by default", async () => {
-    // @spec: docs/DECISIONS.md D111 (default only for the two cases)
+    // ref: docs/DECISIONS.md D111 (default only for the two cases)
+    // @spec: docs/DECISIONS.md "D111"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await withProfile(db, "product");
@@ -62,7 +65,8 @@ describe("BP-04b plain-language mode (acceptance 6, F-S9-09, D111)", () => {
   });
 
   it("the Settings switch saves the preference per user (user_settings), with an audit row, and back again", async () => {
-    // @spec: prompts/BP-04b SETTINGS.plain.toggle "Preference saved per user; audit row"
+    // ref: prompts/BP-04b SETTINGS.plain.toggle "Preference saved per user; audit row"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Preference saved per user; audit row"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await pickTraction(db, ctx, { traction: "no_customers", idempotencyId: idem("stage") });
@@ -77,7 +81,8 @@ describe("BP-04b plain-language mode (acceptance 6, F-S9-09, D111)", () => {
   });
 
   it("a founder's own choice is kept when they switch stage later (the default applies at setup only)", async () => {
-    // @spec: docs/design/FEATURES.md F-S9-09 "switch in Settings"; D111
+    // ref: docs/design/FEATURES.md F-S9-09 "switch in Settings"; D111
+    // @spec: docs/design/FEATURES.md "switch in Settings"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await pickTraction(db, ctx, { traction: "no_customers", idempotencyId: idem("stage") });
@@ -91,7 +96,8 @@ describe("BP-04b plain-language mode (acceptance 6, F-S9-09, D111)", () => {
 
 describe("BP-04b agent card and the 'AI can be wrong' note (acceptance 4, F-S1-07)", () => {
   it("the card lists what the agent finds, drafts and prepares, and that it never sends without approval or on LinkedIn", () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 4; docs/design/FEATURES.md F-S1-07
+    // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 4; docs/design/FEATURES.md F-S1-07
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "F-S1-07"
     const does = AGENT_CARD.does.join("\n");
     expect(does).toMatch(/\bfinds?\b/i);
     expect(does).toMatch(/\bdrafts?\b/i);
@@ -103,12 +109,14 @@ describe("BP-04b agent card and the 'AI can be wrong' note (acceptance 4, F-S1-0
   });
 
   it("the reusable note says AI can be wrong on facts", () => {
-    // @spec: docs/design/FEATURES.md F-S1-07 "standing 'AI can be wrong on facts' note"
+    // ref: docs/design/FEATURES.md F-S1-07 "standing 'AI can be wrong on facts' note"
+    // @spec: docs/design/FEATURES.md "AI can be wrong on facts"
     expect(AI_WRONG_NOTE).toMatch(/AI can be wrong on facts/i);
   });
 
   it("'Got it' saves the seen flag once; a replay writes nothing more", async () => {
-    // @spec: prompts/BP-04b SETUP.agentcard.ok "Seen flag saved"
+    // ref: prompts/BP-04b SETUP.agentcard.ok "Seen flag saved"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Seen flag saved"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const id = idem("card");
@@ -123,7 +131,8 @@ describe("BP-04b agent card and the 'AI can be wrong' note (acceptance 4, F-S1-0
 
 describe("BP-04b Blockers panel (acceptance 7, GC-A7 shown)", () => {
   it("no Gmail, no Claude key, no verified backup: 'Nothing can send yet' lists each with a status and one action", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 7 and scope "Connect Gmail · Not done · Connect" …
+    // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 7 and scope "Connect Gmail · Not done · Connect" …
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Connect Gmail · Not done · Connect"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await pickTraction(db, ctx, { traction: "customers_1_30", idempotencyId: idem("stage") });
@@ -137,7 +146,8 @@ describe("BP-04b Blockers panel (acceptance 7, GC-A7 shown)", () => {
   });
 
   it("a saved key and a verified backup drop their rows; Gmail still blocks", async () => {
-    // @spec: prompts/BP-04b "Blockers tell the founder, in plain words, everything that stops sending"
+    // ref: prompts/BP-04b "Blockers tell the founder, in plain words, everything that stops sending"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Blockers tell the founder, in plain words, everything that stops sending"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await pickTraction(db, ctx, { traction: "customers_1_30", idempotencyId: idem("stage") });
@@ -152,7 +162,8 @@ describe("BP-04b Blockers panel (acceptance 7, GC-A7 shown)", () => {
   });
 
   it("an existing workspace that never chose a stage shows 'Finish setup', never a default stage (DB-102 backfill)", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md "an existing workspace without a stage shows 'Finish setup' and a blocker"
+    // ref: prompts/BP-04b-stage-pace-defaults.md "an existing workspace without a stage shows 'Finish setup' and a blocker"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Finish setup"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const b = await listBlockers(db, { ws: ctx.ws, hasClaudeKey: true });
@@ -163,7 +174,8 @@ describe("BP-04b Blockers panel (acceptance 7, GC-A7 shown)", () => {
   });
 
   it("listing blockers is read-only", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md UI-28 (a GET/render never causes a side effect)
+    // ref: docs/spec/BUG_PREVENTION.md UI-28 (a GET/render never causes a side effect)
+    // @spec: docs/spec/BUG_PREVENTION.md "UI-28"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const cc = await db.changeCounter();

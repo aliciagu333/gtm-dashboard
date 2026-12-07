@@ -35,7 +35,8 @@ async function onSeed(): Promise<{ db: Db; ws: string; ctx: Awaited<ReturnType<t
 
 describe("BP-04b stage switch (acceptance 2, F-S1-05)", () => {
   it("seed -> Series A+: preview lists what changes, then a new config version, history keeps both, old records keep their config_version", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 2
+    // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 2
+    // @spec: prompts/BP-04b-stage-pace-defaults.md
     const s = await onSeed();
     db = s.db;
     const seedCfg = await readActiveConfig(db, s.ws);
@@ -85,7 +86,8 @@ describe("BP-04b stage switch (acceptance 2, F-S1-05)", () => {
   });
 
   it("switching back to seed opens a new history row and a new config version; nothing is overwritten", async () => {
-    // @spec: docs/spec/AGENTS.md §6 "On a switch ... A new config version is created"; STAGE_PLAYBOOKS §0 "history is kept on switch"
+    // ref: docs/spec/AGENTS.md §6 "On a switch ... A new config version is created"; STAGE_PLAYBOOKS §0 "history is kept on switch"
+    // @spec: docs/spec/AGENTS.md "A new config version is created"
     const s = await onSeed();
     db = s.db;
     expect((await switchStage(db, s.ctx, { to: "series_a_plus", idempotencyId: idem("switch") })).ok).toBe(true);
@@ -100,7 +102,8 @@ describe("BP-04b stage switch (acceptance 2, F-S1-05)", () => {
   });
 
   it("a switch to the current stage, or a replayed switch, changes nothing", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md UI-91 (double submit); prompts/BP-04b SETTINGS.stage.switch
+    // ref: docs/spec/BUG_PREVENTION.md UI-91 (double submit); prompts/BP-04b SETTINGS.stage.switch
+    // @spec: docs/spec/BUG_PREVENTION.md "UI-91"
     const s = await onSeed();
     db = s.db;
     const id = idem("switch");
@@ -113,7 +116,8 @@ describe("BP-04b stage switch (acceptance 2, F-S1-05)", () => {
   });
 
   it("a switch while a job is running neither fails nor cancels the job (approved work keeps running, D104)", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md "a switch while a job is running (BP-03a job runner)"; D104
+    // ref: prompts/BP-04b-stage-pace-defaults.md "a switch while a job is running (BP-03a job runner)"; D104
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "D104"
     const s = await onSeed();
     db = s.db;
     const { jobId } = await enqueue(db, { ws: s.ws, kind: "research", payload: { configVersion: 1 }, runAfterMs: 1_765_000_000_000, maxAttempts: 1 });
@@ -125,7 +129,8 @@ describe("BP-04b stage switch (acceptance 2, F-S1-05)", () => {
   });
 
   it("a switch needs the Owner: any other role is refused and nothing changes", async () => {
-    // @spec: prompts/BP-04b critical "every control here is the Owner's" (v1, D118)
+    // ref: prompts/BP-04b critical "every control here is the Owner's" (v1, D118)
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "every control here is the Owner's"
     const s = await onSeed();
     db = s.db;
     for (const role of ["admin", "member", "viewer"] as const) {
@@ -150,7 +155,8 @@ describe("BP-04b default editors (acceptance 3, F-S1-05)", () => {
 
   for (const e of edits) {
     it(`saving a ${e.name} creates a new config version and an audit row`, async () => {
-      // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 3 "a new config version is saved"
+      // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 3 "a new config version is saved"
+      // @spec: prompts/BP-04b-stage-pace-defaults.md "a new config version is saved"
       const s = await onSeed();
       db = s.db;
       const audit0 = await auditRows(db);
@@ -170,7 +176,8 @@ describe("BP-04b default editors (acceptance 3, F-S1-05)", () => {
   }
 
   it("the previous version keeps its values (records made under v1 still read v1), and Undo restores them as a new version", async () => {
-    // @spec: prompts/BP-04b SETTINGS.defaults.save "Saved state; Undo available"; AGENTS §6 "Founder edits create a new version"
+    // ref: prompts/BP-04b SETTINGS.defaults.save "Saved state; Undo available"; AGENTS §6 "Founder edits create a new version"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Saved state; Undo available"
     const s = await onSeed();
     db = s.db;
     await saveDefaults(db, s.ctx, { edit: { kind: "criterion", position: 6, freshnessDays: 30 }, idempotencyId: idem("edit") });
@@ -186,7 +193,8 @@ describe("BP-04b default editors (acceptance 3, F-S1-05)", () => {
   });
 
   it("a locked rule is fixed: saving it is refused with a plain reason and creates no version", async () => {
-    // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 3 "Given a locked rule Then it shows as fixed and cannot be changed"
+    // ref: prompts/BP-04b-stage-pace-defaults.md acceptance 3 "Given a locked rule Then it shows as fixed and cannot be changed"
+    // @spec: prompts/BP-04b-stage-pace-defaults.md "Given a locked rule Then it shows as fixed and cannot be changed"
     const s = await onSeed();
     db = s.db;
     expect(LOCKED_KEYS.length).toBeGreaterThan(0);
@@ -209,7 +217,8 @@ describe("BP-04b default editors (acceptance 3, F-S1-05)", () => {
   ] as const;
   for (const e of invalid) {
     it(`${e.name} is refused with a field message and saves nothing`, async () => {
-      // @spec: prompts/BP-04b SETTINGS.defaults.save "invalid value: field message"; D168 (3) slip thresholds are not in this editor
+      // ref: prompts/BP-04b SETTINGS.defaults.save "invalid value: field message"; D168 (3) slip thresholds are not in this editor
+      // @spec: prompts/BP-04b-stage-pace-defaults.md "invalid value: field message"
       const s = await onSeed();
       db = s.db;
       const cc = await changeCounter(db);
