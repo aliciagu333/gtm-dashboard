@@ -23,6 +23,7 @@
 - Mutation scope must be widened in the same PR that adds a safety-core file, or the mutation rung keeps scoring only old code (D152).
 - In cloud sessions `gh pr ...` (GraphQL) is blocked: open, check and merge PRs with `gh api` REST calls (D157).
 - Anything backed by the browser database (backup chip, Settings) must await `waitForStorage(page)` before asserting; never guess a timeout (D166).
+- Pre-flight: for every table or column a prompt writes, grep the Migrations lines for who creates it (BP-11 wrote sending_domains and BP-12a read workspaces.paused_at before any prompt made them, D440/D450); and for every test that says "live", check a cloud thread can run it without Alicia's key or account (D430).
 - Parallel builders: write your log row to docs/build-log/BP-NN.md and number D#s from your prompt's d_block in build_queue.json; never edit BUILD_LOG/STATUS in a build PR (D177).
 - Most "Depends on" lines were order, not need: start a prompt from its `starts_after` in docs/build_queue.json and build against `src/lib/contracts/` fakes; `tests/unit/contracts/dag.test.ts` proves every bug re-test's home still merges first (D184).
 - A required check whose job is skipped counts as passing: any gate job after shards needs `if: ${{ !cancelled() }}` and must check the shards itself (D186).

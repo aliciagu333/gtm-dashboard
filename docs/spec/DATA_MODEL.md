@@ -52,7 +52,7 @@
 ### 3a. Tenancy, roles, agency
 | Table | Purpose; key columns | Constraints |
 |---|---|---|
-| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
+| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, paused_reason (owner, health, kill; D450), viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
 | workspace_stage_history | Stage history; stage, started_at, ended_at, changed_by | T: a switch closes the old row; partial unique: one open row |
 | memberships | Role per user; user_id (null while pending), invite_email, invite_token_hash, invite_expires_at (7 days, L), invite_sent_count, invite_last_sent_at (resend at most 3 a day, L), role, status, time_budget_min, notif_prefs, can_read_kits, data_notice_ack_at, agent_card_seen_at, last_used_at | C: partial unique (workspace_id) where role = owner and status ≠ removed. T: an Admin cannot change an owner row; hand-off only via transfer_owner() F |
 | owner_delegations | Non-send actions granted to an Admin; grantee, action ∈ {keep_undo, proposals, unverified_ack} | C: the list cannot include send approval |
@@ -101,7 +101,7 @@ The view `account_fit` returns integers only:
 | review_actions | Approve/edit/reject/skip; reason_code, edit_diff, seconds, opened_evidence | Feeds the edit-rate nudge |
 | mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status, capture_test_last_ok_at, inbound_token_hash (unguessable per-mailbox inbound address, manual path), mail_provider, provider_grant_ref (Vault), sync_status, last_sync_at (D109) | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address; BP-26 (D590) adds mail_provider (gmail / outlook) back to the browser-first table and makes sends provider-neutral (provider_message_id, provider_thread_id) |
 | workspace_mailboxes | Link table | T: the mailbox's authorized_by = that workspace's Owner |
-| sending_domains (global) | domain, spf/dkim/dmarc, paused_at, halted_at, daily_cap | — |
+| sending_domains (global) | domain, spf/dkim/dmarc, plain reason per record, dkim_selector, signing_confirmed_at, checked_at (BP-11, D440), paused_at, halted_at, daily_cap (BP-12a, D450) | — |
 | send_counters | Emails per mailbox and per domain per day (LinkedIn not counted); scope, scope_id, day, count | C: unique (scope, scope_id, day) |
 | sends | The send outbox (D107, D108): every email out, including manual Mark sent; mailbox_id, domain_id, step or reply, kind, status (queued, sending, sent, failed_not_sent, send_unknown), send_key = approval content hash + step number, message_id (fixed at creation), attempted_at, proof_source (sent_folder, bcc_copy, owner_confirmed, none) | C: unique send_key. Insert only via reserve_and_send() F; the Gmail call runs once per row, never retried automatically |
 | reply_checks | Manual-path "Any replies?"; send_id, answer, answered_at | T: every unsent step for that account stays blocked until it is answered |
@@ -200,7 +200,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 | Pending Owner or missing sign-off ⇒ no send | can_send(): Owner seat active; agency_managed ⇒ signoff_logged_at not null |
 | Mailbox authorized by this Owner | T on workspace_mailboxes + can_send() |
 | ≤30/day per mailbox, ramp from 10, per domain | reserve_and_send() locks the mailbox and domain counter rows and fails at either cap |
-| Opt-outs suppress everywhere | suppress() F inserts the hash, cancels scheduled, preflight and to_paste steps in every workspace and audits; is_suppressed() is called at research, draft and send; a 48h job verifies, otherwise it pauses the workspace |
+| Opt-outs suppress everywhere | suppress() F inserts the hash, cancels scheduled, preflight, to_paste and pasted steps in every workspace and audits; is_suppressed() is called at research, draft and send; a 48h job verifies, otherwise it pauses the workspace |
 | ICP not a % | Three-state checks, integer view, lint |
 | No LinkedIn-derived data | C on sources.url; linkedin_url is never evidence; CI: no request to linkedin.com |
 | Every claim sourced | source_id not null; claim_ids checked; Unverified needs an acknowledgement |
