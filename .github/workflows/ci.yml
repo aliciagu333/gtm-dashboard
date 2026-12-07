@@ -306,3 +306,18 @@ jobs:
           path: .verify/result.json
           include-hidden-files: true
           if-no-files-found: ignore
+
+  # BP-09b (D422): the deploy starts only here, after `verify` and every `e2e (<engine>)` check
+  # passed on this same commit, and only for a push to main. No status override (no always()),
+  # so a failed, skipped or cancelled need deploys nothing. deploy.yml has no trigger of its own
+  # (SEC-24 forbids workflow_run); it skips cleanly while the Cloudflare secrets are absent (#19).
+  deploy:
+    name: deploy
+    needs: [verify, e2e]
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

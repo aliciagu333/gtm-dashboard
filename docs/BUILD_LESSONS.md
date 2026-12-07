@@ -40,3 +40,6 @@
 - Tests-ahead: assert a column exists (write a valid value first) before asserting a constraint rejects a bad one, or the test passes today for the wrong reason (missing column) (BP-04b tests-ahead).
 - PGlite does not flush to IndexedDB after a transaction COMMIT; anything that navigates right after a write needs `syncToFs()` (now in PgliteClient.transaction), and e2e that reload need an IndexedDB-backed database (D352).
 - Playwright strict mode refuses `getByRole("status")` when a page has two role=status elements: keep one status line per screen (D353).
+- In WebKit, `page.route` misses requests a service worker passes through; use `test.use({ serviceWorkers: "block" })` when stubbing a file the app fetches (D423).
+- Firefox e2e: follow page-loading links from the keyboard (a Playwright mouse click logs "Layout was forced" from its own script), and never use a page after axe has run in it (the content process crashes); check a DOM copy in a second tab instead (D342).
+- `CI=1 pnpm exec playwright test` serves the existing `out/` and never rebuilds: run `pnpm build` after every code change or merge first, or you debug a stale build (D358).

@@ -100,6 +100,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.pace.save
 
     await expect(page).toHaveURL(/\/$|\/today/);
+    await waitForStorage(page); // D166/D358: Today opens storage again after the move
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
     expect(Number((await dbQuery<{ t: number }>(page, "select time_budget_min as t from memberships where role = 'owner'"))[0].t)).toBe(20);
     expect(Number((await dbQuery<{ g: number }>(page, "select weekly_goal as g from workspaces"))[0].g)).toBe(3);
@@ -117,6 +118,8 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByLabel(/commitments per month/i).selectOption("5");
     await page.getByRole("radio", { name: /^10 minutes/i }).check(); // @ctl:SETUP.pace.save
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.pace.save
+    await expect(page).toHaveURL(/\/$|\/today/);
+    await waitForStorage(page); // D166/D358: Today opens storage again after the move
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
     expect(Number((await dbQuery<{ g: number }>(page, "select weekly_goal as g from workspaces"))[0].g)).toBe(5);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -171,7 +174,8 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     const ack = page.getByRole("button", { name: /i understand/i });
     if (await ack.count()) await ack.click();
     await page.getByRole("button", { name: /write it instead/i }).click();
-    await page.getByRole("textbox").first().fill("We sell docs search to support teams. They answer customers faster. We charge per seat.");
+    // D358: BP-04a's step 2 keeps "Your website" on screen beside the text path, so pick the text box by its label.
+    await page.getByLabel("What you sell, in about 3 sentences").fill("We sell docs search to support teams. They answer customers faster. We charge per seat.");
     await page.getByRole("button", { name: /^continue$/i }).click();
     await page.getByRole("button", { name: /looks right/i }).click();
     await pickStage(page, /1–30 paying customers/i);
@@ -179,6 +183,8 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByRole("button", { name: /^continue$/i }).click();
     await page.getByRole("radio", { name: /^10 minutes/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
+    await expect(page).toHaveURL(/\/$|\/today/);
+    await waitForStorage(page); // D166/D358: Today opens storage again after the move
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
     expect(performance.now() - t0).toBeLessThan(5 * 60_000);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);

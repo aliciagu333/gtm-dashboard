@@ -87,6 +87,8 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
     expect(Number((await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log"))[0].n)).toBeGreaterThan(audit0);
 
     await key.getByRole("button", { name: /add key/i }).or(key.getByRole("link", { name: /add key/i })).click(); // @ctl:BLOCKER.action
+    await expect(page).toHaveURL(/\/settings/);
+    await waitForStorage(page); // D166/D358: Settings opens storage again after the move
     await expect(page.getByLabel(/anthropic key/i)).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });

@@ -25,6 +25,7 @@
     "tsx",
     "typescript",
     "typescript-eslint",
-    "vitest"
+    "vitest",
+    "wrangler"
   ]
 }

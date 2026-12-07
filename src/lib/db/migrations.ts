@@ -584,12 +584,48 @@ create trigger reply_checks_touch before update on reply_checks for each row exe
 create trigger replies_touch before update on replies for each row execute function _set_updated_at();
 `;
 
-// v8 (BP-04b): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
+// v8 (BP-04a, D167): setup step 2's confirmed "what you sell" and the data-use notice
+// acknowledgement (DATA_MODEL §3a). product_profile holds product, customer, value, the
+// offering kind (product / services; BP-04b's plain-language default reads
+// product_profile->>'offering_kind', D111), the source (a URL or the founder's own text), a
+// revision number and confirmed_at (null while it is a draft). A confirmed profile must have
+// all three answers; a source URL is never LinkedIn (no LinkedIn-derived data). Backfill
+// (DB-102): the workspace BP-01a created keeps null in both columns, which means "not done",
+// so setup resumes at the notice; nothing is guessed.
+const SETUP_PROFILE_V8 = `
+alter table workspaces add column product_profile jsonb;
+alter table workspaces add constraint workspaces_product_profile_shape check (
+  product_profile is null or (
+    jsonb_typeof(product_profile) = 'object'
+    and coalesce(product_profile->>'offering_kind', '') in ('product', 'services')
+    and (
+      jsonb_typeof(coalesce(product_profile->'source', 'null'::jsonb)) = 'null'
+      or (
+        jsonb_typeof(product_profile->'source') = 'object'
+        and coalesce(product_profile->'source'->>'kind', '') in ('url', 'text')
+        and coalesce(product_profile->'source'->>'url', '') !~* '(linkedin\\.com|lnkd\\.in)'
+      )
+    )
+    and (
+      product_profile->>'confirmed_at' is null
+      or (
+        length(btrim(coalesce(product_profile->>'product', ''))) between 1 and 500
+        and length(btrim(coalesce(product_profile->>'customer', ''))) between 1 and 500
+        and length(btrim(coalesce(product_profile->>'value', ''))) between 1 and 500
+      )
+    )
+  )
+);
+
+alter table memberships add column data_notice_ack_at timestamptz;
+`;
+
+// v9 (BP-04b): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
 // data: every config version owns its own rubric (copy on write), so records made under an
 // older version keep reading it. Existing workspaces get NO default stage (DB-102 backfill):
 // current_stage stays null, which Today shows as "Finish setup" and a blocker. Every
 // membership gets its user_settings row (one per membership in v1), now and on insert.
-const STAGE_DEFAULTS_V8 = `
+const STAGE_DEFAULTS_V9 = `
 alter table workspaces add column current_stage text
   check (current_stage in ('pre_seed','seed','series_a_plus'));
 alter table workspaces add column sales_cycle text
@@ -699,5 +735,6 @@ export const MIGRATIONS: Migration[] = [
   { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
   { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
   { version: 7, name: "0007_mail", sql: MAIL_V7 },
-  { version: 8, name: "0008_stage_defaults", sql: STAGE_DEFAULTS_V8 },
+  { version: 8, name: "0008_setup_profile", sql: SETUP_PROFILE_V8 },
+  { version: 9, name: "0009_stage_defaults", sql: STAGE_DEFAULTS_V9 },
 ];

@@ -34,15 +34,15 @@ import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
-import type { SetupView, TodayView } from "@/lib/app/stage-view";
+import type { TodayView } from "@/lib/app/stage-view";
 import type { ActiveConfig } from "@/lib/stage/config";
-import type { SalesCycle, Traction } from "@/lib/stage/seed";
 import type { BlockerId } from "@/lib/setup/blockers";
 import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
-import { SetupHost } from "./setup/SetupHost";
 import { BasicsPanel, type BasicsHandlers, type SaveOutcome } from "./settings/BasicsPanel";
+import type { SetupApi, SetupView } from "@/lib/app/setup-types";
+import { SetupWizard } from "./setup/SetupWizard";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -55,6 +55,9 @@ interface OpenQuestion {
 // Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
 // demand and stays out of the first-load bundle (UI-92 performance budget).
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
+// BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
+const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
@@ -114,7 +117,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
-  const [setupView, setSetupView] = useState<SetupView | null>(null);
+  // Setup wizard (BP-04a) and Settings -> Your data reached from it.
+  const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  const [fromSetup, setFromSetup] = useState(false);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -149,6 +154,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     let cancelled = false;
     let tickTimer: ReturnType<typeof setInterval> | null = null;
     document.body.dataset.hydrated = "true";
+    setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
     sharedRef.current = new SharedToken(browserTokenChannel());
@@ -212,16 +218,20 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
 
-        // BP-04b: e2e setup state (real actions only), then what this page shows. Loaded on
-        // demand (UI-92); done before data-storage="ready" so a test never sees a half state.
-        const wsStage = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
-        wsIdRef.current = wsStage;
+        // BP-04a + BP-04b: e2e setup state (real actions only), then what this page shows. Loaded
+        // on demand (UI-92); done before data-storage="ready" so a test never sees a half state.
+        const wsSetup = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+        wsIdRef.current = wsSetup;
+        const setupMod = await import("@/lib/app/setup-view");
         const sv = await import("@/lib/app/stage-view");
-        if (cfg) await sv.seedStageForE2E(db, wsStage, cfg);
+        if (cfg) await setupMod.seedSetupForE2E(db, wsSetup, cfg);
+        if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
         }
+        // The key store exists before the page is ready, so "Save and test" never silently
+        // no-ops when pressed right after the page shows (D142, D341).
         if (page === "home" || page === "settings") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
@@ -229,21 +239,21 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           if (cfg?.claudeKey && !(await keyStore.has())) await keyStore.save(["sk-ant-api03", "E2EFAKE"].join("-"));
         }
         if (page === "home") {
-          const view = await sv.loadTodayView(db, wsStage, await keyStoreRef.current!.has());
+          const view = await sv.loadTodayView(db, wsSetup, await keyStoreRef.current!.has());
           if (cancelled) return;
           setToday(view);
           setPlain(view.plain);
           setCardOpen(!view.agentCardSeen);
         } else if (page === "settings") {
-          const view = await sv.loadBasicsView(db, wsStage);
+          const view = await sv.loadBasicsView(db, wsSetup);
           if (cancelled) return;
           setBasics(view.config);
           setPlain(view.plain);
         } else if (page === "setup") {
-          const view = await sv.loadSetupView(db, wsStage);
+          const api = setupMod.createSetupApi(db, wsSetup, cfg);
+          const view = await api.load();
           if (cancelled) return;
-          setSetupView(view);
-          setPlain(view.plain);
+          setSetup({ api, view });
         }
         setReady(true);
         await refreshChip();
@@ -660,43 +670,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       setSendingBusy(false);
     }
   }, [refreshSending]);
-  // --- BP-04b: setup steps ------------------------------------------------------------------
+  // --- BP-04b: shared helpers (setup steps now live in the wizard, src/lib/app/setup-view.ts) ---
   const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
   const ownerCtx = () => ({ role: "owner" as const, ws: wsIdRef.current ?? "", actorId: null });
-
-  const reloadSetup = useCallback(async () => {
-    const db = dbRef.current;
-    const ws = wsIdRef.current;
-    if (!db || !ws) return;
-    const view = await (await import("@/lib/app/stage-view")).loadSetupView(db, ws);
-    setSetupView(view);
-    setPlain(view.plain);
-  }, []);
-
-  const onSetupStage = async (traction: Traction): Promise<string | null> => {
-    const db = dbRef.current;
-    if (!db) return null;
-    const r = await (await import("@/lib/stage/actions")).pickTraction(db, ownerCtx(), { traction, idempotencyId: idem("stage") });
-    if (!r.ok) return r.message;
-    await reloadSetup();
-    return null;
-  };
-  const onSetupCycle = async (cycle: SalesCycle): Promise<string | null> => {
-    const db = dbRef.current;
-    if (!db) return null;
-    const r = await (await import("@/lib/stage/actions")).pickSalesCycle(db, ownerCtx(), { cycle, idempotencyId: idem("cycle") });
-    if (!r.ok) return r.message;
-    await reloadSetup();
-    return null;
-  };
-  const onSetupPace = async (minutes: 10 | 20 | 30, weeklyGoal: number): Promise<string | null> => {
-    const db = dbRef.current;
-    if (!db) return null;
-    const r = await (await import("@/lib/stage/actions")).savePace(db, ownerCtx(), { minutes, weeklyGoal, idempotencyId: idem("pace") });
-    if (!r.ok) return r.message;
-    window.location.assign("/"); // Today, with the remaining blockers
-    return null;
-  };
 
   // --- BP-04b: Settings -> Basics ------------------------------------------------------------
   const reloadBasics = async () => {
@@ -812,11 +788,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     return (
       <main>
         <h1 className="sr-only">Setup</h1>
-        {!ready || !setupView ? (
-          <StatusLine message="Loading your setup…" />
-        ) : (
-          <SetupHost view={setupView} onStage={onSetupStage} onCycle={onSetupCycle} onPace={onSetupPace} />
-        )}
+        {!ready || !setup ? <StatusLine message="Loading your setup…" /> : <SetupWizard api={setup.api} initial={setup.view} />}
       </main>
     );
   }
@@ -945,6 +917,28 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             {notice}
           </p>
         ) : null}
+        <section id="your-data" aria-labelledby="your-data-h">
+          <h2 id="your-data-h">Your data</h2>
+          <p className="wrap">
+            Everything you add lives in this browser and in your Google Drive. Anthropic processes AI requests made with your
+            own key. Google holds your Gmail and your Drive backup. We, the makers of this app, receive nothing.
+          </p>
+          <h3>Export</h3>
+          <p className="wrap">
+            &ldquo;Download a backup file&rdquo; above gives you a full copy of your data to keep. An export as plain spreadsheets
+            comes in a later version.
+          </p>
+          <h3>Delete</h3>
+          <p className="wrap">
+            &ldquo;Delete everything on this device&rdquo; above removes your data from this browser. Copies in your Google Drive
+            stay until you remove them there. Deleting one person&rsquo;s data comes with the people list.
+          </p>
+          {fromSetup ? (
+            <p>
+              <a href="/setup">Back to setup</a>
+            </p>
+          ) : null}
+        </section>
         <p>
           <a href="/">Back to the app</a>
         </p>
@@ -1040,6 +1034,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             <p className="wrap">
               <a href="/data">Where your data lives</a>
             </p>
+            <ReportProblem
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current}
+              version={APP_VERSION}
+              redactNames={[name, email].filter((v): v is string => !!v)}
+            />
           </section>
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {notice ? <StatusLine message={notice} /> : null}

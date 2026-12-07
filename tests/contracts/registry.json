@@ -23,6 +23,12 @@
     { "id": "DATA.restore", "route": "/data", "roles": ["owner"] },
     { "id": "DATA.disconnect", "route": "/data", "roles": ["owner"] },
     { "id": "DATA.delete_device", "route": "/data", "roles": ["owner"] },
+    { "id": "SETUP.back", "route": "/setup", "roles": ["owner"] },
+    { "id": "SETUP.notice.ack", "route": "/setup", "roles": ["owner"] },
+    { "id": "SETUP.notice.yourdata", "route": "/setup", "roles": ["owner"] },
+    { "id": "SETUP.company.url", "route": "/setup", "roles": ["owner"] },
+    { "id": "SETUP.company.text", "route": "/setup", "roles": ["owner"] },
+    { "id": "SETUP.company.confirm", "route": "/setup", "roles": ["owner"] },
     { "id": "KEY.save", "route": "/settings", "roles": ["owner"] },
     { "id": "KEY.remove", "route": "/settings", "roles": ["owner"] },
     { "id": "KEY.help", "route": "/settings", "roles": ["owner"] },
@@ -57,6 +63,8 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "HELP.report", "route": "/", "roles": ["owner"] },
+    { "id": "HELP.privacy", "route": "/", "roles": ["owner", "admin", "member", "viewer"] }
   ]
 }
