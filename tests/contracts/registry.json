@@ -57,6 +57,13 @@
     { "id": "DECK.sequence", "route": "/", "roles": ["owner"] },
     { "id": "DECK.regenerate", "route": "/", "roles": ["owner"] },
     { "id": "SETTINGS.keys", "route": "/settings", "roles": ["owner"] },
-    { "id": "QUEUE.nudge.ok", "route": "/", "roles": ["owner"] }
+    { "id": "QUEUE.nudge.ok", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.approve", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.undo", "route": "/", "roles": ["owner"] },
+    { "id": "DECK.evidence.open", "route": "/", "roles": ["owner"] },
+    { "id": "BULK.open", "route": "/accounts", "roles": ["owner"] },
+    { "id": "BULK.confirm", "route": "/accounts", "roles": ["owner"] },
+    { "id": "BULK.cancel", "route": "/accounts", "roles": ["owner"] },
+    { "id": "STAGE.keep_redraft", "route": "/", "roles": ["owner"] }
   ]
 }
