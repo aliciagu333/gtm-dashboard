@@ -168,7 +168,7 @@
 | F-S8-10 | Per-client weekly report | F | Must | One report per workspace | rule 45, D99 (beta) |
 | F-S8-11 | SSO, data residency | E | Later | Test set at promotion | rule 44 |
 | F-S8-12 | Coaching notes in kits for the first sales hire | G | Should | Notes shown only to G and Owner | PL §7 |
-| F-S8-13 | External sign-off link for ICP, account sample and message angles (SCR-41): password, 30-day expiry, revoke/extend, approve/reject with notes, logged; never approves sends; no approval on silence or deadline; nothing sends until signed off | F (E reuse) | Must | Workspace cannot send before a logged sign-off; expired link refuses access | AG-15 C25–C29, FL-09 |
+| F-S8-13 | External sign-off through one shared Drive file with the guest's Google account (SCR-41, D660): 30-day expiry, revoke/extend, approve/reject with notes, logged; never approves sends; no approval on silence or deadline; nothing sends until signed off | F (E reuse) | Must | Workspace cannot send before a logged sign-off; expired link refuses access | AG-15 C25–C29, FL-09 |
 | F-S8-14 | Per-person email sharing level: Private / Subject only / Shared | E, G, F | Should | Teammates see only the chosen level | AG-15 C20, AG-13 C28 |
 | F-S8-15a | Owner away: Owner sets away dates or the system detects no reviews for 3 working days → sequences pause (nothing ages into a burst); digest shows oldest proposal age | All | Must | Sequences pause on the test pattern; no send while away | FLOWS_AUDIT §5 |
 | F-S8-15b | Owner recovery: logged support process to restore or hand off a lost Owner seat | All | Should | Recovery leaves an audit entry | FLOWS_AUDIT §5 |

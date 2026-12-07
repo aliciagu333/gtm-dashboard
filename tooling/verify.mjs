@@ -209,24 +209,61 @@ function runRung(rung, passingBps) {
   return { name: rung.name, applicable: true, ...r };
 }
 
-function fingerprint() {
+export function fingerprint() {
   const r = sh("python3", [".claude/hooks/fingerprint.py"], { CLAUDE_PROJECT_DIR: ROOT });
   return (r.stdout || "").trim();
 }
 
-function main() {
-  const mode = process.argv[2] || "full";
-  mkdirSync(rel(".verify", "junit"), { recursive: true });
-  let currentBp = "";
+function currentBpName() {
   try {
-    currentBp = readFileSync(rel(".verify", "current_bp"), "utf8").trim();
+    return readFileSync(rel(".verify", "current_bp"), "utf8").trim();
   } catch {
-    /* none */
+    return "";
   }
-  const passingBps = [...new Set([...passingBpsFromBuildLog(ROOT), currentBp].filter(Boolean))];
+}
+
+export function readPassingBps() {
+  return [...new Set([...passingBpsFromBuildLog(ROOT), currentBpName()].filter(Boolean))];
+}
+
+// D186: CI runs the e2e and mutation rungs as parallel shards (tooling/ci-shards.mjs) and
+// the rest of the ladder here with `--except e2e,mutation --out <part>`. A partial run
+// writes only its part file, never .verify/result.json, so the Stop hook can never be
+// satisfied by a partial ladder; `ci-shards.mjs merge` rebuilds the full result in CI.
+export function partialOutPath(out) {
+  if (!out) throw new Error("a partial ladder run (--except) needs --out <file>");
+  if (path.basename(out) === "result.json") throw new Error("a partial ladder run may not write result.json");
+  return out;
+}
+
+function parseArgs(argv) {
+  const args = { mode: "full", except: [], out: null };
+  const rest = [...argv];
+  if (rest[0] && !rest[0].startsWith("--")) args.mode = rest.shift();
+  while (rest.length) {
+    const a = rest.shift();
+    if (a === "--except") args.except = (rest.shift() || "").split(",").filter(Boolean);
+    else if (a === "--out") args.out = rest.shift() || null;
+    else throw new Error(`unknown argument ${a}`);
+  }
+  if (args.except.length) {
+    partialOutPath(args.out);
+    const known = new Set(loadRungs().map((r) => r.name));
+    for (const n of args.except) if (!["e2e", "mutation"].includes(n) || !known.has(n)) throw new Error(`only e2e and mutation can run outside the ladder, got ${n}`);
+  } else if (args.out) {
+    throw new Error("--out is only for a partial ladder run (--except)");
+  }
+  return args;
+}
+
+function main() {
+  const { mode, except, out } = parseArgs(process.argv.slice(2));
+  mkdirSync(rel(".verify", "junit"), { recursive: true });
+  const currentBp = currentBpName();
+  const passingBps = readPassingBps();
 
   const results = [];
-  for (const rung of ladder(mode)) {
+  for (const rung of ladder(mode).filter((r) => !except.includes(r.name))) {
     const t0 = Date.now();
     const res = runRung(rung, passingBps);
     res.seconds = Math.round((Date.now() - t0) / 1000);
@@ -250,9 +287,12 @@ function main() {
     totalSeconds: results.reduce((a, r) => a + (r.seconds || 0), 0),
     generatedAt: new Date().toISOString(),
   };
-  writeFileSync(rel(".verify", "result.json"), JSON.stringify(resultObj, null, 2));
+  if (except.length) resultObj.partial = { except };
+  const outFile = out ? path.resolve(ROOT, out) : rel(".verify", "result.json");
+  mkdirSync(path.dirname(outFile), { recursive: true });
+  writeFileSync(outFile, JSON.stringify(resultObj, null, 2));
 
-  console.log(`verify:${mode} — ${summary}`);
+  console.log(`verify:${mode}${except.length ? ` (without ${except.join(", ")}: run as CI shards)` : ""} — ${summary}`);
   if (failed) {
     for (const r of results) if (r.failed) console.error(`\n[${r.name}]\n${r.detail || ""}`);
     if (inactive.length) console.error(`\ninactive rungs after activation: ${inactive.join(", ")}`);

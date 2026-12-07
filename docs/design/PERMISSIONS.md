@@ -9,7 +9,7 @@
 - **Admin** — runs setup, members and research. An agency is Admin in each client workspace. A GTM operator (C) is Admin by default. Never approves sends.
 - **Member** — sales hire or teammate; researches, drafts, proposes. Never approves sends.
 - **Viewer** — read-only stakeholder.
-- **Sign-off guest** — external person with a password + expiring link only (F-S8-13): approves or rejects ICP, account sample and message angles. No account, no send rights.
+- **Sign-off guest** — external person with a Google account and one expiring Drive file shared with them only (F-S8-13, D660): approves or rejects ICP, account sample and message angles. No account, no send rights.
 
 ## Agency client workspaces (D81)
 1. Created by the agency (Admin) and flagged "agency-managed".
