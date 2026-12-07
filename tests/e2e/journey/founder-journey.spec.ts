@@ -24,6 +24,9 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-06:
+ *   7. the founder opens a researched account (directly by its id until BP-05b's list links it)
+ *      and sees the company heading and the "Why now" line
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
@@ -148,6 +151,19 @@ test.describe("founder journey", () => {
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]));
 
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("opens an account: the heading and the Why now line render (BP-06)", async ({ page }) => {
+    // 7: a researched account (e2e seed), opened by its id at /accounts/view?id=….
+    const cfg = { ...founder, setup: "complete", stage: "seed", account: "researched" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/accounts/view", cfg);
+    await waitForStorage(page);
+    const [acct] = await dbQuery<{ id: string }>(page, "select id from accounts where domain_norm = 'acme.example'");
+    await page.goto(`/accounts/view?id=${acct.id}`);
+    await waitForStorage(page);
+    await expect(page.getByRole("heading", { level: 1, name: /acme/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^why now:/i })).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

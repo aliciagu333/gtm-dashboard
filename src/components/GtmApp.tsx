@@ -236,6 +236,8 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        // BP-06: the account page seed (e2e only; real actions for the account and its people).
+        if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -823,7 +825,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
   if (page === "account") {
     return (
       <main>
-        <AccountScreen ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} accountId={accountId} />
+        <AccountScreen ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
         <p>
           <a href="/">Back to the app</a>
         </p>

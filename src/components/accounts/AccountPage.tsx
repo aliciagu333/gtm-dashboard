@@ -15,16 +15,37 @@ import { EvidenceCard, displayText, safeHttpsUrl } from "./EvidenceCard";
 
 const STATE_WORDS = { met: "Met", not_met: "Not met", unknown: "Unknown" } as const;
 
+/** people.email_status in words (F-S2-09). */
+export const EMAIL_WORDS: Record<string, string> = {
+  valid: "Verified",
+  founder_confirmed: "Confirmed by you",
+  invalid: "Not a working address",
+  unverified: "Not verified yet",
+};
+
+/** PERSON.region.set choices; "unknown" stays unknown and is asked at send time. */
+const REGION_CHOICES = [
+  { value: "unknown", label: "Not set" },
+  { value: "us", label: "US" },
+  { value: "uk", label: "UK" },
+  { value: "eu", label: "EU" },
+  { value: "ca", label: "Canada" },
+  { value: "other", label: "Other" },
+] as const;
+
 function Line({ label, line }: { label: string; line: HeaderLine }) {
   return (
     <li className="wrap">
-      <strong>{label}: </strong>
       {line.cardId ? (
         <a href={`#card-${line.cardId}`} data-contract="ACCT.header.link">
+          <strong>{label}: </strong>
           <PlainText>{displayText(line.text ?? "")}</PlainText>
         </a>
       ) : (
-        <span className="muted">{line.gap}</span>
+        <>
+          <strong>{label}: </strong>
+          <span className="muted">{line.gap}</span>
+        </>
       )}
     </li>
   );
@@ -35,6 +56,14 @@ export interface AccountPageHandlers {
   onUndo?: (cardId: string) => void;
   /** Loads "Where this came from" for one person. */
   onLineage?: (personId: string) => Promise<PersonLineage>;
+  /** PERSON.email.verify "Verify again". */
+  onVerify?: (personId: string) => void;
+  /** PERSON.email.confirm "I confirm this address". */
+  onConfirm?: (personId: string) => void;
+  /** PERSON.region.set. */
+  onRegion?: (personId: string, region: string) => void;
+  /** PERSON.find_more "Find another contact". */
+  onFindMore?: () => void;
 }
 
 export function AccountPage({ view, handlers = {}, busy, status }: { view: AccountPageView; handlers?: AccountPageHandlers; busy?: boolean; status?: string | null }) {
@@ -57,7 +86,7 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
         <PlainText>{view.company}</PlainText>
       </h1>
       <p className="muted wrap">
-        {view.domain} · {view.fit} · Evidence: {view.strength.word}
+        {view.domain} · {view.fit} · Evidence: <span>{view.strength.word}</span>
       </p>
       <p className="muted wrap">{view.strength.todo}</p>
       {view.flags.parked ? (
@@ -118,54 +147,93 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
 
       <h2>People</h2>
       {view.people.length === 0 ? <p className="muted">We couldn&apos;t confirm who to contact yet.</p> : null}
-      <ul className="plain-list">
-        {view.people.map((p) => {
-          const l = lineage[p.personId];
-          return (
-            <li key={p.personId} className="wrap">
+      {view.people.map((p) => {
+        const l = lineage[p.personId];
+        const headId = `person-${p.personId}`;
+        const regionId = `region-${p.personId}`;
+        return (
+          <section key={p.personId} aria-labelledby={headId} className="card">
+            <h3 id={headId} className="wrap">
               <PlainText>{p.line}</PlainText>
-              {p.title ? (
-                <span className="muted">
-                  {" · "}
-                  <PlainText>{p.title}</PlainText>
-                </span>
-              ) : null}
-              {p.roleReason ? (
-                <p className="muted wrap">
-                  <PlainText>{displayText(p.roleReason)}</PlainText>
-                </p>
-              ) : null}
-              {handlers.onLineage ? (
-                <Button contract="ACCT.lineage" onClick={() => void toggleLineage(p.personId)} ariaExpanded={!!l} ariaControls={`lineage-${p.personId}`}>
-                  Where this came from
-                </Button>
-              ) : null}
-              {l ? (
-                <div id={`lineage-${p.personId}`} className="card">
-                  <ul className="plain-list">
-                    {l.sources.map((s) => {
-                      const href = s.sourceGone ? null : safeHttpsUrl(s.url);
-                      return (
-                        <li key={s.cardId} className="wrap">
-                          {href ? (
-                            <a href={href} target="_blank" rel="noopener noreferrer" data-contract="CARD.source">
-                              {new URL(href).hostname}
-                            </a>
-                          ) : (
-                            <span>Source no longer available</span>
-                          )}
-                          {s.date ? <span className="muted"> · {s.date.slice(0, 10)}</span> : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {l.messages.length === 0 ? <p className="muted">{l.emptyMessages}</p> : null}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+            </h3>
+            {p.title ? (
+              <p className="muted wrap">
+                <PlainText>{p.title}</PlainText>
+              </p>
+            ) : null}
+            {p.roleReason ? (
+              <p className="muted wrap">
+                <PlainText>{displayText(p.roleReason)}</PlainText>
+              </p>
+            ) : null}
+            <p className="wrap">
+              Email: <span>{EMAIL_WORDS[p.emailStatus] ?? p.emailStatus}</span>
+            </p>
+            {handlers.onVerify ? (
+              <Button contract="PERSON.email.verify" onClick={() => handlers.onVerify?.(p.personId)} disabled={busy}>
+                Verify again
+              </Button>
+            ) : null}{" "}
+            {handlers.onConfirm && p.emailStatus === "unverified" ? (
+              <Button contract="PERSON.email.confirm" onClick={() => handlers.onConfirm?.(p.personId)} disabled={busy}>
+                I confirm this address
+              </Button>
+            ) : null}
+            {handlers.onRegion ? (
+              <p className="wrap">
+                <label htmlFor={regionId}>Region</label>{" "}
+                <select
+                  id={regionId}
+                  data-contract="PERSON.region.set"
+                  value={p.region ?? "unknown"}
+                  disabled={busy}
+                  onChange={(e) => handlers.onRegion?.(p.personId, e.target.value)}
+                >
+                  {REGION_CHOICES.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </p>
+            ) : null}
+            {handlers.onLineage ? (
+              <Button contract="ACCT.lineage" onClick={() => void toggleLineage(p.personId)} ariaExpanded={!!l} ariaControls={`lineage-${p.personId}`}>
+                Where this came from
+              </Button>
+            ) : null}
+            {l ? (
+              <div id={`lineage-${p.personId}`} role="region" aria-label="Where this came from">
+                <ul className="plain-list">
+                  {l.sources.map((s) => {
+                    const href = s.sourceGone ? null : safeHttpsUrl(s.url);
+                    return (
+                      <li key={s.cardId} className="wrap">
+                        {href ? (
+                          <a href={href} target="_blank" rel="noopener noreferrer" data-contract="CARD.source">
+                            {new URL(href).hostname}
+                          </a>
+                        ) : (
+                          <span>Source no longer available</span>
+                        )}
+                        {s.date ? <span className="muted"> · {s.date.slice(0, 10)}</span> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {l.messages.length === 0 ? <p className="muted">{l.emptyMessages}</p> : null}
+              </div>
+            ) : null}
+          </section>
+        );
+      })}
+      {handlers.onFindMore ? (
+        <p>
+          <Button contract="PERSON.find_more" onClick={() => handlers.onFindMore?.()} disabled={busy}>
+            Find another contact
+          </Button>
+        </p>
+      ) : null}
 
       <h2>Evidence</h2>
       {view.cards.length === 0 ? <p className="muted">No evidence yet. Research this account to find some.</p> : null}
