@@ -37,7 +37,7 @@ Kept for every change, Tier 1 and Tier 2 alike: lint, typecheck, `pnpm build`, t
 
 ## How a tier is recorded
 - **Bug register:** docs/spec/BUG_PREVENTION.md §4 has a `Lane` column per row, `tier1` or `tier2`. `python3 scripts/bugs_for.py BP-NN` prints Tier 1 rows under "needs a test" and Tier 2 rows under "reviewer checklist"; `--check` fails only on a missing Tier 1 test.
-- **Controls:** `tests/contracts/registry.json` has `tier1Patterns` (id prefixes that are always Tier 1 — `SEND`, `OUTBOX`, `APPROVE`, `BULK`, `GMAIL`, `WATCHER`, `CAPTURE`, `OPTOUT`, `SUPPRESS`, `DATA`, `KEY`, `AUTH`, `AUDIT`, `PERM`, `COST`, `SEQ`, `CAP`, plus `SETTINGS.cost.*`) and an optional `"tier": 1` on any single control. The control-inventory rung requires a registry row and an `@ctl:` e2e only for those.
+- **Controls:** `tests/contracts/registry.json` has `tier1Patterns` (id prefixes that are always Tier 1 — `SEND`, `OUTBOX`, `APPROVE`, `BULK`, `GMAIL`, `WATCHER`, `CAPTURE`, `OPTOUT`, `SUPPRESS`, `DATA`, `KEY`, `AUTH`, `AUDIT`, `PERM`, `COST`, `SEQ`, `CAP`, plus `SETTINGS.cost.*` and `SETUP.pace.*`/`SETTINGS.pace.*`, because the pace a founder sets is the daily send volume) and an optional `"tier": 1` on any single control. The control-inventory rung requires a registry row and an `@ctl:` e2e only for those.
 - **A prompt** states its Tier 1 areas in its plan; if a prompt touches no Tier 1 area, the whole prompt is Tier 2.
 
 ## What this overrides

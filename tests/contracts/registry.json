@@ -2,7 +2,8 @@
   "comment": "Control inventory registry (rail BR-2), scoped to Tier 1 by two-tier testing (D189, docs/TESTING_TIERS.md). Every rendered Tier 1 data-contract must appear here (tracked) and be exercised by a test tagged @ctl:<id>; Tier 2 controls need neither and are covered by the founder-journey e2e. Tier 1 = tier1Patterns below, or \"tier\": 1 on a single control. Generated for BP-03a, BP-03d and BP-03e from their <interaction_contract> table plus the controls earlier prompts render. Gallery-only controls are flagged non_production.",
   "tier1Patterns": [
     "^(SEND|OUTBOX|APPROVE|BULK|GMAIL|WATCHER|CAPTURE|OPTOUT|SUPPRESS|DATA|KEY|AUTH|AUDIT|PERM|COST|SEQ|CAP)\\.",
-    "^SETTINGS\\.cost\\."
+    "^SETTINGS\\.cost\\.",
+    "^(SETUP|SETTINGS)\\.pace\\."
   ],
   "generatedFor": "BP-03e",
   "controls": [
