@@ -64,6 +64,7 @@
 - A consumer prompt can merge its provider's in-progress branch (merge, never rebase) to build and test against real code before the provider lands; tests then fail only for the consumer's own missing modules (D322).
 - When a CI mutation shard is cancelled at its time limit, check main's last full run of the same shard before blaming the PR: a slower runner setting (D196 forks) can push a whole shard past the limit; add shards (D199) rather than skip mutants.
 - Lean prompts (D439-D469): a rewritten prompt keeps every Tier 1 test verbatim, so word count stays ~1,100 for all-Tier-1 prompts; the saving is in dropped spec-reading lists, tests-first tag/KPI lines for Tier 2, and backlog items.
+- Contracts wave (D203): give every prompt a fixed migration-number block and a fail-closed provider seam up front; renumbering migrations at merge time cost three rounds on 03b/03c/04a/04b/05a in one day.
 - A perf e2e that seeds its fixture on the first visit times database creation, not the screen: reload once after seeding, then measure (D370).
 - `getByLabel(/^Owner$/)` misses a `<select>` wrapped inside its `<label>` (the label text then includes the options): use `<label htmlFor>` next to the select.
 - Build ahead of an unmerged prompt: a local, git-excluded shim of its missing module lets your tests run; never commit it, and re-run against the real module once it lands.

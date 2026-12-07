@@ -20,6 +20,7 @@ import type { BackupManager } from "@/lib/backup/manager";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
+import { registerRealProviders, setRealProvidersDb } from "@/lib/contracts/providers-real";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
@@ -46,6 +47,9 @@ import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
+
+// Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
+registerRealProviders();
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -235,6 +239,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         const db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
         dbRef.current = db;
+        setRealProvidersDb(db);
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });

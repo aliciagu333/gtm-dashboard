@@ -12,6 +12,8 @@ interface Row {
   depends_on: string[];
   starts_after?: string[];
   merges_after?: string[];
+  /** D203: providers whose real code some of this prompt's tests need; those tests run post-merge on main. */
+  post_merge_needs?: string[];
 }
 interface Queue {
   prompts: Row[];
@@ -63,20 +65,32 @@ describe("contract-first build order (docs/build_queue.json)", () => {
     for (const id of ids) expect({ id, acyclic: visit(id) }).toEqual({ id, acyclic: true });
   });
 
-  it("the CT-1 wave lists exactly the contracts in src/lib/contracts/registry.ts", () => {
-    expect([...q.contract_waves["CT-1"].contracts].sort()).toEqual(CONTRACTS.map((c) => c.name).sort());
+  // D203: was "the CT-1 wave lists exactly the registry"; the contracts wave CT-W adds the rest
+  // and supersedes CT-2/CT-3, so the waves together list exactly the registry, each name once.
+  it("the contract waves together list exactly the contracts in src/lib/contracts/registry.ts", () => {
+    const listed = Object.values(q.contract_waves).flatMap((w) => w.contracts);
+    expect(listed.length).toBe(new Set(listed).size);
+    expect([...listed].sort()).toEqual(CONTRACTS.map((c) => c.name).sort());
+  });
+
+  it("post_merge_needs names only known prompts (D203)", () => {
+    for (const p of q.prompts.filter((r) => r.status !== "passing")) {
+      for (const x of p.post_merge_needs ?? []) expect({ id: p.id, x, known: ids.has(x) }).toEqual({ id: p.id, x, known: true });
+    }
   });
 });
 
 describe("contract-first build order keeps bug re-tests safe", () => {
-  it("when a prompt re-tests a bug row homed in an earlier prompt, that home merges first", () => {
+  it("when a prompt re-tests a bug row homed in an earlier prompt, that home merges first or the re-test runs post-merge (D203)", () => {
     const plan = readFileSync("docs/BUILD_PLAN.md", "utf8");
     const order = [...plan.matchAll(/^\| (BP-[0-9]+[a-z]?) \|/gm)].map((m) => m[1]);
     const reg = readFileSync("docs/spec/BUG_PREVENTION.md", "utf8");
     const rows = reg.split("\n").filter((l) => l.match(/^\| (UI|DB|EM|JOB|AI|WEB|CC|SEC)-\d+ \|/) !== null);
+    // D203 (plan item 4): a re-test of a row homed in an unmerged prompt runs post-merge on main,
+    // so the home must be a merge gate OR a post_merge_needs provider (directly or transitively).
     const ancestors = (id: string, seen = new Set<string>()): Set<string> => {
       const row = byId.get(id);
-      const next = row?.status === "passing" ? (row.depends_on ?? []) : (row?.merges_after ?? []);
+      const next = row?.status === "passing" ? (row.depends_on ?? []) : [...(row?.merges_after ?? []), ...(row?.post_merge_needs ?? [])];
       for (const m of next) if (!seen.has(m)) { seen.add(m); ancestors(m, seen); }
       return seen;
     };
