@@ -113,7 +113,8 @@ function deps(d: Db, s: Researched, stage: CompanyStage, pages: WebPage[], opts:
 describe("BP-06 agent 6: contact finder by stage (F-S2-05)", () => {
   for (const stage of ["pre_seed", "seed", "series_a_plus"] as const) {
     it(`${stage}: the stage's roles, each with a role reason and a non-LinkedIn source no older than 6 months`, async () => {
-      // @spec: prompts/BP-06 AT9 "Given each stage Then the contact finder returns its stage's roles, each with a role reason and a non-LinkedIn source no older than 6 months (F-S2-05)"; AGENTS §3 agent 6
+      // @spec: prompts/BP-06-account-page-people-evidence.md
+      // (traces to: prompts/BP-06 AT9 "Given each stage Then the contact finder returns its stage's roles, each with a role reason and a non-LinkedIn source no older than 6 months (F-S2-05)"; AGENTS §3 agent 6)
       db = await openMemoryDb();
       const s = await researchedAccount(db, stage);
       const { deps: d } = deps(db, s, stage, [teamPage("acme.example", "Acme"), oldPress("Acme"), { url: "https://www.linkedin.com/in/jane-lee", text: "Jane Lee", publishedAt: daysAgo(1) }]);
@@ -147,7 +148,8 @@ describe("BP-06 agent 6: contact finder by stage (F-S2-05)", () => {
   }
 
   it("records buying-group roles found and missing for BP-25", async () => {
-    // @spec: prompts/BP-06 scope "buying-group roles found and missing recorded for the BP-25 view"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "buying-group roles found and missing recorded for the BP-25 view")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "series_a_plus");
     const { deps: d } = deps(db, s, "series_a_plus", [teamPage("acme.example", "Acme")]);
@@ -158,7 +160,8 @@ describe("BP-06 agent 6: contact finder by stage (F-S2-05)", () => {
   });
 
   it("only the published address is valid; an address the model guessed stays unverified and cannot be queued", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 6 "Emails come only from the verification API; a guessed email never enters the queue"; F-S2-09
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §3 agent 6 "Emails come only from the verification API; a guessed email never enters the queue"; F-S2-09)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const { deps: d } = deps(db, s, "seed", [teamPage("acme.example", "Acme")]);
@@ -175,7 +178,8 @@ describe("BP-06 agent 6: contact finder by stage (F-S2-05)", () => {
   });
 
   it("nobody reachable: the account gets the disqualifier \"no reachable person\"", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 6 "Fail: if nobody is reachable, add the disqualifier \"no reachable person\""
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §3 agent 6 "Fail: if nobody is reachable, add the disqualifier \"no reachable person\"")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const { deps: d } = deps(db, s, "seed", [{ url: "https://acme.example/about", text: "We make invoices simpler for growing teams everywhere.", publishedAt: daysAgo(5) }]);
@@ -189,7 +193,8 @@ describe("BP-06 agent 6: contact finder by stage (F-S2-05)", () => {
 
 describe("BP-06 person mix-ups (AI-43)", () => {
   it("two people named Jane Lee at different companies stay two people, each on her own account", async () => {
-    // @spec: prompts/BP-06 AT11 "Given two people named Jane Lee at different companies ... they are never merged or attributed to the wrong account (AI-43)"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT11 "Given two people named Jane Lee at different companies ... they are never merged or attributed to the wrong account (AI-43)")
     db = await openMemoryDb();
     const a = await researchedAccount(db, "seed");
     const b = await researchedAccount(db, "seed", { ctx: a.ctx, domain: "beta.example", name: "Beta" });
@@ -203,7 +208,8 @@ describe("BP-06 person mix-ups (AI-43)", () => {
   });
 
   it("a former employee is not a contact; a card from another company's page is not used", async () => {
-    // @spec: prompts/BP-06 AT11 "or a former employee"; BUG_PREVENTION AI-43 "≥1 evidence item that ties name, company and current role"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT11 "or a former employee"; BUG_PREVENTION AI-43 "≥1 evidence item that ties name, company and current role")
     db = await openMemoryDb();
     const a = await researchedAccount(db, "seed");
     const b = await researchedAccount(db, "seed", { ctx: a.ctx, domain: "beta.example", name: "Beta" });
@@ -227,7 +233,8 @@ describe("BP-06 person mix-ups (AI-43)", () => {
 
 describe("BP-06 account page header and lineage (F-S2-04)", () => {
   it("Why now, Why them and Best person each link to a card whose source is stored and whose quote is on the page", async () => {
-    // @spec: prompts/BP-06 AT1 "Given a researched account When the page opens Then Why now, Why them and Best person each link to a card whose source URL resolves and whose quote is on the page"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT1 "Given a researched account When the page opens Then Why now, Why them and Best person each link to a card whose source URL resolves and whose quote is on the page")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const { deps: d } = deps(db, s, "seed", [teamPage("acme.example", "Acme")]);
@@ -262,7 +269,8 @@ describe("BP-06 account page header and lineage (F-S2-04)", () => {
   });
 
   it("no contact yet: Best person is a gap note, not a link", async () => {
-    // @spec: prompts/BP-06 ACCT.header.link "Missing: gap note instead of a link"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 ACCT.header.link "Missing: gap note instead of a link")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const page = await readAccountPage(db, s.ctx.ws, s.accountId);
@@ -271,7 +279,8 @@ describe("BP-06 account page header and lineage (F-S2-04)", () => {
   });
 
   it("\"Where this came from\": a person with 2 sources lists both with dates and links, and \"No messages yet\"", async () => {
-    // @spec: prompts/BP-06 AT13 "Given a person with 2 sources used When the \"Where this came from\" panel opens Then it lists both sources with dates and links, and \"No messages yet\""
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT13 "Given a person with 2 sources used When the \"Where this came from\" panel opens Then it lists both sources with dates and links, and \"No messages yet\"")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const { deps: d } = deps(db, s, "seed", [teamPage("acme.example", "Acme"), freshPress("Acme")]);
@@ -288,7 +297,8 @@ describe("BP-06 account page header and lineage (F-S2-04)", () => {
 
 describe("BP-06 Find another contact (PERSON.find_more)", () => {
   it("adds a new contact with a run row, or says no one else was found", async () => {
-    // @spec: prompts/BP-06 PERSON.find_more "New contact appears or \"No one else found, with sources checked\" | Run row; people row"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 PERSON.find_more "New contact appears or \"No one else found, with sources checked\" | Run row; people row")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const { deps: d } = deps(db, s, "seed", [teamPage("acme.example", "Acme")]);
@@ -307,7 +317,8 @@ describe("BP-06 Find another contact (PERSON.find_more)", () => {
   });
 
   it("over the cost cap: refused with the reason; no new people", async () => {
-    // @spec: prompts/BP-06 PERSON.find_more "Over the cost cap: refused with the reason"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 PERSON.find_more "Over the cost cap: refused with the reason")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const { deps: d } = deps(db, s, "seed", [teamPage("acme.example", "Acme")], { capAfter: 0 });

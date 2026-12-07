@@ -38,7 +38,8 @@ import { isBlockedUrl } from "../research/denylist";
 import { storeClaim } from "../research/store";
 import { addPerson } from "../research/accounts";
 import { retierWith } from "../research/tiers";
-import { CARD_MAX_AGE_DAYS, DAY_MS, hasUrlOrMarkup, loggedCall } from "./bp06-cards";
+import { CARD_MAX_AGE_DAYS, DAY_MS, loggedCall } from "./bp06-cards";
+import { hasUrlOrMarkup } from "../compliance/qx-validate";
 
 z.config({ jitless: true });
 

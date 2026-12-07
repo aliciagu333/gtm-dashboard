@@ -44,7 +44,8 @@ async function anEvent(d: Db, ws: string, personId: string | null, accountId: st
 
 describe("BP-06 migrations (D380)", () => {
   it("creates events with every LEARNING §1 field, proof_items and account_hypotheses", async () => {
-    // @spec: prompts/BP-06-account-page-people-evidence.md scope "Migrations (D380): events (... LEARNING §1 fields ...), proof_items, account_hypotheses"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06-account-page-people-evidence.md scope "Migrations (D380): events (... LEARNING §1 fields ...), proof_items, account_hypotheses")
     db = await openMemoryDb();
     const ev = await columns(db, "events");
     for (const c of EVENT_COLUMNS) expect({ c, present: ev.includes(c) }).toEqual({ c, present: true });
@@ -57,7 +58,8 @@ describe("BP-06 migrations (D380)", () => {
   });
 
   it("events accepts the LEARNING §1 types plus evidence_wrong, and refuses an unknown type", async () => {
-    // @spec: prompts/BP-06 scope "type (the LEARNING §1 events plus `evidence_wrong` for CARD.wrong)"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "type (the LEARNING §1 events plus `evidence_wrong` for CARD.wrong)")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     for (const t of ["approve", "skip", "edit", "reply", "meeting", "qualified", "commitment", "won", "lost", "deliverability", "no_reply", "evidence_wrong"]) {
@@ -73,7 +75,8 @@ describe("BP-06 migrations (D380)", () => {
   });
 
   it("events is append-only: UPDATE and DELETE are rejected, including a plain person_id null", async () => {
-    // @spec: prompts/BP-06 AT14 "Given an attempt to update or delete an events row as any role Then it is denied ... a plain `UPDATE events SET person_id = null` ... is rejected"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT14 "Given an attempt to update or delete an events row as any role Then it is denied ... a plain `UPDATE events SET person_id = null` ... is rejected")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const p = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane@acme.example" });
@@ -86,7 +89,8 @@ describe("BP-06 migrations (D380)", () => {
   });
 
   it("erase_person() nulls only that person's person_id in events; every other field is unchanged", async () => {
-    // @spec: prompts/BP-06 AT14 "Given `erase_person()` Then only that person's person_id becomes null and every other field is unchanged (DATA_MODEL §8)"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT14 "Given `erase_person()` Then only that person's person_id becomes null and every other field is unchanged (DATA_MODEL §8)")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const jane = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane@acme.example" });
@@ -109,7 +113,8 @@ describe("BP-06 migrations (D380)", () => {
   });
 
   it("people.email_status allows founder_confirmed and the verification columns exist; bad values are refused", async () => {
-    // @spec: prompts/BP-06 scope "people.email_status gains `founder_confirmed` ... plus email_verified_via, email_checked_at and email_confirmed_by"; D380
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "people.email_status gains `founder_confirmed` ... plus email_verified_via, email_checked_at and email_confirmed_by"; D380)
     db = await openMemoryDb();
     const cols = await columns(db, "people");
     for (const c of ["email_status", "email_verified_via", "email_checked_at", "email_confirmed_by", "region"]) expect(cols).toContain(c);
@@ -122,7 +127,8 @@ describe("BP-06 migrations (D380)", () => {
   });
 
   it("proof_items.permission is one of named / logo / anonymized / none", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §2 proof_permission; §3b proof_items
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/DATA_MODEL.md §2 proof_permission; §3b proof_items)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const ok = await db.raw.query<{ id: string }>("insert into proof_items (workspace_id, outcome_metric, permission) values ($1, 'Close in 3 days', 'anonymized') returning id", [s.ctx.ws]);
@@ -131,8 +137,9 @@ describe("BP-06 migrations (D380)", () => {
   });
 
   it("a database from before BP-06 upgrades cleanly; existing people keep their email status", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md DB-102 upgrade fixtures; prompts/BP-06 scope "constraints and upgrade fixtures"
-    const first = MIGRATIONS.find((m) => /create table (if not exists )?events\b/i.test(m.sql));
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/BUG_PREVENTION.md DB-102 upgrade fixtures; prompts/BP-06 scope "constraints and upgrade fixtures")
+    const first = MIGRATIONS.find((m) => /create table (if not exists )?events\b/i.exec(m.sql) !== null);
     expect(first, "BP-06's migration creates events").toBeDefined();
     const client = await rawClient();
     await runMigrations(client, MIGRATIONS.filter((m) => m.version < first!.version));
@@ -165,7 +172,8 @@ describe("BP-06 queued -> awaiting_owner guard (DATA_MODEL §4, D169, D380)", ()
   }
 
   it("rejected without a sourced Why now", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §4 "BP-06 (sourced Why them + Why now, emails verified)"; AGENTS §0 rule 8
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/DATA_MODEL.md §4 "BP-06 (sourced Why them + Why now, emails verified)"; AGENTS §0 rule 8)
     db = await openMemoryDb();
     const s = await queuedAccount(db);
     await hypothesis(db, s, false);
@@ -175,7 +183,8 @@ describe("BP-06 queued -> awaiting_owner guard (DATA_MODEL §4, D169, D380)", ()
   });
 
   it("rejected while a contact's email is unverified; founder_confirmed counts as valid", async () => {
-    // @spec: prompts/BP-06 scope "every contact's email valid or founder_confirmed"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "every contact's email valid or founder_confirmed")
     db = await openMemoryDb();
     const s = await queuedAccount(db);
     await hypothesis(db, s, true);
@@ -188,7 +197,8 @@ describe("BP-06 queued -> awaiting_owner guard (DATA_MODEL §4, D169, D380)", ()
   });
 
   it("an account with no verified contact at all is not ready (at least 1 verified contact)", async () => {
-    // @spec: docs/spec/AGENTS.md §0 rule 8 "at least 1 verified contact"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §0 rule 8 "at least 1 verified contact")
     db = await openMemoryDb();
     const s = await queuedAccount(db);
     await hypothesis(db, s, true);
@@ -197,7 +207,8 @@ describe("BP-06 queued -> awaiting_owner guard (DATA_MODEL §4, D169, D380)", ()
   });
 
   it("rejected while an expired criterion has not been re-tiered", async () => {
-    // @spec: prompts/BP-06 scope "and no expired criterion left un-re-tiered"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "and no expired criterion left un-re-tiered")
     db = await openMemoryDb();
     const s = await queuedAccount(db);
     await hypothesis(db, s, true);

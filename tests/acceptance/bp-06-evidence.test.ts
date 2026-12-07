@@ -30,7 +30,8 @@ const NO_NUMBERS = /%|\bscore\b|\bconfidence\b|\b\d+\s*\/\s*10\b/i;
 
 describe("BP-06 evidence cards (F-S2-06)", () => {
   it("each card carries its claim, verified quote, source URL, date and age", async () => {
-    // @spec: prompts/BP-06 scope "Evidence card (F-S2-06): claim, source snippet (the verified quote), date and age"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "Evidence card (F-S2-06): claim, source snippet (the verified quote), date and age")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const page = await readAccountPage(db, s.ctx.ws, s.accountId);
@@ -47,7 +48,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
   });
 
   it("a card past its age limit is greyed on the page and never appears in the draft-input query", async () => {
-    // @spec: prompts/BP-06 AT2 "Given a card past its age limit Then it is greyed on the page and never appears in the draft-input query (F-S2-04, AI-41)"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT2 "Given a card past its age limit Then it is greyed on the page and never appears in the draft-input query (F-S2-04, AI-41)")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed", { stale: [7] });
     const page = await readAccountPage(db, s.ctx.ws, s.accountId);
@@ -59,7 +61,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
   });
 
   it("the draft-input query also excludes Wrong-flagged cards and injection-suspected sources (D161)", async () => {
-    // @spec: prompts/BP-06 scope "One draft-input query (BP-07 reads only this) excludes stale cards, cards flagged Wrong and sources with injection_suspected (D161)"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "One draft-input query (BP-07 reads only this) excludes stale cards, cards flagged Wrong and sources with injection_suspected (D161)")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await db.raw.query("update evidence_claims set flagged_wrong_at = now() where id = $1", [s.claims[2]]);
@@ -71,7 +74,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
   });
 
   it("the draft-input query never returns another account's cards", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md AI-42 "the evidence of one never attaches to the other"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/BUG_PREVENTION.md AI-42 "the evidence of one never attaches to the other")
     db = await openMemoryDb();
     const a = await researchedAccount(db, "seed");
     const b = await researchedAccount(db, "seed", { ctx: a.ctx, domain: "delta.example", name: "Delta" });
@@ -80,7 +84,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
   });
 
   it("a fact that couldn't be confirmed says \"We couldn't confirm …\", never \"N/A\"", async () => {
-    // @spec: prompts/BP-06 AT3 "Given a fact that couldn't be confirmed Then the page says \"We couldn't confirm …\", never \"N/A\""
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT3 "Given a fact that couldn't be confirmed Then the page says \"We couldn't confirm …\", never \"N/A\"")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed", { unknown: [3, 5] });
     const page = await readAccountPage(db, s.ctx.ws, s.accountId);
@@ -94,7 +99,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
   });
 
   it("\"All 10 criteria\": every criterion met (with source and date), not met (with source) or unknown", async () => {
-    // @spec: prompts/BP-06 ACCT.criteria "Each criterion met / not met / unknown with source and date"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 ACCT.criteria "Each criterion met / not met / unknown with source and date")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed", { unknown: [10] });
     await db.raw.query("update criterion_checks set state = 'not_met' where account_id = $1 and claim_id = $2", [s.accountId, s.claims[9]]);
@@ -111,7 +117,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
   });
 
   it("\"Source no longer available\" when the latest re-check of a card's URL is not_found or blocked (D159)", async () => {
-    // @spec: prompts/BP-06 scope "\"Source no longer available\" when the source's latest re-check outcome is not_found or blocked (D159)"; CARD.source dead link
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "\"Source no longer available\" when the source's latest re-check outcome is not_found or blocked (D159)"; CARD.source dead link)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await sourceGone(db, s.ctx.ws, s.sources[2], "not_found");
@@ -122,7 +129,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
   });
 
   it("disconfirming evidence is shown where present", async () => {
-    // @spec: prompts/BP-06 scope "disconfirming evidence shown where present (pre-seed \"What argues against\")"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "disconfirming evidence shown where present (pre-seed \"What argues against\")")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "pre_seed");
     await db.raw.query("update evidence_claims set disconfirming = true where id = $1", [s.claims[2]]);
@@ -133,7 +141,8 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
 
 describe("BP-06 evidence strength (F-S2-07)", () => {
   it("2+ independent sources: Strong; 1: Some; none: None; each with what to do, never a number", () => {
-    // @spec: prompts/BP-06 AT4 "Given a card with 2 independent sources Then \"Strong\"; 1 source \"Some\"; none \"None\"; no number is shown"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT4 "Given a card with 2 independent sources Then \"Strong\"; 1 source \"Some\"; none \"None\"; no number is shown")
     expect(evidenceStrength(2).word).toBe("Strong");
     expect(evidenceStrength(5).word).toBe("Strong");
     expect(evidenceStrength(1).word).toBe("Some");
@@ -146,7 +155,8 @@ describe("BP-06 evidence strength (F-S2-07)", () => {
   });
 
   it("on the page: the account's strength is Strong with met evidence from two hosts, Some from one, None without", async () => {
-    // @spec: docs/design/FEATURES.md F-S2-07 "Label computed from source count; never a number"; prompts/BP-06 AT4
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/design/FEATURES.md F-S2-07 "Label computed from source count; never a number"; prompts/BP-06 AT4)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed"); // every met card is on acme.example
     expect((await readAccountPage(db, s.ctx.ws, s.accountId)).strength.word).toBe("Some");
@@ -163,7 +173,8 @@ describe("BP-06 evidence strength (F-S2-07)", () => {
 
 describe("BP-06 the Wrong flag (CARD.wrong)", () => {
   it("flagging a card Wrong writes a learning event, makes the criterion unknown and re-tiers; Undo restores it", async () => {
-    // @spec: prompts/BP-06 AT5 "Given a user flags a card \"Wrong\" Then a learning event row is written, the criterion becomes unknown and the account is re-tiered"; CARD.wrong
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT5 "Given a user flags a card \"Wrong\" Then a learning event row is written, the criterion becomes unknown and the account is re-tiered"; CARD.wrong)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await db.raw.query("update accounts set tier = 'A' where id = $1", [s.accountId]);
@@ -197,7 +208,8 @@ describe("BP-06 the Wrong flag (CARD.wrong)", () => {
   });
 
   it("flagging twice with one idempotency id writes one event", async () => {
-    // @spec: docs/spec/ARCHITECTURE_V2_INTEGRITY.md idempotent actions
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/ARCHITECTURE_V2_INTEGRITY.md idempotent actions)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const key = idem("wrong");
@@ -207,7 +219,8 @@ describe("BP-06 the Wrong flag (CARD.wrong)", () => {
   });
 
   it("v1: a Viewer cannot flag a card", async () => {
-    // @spec: prompts/BP-06 critical "every control here is the Owner's"; D118
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 critical "every control here is the Owner's"; D118)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const r = await flagCardWrong(db, { ...s.ctx, role: "viewer" }, { claimId: s.claims[4], idempotencyId: idem("wrong") });

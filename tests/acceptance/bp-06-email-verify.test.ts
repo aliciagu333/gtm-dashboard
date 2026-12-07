@@ -35,7 +35,8 @@ async function publish(d: Db, ws: string, email: string) {
 
 describe("BP-06 email verification rules (F-S2-09)", () => {
   it("valid syntax + MX + published on a logged public page -> valid", async () => {
-    // @spec: prompts/BP-06 AT16 "Given an address with valid syntax and MX that is published on a logged public page Then it is valid"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT16 "Given an address with valid syntax and MX that is published on a logged public page Then it is valid")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await publish(db, s.ctx.ws, "jane.lee@acme.example");
@@ -45,7 +46,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
   });
 
   it("the same address not published and not in the founder's Gmail history -> unverified, not queueable", async () => {
-    // @spec: prompts/BP-06 AT16 "Given the same address not published anywhere and not in the founder's Gmail history Then it is unverified and cannot be queued"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT16 "Given the same address not published anywhere and not in the founder's Gmail history Then it is unverified and cannot be queued")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const r = await verifier().check(db, s.ctx.ws, "jane.lee@acme.example");
@@ -54,7 +56,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
   });
 
   it("an address in the founder's own Gmail history -> valid via gmail_history", async () => {
-    // @spec: prompts/BP-06 scope "or appears in the founder's own Gmail history"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "or appears in the founder's own Gmail history")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const r = await verifier(undefined, ["jane.lee@acme.example"]).check(db, s.ctx.ws, "jane.lee@acme.example");
@@ -62,7 +65,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
   });
 
   it("a published address that is only similar (another name at the domain) does not count", async () => {
-    // @spec: prompts/BP-06 scope "the exact address is published"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "the exact address is published")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await publish(db, s.ctx.ws, "j.lee@acme.example");
@@ -70,7 +74,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
   });
 
   it("bad syntax, a disposable domain or a domain with no mail servers -> invalid", async () => {
-    // @spec: prompts/BP-06 AT17 "Given a disposable domain, a domain with no MX, or bad syntax Then the address is invalid and cannot be queued"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT17 "Given a disposable domain, a domain with no MX, or bad syntax Then the address is invalid and cannot be queued")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     expect(DISPOSABLE_DOMAINS).toContain("mailinator.com");
@@ -86,7 +91,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
   });
 
   it("a role address (info@, sales@) is flagged", async () => {
-    // @spec: prompts/BP-06 scope "role addresses (info@, sales@) flagged"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "role addresses (info@, sales@) flagged")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await publish(db, s.ctx.ws, "info@acme.example");
@@ -96,7 +102,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
   });
 
   it("the DNS lookup fails -> unverified with \"Couldn't check right now\", never valid", async () => {
-    // @spec: prompts/BP-06 AT19 "Given the DNS lookup fails Then the status stays unverified with \"Couldn't check right now\", never valid (BR-10)"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT19 "Given the DNS lookup fails Then the status stays unverified with \"Couldn't check right now\", never valid (BR-10)")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await publish(db, s.ctx.ws, "jane.lee@acme.example");
@@ -106,7 +113,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
   });
 
   it("\"risky\" or \"unknown\" answers never become valid (AT10)", () => {
-    // @spec: prompts/BP-06 AT10 "Given an address the verification adapter marks risky or unknown Then it is unverified and cannot be queued; only valid or founder-confirmed addresses can"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT10 "Given an address the verification adapter marks risky or unknown Then it is unverified and cannot be queued; only valid or founder-confirmed addresses can")
     for (const st of ["risky", "unknown", "unverified", "invalid", "", "VALID"]) expect({ st, q: isQueueable(st as never) }).toEqual({ st, q: false });
     expect(isQueueable("valid")).toBe(true);
     expect(isQueueable("founder_confirmed")).toBe(true);
@@ -115,7 +123,8 @@ describe("BP-06 email verification rules (F-S2-09)", () => {
 
 describe("BP-06 person email and region actions", () => {
   it("PERSON.email.verify: Verify again updates the status, check time and audit", async () => {
-    // @spec: prompts/BP-06 PERSON.email.verify "Status updates | email_status updated; audit row"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 PERSON.email.verify "Status updates | email_status updated; audit row")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const p = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane.lee@acme.example", status: "unverified" });
@@ -132,7 +141,8 @@ describe("BP-06 person email and region actions", () => {
   });
 
   it("PERSON.email.verify provider down: plain message, status unchanged", async () => {
-    // @spec: prompts/BP-06 PERSON.email.verify "Provider down: plain message; status unchanged"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 PERSON.email.verify "Provider down: plain message; status unchanged")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const p = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane.lee@acme.example", status: "unverified" });
@@ -143,7 +153,8 @@ describe("BP-06 person email and region actions", () => {
   });
 
   it("an address already invalid (a later bounce) is never turned valid by Verify again", async () => {
-    // @spec: prompts/BP-06 scope "bounces later mark addresses invalid forever (BP-13)"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 scope "bounces later mark addresses invalid forever (BP-13)")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const p = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane.lee@acme.example", status: "invalid" });
@@ -153,7 +164,8 @@ describe("BP-06 person email and region actions", () => {
   });
 
   it("PERSON.email.confirm: \"I confirm this address\" makes it queueable; the audit row names who vouched", async () => {
-    // @spec: prompts/BP-06 AT18 "Given the Owner presses \"I confirm this address\" Then it can be queued and the audit row names who vouched"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT18 "Given the Owner presses \"I confirm this address\" Then it can be queued and the audit row names who vouched")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const owner = { ...s.ctx, actorId: "owner-user-1" };
@@ -167,7 +179,8 @@ describe("BP-06 person email and region actions", () => {
   });
 
   it("v1: only the Owner may vouch for an address", async () => {
-    // @spec: prompts/BP-06 critical "every control here is the Owner's"; D118
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 critical "every control here is the Owner's"; D118)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const p = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane.lee@acme.example", status: "unverified" });
@@ -179,7 +192,8 @@ describe("BP-06 person email and region actions", () => {
   });
 
   it("PERSON.region.set saves a region with an audit row; an unknown value is refused", async () => {
-    // @spec: prompts/BP-06 PERSON.region.set "Region field (US / UK / EU / Canada / Other) | people.region; audit row"; D108
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 PERSON.region.set "Region field (US / UK / EU / Canada / Other) | people.region; audit row"; D108)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const p = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane.lee@acme.example" });

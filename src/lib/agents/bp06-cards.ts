@@ -76,11 +76,6 @@ export async function usableCards(db: Db, ws: string, accountId: string, nowMs: 
   }));
 }
 
-/** No URL, `www.` host, markdown link or HTML tag in model text (AGENTS §0, AI-08). */
-export function hasUrlOrMarkup(text: string): boolean {
-  return /(https?:\/\/|\bwww\.|\]\(|<\/?[a-z][^>]*>)/i.test(text);
-}
-
 export const wordCount = (s: string): number => s.trim().split(/\s+/).filter(Boolean).length;
 
 /**

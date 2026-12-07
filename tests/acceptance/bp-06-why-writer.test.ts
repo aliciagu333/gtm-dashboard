@@ -59,7 +59,8 @@ async function queued(d: Db, s: Researched) {
 
 describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   it("a valid seed output is stored with each row tied to its card", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 5 "Pass: each row cites at least 1 card"; prompt scope agent 5
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §3 agent 5 "Pass: each row cites at least 1 card"; prompt scope agent 5)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const proof = await proofItem(db, s.ctx.ws, { customer: "Northwind", outcome: "Month-end close in 3 days", permission: "named" });
@@ -73,7 +74,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("an account without a sourced Why now is refused for review and held at tier B or C with the gap shown", async () => {
-    // @spec: prompts/BP-06 AT6 "Given an account without a sourced Why them or Why now When marked ready for review Then it is refused and stays at tier B or C with the gap shown"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT6 "Given an account without a sourced Why them or Why now When marked ready for review Then it is refused and stays at tier B or C with the gap shown")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await queued(db, s);
@@ -92,7 +94,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("the same for a missing Why them", async () => {
-    // @spec: prompts/BP-06 AT6; AGENTS §3 agent 5 "Fail: if Why them or Why now is missing ..."
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT6; AGENTS §3 agent 5 "Fail: if Why them or Why now is missing ...")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await queued(db, s);
@@ -103,7 +106,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("a row citing a card of another account, a stale card or an unknown id does not count as sourced", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 5 "Facts come only from cards"; BUG_PREVENTION AI-42 (evidence of one account never attaches to another), AI-41
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §3 agent 5 "Facts come only from cards"; BUG_PREVENTION AI-42 (evidence of one account never attaches to another), AI-41)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed", { stale: [7] });
     const other = await researchedAccount(db, "seed", { ctx: s.ctx, domain: "other.example", name: "Other" });
@@ -115,7 +119,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("malformed model output (extra keys, wrong types, a URL in a row) is rejected, not stored", async () => {
-    // @spec: docs/spec/AGENTS.md §0 (code validates every model output); BUG_PREVENTION AI-08, AI-09
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §0 (code validates every model output); BUG_PREVENTION AI-08, AI-09)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const bad = [
@@ -133,7 +138,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("pre-seed: the third row is \"What you'd build together\", \"What argues against\" is present, and no proof is claimed", async () => {
-    // @spec: prompts/BP-06 AT7 "Given a pre-seed account Then the third row reads \"What you'd build together\" and a \"What argues against\" row is present; no proof claim appears"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT7 "Given a pre-seed account Then the third row reads \"What you'd build together\" and a \"What argues against\" row is present; no proof claim appears")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "pre_seed");
     await proofItem(db, s.ctx.ws, { customer: "Northwind", outcome: "Close in 3 days", permission: "named" });
@@ -160,7 +166,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("pre-seed: a why_you proof row in the output is rejected", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 5 "Pre-seed never claims proof"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §3 agent 5 "Pre-seed never claims proof")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "pre_seed");
     const proof = await proofItem(db, s.ctx.ws, { customer: "Northwind", outcome: "Close in 3 days", permission: "named" });
@@ -169,7 +176,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("\"What argues against\" may be \"none found\" with a note; it is stored as against_none_found", async () => {
-    // @spec: docs/spec/AGENTS.md §3 agent 5 "what_argues_against {text, card_ids, or \"none found\"}"; DATA_MODEL §3b account_hypotheses against_none_found
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/AGENTS.md §3 agent 5 "what_argues_against {text, card_ids, or \"none found\"}"; DATA_MODEL §3b account_hypotheses against_none_found)
     db = await openMemoryDb();
     const s = await researchedAccount(db, "pre_seed");
     const r = await runWhyWriter(
@@ -190,7 +198,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("an \"anonymized\" proof item: the Why you row never names the customer, and the writer is never told the name", async () => {
-    // @spec: prompts/BP-06 AT8 "Given a proof item with \"anonymized\" permission When the Why you row is written Then the customer is not named"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: prompts/BP-06 AT8 "Given a proof item with \"anonymized\" permission When the Why you row is written Then the customer is not named")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     const proof = await proofItem(db, s.ctx.ws, { customer: "Northwind Traders", outcome: "Month-end close in 3 days", permission: "anonymized" });
@@ -213,7 +222,8 @@ describe("BP-06 agent 5: Hypothesis + Why writer (F-S2-22)", () => {
   });
 
   it("a proof item with permission \"none\" is never offered to the writer", async () => {
-    // @spec: docs/spec/DATA_MODEL.md §3b proof_items "drafts never name above the permission level"
+    // @spec: prompts/BP-06-account-page-people-evidence.md
+    // (traces to: docs/spec/DATA_MODEL.md §3b proof_items "drafts never name above the permission level")
     db = await openMemoryDb();
     const s = await researchedAccount(db, "seed");
     await proofItem(db, s.ctx.ws, { customer: "Secret Co", outcome: "Saved 40 hours", permission: "none" });

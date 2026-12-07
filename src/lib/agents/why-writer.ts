@@ -31,7 +31,8 @@ import type { Db } from "../db/open";
 import type { CompanyStage } from "../contracts/stage-config";
 import { readCurrentStage } from "../stage/config";
 import { retierWith, FRESH_REGULATION_DAYS, FRESH_TRIGGER_DAYS } from "../research/tiers";
-import { hasUrlOrMarkup, loggedCall, usableCards, wordCount, type UsableCard } from "./bp06-cards";
+import { loggedCall, usableCards, wordCount, type UsableCard } from "./bp06-cards";
+import { hasUrlOrMarkup } from "../compliance/qx-validate";
 
 z.config({ jitless: true });
 
