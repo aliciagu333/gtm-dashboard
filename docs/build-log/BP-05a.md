@@ -9,3 +9,10 @@
 - Schema v12 `research_engine`: segments, step0_inputs, accounts (state machine), people, criterion_checks (database-set expiry), account_fit view (integers only), suppression, and the database gate that refuses a research job before step 0.
 - Step 0 per stage inside the setup wizard (order 40): pre-seed hypothesis with keep/kill rule; seed best and lost customers; Series A+ closed-won deals; streamed CSV import with preview, confirm and cancel; shared facts from agent 16 that the founder edits, removes ("Not true") or confirms, which bumps the config version.
 - Researcher (plan, search, QX, claims, counter-searches, judge, criteria, tier), verifier (stale, dead link, mismatch), batch request/run, stage-switch rescoring, tiers A-D, dedupe questions (Same company? / Same person?), recontact rule, criterion override with a note.
+
+## Review
+- Fresh-context reviewer, 2026-12-07: **PASS**. It found no blocking gaps. It re-ran the BP-05a acceptance and all bug tests (236 files, 551 tests), tsc, eslint and `bugs_for.py --check` (6 of 6 Tier 1).
+- Non-blocking notes:
+  - (1) The local .verify/result.json is from an earlier partial run; CI's shard merge writes the full result.
+  - (2) Some agent-bookkeeping `writeInfra` calls (tier, stop reason) use random idempotency keys. Those writes are plain updates and are safe to repeat.
+  - (3) Trigger age uses SQL `now()`, like the rest of the database layer.
