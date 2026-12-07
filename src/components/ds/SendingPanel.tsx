@@ -65,6 +65,11 @@ export function SendingPanel(p: SendingPanelProps) {
   return (
     <section aria-labelledby="sending-h">
       <h2 id="sending-h">Sending</h2>
+      {s?.operatorMessage && s.operatorMessage !== p.sessionError ? (
+        <p role="status" className="wrap">
+          {s.operatorMessage}
+        </p>
+      ) : null}
       {!connected ? (
         <>
           <p className="wrap">{GMAIL_CONNECT_MESSAGES.why}</p>
@@ -112,9 +117,15 @@ export function SendingPanel(p: SendingPanelProps) {
           ) : null}
 
           <div className="stack">
-            <Button contract="SEND.session.start" primary onClick={p.onSession} disabled={p.busy}>
+            <Button
+              contract="SEND.session.start"
+              primary={!s.mailbox!.pausedReason}
+              onClick={p.onSession}
+              disabled={p.busy || !!s.mailbox!.pausedReason}
+            >
               {s.sessionAction === "keep" || (s.session && s.sessionAction === null) ? "Keep sending" : "Start sending"}
             </Button>
+            {s.mailbox!.pausedReason ? <p className="wrap">Reconnect Gmail first, then you can start sending.</p> : null}
           </div>
           {s.session ? <p className="wrap">Sending until {timeOf(s.session.untilMs, p.zone)}</p> : null}
           {p.sessionError ? (
