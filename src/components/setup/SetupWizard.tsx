@@ -1,0 +1,191 @@
+"use client";
+
+/**
+ * The setup wizard host (SCREENS_SPEC §2; contract row SETUP.back). It shows one registered
+ * step at a time, in registry order (CT-1/setup-steps), starting at the first unfinished step
+ * worked out from saved data, so a founder who leaves comes back where they stopped and never
+ * needs Settings to finish. The address carries the step (?step=id), so the browser Back button
+ * and our Back button both show the previous step with its saved answers; neither writes
+ * (UI-28, UI-91). A step past the first unfinished one can't be opened. After Back/forward cache
+ * restores the page, the state is read again from the database (UI-07).
+ *
+ * Later prompts add their steps to the registry and their views to STEP_VIEWS below.
+ */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { SetupApi, SetupView } from "@/lib/app/setup-types";
+import { Button } from "../ds/Button";
+import { StatusLine } from "../ds/StatusLine";
+import { NoticeStep } from "./NoticeStep";
+import { CompanyStep } from "./CompanyStep";
+
+export interface StepViewProps {
+  api: SetupApi;
+  view: SetupView;
+  /** The step's answers are saved: go to the next step. */
+  onDone: () => void;
+  announce: (m: string) => void;
+}
+
+function NoticeView({ api, view, onDone, announce }: StepViewProps) {
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const onAck = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      const r = await api.ack();
+      if (r.ok) onDone();
+      else announce(r.message);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+  return <NoticeStep acknowledged={view.state.noticeAckAt !== null} busy={busy} onAck={onAck} />;
+}
+
+function CompanyView({ api, view, onDone, announce }: StepViewProps) {
+  return <CompanyStep api={api} state={view.state} onDone={onDone} announce={announce} />;
+}
+
+/** The test-registered step 3 (D167): e2e only, until BP-04b registers the real one. */
+function TestStep3View() {
+  return (
+    <section className="setup-step" aria-labelledby="step-test3-h">
+      <h2 id="step-test3-h" tabIndex={-1}>
+        Next step
+      </h2>
+      <p className="wrap">This step is a stand-in used by automated tests.</p>
+    </section>
+  );
+}
+
+const STEP_VIEWS: Record<string, (p: StepViewProps) => ReactNode> = {
+  notice: NoticeView,
+  company: CompanyView,
+  test_step3: TestStep3View,
+};
+
+function stepFromAddress(): string | null {
+  return new URLSearchParams(window.location.search).get("step");
+}
+
+/** The step to show: the one the address asks for, if it is not past the first unfinished step. */
+function pick(view: SetupView, asked: string | null): string | null {
+  const resume = view.steps.find((s) => s.id === view.resumeId) ?? null;
+  const wanted = view.steps.find((s) => s.id === asked) ?? null;
+  if (wanted && (!resume || wanted.order <= resume.order)) return wanted.id;
+  return resume?.id ?? null;
+}
+
+export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupView }) {
+  const [view, setView] = useState<SetupView>(initial);
+  const [stepId, setStepId] = useState<string | null>(() => pick(initial, stepFromAddress()));
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const headingFocus = useRef(false);
+
+  const go = useCallback((id: string | null, how: "push" | "replace") => {
+    const url = id ? `/setup?step=${encodeURIComponent(id)}` : "/setup?step=done";
+    if (how === "push") window.history.pushState({ step: id }, "", url);
+    else window.history.replaceState({ step: id }, "", url);
+    headingFocus.current = true;
+    setStepId(id);
+  }, []);
+
+  // Keep the address in step with what is shown, without adding a history entry.
+  useEffect(() => {
+    const id = pick(initial, stepFromAddress());
+    window.history.replaceState({ step: id }, "", id ? `/setup?step=${encodeURIComponent(id)}` : "/setup?step=done");
+  }, [initial]);
+
+  // Browser Back/forward, and a page restored from the back-forward cache: read the database again.
+  useEffect(() => {
+    const reread = async () => {
+      const v = await api.load();
+      setView(v);
+      headingFocus.current = true;
+      setStepId(pick(v, stepFromAddress()));
+    };
+    const onPop = () => void reread();
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) void reread();
+    };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [api]);
+
+  // Move focus to the new step's heading so keyboard and screen-reader users start there.
+  useEffect(() => {
+    if (!headingFocus.current) return;
+    headingFocus.current = false;
+    document.querySelector<HTMLElement>("main h2")?.focus();
+  }, [stepId, view]);
+
+  const index = stepId ? view.steps.findIndex((s) => s.id === stepId) : -1;
+
+  const onDone = async () => {
+    const v = await api.load();
+    setView(v);
+    const current = v.steps.findIndex((s) => s.id === stepId);
+    const next = v.steps[current + 1] ?? null;
+    go(next ? pick(v, next.id) : null, "push");
+  };
+
+  const onBack = async () => {
+    if (busy || index <= 0) return;
+    setBusy(true);
+    try {
+      const v = await api.load();
+      setView(v);
+      go(v.steps[index - 1].id, "push");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!stepId) {
+    return (
+      <>
+        <section className="setup-step" aria-labelledby="setup-done-h">
+          <h2 id="setup-done-h" tabIndex={-1}>
+            Setup is done
+          </h2>
+          <p className="wrap">
+            <a href="/">Go to Today</a>
+          </p>
+        </section>
+        <StatusLine message={status} />
+      </>
+    );
+  }
+
+  const View = STEP_VIEWS[stepId];
+  return (
+    <>
+      <p className="setup-eyebrow">{`Step ${index + 1} of ${view.steps.length}`}</p>
+      {View ? (
+        <View key={stepId} api={api} view={view} onDone={() => void onDone()} announce={setStatus} />
+      ) : (
+        <section className="setup-step" aria-labelledby="step-missing-h">
+          <h2 id="step-missing-h" tabIndex={-1}>
+            This step isn&rsquo;t ready yet
+          </h2>
+        </section>
+      )}
+      {index > 0 ? (
+        <div className="setup-nav">
+          <Button contract="SETUP.back" onClick={() => void onBack()}>
+            Back
+          </Button>
+        </div>
+      ) : null}
+      <StatusLine message={status} />
+    </>
+  );
+}

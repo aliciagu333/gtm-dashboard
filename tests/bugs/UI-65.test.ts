@@ -38,7 +38,7 @@ const confirm = () =>
   );
 
 const fields = (html: string) => [...html.matchAll(/<(input|textarea)\b([^>]*)>/g)].map((m) => ({ tag: m[1], attrs: m[2] }));
-const attr = (attrs: string, name: string) => attrs.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? null;
+const attr = (attrs: string, name: string) => attrs.match(new RegExp(`\\b${name}="([^"]*)"`, "i"))?.[1] ?? null; // HTML attribute names are case-insensitive; React 19 serialises autoComplete (D340)
 const PERSONAL = /^(email|username|name|given-name|family-name|tel|current-password|new-password|one-time-code)$/;
 
 describe("UI-65 setup fields have correct autocomplete tokens and distinct names", () => {

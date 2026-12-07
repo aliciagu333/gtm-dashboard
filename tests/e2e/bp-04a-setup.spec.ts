@@ -180,7 +180,8 @@ test.describe("Setup step 2: your company (BP-04a)", () => {
     await expect(page.getByLabel("What you sell", { exact: true })).toHaveValue("A search tool for help-center articles");
     await expect(page.getByLabel("Who buys it", { exact: true })).toHaveValue("Support teams at software companies");
     const actions = await dbQuery<{ action: string }>(page, "select distinct action from audit_log order by 1");
-    expect(actions.map((a) => a.action)).toEqual(["setup.company.draft", "setup.notice.ack"]);
+    // Only the setup actions and the row-change audit of the two rows they update (D341).
+    expect(actions.map((a) => a.action)).toEqual(["UPDATE memberships", "UPDATE workspaces", "setup.company.draft", "setup.notice.ack"]);
     expect(await n(page, "select 1 from agent_questions")).toBe(0);
     expect(await n(page, "select 1 from jobs")).toBe(0);
     expect(JSON.stringify(await profile(page))).not.toMatch(/attacker|ignore previous/i);
@@ -282,6 +283,7 @@ test.describe("Setup wizard: Back, resume, idempotency (BP-04a)", () => {
     await waitForStorage(page);
     await expect(step3(page)).toBeVisible();
     await page.goto("/");
+    await waitForStorage(page); // D341: let Today finish loading before leaving (D166 rule)
     await page.goto("/setup");
     await waitForStorage(page);
     await expect(step3(page)).toBeVisible();

@@ -32,6 +32,8 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
+import type { SetupApi, SetupView } from "@/lib/app/setup-types";
+import { SetupWizard } from "./setup/SetupWizard";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -46,7 +48,20 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }) {
+// Start fetching the storage stack while the page itself loads (it stays out of the first-load
+// bundle, UI-92, but its chunks are requested before the load event), so leaving the page right
+// after it loads never aborts a half-fetched chunk (D352). Nothing runs until the effect awaits it.
+if (typeof window !== "undefined") {
+  void Promise.all([
+    import("@/lib/app/browser-db"),
+    import("@/lib/backup/drive"),
+    import("@/lib/backup/drive-transport"),
+    import("@/lib/backup/manager"),
+    import("@/lib/app/setup-view"),
+  ]).catch(() => undefined);
+}
+
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -78,6 +93,10 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
   const [bulkStatus, setBulkStatus] = useState<string | null>(null);
   const bulkAccountsRef = useRef<string[]>([]);
 
+  // Setup wizard (BP-04a) and Settings -> Your data reached from it.
+  const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  const [fromSetup, setFromSetup] = useState(false);
+
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
   const managerRef = useRef<BackupManager | null>(null);
@@ -107,6 +126,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
   useEffect(() => {
     let cancelled = false;
     document.body.dataset.hydrated = "true";
+    setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
     sharedRef.current = new SharedToken(browserTokenChannel());
@@ -169,6 +189,25 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
+
+        // BP-04a: e2e setup state (real actions only), then the setup wizard's first view. Loaded
+        // on demand (UI-92); done before data-storage="ready" so a test never sees a half state.
+        const wsSetup = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+        wsIdRef.current = wsSetup;
+        const sv = await import("@/lib/app/setup-view");
+        if (cfg) await sv.seedSetupForE2E(db, wsSetup, cfg);
+        if (page === "setup") {
+          const api = sv.createSetupApi(db, wsSetup, cfg);
+          const view = await api.load();
+          if (cancelled) return;
+          setSetup({ api, view });
+        }
+        // The key store exists before the page is ready, so "Save and test" never silently
+        // no-ops when pressed right after the page shows (D142, D341).
+        if (page === "settings") {
+          const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
+          keyStoreRef.current = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
+        }
         setReady(true);
         await refreshChip();
 
@@ -203,9 +242,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
           const wsRow = await db.query<{ id: string }>("select id from workspaces limit 1");
           if (cancelled) return;
           wsIdRef.current = wsRow.rows[0].id;
-          const { KeyStore: KeyStoreCls, memoryBackend, idbBackend, maskKey } = await import("@/lib/ai/keystore");
-          const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
-          keyStoreRef.current = keyStore;
+          const { maskKey } = await import("@/lib/ai/keystore");
+          const keyStore = keyStoreRef.current!;
           const existingKey = await keyStore.get();
           if (!cancelled && existingKey) setKeyMasked(maskKey(existingKey));
           if (cfg?.seedQuestion) {
@@ -423,6 +461,15 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
     return <MoveScreen permanent={permanentOrigin} />;
   }
 
+  if (page === "setup") {
+    return (
+      <main>
+        <h1 className="sr-only">Setup</h1>
+        {!ready || !setup ? <StatusLine message="Loading your setup…" /> : <SetupWizard api={setup.api} initial={setup.view} />}
+      </main>
+    );
+  }
+
   if (page === "settings") {
     return (
       <main>
@@ -530,6 +577,28 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
             {notice}
           </p>
         ) : null}
+        <section id="your-data" aria-labelledby="your-data-h">
+          <h2 id="your-data-h">Your data</h2>
+          <p className="wrap">
+            Everything you add lives in this browser and in your Google Drive. Anthropic processes AI requests made with your
+            own key. Google holds your Gmail and your Drive backup. We, the makers of this app, receive nothing.
+          </p>
+          <h3>Export</h3>
+          <p className="wrap">
+            &ldquo;Download a backup file&rdquo; above gives you a full copy of your data to keep. An export as plain spreadsheets
+            comes in a later version.
+          </p>
+          <h3>Delete</h3>
+          <p className="wrap">
+            &ldquo;Delete everything on this device&rdquo; above removes your data from this browser. Copies in your Google Drive
+            stay until you remove them there. Deleting one person&rsquo;s data comes with the people list.
+          </p>
+          {fromSetup ? (
+            <p>
+              <a href="/setup">Back to setup</a>
+            </p>
+          ) : null}
+        </section>
         <p>
           <a href="/">Back to the app</a>
         </p>
