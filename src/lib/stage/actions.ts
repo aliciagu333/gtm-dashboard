@@ -78,7 +78,7 @@ async function writeConfigVersion(
   ws: string,
   stage: CompanyStage,
   content: ConfigContent,
-  source: "seed" | "edit" | "undo" | "switch",
+  source: "seed" | "edit" | "undo" | "switch" | "step0",
 ): Promise<number> {
   const v = await tx.query<{ v: number }>(
     "select coalesce(max(version), 0)::int + 1 as v from agent_configs where workspace_id = $1 and stage = $2",
@@ -109,6 +109,16 @@ async function writeConfigVersion(
   );
   await syncStageRules(tx, ws, stage, content.decisionRules);
   return version;
+}
+
+/**
+ * A new config version with the same content (BP-05a: confirming step 0's shared facts makes
+ * a new version, source "step0", so research runs are tied to the config they started on).
+ * Runs inside the caller's action transaction.
+ */
+export async function bumpConfigVersion(tx: Tx, ws: string, stage: CompanyStage, source: "step0"): Promise<number> {
+  const prior = await readLatestConfig(tx, ws, stage);
+  return writeConfigVersion(tx, ws, stage, contentOf(prior ?? STAGE_SEEDS[stage]), source);
 }
 
 /** Move the workspace to `to`: close the open history row, open a new one, new config version. */
