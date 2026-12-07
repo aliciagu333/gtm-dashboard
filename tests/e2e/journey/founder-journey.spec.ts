@@ -11,14 +11,16 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *
  * Target journey (sign in with fakes → onboarding → research → drafts → approval → reply).
  * Steps covered here grow prompt by prompt; a step whose screens are not built yet is simply
- * not in this file yet. Covered today, after BP-03a/03d/03e/04a:
+ * not in this file yet. Covered today, after BP-03a/03d/03e/04a/04b:
  *   1. sign in with the in-browser fakes
  *   2. the founder lands on Today with their workspace
  *   2a. onboarding (BP-04a): the data-use notice, then step 2 "Your company" by the text path
+ *   2b. onboarding (BP-04b): step 3 "Where you are", the sales cycle and step 5 "Time and pace",
+ *       landing on Today with what still blocks sending
  *   3. Settings → AI: their own Anthropic key is saved and tested
  *   4. Settings → Sending: Gmail is connected (fake Gmail) and reply capture is healthy
  *   5. the browser database holds the mailbox and the audit trail for both
- * Still to add, by the prompt that builds it: onboarding steps 3 and 5 (BP-04b), research (BP-05a/05b),
+ * Still to add, by the prompt that builds it: research (BP-05a/05b),
  * drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
@@ -53,6 +55,28 @@ test.describe("founder journey", () => {
     );
     expect(setup[0].confirmed).not.toBeNull();
     expect(setup[0].ack).not.toBeNull();
+
+    // 2b: onboarding (BP-04b). Stage, sales cycle and pace, then Today lists what still blocks
+    // sending (no key or Gmail yet).
+    await expect(page.getByRole("heading", { name: /where you are/i })).toBeVisible();
+    await page.getByRole("radio", { name: /1–30 paying customers/i }).check();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await page.getByRole("radio", { name: /1–3 months/i }).check();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+    await page.getByRole("radio", { name: /^20 minutes/i }).check();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await waitForStorage(page);
+    await expect(page.getByText("Nothing can send yet")).toBeVisible();
+    const pace = await dbQuery<{ stage: string; cycle: string; goal: number; minutes: number }>(
+      page,
+      `select w.current_stage as stage, w.sales_cycle as cycle, w.weekly_goal as goal, m.time_budget_min as minutes
+         from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'owner'`,
+    );
+    expect(pace[0]).toMatchObject({ stage: "seed", cycle: "1_3m" });
+    expect(Number(pace[0].goal)).toBe(3);
+    expect(Number(pace[0].minutes)).toBe(20);
 
     // 3: Settings → AI.
     await page.goto("/settings");
