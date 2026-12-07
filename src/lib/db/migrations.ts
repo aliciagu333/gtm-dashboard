@@ -1267,6 +1267,9 @@ create table account_hypotheses (
   against_claim uuid references evidence_claims(id) on delete restrict,
   against_none_found boolean not null default false,
   against_none_note text,
+  -- The writer's validated rows as shown on the page: [{label, text, cardIds}] and the headline.
+  rows jsonb not null default '[]'::jsonb check (jsonb_typeof(rows) = 'array'),
+  headline text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
