@@ -639,6 +639,21 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
 
   if (page === "settings") {
     return (
+    <div className="shell">
+      <Rail
+        role="owner"
+        current="settings"
+        workspace={WORKSPACE}
+        roleBadge="Owner"
+        workspaces={[WORKSPACE]}
+        onActivity={() => setShowActivity((v) => !v)}
+        onSignOut={onSignOut}
+      />
+      <div className="shell-body">
+        <header className="appbar">
+          <span className="appbar-name wrap">{name}</span>
+          <StatusChip status={chip} onFix={onBackupNow} />
+        </header>
       <main>
         <h1>Settings</h1>
         {!ready ? (
@@ -681,10 +696,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             />
           </>
         )}
+        {showActivity ? <ActivityLog entries={[]} /> : null}
         <p>
           <a href="/">Back to the app</a>
         </p>
       </main>
+        <TabBar role="owner" current="settings" />
+      </div>
+    </div>
     );
   }
 

@@ -39,3 +39,4 @@
 - e2e of anything stored in the browser database needs a read-only query hook; build it with the first screen that writes, not later (D335).
 - In WebKit, `page.route` misses requests a service worker passes through; use `test.use({ serviceWorkers: "block" })` when stubbing a file the app fetches (D423).
 - Firefox e2e: follow page-loading links from the keyboard (a Playwright mouse click logs "Layout was forced" from its own script), and never use a page after axe has run in it (the content process crashes); check a DOM copy in a second tab instead (D342).
+- Usage saver for CI (Alicia 2026-12-07): wait for CI with one blocking call (`gh pr checks --watch` locally, a PR-activity subscription in cloud), never a polling loop; when a check fails, read only the failing step's last ~200 lines (`gh api repos/aliciagu333/gtm-dashboard/actions/jobs/<job id>/logs | tail -200`), never whole logs or full test reports.
