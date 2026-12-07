@@ -42,6 +42,16 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "ACCT.snooze", "route": "/accounts/view", "roles": ["owner"] },
+    { "id": "ACCT.unsnooze", "route": "/accounts/view", "roles": ["owner"] },
+    { "id": "ACCT.follow", "route": "/accounts/view", "roles": ["owner"] },
+    { "id": "ACCT.unfollow", "route": "/accounts/view", "roles": ["owner"] },
+    { "id": "DISCONF.set", "route": "/accounts/view", "roles": ["owner"] },
+    { "id": "DISCONF.none", "route": "/accounts/view", "roles": ["owner"] },
+    { "id": "GROUP.view", "route": "/accounts/view", "roles": ["owner"] },
+    { "id": "EVID.import", "route": "/settings", "roles": ["owner"] },
+    { "id": "CHAMP.review", "route": "/settings", "roles": ["owner"] },
+    { "id": "SCALE.settings", "route": "/settings", "roles": ["owner"] }
   ]
 }
