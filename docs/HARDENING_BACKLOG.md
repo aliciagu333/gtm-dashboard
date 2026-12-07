@@ -1,5 +1,5 @@
 # Hardening backlog
-> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here.
+> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here. How to add (D200): a new section per rewrite batch, one bullet per cut item, `- <the case, one line> (was: where in the old prompt)`.
 
 ## BP-10 first value (D439)
 - A founder who switches stage right after first value: re-rank or re-check shown accounts and leave no stale reason on screen (D170).
