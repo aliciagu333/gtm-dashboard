@@ -11,13 +11,14 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *
  * Target journey (sign in with fakes → onboarding → research → drafts → approval → reply).
  * Steps covered here grow prompt by prompt; a step whose screens are not built yet is simply
- * not in this file yet. Covered today, after BP-03a/03d/03e:
+ * not in this file yet. Covered today, after BP-03a/03d/03e/04a:
  *   1. sign in with the in-browser fakes
  *   2. the founder lands on Today with their workspace
+ *   2a. onboarding (BP-04a): the data-use notice, then step 2 "Your company" by the text path
  *   3. Settings → AI: their own Anthropic key is saved and tested
  *   4. Settings → Sending: Gmail is connected (fake Gmail) and reply capture is healthy
  *   5. the browser database holds the mailbox and the audit trail for both
- * Still to add, by the prompt that builds it: onboarding (BP-04a/04b), research (BP-05a/05b),
+ * Still to add, by the prompt that builds it: onboarding steps 3 and 5 (BP-04b), research (BP-05a/05b),
  * drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
@@ -29,9 +30,31 @@ test.describe("founder journey", () => {
     await expect(page.locator("h1")).toHaveText(/Today/);
     await expect(page.getByText("Lane", { exact: false }).first()).toBeVisible();
 
-    // 3: Settings → AI. Wait for the local database to open first: leaving Today while it is
-    // still downloading cancels that download, which the clean-page check counts as an error.
+    // Wait for the local database to open before leaving a page: leaving while it is still
+    // downloading cancels that download, which the clean-page check counts as an error.
     await waitForStorage(page);
+
+    // 2a: onboarding (BP-04a). The data-use notice comes first, then "Your company": the
+    // founder writes what they sell and confirms the draft.
+    await page.goto("/setup");
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /i understand/i }).click();
+    await page.getByRole("button", { name: /write it instead/i }).click();
+    await page
+      .getByLabel("What you sell, in about 3 sentences")
+      .fill("We sell docs search to support teams. They answer customer questions faster. We charge per seat.");
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await page.getByRole("button", { name: /looks right/i }).click();
+    await expect(page.getByRole("button", { name: /looks right/i })).toHaveCount(0);
+    const setup = await dbQuery<{ confirmed: string | null; ack: string | null }>(
+      page,
+      `select w.product_profile->>'confirmed_at' as confirmed, m.data_notice_ack_at::text as ack
+         from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'owner'`,
+    );
+    expect(setup[0].confirmed).not.toBeNull();
+    expect(setup[0].ack).not.toBeNull();
+
+    // 3: Settings → AI.
     await page.goto("/settings");
     await waitForStorage(page);
     await page.getByLabel(/anthropic key/i).fill("sk-ant-api03-FAKEE2EKEY");
