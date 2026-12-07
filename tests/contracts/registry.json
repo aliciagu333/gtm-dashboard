@@ -712,6 +712,54 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "BOOK.booked",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.suggest.accept",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.unmatched.link",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.capture.test",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.link.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.health.fix",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }
