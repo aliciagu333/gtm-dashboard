@@ -85,7 +85,7 @@
       "id": "BP-03b",
       "title": "Agent platform 3: research through Claude web search/fetch, sources and evidence tables, quote check",
       "prompt": "prompts/BP-03b-web-research-sources.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-03d"
       ],

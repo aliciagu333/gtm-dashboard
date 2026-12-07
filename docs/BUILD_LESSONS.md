@@ -34,3 +34,6 @@
 - A fake clock shared by concurrent sleepers must be an ordered timer queue, not `clock += ms`, or every start lands at the end (D302).
 - Keep screen copy from repeating a word an e2e locates by (e.g. "daily limit", "reply check"): Playwright strict mode fails on two matches.
 - Run Stryker on just the new files first (`stryker run --mutate "a.ts,b.ts"`); Stryker sandboxes the tree at start, so tests added mid-run are not counted.
+- Before tagging tests-first, run it against a throwaway stub implementation: tests that pass on a stub, or fail for import reasons only, are not real red tests (D315).
+- `tooling/checks/spec-tags.mjs` counts any `.test(` as a test: in test files use `regex.exec(s) !== null`, not `regex.test(s)` (BP-03b).
+- In the cloud, webkit fails in ~2 ms per test with "Host system is missing dependencies": run `pnpm exec playwright install-deps webkit` once, then rerun webkit only.

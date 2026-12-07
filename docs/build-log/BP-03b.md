@@ -1,0 +1,6 @@
+# BP-03b build log
+> Purpose: build record for BP-03b · Load: cold · Folded into BUILD_LOG.md after merge (D177)
+
+| BP | Date | Tests-first commit | Tests | Evidence | Open issues |
+|---|---|---|---|---|---|
+| BP-03b | 2026-12-07 | e6977c8 (tag `bp-03b-tests-first` kept local because the cloud refuses tag pushes, D315; one test file added later, tests/unit/research-ledger-wiring.test.ts, new file only) | **PASS**: every active rung green on the final tree. Checks 17, lint, typecheck, unit 252, acceptance 143, contracts 28 (CT-1 research real suite), database 16 (v6→v7 `0007_sources_evidence`), control inventory 0 untested, bugs 376 (AI-39/40/44/73, WEB-09/10/13/18–23/30–32/35), performance 2; e2e on chromium, firefox and webkit | `node tooling/verify.mjs full --except e2e,mutation` green; `CI=1 pnpm exec playwright test` (3 engines; firefox gallery axe fails in the sandbox only on Google Fonts CORS, passes in CI); focused Stryker on research + compliance files 95.34% (full run exceeds 90 min in the sandbox); reviewer agent (fresh context) PASS. Decisions D310–D315 | Reviewer notes: none blocking. Cost reserve/settle wired to BP-03d's ledger through `ledgerCostDeps` (kind `research`). |
