@@ -414,6 +414,42 @@ create trigger cost_ledger_touch before update on cost_ledger for each row execu
 create trigger batch_items_touch before update on batch_items for each row execute function _set_updated_at();
 `;
 
+// v7 (BP-04a, D167): setup step 2's confirmed "what you sell" and the data-use notice
+// acknowledgement (DATA_MODEL §3a). product_profile holds product, customer, value, the
+// offering kind (product / services; BP-04b's plain-language default reads
+// product_profile->>'offering_kind', D111), the source (a URL or the founder's own text), a
+// revision number and confirmed_at (null while it is a draft). A confirmed profile must have
+// all three answers; a source URL is never LinkedIn (no LinkedIn-derived data). Backfill
+// (DB-102): the workspace BP-01a created keeps null in both columns, which means "not done",
+// so setup resumes at the notice; nothing is guessed.
+const SETUP_PROFILE_V7 = `
+alter table workspaces add column product_profile jsonb;
+alter table workspaces add constraint workspaces_product_profile_shape check (
+  product_profile is null or (
+    jsonb_typeof(product_profile) = 'object'
+    and coalesce(product_profile->>'offering_kind', '') in ('product', 'services')
+    and (
+      jsonb_typeof(coalesce(product_profile->'source', 'null'::jsonb)) = 'null'
+      or (
+        jsonb_typeof(product_profile->'source') = 'object'
+        and coalesce(product_profile->'source'->>'kind', '') in ('url', 'text')
+        and coalesce(product_profile->'source'->>'url', '') !~* '(linkedin\\.com|lnkd\\.in)'
+      )
+    )
+    and (
+      product_profile->>'confirmed_at' is null
+      or (
+        length(btrim(coalesce(product_profile->>'product', ''))) between 1 and 500
+        and length(btrim(coalesce(product_profile->>'customer', ''))) between 1 and 500
+        and length(btrim(coalesce(product_profile->>'value', ''))) between 1 and 500
+      )
+    )
+  )
+);
+
+alter table memberships add column data_notice_ack_at timestamptz;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -421,4 +457,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 4, name: "0004_jobs", sql: JOBS_V4 },
   { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
   { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
+  { version: 7, name: "0007_setup_profile", sql: SETUP_PROFILE_V7 },
 ];
