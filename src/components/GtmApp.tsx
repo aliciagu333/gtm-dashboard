@@ -756,12 +756,17 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   };
 
   // --- BP-04b: Today (agent card, Help, blockers) --------------------------------------------
+  // The card closes once the seen flag is saved, so a reload right after "Got it" never shows it
+  // again (D359); if saving fails it still closes, and shows again on the next visit.
   const onCardOk = async () => {
     const db = dbRef.current;
-    setCardOpen(false);
-    if (!db || today?.agentCardSeen) return; // reopened from Help: nothing to save
+    if (!db || today?.agentCardSeen) {
+      setCardOpen(false); // reopened from Help: nothing to save
+      return;
+    }
     const r = await (await import("@/lib/stage/actions")).markAgentCardSeen(db, ownerCtx(), { idempotencyId: idem("card") });
     if (r.ok) setToday((t) => (t ? { ...t, agentCardSeen: true } : t));
+    setCardOpen(false);
   };
 
   const reloadToday = async () => {
