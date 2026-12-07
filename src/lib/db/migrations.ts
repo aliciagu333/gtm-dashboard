@@ -584,7 +584,89 @@ create trigger reply_checks_touch before update on reply_checks for each row exe
 create trigger replies_touch before update on replies for each row execute function _set_updated_at();
 `;
 
-// v8 (BP-04a, D167): setup step 2's confirmed "what you sell" and the data-use notice
+// v8 (BP-03b, DATA_MODEL §3b, D158, D159): research sources and evidence claims.
+// A source is one fetched page (or founder input) with its snapshot; a claim is one fact tied to
+// a source by FK (AI-39) and to a quote that the quote checker found in that stored snapshot
+// (GC-F4, WEB-32). LinkedIn can never be a source (GC-G1): both the URL and the registrable host
+// are checked here, whatever the code does. A readable source must carry its snapshot and hash.
+// The snapshot is frozen once stored, so a claim is always re-checked against the same text.
+// BP-03c appends sources.signal, sources.injection_suspected and evidence_claims.field (D161).
+const SOURCES_EVIDENCE_V8 = `
+create table sources (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  url text not null check (url ~* '^https?://' and url !~* '(linkedin\\.com|lnkd\\.in)'),
+  host text not null check (host <> '' and host not in ('linkedin.com', 'lnkd.in') and host !~* '(^|\\.)(linkedin\\.com|lnkd\\.in)$'),
+  publisher text,
+  kind text not null default 'web_page',
+  tier text,
+  published_at timestamptz,
+  provenance text not null check (provenance in ('user', 'search', 'qx_followable', 'founder_input')),
+  outcome text not null check (outcome in ('ok', 'js_required', 'blocked', 'partial', 'not_found', 'unreadable')),
+  outcome_reason text,
+  media_type text,
+  snapshot_text text,
+  content_hash text,
+  size_bytes integer check (size_bytes is null or size_bytes >= 0),
+  lang text,
+  truncated boolean not null default false,
+  run_id uuid references agent_runs(id) on delete restrict,
+  fetched_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  check (outcome <> 'ok' or (snapshot_text is not null and content_hash is not null)),
+  check (outcome = 'ok' or outcome_reason is not null)
+);
+create index sources_ws_url on sources (workspace_id, url, fetched_at desc);
+
+create function _sources_snapshot_frozen() returns trigger language plpgsql as $fn$
+begin
+  if new.url is distinct from old.url or new.host is distinct from old.host
+     or new.snapshot_text is distinct from old.snapshot_text or new.content_hash is distinct from old.content_hash
+     or new.outcome is distinct from old.outcome or new.fetched_at is distinct from old.fetched_at then
+    raise exception 'a source snapshot is never changed after it is stored (WEB-32)';
+  end if;
+  return new;
+end $fn$;
+create trigger sources_snapshot_frozen before update on sources for each row execute function _sources_snapshot_frozen();
+
+create table evidence_claims (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  subject text not null,
+  claim_text text not null,
+  quote text not null check (btrim(quote) <> '' and coalesce(array_length(regexp_split_to_array(btrim(quote), '\\s+'), 1), 0) <= 14),
+  source_id uuid not null references sources(id) on delete restrict,
+  stated_or_inferred text not null check (stated_or_inferred in ('stated', 'inferred')),
+  disconfirming boolean not null default false,
+  flagged_wrong_at timestamptz,
+  excerpt_found boolean not null default false,
+  quote_start integer,
+  quote_end integer,
+  dom_region text check (dom_region is null or dom_region in ('main', 'nav', 'footer', 'other', 'unknown')),
+  checked_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (not excerpt_found or (quote_start is not null and quote_end is not null and quote_end > quote_start and checked_at is not null))
+);
+create index evidence_claims_source on evidence_claims (source_id);
+create index evidence_claims_subject on evidence_claims (workspace_id, subject);
+
+-- excerpt_found = true only for a source whose outcome is ok, in the same workspace (GC-F4).
+create function _evidence_claims_check() returns trigger language plpgsql as $fn$
+declare s record;
+begin
+  select outcome, workspace_id into s from sources where id = new.source_id;
+  if s.workspace_id is distinct from new.workspace_id then
+    raise exception 'a claim must cite a source of its own workspace';
+  end if;
+  if new.excerpt_found and s.outcome <> 'ok' then
+    raise exception 'excerpt_found needs a source that was read (outcome ok), GC-F4';
+  end if;
+  return new;
+end $fn$;
+create trigger evidence_claims_check before insert or update on evidence_claims for each row execute function _evidence_claims_check();
+`;
+
+// v9 (BP-04a, D167): setup step 2's confirmed "what you sell" and the data-use notice
 // acknowledgement (DATA_MODEL §3a). product_profile holds product, customer, value, the
 // offering kind (product / services; BP-04b's plain-language default reads
 // product_profile->>'offering_kind', D111), the source (a URL or the founder's own text), a
@@ -592,7 +674,7 @@ create trigger replies_touch before update on replies for each row execute funct
 // all three answers; a source URL is never LinkedIn (no LinkedIn-derived data). Backfill
 // (DB-102): the workspace BP-01a created keeps null in both columns, which means "not done",
 // so setup resumes at the notice; nothing is guessed.
-const SETUP_PROFILE_V8 = `
+const SETUP_PROFILE_V9 = `
 alter table workspaces add column product_profile jsonb;
 alter table workspaces add constraint workspaces_product_profile_shape check (
   product_profile is null or (
@@ -628,5 +710,6 @@ export const MIGRATIONS: Migration[] = [
   { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
   { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
   { version: 7, name: "0007_mail", sql: MAIL_V7 },
-  { version: 8, name: "0008_setup_profile", sql: SETUP_PROFILE_V8 },
+  { version: 8, name: "0008_sources_evidence", sql: SOURCES_EVIDENCE_V8 },
+  { version: 9, name: "0009_setup_profile", sql: SETUP_PROFILE_V9 },
 ];
