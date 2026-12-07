@@ -176,7 +176,10 @@ export function checkSequence(raw: unknown, opts: { stage: Stage; cards?: CardDo
       firstDays.push(Number(first.s.day));
       const sents = Array.isArray(first.s.sentences) ? (first.s.sentences as SentenceDoc[]) : [];
       const ids = Array.isArray(sents[0]?.claim_ids) ? sents[0].claim_ids : [];
-      const dated = opts.cards ? ids.some((id) => opts.cards!.some((c) => c.id === id && !!c.published_at)) : ids.length > 0;
+      // With cards given, the opening must cite a dated, citable one; an account with no such card
+      // (the "Draft anyway" path) can't open with one, and its facts show as Unverified instead.
+      const datedCards = opts.cards?.filter((c) => c.excerpt_found && !c.flagged_wrong && !!c.published_at);
+      const dated = datedCards ? datedCards.length === 0 || ids.some((id) => datedCards.some((c) => c.id === id)) : ids.length > 0;
       if (!dated) out.push({ code: "opening_not_dated_fact", message: "The first email must open with the dated fact.", contactId, step: first.i });
     }
   }
@@ -292,6 +295,8 @@ export interface SequenceStep {
   ctaType: string;
   skeletonId: string;
   claimIds: string[];
+  /** Sentence indices shown with an "Unverified" chip: they block approval, not saving (F-S3-03). */
+  unverified: number[];
 }
 
 export interface DraftedSequence {
@@ -337,6 +342,7 @@ function assemble(input: WriterInput, out: WriterOutput, footer: string): Sequen
         ctaType: s.cta_type,
         skeletonId: s.skeleton_id,
         claimIds: [...new Set(s.sentences.flatMap((x) => x.claim_ids))],
+        unverified: [],
       };
     }
     const n = (emailNo.get(s.contact_id) ?? 0) + 1;
@@ -360,6 +366,7 @@ function assemble(input: WriterInput, out: WriterOutput, footer: string): Sequen
       ctaType: s.cta_type,
       skeletonId: s.skeleton_id,
       claimIds: [...new Set(s.sentences.flatMap((x) => x.claim_ids))],
+      unverified: [],
     };
   });
 }
@@ -381,6 +388,13 @@ export function stepDoc(input: WriterInput, step: SequenceStep) {
 }
 
 /** LinkedIn steps carry no footer or word floor; these rules still apply to them. */
+/**
+ * Claim gaps are not reasons to refuse a draft: the sentence carries an "Unverified" chip and the
+ * draft can't be approved until it is edited or acknowledged (canQueue, F-S3-03). Every other
+ * rule (footer, word limits, asks, connections, tracking, links, proof permission, leaks) refuses.
+ */
+export const CHIP_CODES = new Set(["unverified_fact", "unknown_claim"]);
+
 const LINKEDIN_CODES = new Set(["prompt_leak", "tracking", "link_not_allowed", "address_not_allowed", "invented_connection", "banned_line"]);
 
 /** Every code rule on every step; returns broken-rule codes (deduplicated, in order). */
@@ -403,13 +417,14 @@ export function checkSteps(input: WriterInput, steps: SequenceStep[], nowMs?: nu
     };
     const r = checkDraft(doc, ctx);
     for (const p of r.problems) {
+      if (CHIP_CODES.has(p.code)) continue;
       if (step.channel === "linkedin_manual" && !LINKEDIN_CODES.has(p.code)) continue;
       add(p.code, `${step.label}: ${p.code}`);
     }
     // AI-36 belt and braces: a canary anywhere in a step blocks it, whatever the rules module says.
     const all = [step.subject, step.greeting, ...step.sentences.map((x) => x.text), step.signoff].join("\n");
     if (PROMPT_CANARIES.some((c) => all.includes(c))) add("prompt_leak", `${step.label}: prompt text in the draft`);
-    if (step.channel === "email" && unsourcedSentences(doc, input.proof).length > 0) add("unverified_fact", `${step.label}: a fact with no verified card`);
+    if (step.channel === "email") step.unverified = unsourcedSentences(doc, input.proof);
   }
   return found;
 }
@@ -477,9 +492,10 @@ export async function draftSequence(args: DraftSequenceArgs): Promise<DraftResul
       reasons = [`the writer's answer was not usable (${parsed.issues.slice(0, 3).join(", ")})`];
       continue;
     }
+    const steps = assemble(input, parsed.value, footer);
     const problems = [
       ...checkSequence(parsed.value, { stage: input.stage, cards: input.cards }).map((p) => ({ code: p.code, message: p.message })),
-      ...checkSteps(input, assemble(input, parsed.value, footer), nowMs),
+      ...checkSteps(input, steps, nowMs),
     ];
     if (problems.length > 0) {
       broken = [...new Set(problems.map((p) => p.code))];
@@ -490,7 +506,7 @@ export async function draftSequence(args: DraftSequenceArgs): Promise<DraftResul
       accountId: input.accountId,
       stage: input.stage,
       stageVersion: input.stageVersion,
-      steps: assemble(input, parsed.value, footer),
+      steps,
       asyncOption: parsed.value.async_option,
       label: plan.label === "Low evidence" ? "Low evidence" : null,
       alternatives: [],
