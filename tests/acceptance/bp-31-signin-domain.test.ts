@@ -2,7 +2,7 @@
 // company block and for a person not on the 100-person test-user list (D642).
 //
 // Seams (D643):
-//   @/lib/auth/domain  checkDomain({ restriction, identity: { email, email_verified, hd? } }) -> { ok } | { ok: false, code, message };
+//   @/lib/auth/domain  checkSignInDomain (imported as checkDomain, D644)({ restriction, identity: { email, email_verified, hd? } }) -> { ok } | { ok: false, code, message };
 //                      completeSignIn({ restriction, identity, token }, { openDatabase, readDrive, discardToken }) -> result;
 //                      setDomainRestriction(db, ctx, { domain, currentIdentity }); readDomainRestriction(db)
 //   @/lib/backup/header buildBackupHeader(db) -> { domain_restriction, ... }
@@ -10,7 +10,7 @@
 import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { count, ownerCtx, wsOf } from "../support/later";
-import { checkDomain, completeSignIn, setDomainRestriction, readDomainRestriction } from "@/lib/auth/domain";
+import { checkSignInDomain as checkDomain, completeSignIn, setDomainRestriction, readDomainRestriction } from "@/lib/auth/domain";
 import { buildBackupHeader } from "@/lib/backup/header";
 import { interpretTokenResponse } from "../../src/lib/auth/signin";
 
@@ -23,7 +23,7 @@ afterEach(async () => {
 });
 
 describe("only accounts from the company domain (F-S8-11, D640)", () => {
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given a workspace restricted to a domain When an account from another domain, a personal Gmail, an account whose email is on the domain but whose `hd` is not, or an account with an unverified email signs in Then it is refused with a plain reason and nothing is loaded (F-S8-11, D640)."
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given a workspace restricted to a domain When another domain, a personal Gmail, an on-domain email whose `hd` is not the domain, or an unverified email signs in Then it is refused with a plain reason and nothing is loaded (D640)."
   it("admits only hd = domain with a verified email; email domain alone never admits; normalises case, spaces and punycode", () => {
     const r = "acme.example";
     expect(checkDomain({ restriction: r, identity: id({}) }).ok).toBe(true);
@@ -61,7 +61,7 @@ describe("only accounts from the company domain (F-S8-11, D640)", () => {
     expect(calls).toContain("db");
   });
 
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "the setting lives in `settings_local` and the backup header"
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "in `settings_local` and the backup header"
   it("turning it on needs the Owner's own account on that domain; it is audited and travels in the backup header", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -78,7 +78,7 @@ describe("only accounts from the company domain (F-S8-11, D640)", () => {
 });
 
 describe("the Workspace admin guide (F-S8-11)", () => {
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "a guide for Google Workspace admins to trust our client ID in their app access controls; plain errors when a company blocks the app."
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Plain errors when a company blocks the app. A guide for Workspace admins to trust our client ID."
   it("ships a guide that tells an admin how to trust our client ID in app access control", async () => {
     const { existsSync, readFileSync } = await import("node:fs");
     const path = await import("node:path");
@@ -93,7 +93,7 @@ describe("the Workspace admin guide (F-S8-11)", () => {
 });
 
 describe("plain messages for blocked apps and the test-user limit (D642)", () => {
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "a runbook for the test-user list (it has no API and is edited by hand in the Google Cloud console; the app cannot manage it, and no test user's address is ever committed) and a plain in-app message for a person who is not on it (limit 100)"
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "a runbook for the hand-edited test-user list (never commit a test user's address) and a plain in-app message for the 101st user"
   it("an admin policy block and a person not on the test-user list each get a plain message", () => {
     const opts = { nowMs: 1, neededScopes: [] as string[] };
     const admin = interpretTokenResponse({ error: "access_denied", error_description: "admin_policy_enforced" }, opts);

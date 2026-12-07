@@ -25,7 +25,8 @@ test("@ctl:SIGNIN.domain turning on the domain rule saves for a matching account
   const ctl2 = p2.locator("[data-contract='SIGNIN.domain']");
   await ctl2.getByLabel(/domain/i).fill("acme.example");
   await ctl2.getByRole("switch", { name: /only allow accounts from/i }).click();
-  await expect(p2.getByRole("alert")).toContainText(/acme\.example/);
+  // Next's own (empty) route announcer is also role="alert": scope to the control (D644).
+  await expect(ctl2.getByRole("alert")).toContainText(/acme\.example/);
   expect([...clean.errors, ...clean2.errors]).toEqual([]);
 });
 

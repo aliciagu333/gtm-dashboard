@@ -19,7 +19,7 @@ import { runVerificationChecklist, nextStepForGoogleReply } from "../../tooling/
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 
 describe("where your data lives (F-S8-11, D641)", () => {
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given the \"Where your data lives\" page Then it lists every store the app writes to (device, Drive, Gmail, Anthropic) and no other; a planted extra store makes the test fail (F-S8-11)."
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given \"Where your data lives\" Then it lists every store the app writes to and no other; a planted extra store fails the test."
   it("the registry matches the CSP both ways; writes stores are device, Drive, Gmail, Anthropic (Outlook once BP-26 ships); font hosts are loads-only", () => {
     const directives = cspDirectives();
     expect(diffStoresAgainstCsp(STORES, directives)).toEqual({ missingFromPage: [], notInCsp: [] });
@@ -30,7 +30,7 @@ describe("where your data lives (F-S8-11, D641)", () => {
     expect(fonts?.kind).toBe("loads_only");
   });
 
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "every CSP connect, script, frame and font host must appear in it as a store written to or \"loads only, sends nothing\", and the test diffs registry against CSP and storage adapters both ways"
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Every CSP connect/script/frame/font host must appear as a store written to or \"loads only, sends nothing\"; a test diffs the registry against CSP and storage adapters both ways."
   it("a planted extra store and a host missing from the page both fail the diff", () => {
     const directives = cspDirectives();
     const planted = [...STORES, { id: "tracker", label: "Analytics", kind: "writes", hosts: ["https://tracker.example.com"], holds: "page views" }];
@@ -39,7 +39,7 @@ describe("where your data lives (F-S8-11, D641)", () => {
     expect(diffStoresAgainstCsp(STORES, extraHost).missingFromPage).toEqual(["https://evil.example.com"]);
   });
 
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "nothing on our servers because there are none; an \"Export to move\" path instead of region switching"
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "\"Export to move\" instead of region switching."
   it("the statement says nothing is on our servers, offers Export to move, and links Anthropic's data terms", () => {
     const s = dataLocationStatement();
     expect(s).toMatch(/no servers|nothing on our servers/i);
@@ -57,7 +57,7 @@ describe("Google verification (F-S9-06, D642)", () => {
   };
   const fetchFrom = (site: Record<string, string>) => async (p: string) => (p in site ? { status: 200, text: site[p] } : { status: 404, text: "" });
 
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given the verification checklist Then the privacy page, scope justifications and homepage checks all pass against the live site (F-S9-06)."
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given the verification checklist Then the privacy page, scope justifications and homepage checks pass against the live site."
   it("passes on a site with the privacy page, Limited Use and the Anthropic note; fails when any is missing", async () => {
     const scopes = [SCOPE.driveAppData, SCOPE.gmailSend, SCOPE.gmailReadonly, "openid", SCOPE.email];
     expect(await runVerificationChecklist({ fetchPage: fetchFrom(goodSite), scopes })).toEqual({ ok: true, failures: [] });
@@ -69,7 +69,7 @@ describe("Google verification (F-S9-06, D642)", () => {
     expect((await runVerificationChecklist({ fetchPage: fetchFrom(goodSite), scopes: extraScope })).failures.join(" ")).toMatch(/gmail\.modify/);
   });
 
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "verification materials (privacy policy page on the site, scope justification per scope, demo video script, homepage and domain checks for the site's address), a pre-submission checklist, and the in-app \"unverified app\" explainer kept until approval"
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "scope justification per scope, demo video script, domain checks, pre-submission checklist, the in-app \"unverified app\" explainer kept until approval"
   it("the materials justify every scope, script the demo video, and the test-user runbook commits no address", () => {
     expect(existsSync(path.join(ROOT, "docs/GOOGLE_VERIFICATION.md"))).toBe(true);
     const doc = read("docs/GOOGLE_VERIFICATION.md");
@@ -82,7 +82,7 @@ describe("Google verification (F-S9-06, D642)", () => {
     for (const e of emails) expect(e, e).toMatch(/@([\w-]+\.)*example\.(com|org)$/);
   });
 
-  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given a step that would need payment Then the build stops with a D# for Alicia and nothing is started (R37)."
+  // @spec: prompts/BP-31-later-signin-data-location-verification.md "Given a step that would need payment Then it is not started and a D# plus `needs-alicia` issue exist (R37)."
   it("a reply asking for a paid assessment or a bought domain stops and asks Alicia; a free approval proceeds", () => {
     expect(nextStepForGoogleReply({ assessmentRequired: true, assessmentCostUsd: 4500 })).toEqual({ action: "stop_and_ask", label: "needs-alicia", costUsd: 4500 });
     expect(nextStepForGoogleReply({ domainRequired: true, domainCostUsd: 10 })).toMatchObject({ action: "stop_and_ask", label: "needs-alicia" });

@@ -9,6 +9,9 @@ export interface GisResult {
   resp: unknown;
   accountEmail: string | null;
   name: string | null;
+  /** userinfo's `hd` (Workspace domain; absent for a personal account) and `email_verified` (D640). */
+  hd?: string | null;
+  emailVerified?: boolean;
 }
 
 interface TokenClient {
@@ -57,19 +60,23 @@ export async function requestGoogleToken(clientId: string, scopes: string[]): Pr
 
   let accountEmail: string | null = null;
   let name: string | null = null;
+  let hd: string | null = null;
+  let emailVerified = false;
   if (resp && typeof resp.access_token === "string") {
     try {
       const u = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: `Bearer ${resp.access_token}` },
       });
       if (u.ok) {
-        const j = (await u.json()) as { email?: string; name?: string };
+        const j = (await u.json()) as { email?: string; name?: string; hd?: string; email_verified?: boolean };
         accountEmail = j.email ?? null;
         name = j.name ?? null;
+        hd = j.hd ?? null;
+        emailVerified = j.email_verified === true;
       }
     } catch {
       /* profile is best-effort; the token itself is already judged by the caller */
     }
   }
-  return { resp, accountEmail, name };
+  return { resp, accountEmail, name, hd, emailVerified };
 }
