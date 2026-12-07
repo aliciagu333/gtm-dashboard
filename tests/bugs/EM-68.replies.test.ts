@@ -2,7 +2,7 @@
 // are failing. With the last good check 20 minutes old, capture health is BAD and canSend
 // refuses the reply with a plain reason.
 import { describe, expect, it, afterEach } from "vitest";
-import { canSend } from "@/lib/sending/can-send";
+import { canSend } from "@/lib/send/can-send";
 import { approveReply } from "@/lib/approval/reply";
 import { handleReply } from "@/lib/replies/handle";
 import { replyCards } from "@/lib/replies/cards";
