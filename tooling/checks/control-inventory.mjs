@@ -1,6 +1,7 @@
-// BR-2: every interactive control carries a unique data-contract; no clickable
-// element lacks a role; every registry contract id is exercised by a test, and
-// every contract rendered in the source is tracked in the registry.
+// BR-2: every interactive control carries a unique data-contract; no clickable element lacks a
+// role; every Tier 1 contract id is exercised by a test and tracked in the registry. Two-tier
+// testing (D197): Tier 2 controls need no registry row and no per-control test — the
+// founder-journey e2e covers them (docs/TESTING_TIERS.md).
 import path from "node:path";
 import { result, walk, read } from "./_util.mjs";
 
@@ -31,25 +32,51 @@ export function collectCtlTags({ root }) {
 }
 
 /**
- * The control-inventory report (BR-2, activated at BP-02). 0 untracked (every rendered
- * contract is in the registry), 0 uncovered (every registry id has an @ctl test) and 0
- * missing (every registry id is actually rendered somewhere in the source).
+ * Is this control in the Tier 1 safety core (two-tier testing, D197, docs/TESTING_TIERS.md)?
+ * Fails closed: a control is Tier 2 ONLY when the registry says `"tier": 2` for it, or its id
+ * matches one of `tier2Patterns` (an allow-list of ordinary screen controls) and none of
+ * `tier1Patterns` (Tier 1 exceptions inside a Tier 2 prefix, e.g. SETTINGS.cost.*). Every other
+ * id — including any new prefix a later prompt invents (DECK, REPLY, LI ...) — is Tier 1, so it
+ * needs a registry row and an @ctl e2e. Adding a tier2 pattern needs a D# and the reviewer's check.
+ */
+export function tier1Matcher(registry) {
+  const toRe = (list) => (Array.isArray(list) ? list.map((p) => new RegExp(p)) : []);
+  const t1 = toRe(registry.tier1Patterns);
+  const t2 = toRe(registry.tier2Patterns);
+  const explicit = new Map((registry.controls || []).map((c) => [c.id, c.tier]));
+  return (id) => {
+    if (explicit.get(id) === 1) return true;
+    if (explicit.get(id) === 2) return false;
+    if (t1.some((re) => re.test(id))) return true;
+    return !t2.some((re) => re.test(id));
+  };
+}
+
+/**
+ * The control-inventory report (BR-2, activated at BP-02; scoped to Tier 1 by D197).
+ * 0 untracked Tier 1 controls (every rendered Tier 1 contract is in the registry), 0 uncovered
+ * (every Tier 1 registry id has an @ctl test) and 0 missing (every registry id, either tier, is
+ * actually rendered somewhere in the source — that catches a stale registry and costs no tests).
+ * Tier 2 controls rendered in the source but absent from the registry are reported as `tier2`,
+ * never as a violation.
  */
 export function inventoryReport({ root, registry }) {
   const ids = (registry.controls || []).map((c) => c.id);
   const inRegistry = new Set(ids);
   const source = collectSourceContracts({ root });
   const tagged = collectCtlTags({ root });
+  const isTier1 = tier1Matcher(registry);
 
-  const untracked = [...source].filter((id) => !inRegistry.has(id)).sort();
-  const uncovered = ids.filter((id) => !tagged.has(id)).sort();
+  const untracked = [...source].filter((id) => !inRegistry.has(id) && isTier1(id)).sort();
+  const tier2 = [...source].filter((id) => !inRegistry.has(id) && !isTier1(id)).sort();
+  const uncovered = ids.filter((id) => isTier1(id) && !tagged.has(id)).sort();
   const missingInSource = ids.filter((id) => !source.has(id)).sort();
   const violations = [
-    ...untracked.map((id) => `untracked control in source (not in registry): ${id}`),
-    ...uncovered.map((id) => `registry control with no @ctl test: ${id}`),
+    ...untracked.map((id) => `untracked Tier 1 control in source (not in registry): ${id}`),
+    ...uncovered.map((id) => `Tier 1 registry control with no @ctl test: ${id}`),
     ...missingInSource.map((id) => `registry control never rendered in source: ${id}`),
   ];
-  return { ok: violations.length === 0, untracked, uncovered, missingInSource, violations };
+  return { ok: violations.length === 0, untracked, uncovered, missingInSource, tier2, violations };
 }
 
 export function scanControls({ html }) {
