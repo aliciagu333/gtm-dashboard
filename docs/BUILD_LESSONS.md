@@ -28,3 +28,4 @@
 - Most "Depends on" lines were order, not need: start a prompt from its `starts_after` in docs/build_queue.json and build against `src/lib/contracts/` fakes; `tests/unit/contracts/dag.test.ts` proves every bug re-test's home still merges first (D184).
 - A required check whose job is skipped counts as passing: any gate job after shards needs `if: ${{ !cancelled() }}` and must check the shards itself (D186).
 - `actions/upload-artifact` v4.4+ skips hidden paths such as `.verify/` unless `include-hidden-files: true` (D186).
+- Tests-ahead: an @spec tag's note must be a verbatim quote from the named file (or nothing), the path must be the full prompt filename, and a bare `/re/.test(x)` counts as a test to the spec-tag rail; run `node tooling/checks/spec-tags.mjs tests/acceptance` before committing (BP-11 tests-ahead).
