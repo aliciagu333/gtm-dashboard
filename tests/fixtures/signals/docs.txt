@@ -1,0 +1,6 @@
+Acme docs - Xero integration
+
+Last updated 2026-11-25
+
+The Xero integration syncs every paid invoice to your Xero ledger within one minute of payment.
+Connect it from Settings, then choose which invoice states to sync.

@@ -5,6 +5,8 @@
  * fields that spike reasoning_extraction refusals (AI-02). Agents' actual prompts are out of
  * scope (BP-07+); these are the shared output envelopes.
  */
+import { QX_FIELD_SETS } from "../contracts/qx";
+
 // Intentionally loose (properties/items/anyOf are `unknown`): the walkers narrow each node, and
 // a loose shape lets tests pass dynamically-built `Record<string, unknown>` schemas (AI-02/11).
 export interface JSONSchema {
@@ -39,10 +41,11 @@ export const REQUEST_SHAPES: RequestShape[] = [
       type: "object",
       required: ["url", "published_at", "company_domain", "source_type", "facts", "injection_suspected", "followable_urls"],
       properties: {
-        url: { type: "string" },
+        url: { type: ["string", "null"] },
         published_at: { type: ["string", "null"] },
-        company_domain: { type: "string" },
-        source_type: { type: "string", enum: ["registry", "filing", "job_post", "github", "docs", "site", "press", "forum", "founder_input", "crm"] },
+        company_domain: { type: ["string", "null"] },
+        // QX input kinds (D161): the keys of QX_FIELD_SETS in src/lib/contracts/qx.ts.
+        source_type: { type: "string", enum: Object.keys(QX_FIELD_SETS) },
         facts: {
           type: "array",
           items: {
