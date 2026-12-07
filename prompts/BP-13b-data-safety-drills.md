@@ -1,63 +1,45 @@
 # BP-13b: Data-safety drills: Safari purge, restore, backup verification, quota full, opt-outs survive restore
-Serves: R12, R16, R23, R25, R37 | Decisions: D101, D107, D118 | Phase: P6 | Depends on: BP-13 (passing in docs/BUILD_LOG.md)
-Recommended effort: high
-Status: approved (M81–M84; reviewed D120; status line D122) (rules: docs/BUILD_PLAN.md "Prompt rules")
+Serves: R12, R16, R23, R25, R37 | Decisions: D101, D107, D118, D480, D481 | Phase: P6 | Depends on: BP-13 (passing in docs/BUILD_LOG.md)
+Recommended effort: high (Tier 1: backup, restore, send safety)
+Status: lean rewrite (D200, D481). Same Tier 1 tests as before; combined-failure drills moved to docs/HARDENING_BACKLOG.md.
 
 <critical>
-- This prompt proves the "it remembers, it saves" promises under failure, on real browser engines, before more features are built on top.
+- Proves the "it remembers, it saves" promises under failure, on real browser engines, before more is built on top.
 - An opt-out made at any time survives every restore; nothing can be sent to that person after any recovery path.
-- v1 has one founder per workspace (D118).
+- One founder per workspace (D118). No server, no paid service (R37).
 </critical>
 
-<context>
-Read docs/INDEX.md and CLAUDE.md "Build references" and "Definition of done", then docs/spec/FOUNDATION_ZERO_COST.md and docs/spec/ARCHITECTURE_V2_INTEGRITY.md (the architecture; each spec's §0 "Browser-first amendments" overrides the rest), then:
-- ARCHITECTURE_V2_INTEGRITY §0, §2, §3, §4, §11 (test plan: persistence, backup, concurrency, token suites)
-- docs/spec/BUG_PREVENTION.md rows DB-101, DB-103, DB-110, DB-111, DB-112, DB-113, DB-114, SEC-48
-- docs/ops/RUNBOOK.md (from BP-09b)
-Feature IDs covered: none (proves the foundation). Guardrail IDs enforced: none new (GC-D1, GC-B6 and GC-J1 re-tested under failure).
-</context>
-
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-13b`. Every printed row becomes a test, committed and tagged before the drills. Key rows: DB-101 (opt-outs made after the latest backup are re-applied after a restore, before any send), SEC-48 (Google disabling our sign-in client: everything pauses safely and founders see what to do), re-tests DB-103 and DB-110.
+Run `python3 scripts/bugs_for.py BP-13b`: it prints the Home and Also rows to test (Tier 1) or check by review (Tier 2); ignore its Standing list, CI runs those. Do not open BUG_PREVENTION.md whole.
 </bug_guards>
 
 <objective>
-Every way a founder could lose data or be emailed wrongly after a failure is rehearsed automatically on Chromium, Safari's engine and Firefox — and each one ends with the data intact and nothing sent that shouldn't be.
+Every way a founder could lose data or be emailed wrongly after a failure is rehearsed automatically on Chromium, WebKit and Firefox, and each ends with data intact and nothing sent that shouldn't be.
 </objective>
 
-<scope>
-In:
-- Drill suite in `tests/drills/` run in `verify:full` on all three engines with the fakes:
-  1. Safari purge: wipe site storage after 7 simulated days → auto-restore from Drive → counts match → sending blocked until restore verified.
-  2. Stale backup: device A ahead of the newest backup → device B restores an older version → A refuses to be overwritten and offers a comparison.
-  3. Corrupt backup: newest backup truncated → previous verified backup used → header shows the problem.
-  4. Interrupted backup: tab closed mid-upload → reopen → resume and verify before sending.
-  5. Drive full: backups fail → sending blocks after 24 h → fix clears it.
-  6. Quota full on the device: write fails cleanly → nothing partial → plain message.
-  7. Opt-out after backup: STOP arrives after the newest backup → restore → sending blocked until a Gmail search since the backup's time finishes; the opt-out and every manual suppression (merged from the Drive suppression file) are in place before any send (DB-101).
-  8. Crash mid-send on each step of the send path → exactly one email or none, never two.
-  9. Google disables our sign-in client (SEC-48): token calls fail → sending, checks and backups pause with a plain message; local data stays usable read-only; runbook steps listed.
-  10. Two devices + two tabs sending at once → one email.
-- A weekly live drill script for Alicia's own test accounts (D480): backup → wipe → restore → compare, plus the one reply-capture test email to her own address through the GC-J1 path (the only live email allowed; no email to any person in `people`, and no AI call, so no spend). The build runs it only against the fakes (dry run, logged in BUILD_LOG); the live run needs Alicia's own Google sign-in, so the builder opens one `needs-alicia` issue with a one-sentence ask and does not wait for it: the prompt passes on the dry run and the issue stays open until she runs it once.
-- Runbook entries for each drill's real-world equivalent.
-Out (do NOT do): new product features; any server or paid service.
-Be ambitious inside the scope: combine failures (Safari purge while a send session was open; corrupt newest backup plus an opt-out in between).
-</scope>
+<tier>
+Whole prompt is Tier 1 (backup, restore, send safety). Tests first (the drills are the tests; commit hash in the build log), Tier 1 rows of `python3 scripts/bugs_for.py BP-13b` (Home and Also only), full reviewer checklist. No new UI controls, so no contract rows. Read only ARCHITECTURE_V2_INTEGRITY §0, §2, §3, §4, §11 and docs/ops/RUNBOOK.md.
+</tier>
 
-<steps>
-1. Tests first: every acceptance test (with `@spec:` tags), contract row (with state drivers) and `bugs_for.py BP-13b` row as failing tests (drills); commit and tag `bp-13b-tests-first`. → Gate: all fail for the right reason.
-2. Drills 1–6 (storage and backup). → Gate: all pass on three engines.
-3. Drills 7–8 (opt-outs and sending under failure). → Gate: no drill ever produces a second email or an email to an opted-out person.
-4. Drills 9–10 (Google client disabled; concurrency). → Gate: pass with plain messages.
-5. Weekly live drill script and runbook entries. → Gate: the dry run on the fakes passes and is logged in BUILD_LOG; the live run is requested by a needs-alicia issue and logged when Alicia runs it (does not block the merge).
-</steps>
+<must_work>
+Drill suite in `tests/drills/`, run in `verify:full` on all three engines with fakes:
+1. Safari purge: storage wiped after 7 simulated days, auto-restore from Drive, counts match, sending blocked until verified (DB-103).
+2. Stale backup: device A ahead of the newest backup, device B restores an older one, A is never overwritten and is offered a comparison (DB-110).
+3. Corrupt backup: truncated newest, previous verified backup used, header shows the problem (DB-111).
+4. Interrupted backup: tab closed mid-upload, reopen, resume/restart and verify before sending (DB-112).
+5. Drive full: backups fail with a plain message, sending blocks after 24 h, freeing space clears it (DB-113).
+6. Device quota full: write fails cleanly, nothing partial, plain message.
+7. Opt-out after backup: STOP after the newest backup, restore, `restore_hold` (BP-13) blocks sending until the Gmail search since the backup's time finishes; the opt-out and every manual suppression (from the Drive file) are in force before any send (DB-101).
+8. Crash injected at each step of the send path: exactly one email or none (GC-B6).
+9. Google disables our sign-in client (SEC-48): sending, reply checks and backups pause with a plain message, local data stays readable, runbook steps listed.
+10. Two devices and two tabs due to send the same step: one email (DB-114).
+Also: a weekly live drill script for Alicia's own accounts (backup, wipe, restore, compare, plus the one GC-J1 reply-capture test email to her own address; no email to anyone in `people`, no AI call, D480). The build runs it only against fakes (dry run, logged). The live run needs her sign-in: open one `needs-alicia` issue with a one-sentence ask, do not wait; the prompt passes on the dry run. Add a RUNBOOK entry per drill.
+</must_work>
 
-## Interaction contract (UI prompts only; rail BR-2)
-<interaction_contract>
-Not applicable: no new controls; drills drive existing ones.
-</interaction_contract>
+<out_of_scope>
+New product features; any server or paid service. Combined-failure drills (Safari purge during an open send session; corrupt backup plus an opt-out in between) are in docs/HARDENING_BACKLOG.md.
+</out_of_scope>
 
-## Acceptance tests
 <acceptance_tests>
 - Given site storage wiped after 7 simulated days When the app opens Then data is restored from the newest verified backup, counts match, and sending stays blocked until the restore is verified (DB-103).
 - Given device A ahead of the newest backup When device B restores an older version Then A is never overwritten and is offered a comparison (DB-110).
@@ -74,32 +56,14 @@ Not applicable: no new controls; drills drive existing ones.
 - Given the drill suite Then it runs on Chromium, WebKit and Firefox inside `verify:full` (CC-35).
 </acceptance_tests>
 
-## Checks to run
 <checks>
-Paste each command AND its output as evidence (verification ladder, rail BR-4):
-- pnpm verify:full (writes .verify/result.json for the current code)
-- git diff bp-13b-tests-first -- tests/ tooling/rail-fixtures (expect no changes)
-- python3 scripts/bugs_for.py BP-13b --check
-- python3 scripts/validate_context.py
+Evidence in docs/build-log/BP-13b.md: `pnpm verify:fast` while building; `pnpm verify:full` once on the final tree; `python3 scripts/bugs_for.py BP-13b --check`; `python3 scripts/validate_context.py`; the dry-run output. Rely on CI for 3-browser e2e. Reviewer agent in fresh context.
 </checks>
 
-<kpis>
-- Acceptance tests passed: 13/13 — pasted output.
-- Bug-register rows for BP-13b (home + also) with a passing test: 100% — `bugs_for.py BP-13b --check`.
-- Controls without a proven contract test (control inventory, every role): 0.
-</kpis>
-
-<design_checks>
-UI work only: tokens.css values only; UI_COPY checklist passes; axe shows 0 violations; keyboard path works; 320 px reflow works.
-</design_checks>
-
 <on_failure>
-Run the Resolution Loop (docs/STANDARDS.md §6): 3 different approaches, then a fallback that still meets the requirement; record it as a D# (type: resolution). Never edit a locked test or a rail; if one is wrong, stop and record a D# for Alicia. A prompt is never half-passed.
+Docs/STANDARDS.md §6 loop: up to 3 different approaches, then a fallback that still meets the requirement, recorded as a D# from your block (D140). Never weaken a safety rule or edit a test to fit code; if a test is wrong against the spec, fix it with evidence and a D#. A prompt is never half-passed.
 </on_failure>
 
 <when_done>
-0. Tests first (rail BR-1): name the bp-13b-tests-first tag in BUILD_LOG.
-1. Reviewer agent checks against this prompt. 2. Append to docs/BUILD_LOG.md. 3. Update docs/STATUS.md. 4. git commit.
+Log to docs/build-log/BP-13b.md (tests-first commit hash), update docs/build_queue.json and docs/BUILD_LESSONS.md.
 </when_done>
-
-Take your time. Quality matters more than speed. Do not skip validation steps.
