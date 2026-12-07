@@ -1,6 +1,6 @@
 // BR-2: every interactive control carries a unique data-contract; no clickable element lacks a
 // role; every Tier 1 contract id is exercised by a test and tracked in the registry. Two-tier
-// testing (D195): Tier 2 controls need no registry row and no per-control test — the
+// testing (D197): Tier 2 controls need no registry row and no per-control test — the
 // founder-journey e2e covers them (docs/TESTING_TIERS.md).
 import path from "node:path";
 import { result, walk, read } from "./_util.mjs";
@@ -32,7 +32,7 @@ export function collectCtlTags({ root }) {
 }
 
 /**
- * Is this control in the Tier 1 safety core (two-tier testing, D195, docs/TESTING_TIERS.md)?
+ * Is this control in the Tier 1 safety core (two-tier testing, D197, docs/TESTING_TIERS.md)?
  * Fails closed: a control is Tier 2 ONLY when the registry says `"tier": 2` for it, or its id
  * matches one of `tier2Patterns` (an allow-list of ordinary screen controls) and none of
  * `tier1Patterns` (Tier 1 exceptions inside a Tier 2 prefix, e.g. SETTINGS.cost.*). Every other
@@ -53,7 +53,7 @@ export function tier1Matcher(registry) {
 }
 
 /**
- * The control-inventory report (BR-2, activated at BP-02; scoped to Tier 1 by D195).
+ * The control-inventory report (BR-2, activated at BP-02; scoped to Tier 1 by D197).
  * 0 untracked Tier 1 controls (every rendered Tier 1 contract is in the registry), 0 uncovered
  * (every Tier 1 registry id has an @ctl test) and 0 missing (every registry id, either tier, is
  * actually rendered somewhere in the source — that catches a stale registry and costs no tests).

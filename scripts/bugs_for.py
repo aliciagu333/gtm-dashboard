@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Print the bug-register rows a build prompt must handle (docs/spec/BUG_PREVENTION.md).
-Two-tier testing (D195, docs/TESTING_TIERS.md): each row's `Lane` column is `tier1` (needs a
+Two-tier testing (D197, docs/TESTING_TIERS.md): each row's `Lane` column is `tier1` (needs a
 test) or `tier2` (a reviewer checklist item, no test). Rows are printed under those two headings.
 Usage:
   python3 scripts/bugs_for.py BP-NN           home rows, re-test rows ("Also"), and standing rows
@@ -35,7 +35,7 @@ if bad_lanes:
 def tier1(rows): return [l for l in rows if lane(l) != "tier2"]
 def tier2(rows): return [l for l in rows if lane(l) == "tier2"]
 print(f"# {bp}: {len(home)} home rows, {len(again)} re-test rows, {len(standing)} standing rows from other prompts (CI runs their tests on every change)")
-print("# Two-tier testing (D195, docs/TESTING_TIERS.md): tier1 rows need a test in tests/bugs/<ID>.*; tier2 rows are a reviewer checklist item (build the prevention, no test).\n")
+print("# Two-tier testing (D197, docs/TESTING_TIERS.md): tier1 rows need a test in tests/bugs/<ID>.*; tier2 rows are a reviewer checklist item (build the prevention, no test).\n")
 for title, part in (("Home (build it here)", home), ("Also (re-test here)", again), ("Standing (keep passing)", standing)):
     print(f"## {title}")
     for lane_title, lane_rows in (("Tier 1 — needs a test, before the code", tier1(part)), ("Tier 2 — reviewer checklist, no test", tier2(part))):

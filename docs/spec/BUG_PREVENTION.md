@@ -2,7 +2,7 @@
 > Purpose: every bug the AG-23 research found (457) plus 12 added by the independent audit and 3 for the mail provider (472), how it is prevented and the test that proves it absent, each with a home build prompt; plus the build rails that make Claude Code prove every control works before a prompt counts as done · Load: warm (each prompt reads only its own rows via `python3 scripts/bugs_for.py BP-NN`) · Updated: 2026-12-01 · Decisions: D107, D108 · Evidence: research/AG-23-bug-prevention/
 
 ## 1. How a build prompt uses this file
-1. At the start of a prompt, run `python3 scripts/bugs_for.py BP-NN`. It prints this prompt's rows (home) and the rows where it is listed under "Also", split by lane: **Tier 1 — needs a test** and **Tier 2 — reviewer checklist** (the `Lane` column of §4; two-tier testing, D195, docs/TESTING_TIERS.md).
+1. At the start of a prompt, run `python3 scripts/bugs_for.py BP-NN`. It prints this prompt's rows (home) and the rows where it is listed under "Also", split by lane: **Tier 1 — needs a test** and **Tier 2 — reviewer checklist** (the `Lane` column of §4; two-tier testing, D197, docs/TESTING_TIERS.md).
 2. Every printed **Tier 1** row is an extra acceptance test: turn its "Proof test" into an automated test in `tests/bugs/` named after the bug ID (for example `tests/bugs/EM-01.test.ts`), written and committed **before** the code (rail BR-1). Where the proof needs a screen that a later prompt builds, test against a gallery fixture or test-only table now; the full proof runs again in that later prompt (listed under "Also"). `python3 scripts/bugs_for.py BP-NN --check` fails on a missing Tier 1 test.
 2b. Every printed **Tier 2** row is a reviewer checklist item, not a test: build the prevention, and the reviewer reads the code against the row. A Tier 2 row moves to Tier 1 — with a test — as soon as its code touches sending, data or money, and a bug found in it after release promotes it the same way (one-way; never Tier 1 → Tier 2).
 3. Rows marked **Standing** apply to every later prompt too; CI runs their tests on every change.
@@ -37,7 +37,7 @@ These override §2 where they differ. The product is a static website; each foun
 | BR-11 | Spikes: Gmail API keeps our Message-ID and finds it in Sent; PGlite multi-tab + IndexedDB durability on Safari; Drive appDataFolder round trip |
 | Register | 119 server-stack rows are "retired (D118)" (kept for history, not built); browser rows DB-103…DB-115, UI-94…UI-97, SEC-50…SEC-54, EM-69…EM-72, JOB-44…JOB-45, AI-71…AI-73, WEB-35, CC-35…CC-36 added |
 
-## 2c. Two-tier testing (D195, Alicia 2026-12-07; docs/TESTING_TIERS.md)
+## 2c. Two-tier testing (D197, Alicia 2026-12-07; docs/TESTING_TIERS.md)
 These override §2 and §2b where they differ. Measured over the prompts built so far, about 70% of each prompt's code was required tests (BP-03e: 6,163 lines, about 9 hours) while CI runs in about 2 minutes, so test volume was the bottleneck. **Tier 1** is the safety core — sending (gate, approvals including Owner approval and no bulk replies, outbox, Gmail send, sending lock, caps, sequence pause), opt-outs/suppression/footer/region-legal gates, the AI key store, the no-send-tool rule, the untrusted-text quarantine, backup/restore, migrations, the audit log, deletion and data rights, the spending cap and cost reservation, the shared action wrapper, roles and permissions, the secret scanner, and every rule in docs/spec/GUARDRAILS_CODE.md. **Tier 2** is everything else.
 
 | Rail | Tier 1 | Tier 2 |
@@ -47,7 +47,7 @@ These override §2 and §2b where they differ. Measured over the prompts built s
 | BR-4 Ladder | unchanged; mutation testing still covers the safety core | the `control-inventory` and `bugs` rungs require only Tier 1 controls and Tier 1 rows; lint, typecheck, build, scanners, unit tests, e2e and the four required CI checks are unchanged |
 | Reviewer | full checklist (.claude/agents/reviewer.md) | light review: correctness, scope, design tokens, WCAG basics, plus the Tier 2 rows printed as a checklist |
 
-No rule in docs/spec/GUARDRAILS_CODE.md is weakened and no CI check is removed. Deployment testing and the S1/S2/S3 bug severities that go with this live in docs/TESTING_TIERS.md (D196).
+No rule in docs/spec/GUARDRAILS_CODE.md is weakened and no CI check is removed. Deployment testing and the S1/S2/S3 bug severities that go with this live in docs/TESTING_TIERS.md (D198).
 
 ## 3. Known limits (cannot be fully removed; stated honestly)
 - **Hooks are guard rails, not a vault.** They stop the common ways an AI builder could edit locked tests or skip checks, but a determined script can get around them. The real lock is CI (it re-runs everything and compares test hashes to the tests-first tags) plus GitHub protections and the reviewer.
@@ -59,7 +59,7 @@ No rule in docs/spec/GUARDRAILS_CODE.md is weakened and no CI check is removed. 
 - **Production failures:** monitoring, alerting, backups and restore are covered by BP-09b and rows JOB-43, DB-101 and SEC-47; they reduce the time a failure goes unnoticed, not the chance of one.
 
 ## 4. Register
-Columns: ID · Home BP · Also (re-tested in) · Standing · Bug · Failure in this product · Prevention · Proof test · Tier (source tier, STANDARDS §2) · Confidence · Lane (`tier1` = needs a test, `tier2` = reviewer checklist; D195, §2c). Sources for every row: research/AG-23-bug-prevention/FINDINGS_*.md.
+Columns: ID · Home BP · Also (re-tested in) · Standing · Bug · Failure in this product · Prevention · Proof test · Tier (source tier, STANDARDS §2) · Confidence · Lane (`tier1` = needs a test, `tier2` = reviewer checklist; D197, §2c). Sources for every row: research/AG-23-bug-prevention/FINDINGS_*.md.
 
 | ID | Home | Also | Standing | Bug | Failure in this product | Prevention | Proof test | Tier | Conf | Lane |
 |---|---|---|---|---|---|---|---|---|---|---|

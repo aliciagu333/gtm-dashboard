@@ -3,7 +3,7 @@
 // failed count, a summary, per-rung counts, and inactive_rungs_after_activation.
 // The Stop hook reads that file; it never trusts a claim of "done" without it.
 //
-// Two-tier testing (D195, docs/TESTING_TIERS.md): every rung still runs, and no check is
+// Two-tier testing (D197, docs/TESTING_TIERS.md): every rung still runs, and no check is
 // removed. Two rungs are scoped to the Tier 1 safety core (rungs.json "scope": "tier1"):
 //   control-inventory  requires a registry row + an @ctl e2e only for Tier 1 controls
 //                      (tooling/checks/control-inventory.mjs, registry tier1Patterns)

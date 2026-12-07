@@ -14,7 +14,7 @@ INDEX.md · PROTOCOL.md · REQUIREMENTS.md · STATUS.md
 - HANDOFF.md — first message for a new chat
 - playbooks/ — PRODUCT_DESIGN_PLAYBOOK, WRITING_STANDARD, HACKATHON_PLAN (retired, D75). Research deliverables used as playbooks (not copied, D57): AG-10 AGENT_DESIGN_PLAYBOOK, AG-6 GUARDRAILS, AG-4 REPLY_PLAYBOOK, AG-11 MEETING_KIT_SPEC + CLOSING_PLAYBOOK, AG-2 ACCOUNT_SCORING, AG-5 LEARNING_LOOP_SPEC + METRICS, AG-7 UX_PRINCIPLES, AG-12 TECH_DESIGN, AG-8 COMPETITOR_MATRIX
 - TRACEABILITY.md — every R# → evidence + decisions
-- TESTING_TIERS.md — Tier 1 vs Tier 2 testing (D195)
+- TESTING_TIERS.md — Tier 1 vs Tier 2 testing (D197)
 - BUILD_PLAN.md — P4c map: every F-/GC- ID → slice → BP, in run order (validator checks coverage)
 - OPS_COST.md — cost caps, model-use, ops and incident defaults, P7 targets · content/TIPS.md — tip library (BP-24) · PROMPT_REVIEW_2026-12-01.md — close-out review (D115)
 - spec/EVALS.md — eval sets E1–E10 · spec/TOOL_CHOICES.md — old vendor choices (superseded by D118)

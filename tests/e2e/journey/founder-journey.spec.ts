@@ -2,10 +2,10 @@ import { test, expect } from "@playwright/test";
 import { gotoApp, dbQuery, waitForStorage } from "../_support";
 
 /**
- * The founder journey (two-tier testing, D195, docs/TESTING_TIERS.md).
+ * The founder journey (two-tier testing, D197, docs/TESTING_TIERS.md).
  *
  * One end-to-end walk through the whole product as a founder meets it, on all three engines.
- * From D195 this replaces the per-control interaction-contract e2e for Tier 2 controls: every
+ * From D197 this replaces the per-control interaction-contract e2e for Tier 2 controls: every
  * prompt that adds a step to the journey extends this file instead of writing a test per
  * control. Tier 1 controls keep their own contract e2e as well.
  *

@@ -1,8 +1,8 @@
 # Testing tiers
-> Purpose: how much testing each change gets — Tier 1 (safety, unchanged) and Tier 2 (everything else) · Load: warm (read before writing tests for any prompt) · Updated: 2026-12-07 · Decisions: D195, D196
+> Purpose: how much testing each change gets — Tier 1 (safety, unchanged) and Tier 2 (everything else) · Load: warm (read before writing tests for any prompt) · Updated: 2026-12-07 · Decisions: D197, D198
 
 ## Why
-Measured on the prompts built so far, about 70% of each prompt's code was required tests (BP-03e: 6,163 lines, about 9 hours) while CI takes about 2 minutes. Test volume, not CI, was the bottleneck. Alicia's decision (2026-12-07, D195): keep every safeguard on the code that can send a message, lose or expose data, or spend money, and test everything else at a normal level.
+Measured on the prompts built so far, about 70% of each prompt's code was required tests (BP-03e: 6,163 lines, about 9 hours) while CI takes about 2 minutes. Test volume, not CI, was the bottleneck. Alicia's decision (2026-12-07, D197): keep every safeguard on the code that can send a message, lose or expose data, or spend money, and test everything else at a normal level.
 
 Nothing in docs/spec/GUARDRAILS_CODE.md is weakened by this, and no check is removed from CI. Tier 2 changes the *amount* of test scaffolding around ordinary screens, not the rules.
 
@@ -25,7 +25,7 @@ Tier 1 keeps, unchanged: tests written **before** the code, an acceptance test p
 ## Tier 2 — everything else
 Ordinary screens, layout, copy, navigation, charts, empty states, filters, settings that change nothing outside the browser, research and drafting quality, and internal refactors that touch no Tier 1 file.
 
-| Was | From D195 on |
+| Was | From D197 on |
 |---|---|
 | Tests-first commit and `bp-NN-tests-first` tag before any feature code | No tests-first commit and no tag; tests are written with the code, in the same PR |
 | A bug test for every register row the prompt homes | Tests only for Tier 1 rows (`Lane = tier1`); Tier 2 rows become a reviewer checklist item (`python3 scripts/bugs_for.py BP-NN` prints the two lists separately) |
@@ -41,14 +41,14 @@ Kept for every change, Tier 1 and Tier 2 alike: lint, typecheck, `pnpm build`, t
 - **A prompt** states its Tier 1 areas in its plan; if a prompt touches no Tier 1 area, the whole prompt is Tier 2.
 
 ## What this overrides
-Every build prompt in prompts/ still opens with a "Tests first" step and asks for a bug test per register row and an e2e per control, because the prompts were written before D195. **D195 overrides those lines for Tier 2 work**, in every prompt not yet merged, including the ones being built: no tests-first commit or tag, no tag check in "Checks to run", no bug test for a `tier2` row, no contract row or per-control e2e for a Tier 2 control. Tier 1 steps in a prompt stay exactly as written. The prompt files are not edited, the way the browser-first amendments (D118) override the older spec text; a builder follows docs/TESTING_TIERS.md, CLAUDE.md "Definition of done" and the execute-build-prompt skill where they differ from the prompt.
+Every build prompt in prompts/ still opens with a "Tests first" step and asks for a bug test per register row and an e2e per control, because the prompts were written before D197. **D197 overrides those lines for Tier 2 work**, in every prompt not yet merged, including the ones being built: no tests-first commit or tag, no tag check in "Checks to run", no bug test for a `tier2` row, no contract row or per-control e2e for a Tier 2 control. Tier 1 steps in a prompt stay exactly as written. The prompt files are not edited, the way the browser-first amendments (D118) override the older spec text; a builder follows docs/TESTING_TIERS.md, CLAUDE.md "Definition of done" and the execute-build-prompt skill where they differ from the prompt.
 
 A prompt already being built drops its unfinished Tier 2 test work rather than finishing it, and keeps any Tier 2 tests it has already written and passing (deleting a passing test buys nothing).
 
 ## Promotion (one-way)
 A Tier 2 row, control or module moves to Tier 1 — with tests — as soon as it touches sending, data or money. That includes a bug found in it after release (see below). Nothing ever moves from Tier 1 to Tier 2.
 
-## Deployment testing (D196)
+## Deployment testing (D198)
 1. Every merge to `main` auto-deploys to https://gtm-dashboard-staging.pages.dev (the `deploy` job in `.github/workflows/ci.yml`, which calls `deploy.yml` only after `verify` and all three `e2e` checks pass; it skips while the Cloudflare secrets are absent, issue #19).
 2. After each merge the QA lane runs the founder journey against the staging site on all three browsers and screenshots every new screen against docs/design/style-preview-v11.html, docs/design/tokens.css and docs/design/SCREENS_SPEC.md.
 3. Every bug becomes a GitHub issue labelled `bug` with a severity label:
