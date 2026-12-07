@@ -70,6 +70,13 @@
     { "id": "BOOK.booked", "route": "/accounts", "roles": ["owner"] },
     { "id": "BOOK.suggest.accept", "route": "/", "roles": ["owner"] },
     { "id": "BOOK.unmatched.link", "route": "/", "roles": ["owner"] },
-    { "id": "BOOK.health.fix", "route": "/", "roles": ["owner"] }
+    { "id": "BOOK.health.fix", "route": "/", "roles": ["owner"] },
+    { "id": "MEET.open_prep", "route": "/meetings", "roles": ["owner"] },
+    { "id": "KIT.section", "route": "/meetings", "roles": ["owner"] },
+    { "id": "OUTCOME.paste", "route": "/meetings", "roles": ["owner"] },
+    { "id": "OUTCOME.confirm", "route": "/meetings", "roles": ["owner"] },
+    { "id": "OUTCOME.noshow", "route": "/meetings", "roles": ["owner"] },
+    { "id": "LADDER.rung", "route": "/meetings", "roles": ["owner"] },
+    { "id": "PARTNER.terms.edit", "route": "/meetings", "roles": ["owner"] }
   ]
 }

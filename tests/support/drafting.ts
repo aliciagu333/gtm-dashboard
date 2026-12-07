@@ -65,7 +65,7 @@ export const SENDER = { name: "Avery Founder", company: "Example Labs Inc.", uns
 export const CANARIES = ["CANARY-7f3a-SYS", "CANARY-91bd-RUBRIC"];
 
 export interface AgentCallRecord {
-  agent: "writer" | "reviewer" | "voice_judge";
+  agent: "writer" | "reviewer" | "voice_judge" | "meeting_kit" | "outcome_prefill" | "qx";
   tier: "small" | "mid" | "large";
   system: string;
   input: unknown;
