@@ -41,3 +41,6 @@
 - Usage saver for CI (Alicia 2026-12-07): wait for CI with one blocking call (`gh pr checks --watch` locally, a PR-activity subscription in cloud), never a polling loop; when a check fails, read only the failing step's last ~200 lines (`gh api repos/aliciagu333/gtm-dashboard/actions/jobs/<job id>/logs | tail -200`), never whole logs or full test reports.
 - Compare a deployed build by commit sha with a prefix match: a workflow passing `${GITHUB_SHA::7}` against a site built with the full sha fails a smoke check on an identical build (D429).
 - Serve the real security headers in local e2e. tooling/serve-out.mjs sent none, so a CSP that blocked the app's own bootstrap, WebAssembly and blob workers passed every local run and only broke the deployed site (D189-D192). If a header only exists in production, production is the only place it is tested.
+- Before tagging tests-first, run it against a throwaway stub implementation: tests that pass on a stub, or fail for import reasons only, are not real red tests (D315).
+- `tooling/checks/spec-tags.mjs` counts any `.test(` as a test: in test files use `regex.exec(s) !== null`, not `regex.test(s)` (BP-03b).
+- In the cloud, webkit fails in ~2 ms per test with "Host system is missing dependencies": run `pnpm exec playwright install-deps webkit` once, then rerun webkit only.
