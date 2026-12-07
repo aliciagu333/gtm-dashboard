@@ -38,6 +38,13 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "SEND.pause.workspace", "route": "/", "roles": ["owner"] },
+    { "id": "SEND.resume.workspace", "route": "/", "roles": ["owner"] },
+    { "id": "SEND.pause.mailbox", "route": "/settings", "roles": ["owner"] },
+    { "id": "SEND.pause.crossdevice", "route": "/", "roles": ["owner"] },
+    { "id": "SEND.undo", "route": "/", "roles": ["owner"] },
+    { "id": "SEND.next.view", "route": "/", "roles": ["owner"] },
+    { "id": "KILL.operator", "route": "/", "roles": ["owner"] }
   ]
 }
