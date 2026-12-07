@@ -65,22 +65,6 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-// Start fetching the storage stack while the page itself loads (it stays out of the first-load
-// bundle, UI-92, but its chunks are requested before the load event), so leaving the page
-// right after it loads never aborts a half-fetched chunk. The effect below awaits the same
-// modules; nothing runs until it does.
-if (typeof window !== "undefined") {
-  void Promise.all([
-    import("@/lib/app/browser-db"),
-    import("@/lib/backup/drive"),
-    import("@/lib/backup/drive-transport"),
-    import("@/lib/backup/manager"),
-    import("@/lib/app/stage-view"),
-    import("@/lib/ai/keystore"),
-    import("@/lib/stage/actions"),
-  ]).catch(() => undefined);
-}
-
 export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
