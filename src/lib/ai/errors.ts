@@ -11,7 +11,8 @@ export type ErrorKind =
   | "overloaded"
   | "server"
   | "bad_request"
-  | "network";
+  | "network"
+  | "spend_limit";
 
 export interface ClassifiedError {
   kind: ErrorKind;
@@ -34,6 +35,28 @@ export type RawResponse = Record<string, unknown> & {
 const AUTH_MESSAGE = "This key didn't work";
 const NO_CREDIT_MESSAGE = "Your Anthropic account has no credit left";
 const CREDIT_RE = /credit balance is too low|insufficient.*credit|no credit/i;
+/**
+ * The founder's own Anthropic spend limit (AI-15/AI-16). A tier/Console cap returns 429 with
+ * error.details.error_code "enforced_spend_limit_reached" and no retry-after; a limit the
+ * founder set returns 400 "You have reached your specified API usage limits". Both keep
+ * failing until access resumes, so they are stops, never retries.
+ */
+export const SPEND_LIMIT_MESSAGE =
+  "Paused: your Anthropic spend limit was reached. Raise it in your Anthropic Console, or wait until it resets. Nothing was retried.";
+const SPEND_LIMIT_CODE = "enforced_spend_limit_reached";
+const SPEND_LIMIT_RE = /^You have reached your (specified )?API usage limits/i;
+
+function spendLimitCode(body: Record<string, unknown>): string | null {
+  const err = body.error;
+  if (err && typeof err === "object") {
+    const details = (err as { details?: unknown }).details;
+    if (details && typeof details === "object") {
+      const code = (details as { error_code?: unknown }).error_code;
+      if (typeof code === "string") return code;
+    }
+  }
+  return null;
+}
 
 function errorText(body: Record<string, unknown>): string {
   const err = body.error;
@@ -69,6 +92,9 @@ export function classifyError(resp: RawResponse): ClassifiedError {
   }
   if (status === 401 || status === 403) {
     return { kind: "auth", retryable: false, retryAfterMs: null, message: AUTH_MESSAGE };
+  }
+  if (spendLimitCode(body) === SPEND_LIMIT_CODE || ((status === 400 || status === 429) && SPEND_LIMIT_RE.test(text))) {
+    return { kind: "spend_limit", retryable: false, retryAfterMs: null, message: SPEND_LIMIT_MESSAGE };
   }
   if ((status === 400 || status === 402) && CREDIT_RE.test(text)) {
     return { kind: "no_credit", retryable: false, retryAfterMs: null, message: NO_CREDIT_MESSAGE };

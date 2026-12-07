@@ -1,6 +1,6 @@
 {
-  "comment": "Control inventory registry (rail BR-2). Generated for BP-03a from its <interaction_contract> table plus the controls earlier prompts render. Every rendered data-contract must appear here (tracked); every id must be exercised by a test tagged @ctl:<id>. Gallery-only controls are flagged non_production.",
-  "generatedFor": "BP-03a",
+  "comment": "Control inventory registry (rail BR-2). Generated for BP-03a and BP-03d from their <interaction_contract> table plus the controls earlier prompts render. Every rendered data-contract must appear here (tracked); every id must be exercised by a test tagged @ctl:<id>. Gallery-only controls are flagged non_production.",
+  "generatedFor": "BP-03d",
   "controls": [
     { "id": "SHELL.rail.today", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
     { "id": "SHELL.rail.accounts", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
@@ -27,6 +27,10 @@
     { "id": "KEY.remove", "route": "/settings", "roles": ["owner"] },
     { "id": "KEY.help", "route": "/settings", "roles": ["owner"] },
     { "id": "ASK.answer", "route": "/settings", "roles": ["owner"] },
+    { "id": "SETTINGS.cost.cap", "route": "/settings", "roles": ["owner"] },
+    { "id": "SETTINGS.cost.table", "route": "/settings", "roles": ["owner"] },
+    { "id": "BULK.estimate.confirm", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "BP-05b adds the real button" },
+    { "id": "BULK.estimate.cancel", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "BP-05b adds the real button" },
     { "id": "CMP.info", "route": "/gallery", "non_production": true },
     { "id": "CMP.disclosure.sequence", "route": "/gallery", "non_production": true },
     { "id": "CMP.disclosure.criteria", "route": "/gallery", "non_production": true },

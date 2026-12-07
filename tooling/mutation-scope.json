@@ -12,6 +12,8 @@
     { "glob": "src/lib/backup/verify*.ts", "activatedBy": "BP-01b" },
     { "glob": "src/lib/backup/restore-chooser*.ts", "activatedBy": "BP-01b" },
     { "glob": "src/lib/cost/reservation*.ts", "activatedBy": "BP-03a" },
+    { "glob": "src/lib/cost/prices.ts", "activatedBy": "BP-03d" },
+    { "glob": "src/lib/cost/guarded.ts", "activatedBy": "BP-03d" },
     { "glob": "src/lib/ai/keystore.ts", "activatedBy": "BP-03a" },
     { "glob": "src/lib/ai/client.ts", "activatedBy": "BP-03a" },
     { "glob": "src/lib/jobs/queue.ts", "activatedBy": "BP-03a" },
