@@ -13,6 +13,9 @@ import { PlainText } from "@/lib/ui/plain-text";
 import { Button } from "../ds/Button";
 import { EvidenceCard, displayText, safeHttpsUrl } from "./EvidenceCard";
 
+/** In-page link to an evidence card's anchor (the card renders id="card-<id>"). */
+const cardAnchor = (id: string): string => `${"#"}card-${id}`;
+
 const STATE_WORDS = { met: "Met", not_met: "Not met", unknown: "Unknown" } as const;
 
 /** people.email_status in words (F-S2-09). */
@@ -37,7 +40,7 @@ function Line({ label, line }: { label: string; line: HeaderLine }) {
   return (
     <li className="wrap">
       {line.cardId ? (
-        <a href={`#card-${line.cardId}`} data-contract="ACCT.header.link">
+        <a href={cardAnchor(line.cardId)} data-contract="ACCT.header.link">
           <strong>{label}: </strong>
           <PlainText>{displayText(line.text ?? "")}</PlainText>
         </a>
@@ -135,7 +138,7 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
               {r.cardIds.map((id) => (
                 <span key={id}>
                   {" "}
-                  <a href={`#card-${id}`} data-contract="ACCT.header.link">
+                  <a href={cardAnchor(id)} data-contract="ACCT.header.link">
                     See source
                   </a>
                 </span>
@@ -259,7 +262,7 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
               ) : c.cardId ? (
                 <>
                   {" · "}
-                  <a href={`#card-${c.cardId}`}>See source</a>
+                  <a href={cardAnchor(c.cardId)}>See source</a>
                   <span className="muted"> · {c.strength}</span>
                 </>
               ) : null}

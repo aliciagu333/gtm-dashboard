@@ -14,7 +14,7 @@ import { StatusLine } from "../ds/StatusLine";
 import { AccountPage, EMAIL_WORDS } from "./AccountPage";
 
 let seq = 0;
-const idem = (label: string) => `${label}-${++seq}-${Math.random().toString(36).slice(2, 10)}`;
+const idem = (label: string) => `${label}-${++seq}-${crypto.randomUUID()}`;
 
 /** The real DNS-over-HTTPS call (Google's public JSON resolver; allowed by connect-src). */
 const browserDoh: DohTransport = async (url) => {
