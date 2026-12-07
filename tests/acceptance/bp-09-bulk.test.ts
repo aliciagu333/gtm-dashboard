@@ -197,12 +197,15 @@ describe("Approve all against the database (F-S3-17)", () => {
     for (let i = 0; i < 8; i++) accs.push(await seedEligible(db, { domain: `sel${i}.example.com` }));
     const ws = accs[0].ws;
     const replyIds: string[] = [];
+    // D413: each reply comes from an account outside the selection, so BP-07's reply stop (GC-C1) does not
+    // cancel a selected account's steps; the replies are still selected and must be rejected and named.
+    const repliers = [await seedSequence(db, { domain: "selreply0.example.com" }), await seedSequence(db, { domain: "selreply1.example.com" })];
     for (let i = 0; i < 2; i++) {
       replyIds.push(
         (
           await db.query<{ id: string }>(
             "insert into replies (workspace_id, account_id, person_id, gmail_message_id, thread_id, from_address, received_at, is_auto_reply) values ($1, $2, $3, $4, $5, $6, now(), false) returning id",
-            [ws, accs[i].accountId, accs[i].personId, `g-${i}`, `t-${i}`, `dana@sel${i}.example.com`],
+            [ws, repliers[i].accountId, repliers[i].personId, `g-${i}`, `t-${i}`, `dana@sel${i}.example.com`],
           )
         ).rows[0].id,
       );

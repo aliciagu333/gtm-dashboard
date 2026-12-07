@@ -19,12 +19,15 @@ describe("UI-58 selection never includes ineligible rows", () => {
     for (let i = 0; i < 8; i++) accs.push(await seedEligible(db, { domain: `u58-${i}.example.com` }));
     const ws = accs[0].ws;
     const replies = [];
+    // D413: each reply comes from an account outside the selection, so BP-07's reply stop (GC-C1) does not
+    // cancel a selected account's steps; the replies are still selected and must be rejected and named.
+    const repliers = [await seedSequence(db, { domain: "u58-reply0.example.com" }), await seedSequence(db, { domain: "u58-reply1.example.com" })];
     for (let i = 0; i < 2; i++) {
       replies.push(
         (
           await db.query<{ id: string }>(
             "insert into replies (workspace_id, account_id, person_id, gmail_message_id, thread_id, from_address, received_at, is_auto_reply) values ($1, $2, $3, $4, $5, $6, now(), false) returning id",
-            [ws, accs[i].accountId, accs[i].personId, `u58-g${i}`, `u58-t${i}`, `dana@u58-${i}.example.com`],
+            [ws, repliers[i].accountId, repliers[i].personId, `u58-g${i}`, `u58-t${i}`, `dana@u58-${i}.example.com`],
           )
         ).rows[0].id,
       );

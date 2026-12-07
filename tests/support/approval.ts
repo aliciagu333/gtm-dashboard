@@ -122,12 +122,12 @@ export async function seedFit(
 ) {
   const nowMs = o.nowMs ?? T0;
   const met = o.met ?? 8;
-  let rubric = (await db.query<{ id: string }>("select id from icp_rubrics where workspace_id = $1 order by version desc limit 1", [s.ws])).rows[0]?.id;
+  let rubric = (await db.query<{ id: string }>("select id from icp_rubrics where workspace_id = $1 order by created_at desc limit 1", [s.ws])).rows[0]?.id;
   if (!rubric) {
-    rubric = (await db.query<{ id: string }>("insert into icp_rubrics (workspace_id, stage, version) values ($1, 'seed', 1) returning id", [s.ws])).rows[0].id;
+    rubric = (await db.query<{ id: string }>("insert into icp_rubrics (workspace_id, stage) values ($1, 'seed') returning id", [s.ws])).rows[0].id;
     const labels = ["Support team", "Ticket volume", "Hiring support", "Compliance", "Help center", "Funding", "Region", "Tooling", "Growth", "Warm path"];
     for (let p = 1; p <= 10; p++) {
-      await db.query("insert into icp_criteria (rubric_id, position, label, required, freshness_days) values ($1, $2, $3, $4, 180)", [rubric, p, labels[p - 1], p <= 2]);
+      await db.query("insert into icp_criteria (workspace_id, rubric_id, position, label, required, freshness_days) values ($1, $2, $3, $4, $5, 180)", [s.ws, rubric, p, labels[p - 1], p <= 2]);
     }
   }
   const crit = (await db.query<{ id: string; position: number; required: boolean; label: string }>("select id, position, required, label from icp_criteria where rubric_id = $1 order by position", [rubric])).rows;
