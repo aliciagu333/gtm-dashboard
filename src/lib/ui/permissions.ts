@@ -33,6 +33,9 @@ export const PERMISSIONS: Record<string, Partial<Record<Role, Perm>>> = {
   // Drafts / research.
   create_draft: { owner: true, admin: true, member: "own", viewer: false },
   run_research: { owner: true, admin: true, member: true, viewer: false },
+  // Accounts (BP-05b). v1 runs Owner only (D118); BP-32 switches the others on.
+  decide_segment: { owner: true, admin: true, member: false, viewer: false },
+  accounts_mine_all: { owner: false, admin: false, member: true, viewer: false },
   // Data.
   export_workspace: { owner: true, admin: false, member: false, viewer: false },
   export_audit: { owner: true, admin: true, member: false, viewer: false },

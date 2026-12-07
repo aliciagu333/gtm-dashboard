@@ -14,3 +14,11 @@ export function formatDay(ms: number, timeZone: string, locale = "en-US"): strin
     minute: "2-digit",
   }).format(ms);
 }
+
+/**
+ * A short calendar date (day, short month, year) for an instant in an explicit time zone and
+ * locale (UI-70, UI-90), e.g. "Dec 6, 2026" (en-US) or "6. Dez. 2026" (de-DE).
+ */
+export function formatShortDate(ms: number, timeZone: string, locale = "en-US"): string {
+  return new Intl.DateTimeFormat(locale, { timeZone, day: "numeric", month: "short", year: "numeric" }).format(ms);
+}

@@ -34,8 +34,8 @@ export interface SegmentSeed {
 /** A segment row (raw insert: state setup only; BP-05a's step 0 writes the pre-seed one). */
 export async function addSegment(db: Db, ws: string, s: SegmentSeed): Promise<string> {
   const r = await db.raw.query<{ id: string }>(
-    `insert into segments (workspace_id, hypothesis, keep_kill_rule, kill_signal, state)
-     values ($1, $2, $3, $4, $5) returning id`,
+    `insert into segments (workspace_id, stage, hypothesis, keep_kill_rule, kill_signal, state)
+     values ($1, (select current_stage from workspaces where id = $1), $2, $3, $4, $5) returning id`,
     [
       ws,
       s.hypothesis,
@@ -113,7 +113,7 @@ export async function seedFirstTouch(db: Db, ws: string, accountId: string, at: 
   try {
     await db.raw.query("update accounts set status = 'in_sequence' where id = $1", [accountId]);
     await db.raw.query(
-      `insert into account_status_history (workspace_id, account_id, "from", "to", reason, created_at)
+      `insert into account_status_history (workspace_id, account_id, "from", "to", reason, at)
        values ($1, $2, 'approved', 'in_sequence', 'first step sent (test fixture)', $3)`,
       [ws, accountId, at],
     );

@@ -115,7 +115,7 @@ export type StartBulkResult =
 export async function startBulkRun(
   db: Db,
   ctx: ActionContext,
-  input: { accounts: string[]; nowMs: number; zone: string; kind?: JobKind },
+  input: { accounts: string[]; nowMs: number; zone: string; kind?: JobKind; idempotencyId?: string },
 ): Promise<StartBulkResult> {
   const kind = input.kind ?? "research";
   const est = await bulkEstimate(db, ctx.ws, input.accounts.length);
@@ -123,7 +123,7 @@ export async function startBulkRun(
   try {
     const r = await runAction(db, ctx, {
       name: "bulk.start",
-      idempotencyId: `bulk-start:${ctx.ws}:${crypto.randomUUID()}`,
+      idempotencyId: input.idempotencyId ?? `bulk-start:${ctx.ws}:${crypto.randomUUID()}`,
       input: chosen,
       subject: ctx.ws,
       validate: (v) => (Array.isArray(v) && v.length > 0 ? true : "Choose at least one account."),
