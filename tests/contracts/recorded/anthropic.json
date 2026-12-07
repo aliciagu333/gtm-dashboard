@@ -4,81 +4,261 @@
   "cases": [
     {
       "case": "success",
-      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128 },
+      "request": {
+        "op": "messages.create",
+        "model": "claude-opus-4-8",
+        "max_tokens": 128
+      },
       "response": {
         "id": "msg_01",
         "type": "message",
         "role": "assistant",
         "model": "claude-opus-4-8",
-        "content": [{ "type": "text", "text": "ok" }],
+        "content": [
+          {
+            "type": "text",
+            "text": "ok"
+          }
+        ],
         "stop_reason": "end_turn",
         "stop_sequence": null,
-        "usage": { "input_tokens": 12, "output_tokens": 6 }
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 6
+        }
       }
     },
     {
       "case": "refusal",
-      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128, "scenario": "refusal" },
+      "request": {
+        "op": "messages.create",
+        "model": "claude-opus-4-8",
+        "max_tokens": 128,
+        "scenario": "refusal"
+      },
       "response": {
         "id": "msg_02",
         "type": "message",
         "role": "assistant",
         "model": "claude-opus-4-8",
-        "content": [{ "type": "text", "text": "" }],
+        "content": [
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
         "stop_reason": "refusal",
         "stop_sequence": null,
-        "usage": { "input_tokens": 9, "output_tokens": 0 }
+        "usage": {
+          "input_tokens": 9,
+          "output_tokens": 0
+        }
       }
     },
     {
       "case": "truncation",
-      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 4, "scenario": "max_tokens" },
+      "request": {
+        "op": "messages.create",
+        "model": "claude-opus-4-8",
+        "max_tokens": 4,
+        "scenario": "max_tokens"
+      },
       "response": {
         "id": "msg_03",
         "type": "message",
         "role": "assistant",
         "model": "claude-opus-4-8",
-        "content": [{ "type": "text", "text": "truncat" }],
+        "content": [
+          {
+            "type": "text",
+            "text": "truncat"
+          }
+        ],
         "stop_reason": "max_tokens",
         "stop_sequence": null,
-        "usage": { "input_tokens": 9, "output_tokens": 4 }
+        "usage": {
+          "input_tokens": 9,
+          "output_tokens": 4
+        }
       }
     },
     {
       "case": "web_search",
-      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 256, "scenario": "web_search" },
+      "request": {
+        "op": "messages.create",
+        "model": "claude-opus-4-8",
+        "max_tokens": 256,
+        "scenario": "web_search"
+      },
       "response": {
         "id": "msg_04",
         "type": "message",
         "role": "assistant",
         "model": "claude-opus-4-8",
         "content": [
-          { "type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": { "query": "acme corp" } },
-          { "type": "web_search_tool_result", "tool_use_id": "srvtoolu_1", "content": [{ "type": "web_search_result", "url": "https://acme.example", "title": "Acme", "page_age": null }] },
-          { "type": "text", "text": "Acme makes widgets." }
+          {
+            "type": "server_tool_use",
+            "id": "srvtoolu_1",
+            "name": "web_search",
+            "input": {
+              "query": "acme corp"
+            }
+          },
+          {
+            "type": "web_search_tool_result",
+            "tool_use_id": "srvtoolu_1",
+            "content": [
+              {
+                "type": "web_search_result",
+                "url": "https://acme.example",
+                "title": "Acme",
+                "page_age": null
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "Acme makes widgets."
+          }
         ],
         "stop_reason": "end_turn",
         "stop_sequence": null,
-        "usage": { "input_tokens": 20, "output_tokens": 15, "server_tool_use": { "web_search_requests": 1 } }
+        "usage": {
+          "input_tokens": 20,
+          "output_tokens": 15,
+          "server_tool_use": {
+            "web_search_requests": 1
+          }
+        }
       }
     },
     {
       "case": "rate_limit_429",
-      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128, "scenario": "rate_limit" },
+      "request": {
+        "op": "messages.create",
+        "model": "claude-opus-4-8",
+        "max_tokens": 128,
+        "scenario": "rate_limit"
+      },
       "response": {
         "type": "error",
-        "error": { "type": "rate_limit_error", "message": "rate limit exceeded" },
+        "error": {
+          "type": "rate_limit_error",
+          "message": "rate limit exceeded"
+        },
         "http_status": 429,
         "retry_after_seconds": 30
       }
     },
     {
       "case": "overloaded_529",
-      "request": { "op": "messages.create", "model": "claude-opus-4-8", "max_tokens": 128, "scenario": "overloaded" },
+      "request": {
+        "op": "messages.create",
+        "model": "claude-opus-4-8",
+        "max_tokens": 128,
+        "scenario": "overloaded"
+      },
       "response": {
         "type": "error",
-        "error": { "type": "overloaded_error", "message": "overloaded" },
+        "error": {
+          "type": "overloaded_error",
+          "message": "overloaded"
+        },
         "http_status": 529
+      }
+    },
+    {
+      "case": "spend_limit_429",
+      "source": "platform.claude.com/docs/en/api/errors example, read 2026-12-06 (BP-03d)",
+      "request": {
+        "op": "messages.create",
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128,
+        "scenario": "spend_limit"
+      },
+      "response": {
+        "type": "error",
+        "error": {
+          "type": "rate_limit_error",
+          "message": "You have reached your API usage limits: ...",
+          "details": {
+            "error_code": "enforced_spend_limit_reached"
+          }
+        },
+        "request_id": "req_018EeWyXxfu5pfWkrYcMdjWG",
+        "http_status": 429
+      }
+    },
+    {
+      "case": "user_spend_limit_400",
+      "source": "platform.claude.com/docs/en/api/errors, read 2026-12-06 (BP-03d): a spend limit you set returns 400 invalid_request_error",
+      "request": {
+        "op": "messages.create",
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128,
+        "scenario": "user_spend_limit"
+      },
+      "response": {
+        "type": "error",
+        "error": {
+          "type": "invalid_request_error",
+          "message": "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."
+        },
+        "http_status": 400
+      }
+    },
+    {
+      "case": "count_tokens",
+      "source": "Messages count_tokens endpoint response shape (BP-03d, AI-25)",
+      "request": {
+        "op": "messages.count_tokens",
+        "model": "claude-sonnet-5-5",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Hello, Claude"
+          }
+        ]
+      },
+      "response": {
+        "input_tokens": 14
+      }
+    },
+    {
+      "case": "cached_usage",
+      "source": "Messages usage object with cache and web-search fields (BP-03d, AI-23)",
+      "request": {
+        "op": "messages.create",
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128,
+        "scenario": "cached"
+      },
+      "response": {
+        "id": "msg_fake_cached",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "content": [
+          {
+            "type": "text",
+            "text": "ok"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 200,
+          "cache_creation_input_tokens": 1000,
+          "cache_read_input_tokens": 5000,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 1000,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 3
+          }
+        }
       }
     }
   ]
