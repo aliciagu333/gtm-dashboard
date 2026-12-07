@@ -3,7 +3,7 @@
 // hydration error, tests/e2e/bp-12b-sending.spec.ts).
 //   @/lib/schedule/window  formatSendTime(ms, zone) -> e.g. "Tue 08:00 London time"
 import { describe, it, expect } from "vitest";
-import { at } from "../support/sched";
+import { at } from "../support/tz";
 import { formatSendTime } from "@/lib/schedule/window";
 
 describe("UI-33 recipient-zone labels", () => {

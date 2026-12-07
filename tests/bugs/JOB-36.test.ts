@@ -2,7 +2,7 @@
 // weekend or a DST change are counted in days.
 //   @/lib/send/ramp  localDayDiff(aMs, bMs, zone) -> whole local days from a to b
 import { describe, it, expect } from "vitest";
-import { at } from "../support/sched";
+import { at } from "../support/tz";
 import { localDayDiff } from "@/lib/send/ramp";
 
 const LA = "America/Los_Angeles";

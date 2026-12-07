@@ -1,7 +1,7 @@
 // UI-69 (home BP-12b, also BP-11): IANA zones, not fixed offsets: New York's 08:00 is 12:00 UTC
 // in March (EDT) and 13:00 UTC in November (EST).
 import { describe, it, expect } from "vitest";
-import { at } from "../support/sched";
+import { at } from "../support/tz";
 import { nextWindowStart } from "@/lib/schedule/window";
 
 describe("UI-69 the window converts across DST", () => {

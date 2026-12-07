@@ -79,6 +79,7 @@ export function fakeSignInResponse(scenario?: string): unknown {
 /** An in-browser Drive appDataFolder that stores the real backup bytes for round-trip tests. */
 export function fakeDriveTransport(opts: { quota?: boolean } = {}): DriveTransport {
   const files = new Map<string, Uint8Array>();
+  const names = new Map<string, string>();
   let seq = 0;
   return (req: Record<string, unknown>) => {
     switch (req.op) {
@@ -87,6 +88,7 @@ export function fakeDriveTransport(opts: { quota?: boolean } = {}): DriveTranspo
         {
           const id = `drv_${++seq}`;
           files.set(id, req.bytes as Uint8Array);
+          names.set(id, typeof req.name === "string" ? req.name : `${id}.enc`);
           return { id, name: req.name };
         }
       case "files.get": {
@@ -94,9 +96,10 @@ export function fakeDriveTransport(opts: { quota?: boolean } = {}): DriveTranspo
         return b ? { data: b } : { error: { code: 404, message: "not found" } };
       }
       case "files.list":
-        return { files: [...files.keys()].map((id) => ({ id, name: `${id}.enc` })) };
+        return { files: [...files.keys()].map((id) => ({ id, name: names.get(id) ?? `${id}.enc` })) };
       case "files.delete":
         files.delete(req.fileId as string);
+        names.delete(req.fileId as string);
         return {};
       default:
         return { error: { code: 400, message: "unknown op" } };

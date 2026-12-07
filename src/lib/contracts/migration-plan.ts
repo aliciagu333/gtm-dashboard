@@ -53,7 +53,7 @@ const PLANNED: ReadonlyArray<Omit<MigrationOwner, "versions">> = [
   { prompt: "BP-10", creates: [], uses: [] },
   { prompt: "BP-11", creates: ["opt_out_events", "sending_domains"], uses: ["people", "suppression_global"] },
   { prompt: "BP-12a", creates: ["send_counters", "health_events"], uses: ["workspaces", "mailboxes", "sending_domains"] },
-  { prompt: "BP-12b", creates: [], uses: ["accounts", "sequence_steps"] },
+  { prompt: "BP-12b", creates: [], uses: ["accounts", "people", "sequences", "sequence_steps"] },
   { prompt: "BP-13", creates: [], uses: ["sends", "people", "settings_local"] },
   { prompt: "BP-13b", creates: [], uses: [] },
   { prompt: "BP-14", creates: ["linkedin_actions"], uses: ["user_settings", "sequence_steps"] },

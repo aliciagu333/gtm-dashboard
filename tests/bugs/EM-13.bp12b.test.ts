@@ -1,7 +1,7 @@
 // EM-13 re-test for BP-12b (home BP-07): the final message always has a text/plain part, and a
 // multipart boundary never occurs inside the content.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, FOUNDER, T0 } from "../support/sched";
+import { at, FOUNDER, T0 } from "../support/tz";
 import { buildFinalMessage } from "@/lib/send/message";
 const base = {
   from: FOUNDER,

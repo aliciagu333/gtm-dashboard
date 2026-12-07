@@ -1,7 +1,7 @@
 // EM-07 (home BP-12b): the raw message goes to Gmail as base64url, never base64: bytes that
 // encode to "+" and "/" round-trip and the fake accepts them.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, FOUNDER, T0 } from "../support/sched";
+import { at, FOUNDER, T0 } from "../support/tz";
 import { buildFinalMessage } from "@/lib/send/message";
 const base = {
   from: FOUNDER,

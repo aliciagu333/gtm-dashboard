@@ -92,6 +92,11 @@ export class SendingController {
     };
   }
 
+  /** The last operator-flag check (GC-I2), for the status strip (BP-12b); null = not read yet. */
+  operatorCheck(): OperatorCheck | null {
+    return this.operator;
+  }
+
   /** Read the operator flag now (GC-I2). Never throws: a failed read is a fail-closed check. */
   async checkOperator(): Promise<OperatorCheck> {
     let check: OperatorCheck;

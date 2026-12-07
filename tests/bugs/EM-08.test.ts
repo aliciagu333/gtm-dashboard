@@ -1,7 +1,7 @@
 // EM-08 (home BP-12b): CRLF everywhere and one blank CRLF line between headers and body; a
 // strict parse gives back exactly the inputs.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, FOUNDER, T0 } from "../support/sched";
+import { at, FOUNDER, T0 } from "../support/tz";
 import { buildFinalMessage, decodeTextPart } from "@/lib/send/message";
 import { parseRfc822 } from "@/fakes/gmail";
 const base = {

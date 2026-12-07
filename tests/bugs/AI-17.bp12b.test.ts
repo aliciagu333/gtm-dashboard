@@ -1,7 +1,7 @@
 // AI-17 re-test for BP-12b (home BP-03d): a big batch is spread out, never fired at once: 200
 // approvals planned never put more than one send in any minute.
 import { describe, it, expect, afterEach } from "vitest";
-import { at } from "../support/sched";
+import { at } from "../support/tz";
 import { planSchedule, MIN_GAP_MS } from "@/lib/schedule/scheduler";
 
 describe("AI-17 sends are spread", () => {

@@ -1,6 +1,139 @@
 {
   "comment": "D202. needsProvider: a test file that needs an unmerged prompt; skipped on every pull request, runs on main once the provider prompt is passing. quarantine: a flaky NON-Tier-1 test with the number of an open issue labeled quarantine; skipped everywhere until the issue closes. Tier 1 tests can never be quarantined. See docs/BUILD_CHANGES_LOG.md.",
-  "needsProvider": [],
+  "needsProvider": [
+    {
+      "file": "tests/acceptance/bp-12b-message.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/acceptance/bp-12b-pause.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/acceptance/bp-12b-scheduler.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/acceptance/bp-12b-window.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/AI-45.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/CC-31.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-07.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-47.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-60.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-61.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-62.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-64.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-67.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-12.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-19.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-59.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-60.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-62.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-63.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-64.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-65.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/EM-66.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/EM-67.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/JOB-06.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/JOB-13.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/JOB-14.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/JOB-31.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/JOB-35.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/JOB-40.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/JOB-44.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/UI-15.bp12b.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/UI-54.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/e2e/bp-12b-sending.spec.ts",
+      "provider": "BP-12a"
+    }
+  ],
   "quarantine": [
     {
       "file": "tests/e2e/bp-05b-accounts-estimate-axe.spec.ts",

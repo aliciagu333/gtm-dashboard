@@ -2,7 +2,7 @@
 // display name once (RFC 2047), with ASCII header lines of at most 78 characters.
 //   @/lib/send/message  decodeMimeHeader(value) -> string
 import { describe, it, expect, afterEach } from "vitest";
-import { at, FOUNDER, T0 } from "../support/sched";
+import { at, FOUNDER, T0 } from "../support/tz";
 import { buildFinalMessage, decodeMimeHeader } from "@/lib/send/message";
 const base = {
   from: FOUNDER,

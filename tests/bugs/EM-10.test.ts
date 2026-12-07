@@ -1,7 +1,7 @@
 // EM-10 (home BP-12b): no raw line over 998 octets, even for a 5,000-character line, and the
 // text decodes back identically.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, FOUNDER, T0 } from "../support/sched";
+import { at, FOUNDER, T0 } from "../support/tz";
 import { buildFinalMessage, decodeTextPart } from "@/lib/send/message";
 const base = {
   from: FOUNDER,

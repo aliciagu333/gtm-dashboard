@@ -17,6 +17,7 @@ import { requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
+import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
@@ -44,6 +45,7 @@ import { recallAccountName } from "@/lib/accounts/session-memory";
 import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
+import { SendControls } from "./send/SendControls";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
@@ -155,6 +157,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const keyStoreRef = useRef<KeyStore | null>(null);
   const wsIdRef = useRef<string | null>(null);
   const sendingRef = useRef<SendingController | null>(null);
+  const driveRef = useRef<DriveTransport | null>(null);
   /** The Gmail-scoped token (send + read), separate from the sign-in token. */
   const gmailTokenRef = useRef<GoogleToken | null>(null);
 
@@ -241,6 +244,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         dbRef.current = db;
         setRealProvidersDb(db);
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
+        driveRef.current = transport;
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
@@ -1166,6 +1170,16 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
+          ) : null}
+          {today ? (
+            <SendControls
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current ?? ""}
+              nowMs={nowMs}
+              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
+              deviceId={DEVICE_ID}
+              getDrive={() => driveRef.current}
+            />
           ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>

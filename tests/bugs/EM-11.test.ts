@@ -1,7 +1,7 @@
 // EM-11 (home BP-12b): a 30-step thread keeps References to at most 21 ids and the header
 // block under 8 KB.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, FOUNDER, T0 } from "../support/sched";
+import { at, FOUNDER, T0 } from "../support/tz";
 import { buildFinalMessage } from "@/lib/send/message";
 const base = {
   from: FOUNDER,

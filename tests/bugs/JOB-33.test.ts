@@ -1,7 +1,7 @@
 // JOB-33 (home BP-12b): random spacing never breaks the window or the minimum gap: 30 slots in
 // one day all land inside the window and at least MIN_GAP_MS apart.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, inDefaultWindow } from "../support/sched";
+import { at, inDefaultWindow } from "../support/tz";
 import { planSchedule, MIN_GAP_MS } from "@/lib/schedule/scheduler";
 
 describe("JOB-33 spacing keeps the rules", () => {

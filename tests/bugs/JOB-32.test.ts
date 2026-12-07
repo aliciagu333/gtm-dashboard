@@ -1,7 +1,7 @@
 // JOB-32 (home BP-12b): weekends are per country: a recipient in a Fri–Sat weekend country is
 // never scheduled on a Friday.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, local, inDefaultWindow } from "../support/sched";
+import { at, local, inDefaultWindow } from "../support/tz";
 import { planSchedule, MIN_GAP_MS } from "@/lib/schedule/scheduler";
 import { weekendFor } from "@/lib/schedule/window";
 

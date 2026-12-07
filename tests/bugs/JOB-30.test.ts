@@ -2,7 +2,7 @@
 // (both hemispheres, Lord Howe's 30-minute DST, 30/45-minute offsets) the next window start is
 // inside local 08:00–18:00 and never before the due time.
 import { describe, it, expect, afterEach } from "vitest";
-import { local, inDefaultWindow, ZONES20, DAY, HOUR, MIN } from "../support/sched";
+import { local, inDefaultWindow, ZONES20, DAY, HOUR, MIN } from "../support/tz";
 import fc from "fast-check";
 import { nextWindowStart } from "@/lib/schedule/window";
 

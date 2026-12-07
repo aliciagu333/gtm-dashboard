@@ -1,7 +1,7 @@
 // EM-65 (home BP-12b, also BP-07, BP-15): clients clip long emails; the footer and opt-out must
 // sit before any quoted text and the message stays under 60 KB.
 import { describe, it, expect, afterEach } from "vitest";
-import { at, FOUNDER, T0 } from "../support/sched";
+import { at, FOUNDER, T0 } from "../support/tz";
 import { buildFinalMessage } from "@/lib/send/message";
 import { OPT_OUT_LINE } from "@/lib/compliance/optout";
 const base = {
