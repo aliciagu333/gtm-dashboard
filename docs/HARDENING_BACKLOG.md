@@ -6,7 +6,7 @@ Nothing here is dropped. Each item was in a build prompt's "Be ambitious inside 
 ## BP-23 (notifications, data rights)
 - A 2 GB export on a low-memory laptop (Firefox/WebKit chunked build, memory ceiling). Tier 1 (data).
 - Erasure requested while a send for that person is scheduled (cancel the step, then erase). Tier 1.
-- Erasure request for someone who also unsubscribed (suppression kept and stated is Must; the combined timing cases are here). Tier 1.
+- Erasure request for someone who also unsubscribed (suppression kept and stated is a Must test; the combined timing cases are here). Tier 1.
 - Restore from a backup made before an erasure, on every engine and on a second device (basic replay is Must; matrix here). Tier 1.
 - Workspace deletion while a second tab is open and a backup is mid-upload. Tier 1.
 
@@ -40,8 +40,8 @@ Nothing here is dropped. Each item was in a build prompt's "Be ambitious inside 
 
 ## Tests-ahead branches affected (hashes in docs/build-log and project memory)
 The tests-ahead branches written before lean mode (bp-23 3f87547, bp-24 a279c9f, bp-25 c8d7b26, bp-26 d26e19e, bp-27 fd664bc) keep every Tier 1 test. Builders drop these as Tier 2, writing them with the code or leaving them out:
-- BP-24: all tests except sample-mode refusal and data exclusion, and the footer/privacy link. E8 highlight test stays as a fixture-based Tier 2 test.
+- BP-24: all tests except sample-mode labelling/clear, refusal and data exclusion, and the footer/privacy link. E8 highlight test stays as a fixture-based Tier 2 test.
 - BP-25: snooze/follow timing, buying-group, champion graph, universe-at-scale Accounts budget, cost-report and rate-limit pacing tests (the cost cap, the database approval guard, import suppression and export/erase coverage stay Tier 1).
-- BP-26: other-channel checklists, proposed slots (DST), out-of-office delegate, no-show, referral top-priority tests. Outlook adapter, CSP/SEC-50, bulk region, not-now/re-engage gates, suppressed referral and delegate stay Tier 1.
+- BP-26: other-channel checklists, proposed slots (DST), no-show, referral top-priority tests; the body-change approval void, delegate-not-created, Disconnect Outlook stay Tier 1. Outlook adapter, CSP/SEC-50, bulk region, not-now/re-engage gates, suppressed referral and delegate stay Tier 1.
 - BP-27: kit sections, artifacts links, slip-editing, win/loss timing and stage-pattern tests (ask-the-kit cost cap and no-send-tool, lookalike suppression stay Tier 1).
 - BP-23: all tests stay Tier 1.

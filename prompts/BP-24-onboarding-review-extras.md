@@ -30,11 +30,11 @@ Run `python3 scripts/bugs_for.py BP-24` (prints only this prompt's rows). Tier 1
 
 <acceptance_tests>
 Tier 1 (tests first, hash recorded in docs/build-log/BP-24.md):
+- Every screen shows "Sample data", and "Clear sample data" removes every sample row and leaves the real database untouched (F-S1-03).
 - Sample mode: approve and send are refused for any sample item; the next backup, export, events, north-star counts and lessons contain no sample row (F-S1-03, GC-A1, GC-A6).
 - Sign-up screen links the privacy policy, and every email footer carries `privacy_url` (F-S1-12).
 
 Tier 2 (written with the code; no tag, no per-control e2e):
-- Every screen shows "Sample data" and "Clear sample data" removes the sample database only.
 - ⌘K opens on Mac and Ctrl+K elsewhere in Chromium, Firefox and WebKit without the browser's own shortcut winning, and lists only allowed actions.
 - Guided week has 7 tasks; hiding hides all; progress kept.
 - For each Needs-you type the tip matches, has a valid dated source, does not repeat within 30 days; a `hidden` tip never shows; the off switch works.

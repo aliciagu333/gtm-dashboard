@@ -12,9 +12,9 @@ The founder is prepared for every stage through close (security review, pilot, p
 
 ## Tier 1 rules this touches (verbatim)
 - Ask-the-kit answers come only from typed, already-quarantined facts (claims, kit content, confirmed outcomes), never raw page or reply text, and a model call never holds a send tool (AI-73). Each question is a run under the daily cost cap and is refused with the reason when over it.
-- Consent scripts, mutual action plans and every artifact are drafts for the founder, never sent by the app. Lookalikes enter as `universe` accounts only through BP-25's insert path (dedupe by domain, `is_suppressed()` first) and are researched only after the founder confirms the estimate.
+- Every kit answer and artifact cites its sources. Consent scripts, mutual action plans and every artifact are drafts for the founder, never sent by the app. Lookalikes enter as `universe` accounts only through BP-25's insert path (dedupe by domain, `is_suppressed()` first) and are researched only after the founder confirms the estimate.
 - Win/loss answers feed ICP criteria and the objection log only after the founder confirms; criteria change only when the Owner saves in BP-04b's rubric editor.
-- v1 has one founder per workspace (D118): every control is the Owner's.
+- v1 has one founder per workspace (D118): every control is the Owner's; keep Admin/Member/Viewer rules in the permissions map so BP-32 only switches them on.
 
 ## Must work
 1. Migrations (D600), each with constraints and an upgrade fixture: `objections` (account_id, deal_id, text, source meeting_outcome / winloss, confirmed_at, "seen N times"); `winloss_records` (deal_id, status pending/answered/confirmed/skipped, five answers, due_at = decision + 30 days, answered_at); `kit_questions` (kit_id, question, answer claim refs, run_id); `stage_pattern_flags` (pattern, deals, status shown/acted/dismissed). `meeting_kits.stage` takes the nine MEETING_KIT_SPEC keys (discovery, demo, technical_security, pilot, proposal, negotiation, procurement_legal, close, handoff) while `deals.stage` keeps its six board values, mapped in one code table (D601). BP-17's outcome card already stores objections: read them, add no second capture.

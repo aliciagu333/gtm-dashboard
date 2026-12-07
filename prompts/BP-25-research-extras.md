@@ -15,7 +15,7 @@ The research engine keeps a large, fresh pool of well-evidenced accounts so the 
 - Imported users, waitlist rows and champions are personal data: they join export and `erase_person` (BP-23), pass `is_suppressed()` before anything is created from them, and never become a sendable contact except through BP-06's contact finder, the region gate and Owner approval (D580).
 - Champion moves and buying groups come only from the founder's own data and public non-LinkedIn sources; untrusted text only via the quarantined extractor.
 - No awaiting_owner transition and no `approve_sequence()` (bulk included) without `against_claim` or `against_none_found`: a database rule (D583).
-- v1 has one founder per workspace (D118): every control is the Owner's.
+- v1 has one founder per workspace (D118): every control is the Owner's; keep Admin/Member/Viewer rules in the permissions map so BP-32 only switches them on.
 
 ## Must work
 1. Migrations (D580), each with constraints and an upgrade fixture: `account_follows`; `champion_moves` (person_name, from/to domain, source_id, detected_by, status new/confirmed/dismissed); `source_limits` (host, per_minute, per_day); `founder_imports` (kind users/waitlist/wins/losses, file hash, counts); `accounts.snooze_signal`, `accounts.top_priority_reason` (null/champion_move/referral) + `top_priority_at`; `account_hypotheses.against_none_found` + `against_none_note`. DATA_MODEL §3b matches.
@@ -54,7 +54,7 @@ New control prefixes (ACCT snooze/follow, EVID, GROUP, CHAMP, SCALE) fail closed
 Paid enrichment (BP-30); any LinkedIn-derived source; a CRM connector (CSV import is the v1 path, R37); background work while the app is closed; extreme cases in HARDENING_BACKLOG (registry outage, 50,000-row CSV with formula cells at scale, and similar).
 
 <checks>
-`python3 scripts/bugs_for.py BP-25` prints only this prompt's rows (Tier 1 need tests, Tier 2 are a review checklist). `pnpm verify:fast` while building, `pnpm verify:full` once before the PR, CI runs the 3-browser e2e. Record log, D# and issues in docs/build-log/BP-25.md. Resolve failures yourself (docs/STANDARDS.md §6) and record a D#.
+`python3 scripts/bugs_for.py BP-25` prints only this prompt's rows; re-test BP-05a entity-resolution and BP-03b fetch rows at scale (Tier 1 need tests, Tier 2 are a review checklist). `pnpm verify:fast` while building, `pnpm verify:full` once before the PR, CI runs the 3-browser e2e. Record log, D# and issues in docs/build-log/BP-25.md. Resolve failures yourself (docs/STANDARDS.md §6) and record a D#.
 </checks>
 
 <on_failure>

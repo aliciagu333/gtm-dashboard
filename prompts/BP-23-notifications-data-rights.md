@@ -31,8 +31,9 @@ Founders get only the alerts that matter plus one calm daily digest, and anyone 
 |---|---|---|---|
 | NOTIF.digest.time | Digest time + zone, "Also email it to me" | saved, next time shown; `notif_prefs`, audit row | – |
 | DATA.export | "Export all data" | progress, .zip downloads; export logged, no file kept | sign-in older than 5 min: asks for the click; blocked download: "Allow downloads and try again" |
-| DATA.delete_ws | "Delete this workspace" (type the name, sign-in click, confirm) | signed out, "Deleted, only the do-not-email list was kept" | other tab open: closes its data first; Drive unreachable: nothing deleted, retry offered |
-| DSR.log / DSR.complete | "Log a request", "Run erasure" / "Download export" | request listed with due date (+30 days), then Done with date | person not found: search by email hash |
+| DATA.delete_ws | "Delete this workspace" (type the name, sign-in click, confirm) | signed out, "Deleted, only the do-not-email list was kept"; audit entry kept in the suppression store | other tab open: closes its data first; Drive unreachable: nothing deleted, retry offered |
+| DSR.log | "Log a request" (person, export or delete) | request listed with due date (+30 days); `dsr_requests` row, audit row | person not found: search by email hash |
+| DSR.complete | "Run erasure" / "Download export" | status Done with date; audit row | person also opted out: suppression kept and stated |
 
 <bug_guards>
 Run `python3 scripts/bugs_for.py BP-23` (prints only this prompt's rows). Tier 1 rows each become a test, committed before the code; Tier 2 rows are a reviewer checklist, not tests (D197).
@@ -44,7 +45,8 @@ Run `python3 scripts/bugs_for.py BP-23` (prints only this prompt's rows). Tier 1
 - Any notification, in the app or emailed, has no draft or reply body and is addressed only to the signed-in founder; the lint and sender refuse any other type or recipient (D116).
 - Workspace deletion removes the device database, every Drive version, lock file and run log; only suppression records remain; a failed run is finished at the next open (F-S9-05, D562).
 - Per-person erasure completes within 30 days, replaces older Drive versions, leaves audit rows unchanged, `verifyAuditChain` passes, and a scan of audit `subject` and `detail` finds no name, email, domain or body (DB-97).
-- A restore from a backup older than an erasure replays the erasure before anyone can use the data (DB-98).
+- A restore from a backup older than an erasure replays the erasure before anyone can use the data, from the keep store on this device and from the Drive `erasure` file on another device (DB-98).
+- Erasure of a person who also opted out keeps the suppression and says so (F-S9-05).
 - A workspace deleted and re-signed-up with the same Google account still suppresses a previously opted-out person, because the kept pepper reproduces the hash (D561).
 - Export on Chromium, Firefox and WebKit downloads a valid .zip with the same files; only this workspace, no AI key or Google token, every cell safe (DB-100, DB-95, UI-67, SEC-31).
 - Export, deletion or DSR completion without a sign-in click in the last 5 minutes asks for the click and does nothing (SEC-45).
