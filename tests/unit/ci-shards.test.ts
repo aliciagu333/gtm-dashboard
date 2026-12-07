@@ -500,6 +500,14 @@ describe("CI exclusions and the manual mutation run (D202)", () => {
     expect(checkExclusions(ex({ needsProvider: [{ file: "tests/unit/x.test.ts", provider: "later" }] })).join()).toMatch(/provider/);
   });
 
+  it("a Tier 1 control spec (@ctl) or a ./-prefixed Tier 1 path is never quarantined, and the quarantine is ignored at run time", () => {
+    const q = (file: string) => ex({ quarantine: [{ file, issue: 7 }] });
+    for (const f of ["tests/e2e/bp-03e-sending.spec.ts", "./tests/bugs/EM-03.test.ts"]) {
+      expect(checkExclusions(q(f), ROOT).join(), f).toMatch(/Tier 1/);
+      expect(excludedFiles({ exclusions: q(f), mode: "main", root: ROOT }), f).toEqual([]);
+    }
+  });
+
   it("the committed manifest is valid", () => {
     expect(checkExclusions(readExclusions(ROOT))).toEqual([]);
   });

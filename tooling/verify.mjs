@@ -91,7 +91,7 @@ function runVitest(dir, tag) {
   const out = rel(".verify", `vitest-${tag}.json`);
   const scopedBase = process.env.CI_CHANGED_BASE;
   // D202: test files left out on purpose (needs an unmerged provider; quarantined flake).
-  const skip = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps() });
+  const skip = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT });
   const args = ["exec", "vitest", "run", dir, ...(scopedBase ? ["--changed", scopedBase, "--passWithNoTests"] : []), ...skip.flatMap((f) => ["--exclude", f]), "--reporter=json", "--outputFile", out];
   const r = sh("pnpm", args, { CI: "1" });
   let testsRun = 0;

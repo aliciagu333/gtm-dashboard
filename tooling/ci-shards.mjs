@@ -294,7 +294,7 @@ export function currentPrScope() {
     // Unreadable mutate set: prScope sees an empty one and runs everything.
     mutate = [];
   }
-  const excluded = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps() });
+  const excluded = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT });
   return prScope({ eventName: process.env.GITHUB_EVENT_NAME, changed: changedFiles(), mutate, mutateGlobs, tier1Specs, excluded });
 }
 
@@ -317,7 +317,7 @@ export function mutateFiles() {
 
 /** e2e spec files left out of this run (D202), for playwright.config.ts `testIgnore`. */
 function e2eIgnoreEnv() {
-  const files = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps() }).filter((f) => /^tests\/e2e\/.+\.spec\.ts$/.test(f));
+  const files = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /^tests\/e2e\/.+\.spec\.ts$/.test(f));
   return { PW_TEST_IGNORE: files.join(",") };
 }
 
