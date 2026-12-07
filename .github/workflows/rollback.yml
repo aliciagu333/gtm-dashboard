@@ -1,0 +1,45 @@
+# One-click rollback (BP-09b, SEC-51, DB-101; docs/ops/RUNBOOK.md "Roll back").
+# Actions -> "Rollback" -> Run workflow -> pick the site. It only switches the site back to the
+# newest earlier successful deployment (or the deployment id given) through the Cloudflare Pages
+# API with tooling/ops/rollback.mjs: it never builds or uploads anything. Founders' data stays
+# in their browsers; open apps see the update banner. The next green merge to main deploys
+# forward again.
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Which site to roll back
+        type: choice
+        options: [production, staging]
+        default: production
+      deployment:
+        description: Optional deployment id to roll back to (empty = the previous good build)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: roll back ${{ inputs.site }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.site }}
+    concurrency:
+      group: pages-${{ inputs.site }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "24"
+      - name: Roll back to the previous good build
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITE: ${{ inputs.site }}
+          TO: ${{ inputs.deployment }}
+        run: node tooling/ops/rollback.mjs --env "$SITE" --to "$TO"
