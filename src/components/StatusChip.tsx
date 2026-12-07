@@ -13,7 +13,7 @@ export function StatusChip({ status, onFix }: { status: ChipStatus | null; onFix
     <span className="chip" data-testid="backup-chip" data-contract="CHIP.status" aria-live="polite">
       <span>{status.text}</span>
       {status.needsFix && onFix ? (
-        <button type="button" data-contract="CHIP.fix" onClick={onFix}>
+        <button type="button" className="btn" data-contract="CHIP.fix" onClick={onFix}>
           Fix
         </button>
       ) : null}

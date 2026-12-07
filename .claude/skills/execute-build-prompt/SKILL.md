@@ -3,7 +3,7 @@ name: execute-build-prompt
 description: Executes one numbered gtm-dashboard build prompt (prompts/BP-NN-*.md) end to end with validation gates, acceptance tests, evidence, and status updates. Use when the user says "run BP-03", "execute the next build prompt", "continue the build", or pastes a build prompt from the prompts folder. Do NOT use for planning, research, or editing the docs folder.
 metadata:
   author: Alicia Gu
-  version: 1.8.0
+  version: 1.9.0
 ---
 # Execute a build prompt
 
@@ -41,6 +41,7 @@ Cloud sessions (`gh pr ...` uses GraphQL and is blocked there; use REST via `gh 
 - Open: `gh api repos/aliciagu333/gtm-dashboard/pulls -f head=bp-NN -f base=main -f title="BP-NN: <title>" -f body="<summary>"`
 - Checks: `gh api "repos/aliciagu333/gtm-dashboard/commits/<head sha>/check-runs?per_page=100"` (all 4 required checks `conclusion: success`)
 - Merge: `gh api -X PUT repos/aliciagu333/gtm-dashboard/pulls/<N>/merge -f merge_method=merge`
+- Usage saver: wait for CI with one blocking call (`gh pr checks --watch` locally, a PR-activity subscription in cloud), never by polling; on a failure read only the failing step's last ~200 lines (`gh api repos/aliciagu333/gtm-dashboard/actions/jobs/<job id>/logs | tail -200`), never whole logs or full test reports.
 
 ## Fold-in (docs lane, after each build PR merges, D177)
 One docs thread, never a builder: on a branch from latest main, copy each new row from `docs/build-log/BP-NN.md` into docs/BUILD_LOG.md (same row, unchanged), rewrite docs/STATUS.md ("Now", "Next" from docs/build_queue.json, blockers, human tasks), keep the per-prompt files, run `python3 scripts/validate_context.py` and `pnpm verify:fast`, then open a docs-only PR and merge it under the Merging rule.

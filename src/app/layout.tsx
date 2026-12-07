@@ -6,6 +6,7 @@ import "../../docs/design/tokens.css";
 import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteFooter } from "@/components/ds/SiteFooter";
+import { TRUSTED_TYPES_POLICY } from "@/lib/app/trusted-types";
 
 export const metadata: Metadata = {
   title: "GTM dashboard",
@@ -23,6 +24,11 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
+      <head>
+        {/* Must run before Next's chunk loader sets a script src (SEC-11, D190). The build pins
+            this script's hash into the CSP (tooling/csp-inject.mjs). */}
+        <script dangerouslySetInnerHTML={{ __html: TRUSTED_TYPES_POLICY }} />
+      </head>
       <body>
         {children}
         <SiteFooter />
