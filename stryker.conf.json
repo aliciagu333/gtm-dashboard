@@ -11,6 +11,7 @@
     "src/lib/permissions/**/*.ts",
     "src/lib/send/can-send*.ts",
     "src/lib/send/outbox*.ts",
+    "src/lib/send/session.ts",
     "src/lib/send/gmail-send*.ts",
     "src/lib/send/sending-lock*.ts",
     "src/lib/suppression/**/*.ts",
