@@ -10,7 +10,7 @@
   "tier2Patterns": [
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
   ],
-  "generatedFor": "BP-05b",
+  "generatedFor": "BP-12b",
   "controls": [
     {
       "id": "SHELL.rail.today",
@@ -712,6 +712,62 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "SEND.pause.workspace",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.resume.workspace",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.pause.mailbox",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.pause.crossdevice",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.undo",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.next.view",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "KILL.operator",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
     }
   ]
 }
