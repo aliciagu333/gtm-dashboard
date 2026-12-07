@@ -24,7 +24,7 @@ export interface MigrationOwner {
   uses: readonly string[];
 }
 
-/** Already on main or fixed on open branches before this plan (D316, D347, D358, D368). */
+/** Already on main or fixed on open branches before this plan (D316, D347, D358, D368; numbers as on bp-05a, PR 85). */
 const FIXED: readonly MigrationOwner[] = [
   { prompt: "BP-01a", versions: [1], creates: ["app_meta", "audit_heads", "audit_log", "diagnostics", "idempotency_keys", "memberships", "settings_local", "workspaces"], uses: [] },
   { prompt: "BP-01b", versions: [2], creates: ["backups", "devices"], uses: [] },
@@ -32,9 +32,9 @@ const FIXED: readonly MigrationOwner[] = [
   { prompt: "BP-03d", versions: [6], creates: ["batch_items", "batch_shapes", "bulk_runs", "cost_ledger", "scheduled_heartbeats"], uses: ["workspaces"] },
   { prompt: "BP-03e", versions: [7], creates: ["mailboxes", "replies", "reply_bodies", "reply_checks", "send_contents", "sends"], uses: [] },
   { prompt: "BP-03b", versions: [8], creates: ["evidence_claims", "sources"], uses: [] },
-  { prompt: "BP-04a", versions: [9], creates: [], uses: ["memberships", "workspaces"] },
-  { prompt: "BP-04b", versions: [10], creates: ["agent_configs", "icp_criteria", "icp_rubrics", "stage_rules", "user_settings", "workspace_stage_history"], uses: ["memberships", "workspaces"] },
-  { prompt: "BP-03c", versions: [11], creates: [], uses: ["evidence_claims", "sources"] },
+  { prompt: "BP-03c", versions: [9], creates: [], uses: ["evidence_claims", "sources"] },
+  { prompt: "BP-04a", versions: [10], creates: [], uses: ["memberships", "workspaces"] },
+  { prompt: "BP-04b", versions: [11], creates: ["agent_configs", "icp_criteria", "icp_rubrics", "stage_rules", "user_settings", "workspace_stage_history"], uses: ["memberships", "workspaces"] },
   {
     prompt: "BP-05a",
     versions: [12],
