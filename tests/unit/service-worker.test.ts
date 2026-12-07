@@ -8,7 +8,7 @@ import { ROOT } from "../support/helpers";
 type Req = { url: string; method: string; mode: string };
 type Res = { ok: boolean; status: number; body: string; clone(): Res };
 const res = (body: string, status = 200): Res => ({ ok: status >= 200 && status < 300, status, body, clone() { return res(body, status); } });
-const key = (r: Req | string) => (typeof r === "string" ? r : r.url).replace(/\?.*$/, "");
+const key = (r: Req | string) => (typeof r === "string" ? new URL(r, "https://app.test").href : r.url).replace(/\?.*$/, "");
 
 function boot(network: (r: Req) => Promise<Res>, seed: Record<string, string> = {}) {
   const store = new Map<string, Res>(Object.entries(seed).map(([k, v]) => [k, res(v)]));
