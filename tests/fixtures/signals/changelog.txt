@@ -1,0 +1,5 @@
+Acme changelog
+
+2026-11-30 - Launched Acme Payouts, which pays every supplier invoice automatically on its due date.
+
+2026-11-02 - Faster PDF exports for workspaces with more than one thousand invoices.
