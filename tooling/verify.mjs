@@ -72,6 +72,7 @@ export function checkInactiveRungs(results, passingBps) {
     if (!r || r.type !== "test") continue;
     const active = !r.activatedBy || passingBps.includes(r.activatedBy);
     if (!active) continue;
+    if (res.scoped && res.applicable !== false) continue; // D201: a scoped unit run may select 0 tests
     if (res.applicable === false || (res.testsRun ?? 0) === 0) inactive.push(res.name);
   }
   return inactive;
@@ -83,9 +84,13 @@ function sh(cmd, args, env = {}) {
   return spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, ...env } });
 }
 
+// D201: on a scoped pull request CI sets CI_UNIT_CHANGED_BASE and the unit rung runs only the
+// tests affected by the change (`vitest --changed`); main and everything else run all of them.
 function runVitest(dir, tag) {
   const out = rel(".verify", `vitest-${tag}.json`);
-  const r = sh("pnpm", ["exec", "vitest", "run", dir, "--reporter=json", "--outputFile", out], { CI: "1" });
+  const scopedBase = tag === "unit" ? process.env.CI_UNIT_CHANGED_BASE : "";
+  const args = ["exec", "vitest", "run", dir, ...(scopedBase ? ["--changed", scopedBase, "--passWithNoTests"] : []), "--reporter=json", "--outputFile", out];
+  const r = sh("pnpm", args, { CI: "1" });
   let testsRun = 0;
   let failed = 0;
   try {
@@ -96,7 +101,7 @@ function runVitest(dir, tag) {
   } catch {
     failed = r.status === 0 ? 0 : 1;
   }
-  return { testsRun, failed, detail: (r.stdout + r.stderr).slice(-1500) };
+  return { testsRun, failed, ...(scopedBase ? { scoped: true } : {}), detail: (r.stdout + r.stderr).slice(-1500) };
 }
 
 // D129: every activatable rung has a real executor that reports its true test count,
