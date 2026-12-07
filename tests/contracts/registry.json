@@ -38,6 +38,18 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "SAMPLE.open", "route": "/settings", "roles": ["owner"] },
+    { "id": "SAMPLE.clear", "route": "/", "roles": ["owner"] },
+    { "id": "WEEK.task", "route": "/", "roles": ["owner"] },
+    { "id": "WEEK.dismiss", "route": "/", "roles": ["owner"] },
+    { "id": "CMDK.open", "route": "/", "roles": ["owner"] },
+    { "id": "CMDK.run", "route": "/", "roles": ["owner"] },
+    { "id": "HELP.sheet", "route": "/", "roles": ["owner"] },
+    { "id": "TIP.source", "route": "/", "roles": ["owner"] },
+    { "id": "TIP.off", "route": "/settings", "roles": ["owner"] },
+    { "id": "REJECTED.filter", "route": "/accounts", "roles": ["owner"] },
+    { "id": "DIFF.show", "route": "/", "roles": ["owner"] },
+    { "id": "HEALTH.panel", "route": "/", "roles": ["owner"] }
   ]
 }
