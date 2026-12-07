@@ -87,11 +87,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-<<<<<<< HEAD
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
-=======
-export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "account"; accountId?: string | null }) {
->>>>>>> origin/bp-07
+export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account"; accountId?: string | null }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -972,7 +968,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
     );
   }
 
-  if (page === "accounts" || page === "account") {
+  if (page === "accounts") {
     return (
       <div className="shell">
         <Rail
