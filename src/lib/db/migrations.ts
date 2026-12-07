@@ -1209,7 +1209,7 @@ create table events (
   prompt_version text,
   config_version text,
   actor_kind text not null check (actor_kind in ('user','agent','system')),
-  actor_id uuid,
+  actor_id text,
   subject text,
   payload jsonb not null default '{}'::jsonb check (jsonb_typeof(payload) = 'object'),
   source text not null,
@@ -1278,7 +1278,9 @@ alter table people add column source_claim_ids uuid[] not null default '{}';
 
 -- CARD.wrong (F-S2-07): who flagged a card Wrong (flagged_wrong_at is BP-03b's) and why. Undo clears it; each flag and
 -- undo is also an evidence_wrong event in the append-only log.
-alter table evidence_claims add column flagged_wrong_by uuid;
+alter table evidence_claims add column flagged_wrong_by text;
+-- Actor ids are text, as in audit_log.actor_id (D380).
+alter table people alter column email_confirmed_by type text;
 alter table evidence_claims add column flagged_wrong_note text check (flagged_wrong_note is null or length(btrim(flagged_wrong_note)) between 1 and 1000);
 
 -- The review gate (AGENTS §0 rule 8, DATA_MODEL §4): the gaps that keep an account out of the
