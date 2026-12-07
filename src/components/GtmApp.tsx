@@ -70,6 +70,9 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
+// BP-08: the review deck and keyboard settings load on demand (UI-92 first-load budget).
+const KeysPanel = dynamic(() => import("./settings/KeysPanel").then((m) => m.KeysPanel), { ssr: false });
+const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -894,6 +897,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         ) : (
           <>
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
+            {dbRef.current ? <KeysPanel db={dbRef.current} ctx={ownerCtx()} /> : null}
             <AiKeyPanel
               keyMasked={keyMasked}
               status={keyStatus}
@@ -1167,6 +1171,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
           ) : null}
+          {dbRef.current && wsIdRef.current ? <ReviewDeck db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
             <p className="empty-status">All clear</p>

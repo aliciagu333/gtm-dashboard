@@ -6,6 +6,7 @@
  * Reads BP-07's sequences, sequence_steps and message_bodies.
  */
 import type { Db } from "../db/open";
+import { toMs } from "./time";
 import type { ActionContext } from "../db/action";
 import { runAction } from "../db/action";
 import { subscribeChanges, type ChangeChannel } from "../db/changes";
@@ -74,7 +75,7 @@ export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs:
     [ws],
   );
   const cards: DeckCardView[] = r.rows.map((x) => {
-    const triggerBoost = x.trigger_at ? Math.max(0, 50 - Math.floor((opts.nowMs - new Date(x.trigger_at).getTime()) / 86_400_000)) : 0;
+    const triggerBoost = x.trigger_at ? Math.max(0, 50 - Math.floor((opts.nowMs - toMs(x.trigger_at)) / 86_400_000)) : 0;
     return {
       id: x.id,
       version: Number(x.version),
@@ -89,7 +90,7 @@ export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs:
       later: x.verdict === "later",
     };
   });
-  const laterAt = new Map(r.rows.filter((x) => x.verdict === "later").map((x) => [x.id, new Date(x.later_at as string).getTime()]));
+  const laterAt = new Map(r.rows.filter((x) => x.verdict === "later").map((x) => [x.id, toMs(x.later_at as string)]));
   cards.sort((a, b) => {
     if (a.later !== b.later) return a.later ? 1 : -1;
     if (a.later && b.later) return (laterAt.get(a.id) ?? 0) - (laterAt.get(b.id) ?? 0);
@@ -103,8 +104,10 @@ export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs:
     );
     reviewedIds = rv.rows.map((x) => x.id);
   }
-  const day = new Date(opts.nowMs - 86_400_000).toISOString();
-  const done = await db.query<{ n: number }>("select count(*)::int as n from review_actions where workspace_id = $1 and created_at >= $2", [ws, day]);
+  const done = await db.query<{ n: number }>(
+    "select count(*)::int as n from review_actions where workspace_id = $1 and created_at >= to_timestamp($2 / 1000.0)",
+    [ws, opts.nowMs - 86_400_000],
+  );
   return { cards, peek: cards.filter((c) => c.later), reviewedIds, reviewedToday: Number(done.rows[0]?.n ?? 0) };
 }
 
