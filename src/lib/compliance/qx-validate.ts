@@ -15,13 +15,14 @@ export const MAX_FOLLOWABLE = 5;
 
 const OUTPUT_KEYS = ["url", "published_at", "company_domain", "source_type", "facts", "injection_suspected", "followable_urls"];
 const FACT_KEYS = ["field", "value", "quote"];
-const URL_OR_MARKUP = /(https?:\/\/|\bwww\.|\]\(|<\/?[a-z][^>]*>|!\[)/i;
+const URL_OR_MARKUP = /(https?:\/\/|\bwww\.|\]\(|<\/?[a-z][^>]*>|<!--|!\[|\b(javascript|mailto|data|file|ftp):|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\/\S)/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 const DOMAIN = /^(?=.{1,253}$)([a-z0-9-]+\.)+[a-z0-9-]{2,}$/i;
 
-/** True when a string carries a URL, a www. host, a markdown link or image, or an HTML tag. */
+/** True when a string carries a URL (scheme, www. or host/path), a markdown link or image, or an HTML tag or comment. */
 export function hasUrlOrMarkup(s: string): boolean {
-  return URL_OR_MARKUP.test(s);
+  // NFKC first, so full-width look-alikes of "https://" are caught too.
+  return URL_OR_MARKUP.test(s.normalize("NFKC"));
 }
 
 /** The model's JSON object (bare, fenced, or inside text), or null. */

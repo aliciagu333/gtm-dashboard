@@ -114,6 +114,11 @@ describe("parseModelJson", () => {
 });
 
 describe("hasUrlOrMarkup (D160)", () => {
+  it("also finds bare host paths, other link schemes, comments and full-width schemes (BP-03c review)", () => {
+    for (const s of ["evil.example/x?d=1", "see lnkd.in/abc", "javascript:alert(1)", "mailto:a@b.example", "data:text/html,x", "<!-- hi", "\uff48\uff54\uff54\uff50\uff53://a.example"]) expect({ s, bad: hasUrlOrMarkup(s) }).toEqual({ s, bad: true });
+    for (const s of ["v3.2.0", "acme-invoices/acme-sdk", "Postgres, dbt", "2026-11-30", "Acme Inc. / Europe"]) expect({ s, bad: hasUrlOrMarkup(s) }).toEqual({ s, bad: false });
+  });
+
   it("finds URLs, www. hosts, markdown links and images, and HTML tags", () => {
     for (const s of ["see https://a.example", "http://x", "www.acme.example", "[a](b)", "![a](b)", "<b>x</b>", "<img src=x>", "</p>", "HTTPS://A.EXAMPLE"]) expect({ s, bad: hasUrlOrMarkup(s) }).toEqual({ s, bad: true });
     for (const s of ["Xero", "12 million euro", "a < b and c > d", "506(b)", "acme-invoices/acme-sdk", "$12,000,000", "email support"]) expect({ s, bad: hasUrlOrMarkup(s) }).toEqual({ s, bad: false });
