@@ -10,7 +10,7 @@
   "tier2Patterns": [
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
   ],
-  "generatedFor": "BP-05b",
+  "generatedFor": "BP-13",
   "controls": [
     {
       "id": "SHELL.rail.today",
@@ -712,6 +712,54 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "SUPP.add",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SUPP.import",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SUPP.export",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "MANUAL.check",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "HEALTH.resume",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOUNCE.suggest",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
     }
   ]
 }
