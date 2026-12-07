@@ -134,7 +134,7 @@ Variants: **H** read-only. **C** opens variant detail (Should).
 |---|---|---|---|---|
 | 1 | SCR-35 → "New client workspace" | Creates the workspace (agency-managed); runs FL-01 steps 2–5 for the client | — | Isolated data, voice, suppression; Owner seat pending; sending impossible |
 | 2 | SCR-30 | Invites the client founder as Owner | Accepts the invite (magic link) → lands on SCR-36 | Owner seat active; agency stays Admin and cannot remove the Owner |
-| 3 | SCR-41 sign-off page | Creates the sign-off link | Approves or rejects ICP, account sample, message angles with notes (password link, 30-day expiry) | Logs each decision; **no approval on silence or deadline** (F-S8-13) |
+| 3 | SCR-41 sign-off page | Creates the sign-off link | Approves or rejects ICP, account sample, message angles with notes (shared Drive file, 30-day expiry; superseded by D660) | Logs each decision; **no approval on silence or deadline** (F-S8-13) |
 | 4 | SCR-27 | Sends the mailbox connect link | Authorizes gmail.send on their own mailbox | Mailbox authorized by the Owner (invariant) |
 | 5 | Client SCR-05 | Drafts and marks "ready for founder" | — | Items appear in SCR-36 |
 | 6 | SCR-36 | — | Approves each send (Send / Fix / Skip) | Sends under the mailbox cap (shared across workspaces) |

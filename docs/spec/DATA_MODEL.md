@@ -52,13 +52,13 @@
 ### 3a. Tenancy, roles, agency
 | Table | Purpose; key columns | Constraints |
 |---|---|---|
-| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
+| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, paused_reason (owner, health, kill; D450), viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
 | workspace_stage_history | Stage history; stage, started_at, ended_at, changed_by | T: a switch closes the old row; partial unique: one open row |
 | memberships | Role per user; user_id (null while pending), invite_email, invite_token_hash, invite_expires_at (7 days, L), invite_sent_count, invite_last_sent_at (resend at most 3 a day, L), role, status, time_budget_min, notif_prefs, can_read_kits, data_notice_ack_at, agent_card_seen_at, last_used_at | C: partial unique (workspace_id) where role = owner and status ≠ removed. T: an Admin cannot change an owner row; hand-off only via transfer_owner() F |
 | owner_delegations | Non-send actions granted to an Admin; grantee, action ∈ {keep_undo, proposals, unverified_ack} | C: the list cannot include send approval |
 | owner_away | Away dates, or detected 3-day no-review | Read by the send gate |
 | agencies, agency_members | Agency org; members hold Admin seats in clients | No client data |
-| signoff_links, signoff_decisions | Guest sign-off; token_hash, password_hash, expires_at, revoked_at; item, verdict, notes | C: expires_at ≤ created_at + 30 days |
+| signoff_shares, signoff_decisions | Guest sign-off through a Drive file (BP-33, D660): signoff_shares = file id, guest_email, expires_at, revoked_at, created_by; signoff_decisions = item, verdict, notes (≤500 characters), recorded_by (guest / owner_on_behalf) | C: expires_at ≤ created_at + 30 days. No token or password columns. A decision counts only when Drive's lastModifyingUser is the guest |
 | user_settings | Per user: li_notice_accepted_at, li_daily_cap (default 15), key remaps, plain_language (D111) | C: li_daily_cap 0–30 |
 | legal_identity | Footer identity (created BP-07 for the footer, form in BP-11, D390); legal_entity, postal_address, privacy_url, retention_months (12), edgar_user_agent | The send gate needs all of them |
 
@@ -101,7 +101,7 @@ The view `account_fit` returns integers only:
 | review_actions | Approve/edit/reject/skip; reason_code, edit_diff, seconds, opened_evidence | Feeds the edit-rate nudge |
 | mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status, capture_test_last_ok_at, inbound_token_hash (unguessable per-mailbox inbound address, manual path), mail_provider, provider_grant_ref (Vault), sync_status, last_sync_at (D109) | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address; BP-26 (D590) adds mail_provider (gmail / outlook) back to the browser-first table and makes sends provider-neutral (provider_message_id, provider_thread_id) |
 | workspace_mailboxes | Link table | T: the mailbox's authorized_by = that workspace's Owner |
-| sending_domains (global) | domain, spf/dkim/dmarc, paused_at, halted_at, daily_cap | — |
+| sending_domains (global) | domain, spf/dkim/dmarc, plain reason per record, dkim_selector, signing_confirmed_at, checked_at (BP-11, D440), paused_at, halted_at, daily_cap (BP-12a, D450) | — |
 | send_counters | Emails per mailbox and per domain per day (LinkedIn not counted); scope, scope_id, day, count | C: unique (scope, scope_id, day) |
 | sends | The send outbox (D107, D108): every email out, including manual Mark sent; mailbox_id, domain_id, step or reply, kind, status (queued, sending, sent, failed_not_sent, send_unknown), send_key = approval content hash + step number, message_id (fixed at creation), attempted_at, proof_source (sent_folder, bcc_copy, owner_confirmed, none) | C: unique send_key. Insert only via reserve_and_send() F; the Gmail call runs once per row, never retried automatically |
 | reply_checks | Manual-path "Any replies?"; send_id, answer, answered_at | T: every unsent step for that account stays blocked until it is answered |
@@ -127,6 +127,10 @@ The view `account_fit` returns integers only:
 | winloss_records | Win/loss call (BP-27, D600); deal_id, status (pending / answered / confirmed / skipped), five answers, due_at = decision + 30 days | T: skipped is set at the next open after day 30 |
 | kit_questions | Ask the kit (BP-27, D600); kit_id, question, answer claim refs, run_id | C: every answer has a claim ref or is marked unanswerable |
 | stage_pattern_flags | Stage-pattern tracker (BP-27, D600); pattern, deal ids, status (shown / acted / dismissed) | – |
+| call_consents, meeting_recordings | Recording consent and files (BP-30, D631); consent = meeting, confirmed_at, script version; recording = meeting, kind (transcript / media), name, size, sha-256, stored_at, consent_id | C: a recording row needs a consent row for the same meeting. Raw text and media sit in private device files, never in a table or a backup; deleted with the meeting, erase_person(), the purge and workspace deletion |
+| enrichment_runs | Paid enrichment runs (BP-30, D630); account, vendor, kind, estimate, cost reserved, status | C: unique (account, vendor, kind): no automatic re-run. No vendor is cleared, so production has no rows |
+| rehearsal_sessions, rehearsal_turns | Practice with the AI buyer (BP-30, D632); kit version, speaker, text | Max 20 founder turns per session; erased with the account's person |
+| saved_views | Saved filters (BP-29, D620); owner, name (1–60), kind (research / drafts), filters and sort as JSON checked against an allow-list | At most 50 per founder |
 
 ### 3e. Learning, runs, audit, rights
 | Table | Purpose; key columns |
@@ -163,6 +167,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 | in_sequence → replied | human reply captured |
 | replied / in_sequence → meeting | meeting booked |
 | meeting → opportunity | outcome confirmed as qualified |
+| meeting → lost | outcome confirmed with a close reason and no qualification (BP-17, D520) |
 | opportunity → won / lost | close confirmed with a reason |
 | any → suppressed | no unsuppressed contact remains |
 | any pre-send → parked | disqualifier found |
@@ -200,7 +205,7 @@ A trigger rejects any transition not listed, and every move writes a history row
 | Pending Owner or missing sign-off ⇒ no send | can_send(): Owner seat active; agency_managed ⇒ signoff_logged_at not null |
 | Mailbox authorized by this Owner | T on workspace_mailboxes + can_send() |
 | ≤30/day per mailbox, ramp from 10, per domain | reserve_and_send() locks the mailbox and domain counter rows and fails at either cap |
-| Opt-outs suppress everywhere | suppress() F inserts the hash, cancels scheduled, preflight and to_paste steps in every workspace and audits; is_suppressed() is called at research, draft and send; a 48h job verifies, otherwise it pauses the workspace |
+| Opt-outs suppress everywhere | suppress() F inserts the hash, cancels scheduled, preflight, to_paste and pasted steps in every workspace and audits; is_suppressed() is called at research, draft and send; a 48h job verifies, otherwise it pauses the workspace |
 | ICP not a % | Three-state checks, integer view, lint |
 | No LinkedIn-derived data | C on sources.url; linkedin_url is never evidence; CI: no request to linkedin.com |
 | Every claim sourced | source_id not null; claim_ids checked; Unverified needs an acknowledgement |
@@ -244,7 +249,7 @@ ws_role(ws) returns the caller's active role. R = read · W = insert/update · o
 | audit_log | R, export | R, export | — | — | T only |
 | dsr_requests | RW | insert | — | — | — |
 
-Sign-off guests have no DB role. An edge function checks the token, password and expiry, then writes signoff_decisions.
+Sign-off guests have no database role and no database (D660): they write one Drive decisions file shared with their Google account, and the workspace's devices accept a decision only if Drive's lastModifyingUser is that guest, the share has not expired or been revoked, and the content passes the strict schema.
 
 ## 7. Audit log
 - **Tamper-evident:** append-only (no UPDATE/DELETE grant) and hash-chained (`row_hash = sha256(prev_hash ‖ row)`), verified nightly.
@@ -355,7 +360,7 @@ Sign-off guests have no DB role. An edge function checks the token, password and
   - 06: audit_log
   - 07a: accounts.owner_user_id
   - 10: events per workspace
-  - 13: signoff_links, signoff_decisions
+  - 13: signoff_shares, signoff_decisions
   - 15a: owner_away
   - 17: owner_requests
 - **S9:**
