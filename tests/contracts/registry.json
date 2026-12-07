@@ -712,6 +712,21 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "SIGNIN.domain",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.where",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }
