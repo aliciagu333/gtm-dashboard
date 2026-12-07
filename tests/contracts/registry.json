@@ -1,6 +1,6 @@
 {
-  "comment": "Control inventory registry (rail BR-2). Generated for BP-03a and BP-03d from their <interaction_contract> table plus the controls earlier prompts render. Every rendered data-contract must appear here (tracked); every id must be exercised by a test tagged @ctl:<id>. Gallery-only controls are flagged non_production.",
-  "generatedFor": "BP-03d",
+  "comment": "Control inventory registry (rail BR-2). Generated for BP-03a, BP-03d and BP-03e from their <interaction_contract> table plus the controls earlier prompts render. Every rendered data-contract must appear here (tracked); every id must be exercised by a test tagged @ctl:<id>. Gallery-only controls are flagged non_production.",
+  "generatedFor": "BP-03e",
   "controls": [
     { "id": "SHELL.rail.today", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
     { "id": "SHELL.rail.accounts", "route": "/", "roles": ["owner", "admin", "member", "viewer"] },
@@ -37,6 +37,11 @@
     { "id": "SETTINGS.cost.table", "route": "/settings", "roles": ["owner"] },
     { "id": "BULK.estimate.confirm", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "BP-05b adds the real button" },
     { "id": "BULK.estimate.cancel", "route": "/test/bulk-run", "roles": ["owner"], "test_only_route": "BP-05b adds the real button" },
+    { "id": "GMAIL.connect", "route": "/settings", "roles": ["owner"] },
+    { "id": "SEND.session.start", "route": "/settings", "roles": ["owner"] },
+    { "id": "SEND.unknown.decide", "route": "/settings", "roles": ["owner"] },
+    { "id": "WATCHER.setup", "route": "/settings", "roles": ["owner"] },
+    { "id": "CAPTURE.view", "route": "/settings", "roles": ["owner"] },
     { "id": "CMP.info", "route": "/gallery", "non_production": true },
     { "id": "CMP.disclosure.sequence", "route": "/gallery", "non_production": true },
     { "id": "CMP.disclosure.criteria", "route": "/gallery", "non_production": true },
@@ -48,6 +53,8 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "HELP.report", "route": "/", "roles": ["owner"] },
+    { "id": "HELP.privacy", "route": "/", "roles": ["owner", "admin", "member", "viewer"] }
   ]
 }

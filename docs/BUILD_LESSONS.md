@@ -35,4 +35,7 @@
 - A fake clock shared by concurrent sleepers must be an ordered timer queue, not `clock += ms`, or every start lands at the end (D302).
 - Keep screen copy from repeating a word an e2e locates by (e.g. "daily limit", "reply check"): Playwright strict mode fails on two matches.
 - Run Stryker on just the new files first (`stryker run --mutate "a.ts,b.ts"`); Stryker sandboxes the tree at start, so tests added mid-run are not counted.
+- The cloud git proxy refuses tag pushes (403); record the tests-first commit hash in BUILD_LOG and a D# instead of retrying (D331).
+- e2e of anything stored in the browser database needs a read-only query hook; build it with the first screen that writes, not later (D335).
+- In WebKit, `page.route` misses requests a service worker passes through; use `test.use({ serviceWorkers: "block" })` when stubbing a file the app fetches (D423).
 - Firefox e2e: follow page-loading links from the keyboard (a Playwright mouse click logs "Layout was forced" from its own script), and never use a page after axe has run in it (the content process crashes); check a DOM copy in a second tab instead (D342).
