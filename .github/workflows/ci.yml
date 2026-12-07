@@ -162,6 +162,10 @@ jobs:
   mutation-shard:
     name: mutation shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
+    # A hung Stryker child held a main run for hours (GitHub's default limit is 6 h), and main
+    # runs are never cancelled (D186), so every later main run and its deploy queued behind it.
+    # Green main shards take up to 56 min; 90 min fails a hang loudly instead (D195).
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

@@ -44,5 +44,7 @@
 - Before tagging tests-first, run it against a throwaway stub implementation: tests that pass on a stub, or fail for import reasons only, are not real red tests (D315).
 - `tooling/checks/spec-tags.mjs` counts any `.test(` as a test: in test files use `regex.exec(s) !== null`, not `regex.test(s)` (BP-03b).
 - In the cloud, webkit fails in ~2 ms per test with "Host system is missing dependencies": run `pnpm exec playwright install-deps webkit` once, then rerun webkit only.
+- Give every long CI job a `timeout-minutes`. Without one a hung job runs for GitHub's 6-hour default, and since main runs are never cancelled, every later main run and its deploy waits behind it (D195).
+- Stryker runs vitest in worker threads by default; with PGlite's WebAssembly that crashed V8 (`Check failed: jit_page.has_value()`). Use `"vitest": { "pool": "forks" }`, which matches the normal test run and was also twice as fast (D196).
 - Writing test files through the editor tool can turn `​`-style escapes into the literal invisible characters; after writing red-team or Unicode tests, scan for code points above U+007F and keep them as escapes (D321).
 - A consumer prompt can merge its provider's in-progress branch (merge, never rebase) to build and test against real code before the provider lands; tests then fail only for the consumer's own missing modules (D322).
