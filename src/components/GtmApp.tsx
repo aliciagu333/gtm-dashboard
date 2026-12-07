@@ -40,9 +40,8 @@ import type { BlockerId } from "@/lib/setup/blockers";
 import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
-import { BasicsPanel, type BasicsHandlers, type SaveOutcome } from "./settings/BasicsPanel";
+import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
-import { SetupWizard } from "./setup/SetupWizard";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -57,6 +56,10 @@ interface OpenQuestion {
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
+// The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
+// they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
