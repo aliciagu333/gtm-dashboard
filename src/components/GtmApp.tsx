@@ -32,6 +32,15 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
+import type { SetupView, TodayView } from "@/lib/app/stage-view";
+import type { ActiveConfig } from "@/lib/stage/config";
+import type { SalesCycle, Traction } from "@/lib/stage/seed";
+import type { BlockerId } from "@/lib/setup/blockers";
+import { term } from "@/lib/ui/terms";
+import { AgentCard } from "./today/AgentCard";
+import { BlockersPanel } from "./today/BlockersPanel";
+import { SetupHost } from "./setup/SetupHost";
+import { BasicsPanel, type BasicsHandlers, type SaveOutcome } from "./settings/BasicsPanel";
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -46,7 +55,23 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }) {
+// Start fetching the storage stack while the page itself loads (it stays out of the first-load
+// bundle, UI-92, but its chunks are requested before the load event), so leaving the page
+// right after it loads never aborts a half-fetched chunk. The effect below awaits the same
+// modules; nothing runs until it does.
+if (typeof window !== "undefined") {
+  void Promise.all([
+    import("@/lib/app/browser-db"),
+    import("@/lib/backup/drive"),
+    import("@/lib/backup/drive-transport"),
+    import("@/lib/backup/manager"),
+    import("@/lib/app/stage-view"),
+    import("@/lib/ai/keystore"),
+    import("@/lib/stage/actions"),
+  ]).catch(() => undefined);
+}
+
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -77,6 +102,17 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
   const [bulkEst, setBulkEst] = useState<BulkEstimateView | null>(null);
   const [bulkStatus, setBulkStatus] = useState<string | null>(null);
   const bulkAccountsRef = useRef<string[]>([]);
+
+  // Stage, setup, plain language, agent card and blockers (BP-04b).
+  const [plain, setPlain] = useState(false);
+  const [today, setToday] = useState<TodayView | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [blockerFailed, setBlockerFailed] = useState<Partial<Record<BlockerId, string>>>({});
+  const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
+  const [basics, setBasics] = useState<ActiveConfig | null>(null);
+  const [settingsStatus, setSettingsStatus] = useState("");
+  const [setupView, setSetupView] = useState<SetupView | null>(null);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -169,6 +205,40 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
+
+        // BP-04b: e2e setup state (real actions only), then what this page shows. Loaded on
+        // demand (UI-92); done before data-storage="ready" so a test never sees a half state.
+        const wsStage = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+        wsIdRef.current = wsStage;
+        const sv = await import("@/lib/app/stage-view");
+        if (cfg) await sv.seedStageForE2E(db, wsStage, cfg);
+        if (cfg?.backupVerified) {
+          const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
+          if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
+        }
+        if (page === "home" || page === "settings") {
+          const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
+          const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
+          keyStoreRef.current = keyStore;
+          if (cfg?.claudeKey && !(await keyStore.has())) await keyStore.save(["sk-ant-api03", "E2EFAKE"].join("-"));
+        }
+        if (page === "home") {
+          const view = await sv.loadTodayView(db, wsStage, await keyStoreRef.current!.has());
+          if (cancelled) return;
+          setToday(view);
+          setPlain(view.plain);
+          setCardOpen(!view.agentCardSeen);
+        } else if (page === "settings") {
+          const view = await sv.loadBasicsView(db, wsStage);
+          if (cancelled) return;
+          setBasics(view.config);
+          setPlain(view.plain);
+        } else if (page === "setup") {
+          const view = await sv.loadSetupView(db, wsStage);
+          if (cancelled) return;
+          setSetupView(view);
+          setPlain(view.plain);
+        }
         setReady(true);
         await refreshChip();
 
@@ -203,9 +273,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
           const wsRow = await db.query<{ id: string }>("select id from workspaces limit 1");
           if (cancelled) return;
           wsIdRef.current = wsRow.rows[0].id;
-          const { KeyStore: KeyStoreCls, memoryBackend, idbBackend, maskKey } = await import("@/lib/ai/keystore");
-          const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
-          keyStoreRef.current = keyStore;
+          const { maskKey } = await import("@/lib/ai/keystore");
+          const keyStore = keyStoreRef.current!;
           const existingKey = await keyStore.get();
           if (!cancelled && existingKey) setKeyMasked(maskKey(existingKey));
           if (cfg?.seedQuestion) {
@@ -419,8 +488,154 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
     [question],
   );
 
+  // --- BP-04b: setup steps ------------------------------------------------------------------
+  const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
+  const ownerCtx = () => ({ role: "owner" as const, ws: wsIdRef.current ?? "", actorId: null });
+
+  const reloadSetup = useCallback(async () => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const view = await (await import("@/lib/app/stage-view")).loadSetupView(db, ws);
+    setSetupView(view);
+    setPlain(view.plain);
+  }, []);
+
+  const onSetupStage = async (traction: Traction): Promise<string | null> => {
+    const db = dbRef.current;
+    if (!db) return null;
+    const r = await (await import("@/lib/stage/actions")).pickTraction(db, ownerCtx(), { traction, idempotencyId: idem("stage") });
+    if (!r.ok) return r.message;
+    await reloadSetup();
+    return null;
+  };
+  const onSetupCycle = async (cycle: SalesCycle): Promise<string | null> => {
+    const db = dbRef.current;
+    if (!db) return null;
+    const r = await (await import("@/lib/stage/actions")).pickSalesCycle(db, ownerCtx(), { cycle, idempotencyId: idem("cycle") });
+    if (!r.ok) return r.message;
+    await reloadSetup();
+    return null;
+  };
+  const onSetupPace = async (minutes: 10 | 20 | 30, weeklyGoal: number): Promise<string | null> => {
+    const db = dbRef.current;
+    if (!db) return null;
+    const r = await (await import("@/lib/stage/actions")).savePace(db, ownerCtx(), { minutes, weeklyGoal, idempotencyId: idem("pace") });
+    if (!r.ok) return r.message;
+    window.location.assign("/"); // Today, with the remaining blockers
+    return null;
+  };
+
+  // --- BP-04b: Settings -> Basics ------------------------------------------------------------
+  const reloadBasics = async () => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const view = await (await import("@/lib/app/stage-view")).loadBasicsView(db, ws);
+    setBasics(view.config);
+    setPlain(view.plain);
+  };
+  const basicsHandlers: BasicsHandlers = {
+    preview: async (to) => {
+      const db = dbRef.current;
+      const ws = wsIdRef.current;
+      if (!db || !ws) return [];
+      return (await (await import("@/lib/stage/actions")).previewSwitch(db, ws, to)).changes;
+    },
+    switchTo: async (to): Promise<SaveOutcome> => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const { switchStage, stageName } = await import("@/lib/stage/actions");
+      const r = await switchStage(db, ownerCtx(), { to, idempotencyId: idem("switch") });
+      if (!r.ok) return { ok: false, message: r.message };
+      await reloadBasics();
+      return { ok: true, message: `Switched to ${stageName(to)}. Saved.` };
+    },
+    save: async (edit): Promise<SaveOutcome> => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const r = await (await import("@/lib/stage/actions")).saveDefaults(db, ownerCtx(), { edit, idempotencyId: idem("defaults") });
+      if (!r.ok) return { ok: false, message: r.message };
+      await reloadBasics();
+      return { ok: true, message: `Saved as version ${r.data?.version ?? ""}.` };
+    },
+    undo: async (): Promise<SaveOutcome> => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const r = await (await import("@/lib/stage/actions")).undoDefaults(db, ownerCtx(), { idempotencyId: idem("undo") });
+      if (!r.ok) return { ok: false, message: r.message };
+      await reloadBasics();
+      return { ok: true, message: "Undone. The earlier values are back." };
+    },
+    setPlain: async (on): Promise<SaveOutcome> => {
+      const db = dbRef.current;
+      if (!db) return { ok: false, message: "Still loading. Try again." };
+      const r = await (await import("@/lib/stage/actions")).setPlainLanguage(db, ownerCtx(), { on, idempotencyId: idem("plain") });
+      if (!r.ok) return { ok: false, message: r.message };
+      setPlain(on);
+      return { ok: true, message: "Saved." };
+    },
+    announce: setSettingsStatus,
+  };
+
+  // --- BP-04b: Today (agent card, Help, blockers) --------------------------------------------
+  const onCardOk = async () => {
+    const db = dbRef.current;
+    setCardOpen(false);
+    if (!db || today?.agentCardSeen) return; // reopened from Help: nothing to save
+    const r = await (await import("@/lib/stage/actions")).markAgentCardSeen(db, ownerCtx(), { idempotencyId: idem("card") });
+    if (r.ok) setToday((t) => (t ? { ...t, agentCardSeen: true } : t));
+  };
+
+  const reloadToday = async () => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const hasKey = (await keyStoreRef.current?.has()) ?? false;
+    setToday(await (await import("@/lib/app/stage-view")).loadTodayView(db, ws, hasKey));
+  };
+
+  const onBlocker = async (id: BlockerId) => {
+    setBlockerBusy(id);
+    try {
+      if (id === "backup") {
+        if (!managerRef.current) return;
+        setNotice("Backing up…");
+        const out = await managerRef.current.backupNow();
+        await refreshChip();
+        if (!out.ok) {
+          setBlockerFailed((f) => ({ ...f, backup: "The backup didn't finish. Check that you're signed in to Google." }));
+          setNotice("Backup didn't finish.");
+          return;
+        }
+        setBlockerFailed((f) => ({ ...f, backup: undefined }));
+        setNotice("Your work is backed up to your Google Drive.");
+      } else if (id === "gmail") {
+        // Connecting Gmail arrives with the inbox step (BP-03e); until then say so plainly.
+        setBlockerFailed((f) => ({ ...f, gmail: "Connecting Gmail isn't available in this version yet." }));
+        setNotice("Gmail isn't connected yet.");
+      }
+      await reloadToday();
+    } finally {
+      setBlockerBusy(null);
+    }
+  };
+
   if (moved) {
     return <MoveScreen permanent={permanentOrigin} />;
+  }
+
+  if (page === "setup") {
+    return (
+      <main>
+        <h1 className="sr-only">Setup</h1>
+        {!ready || !setupView ? (
+          <StatusLine message="Loading your setup…" />
+        ) : (
+          <SetupHost view={setupView} onStage={onSetupStage} onCycle={onSetupCycle} onPace={onSetupPace} />
+        )}
+      </main>
+    );
   }
 
   if (page === "settings") {
@@ -431,6 +646,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
           <StatusLine message="Loading your settings…" />
         ) : (
           <>
+            <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
             <AiKeyPanel
               keyMasked={keyMasked}
               status={keyStatus}
@@ -450,6 +666,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
               onChange={setCapInput}
               onSave={onSaveCap}
             />
+            <StatusLine message={settingsStatus} />
           </>
         )}
         <p>
@@ -582,14 +799,46 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }
       <div className="shell-body">
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
-          <StatusChip status={chip} onFix={onBackupNow} />
+          <div className="appbar-tools">
+            <StatusChip status={chip} onFix={onBackupNow} />
+            <div className="help-wrap">
+              <button
+                type="button"
+                className="btn"
+                data-contract="HELP.agentcard"
+                aria-expanded={helpOpen}
+                aria-controls="help-menu"
+                onClick={() => setHelpOpen((o) => !o)}
+              >
+                Help
+              </button>
+              <div id="help-menu" className="help-menu" hidden={!helpOpen}>
+                <button
+                  type="button"
+                  className="btn"
+                  data-contract="HELP.agentcard"
+                  onClick={() => {
+                    setHelpOpen(false);
+                    setCardOpen(true);
+                  }}
+                >
+                  What the agent does
+                </button>
+              </div>
+            </div>
+          </div>
         </header>
         <main>
           <h1 className="sr-only">Today</h1>
+          {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
+          {today ? (
+            <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
+          ) : null}
           <section aria-labelledby="needs-you-h">
             <h2 id="needs-you-h">Needs you</h2>
             <p className="empty-status">All clear</p>
             <p className="wrap">New replies and approvals will appear here.</p>
+            <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">
               <a href="/data">Where your data lives</a>
             </p>
