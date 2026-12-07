@@ -983,8 +983,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       <main>
         <h1>Bulk research run</h1>
         <p className="wrap">
-          This page is only for automated tests. The real &ldquo;Research these accounts&rdquo; button arrives with the
-          Accounts screen.
+          This page is only for automated tests. To research more accounts, use &ldquo;Research more accounts&rdquo; on
+          the Accounts screen.
         </p>
         {bulkEst ? <BulkEstimate estimate={bulkEst} onStart={onStartBulk} onCancel={onCancelBulk} /> : null}
         {bulkStatus ? (
