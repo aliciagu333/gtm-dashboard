@@ -38,6 +38,12 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "LI.copy_open", "route": "/linkedin", "roles": ["owner"] },
+    { "id": "LI.mark_sent", "route": "/linkedin", "roles": ["owner"] },
+    { "id": "LI.they_replied", "route": "/linkedin", "roles": ["owner"] },
+    { "id": "LI.assist.enable", "route": "/linkedin", "roles": ["owner"] },
+    { "id": "LI.assist.paste", "route": "/linkedin", "roles": ["owner"] },
+    { "id": "LI.cap.set", "route": "/settings", "roles": ["owner"] }
   ]
 }
