@@ -1193,6 +1193,20 @@ create trigger people_touch before update on people for each row execute functio
 create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
 `;
 
+/**
+ * BP-13b (D482): every backup attempt is a row from the start, so a tab closed mid-upload leaves
+ * a `pending` row that blocks sending until a new backup verifies (DB-112), and a failed attempt
+ * keeps its reason so the header can say what to do (DB-113, DB-111). Rows written before this
+ * version are already verified or failed: they get their status from verified_at.
+ */
+const BACKUP_ATTEMPTS_V43 = `
+alter table backups add column status text not null default 'verified'
+  check (status in ('pending', 'verified', 'failed'));
+alter table backups add column failure_code text;
+update backups set status = case when verified_at is null then 'failed' else 'verified' end;
+alter table backups alter column status set default 'pending';
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1206,4 +1220,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: "0010_setup_profile", sql: SETUP_PROFILE_V10 },
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
+  { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
 ];
