@@ -36,6 +36,7 @@ const ON = { sending: "on", message: "", google_consent_status: "in_production",
 const OFF = { ...ON, sending: "off", message: "Sending is paused for maintenance until 3 pm PT." };
 
 describe("BP-09b operator status helper (GC-I2)", () => {
+  // @spec: prompts/BP-09b-static-site-ops.md "cache \"no-store\", bypassing the service worker, schema-validated"
   it("reads /status.json with cache no-store", async () => {
     const { f, calls } = fetchReturning(ON);
     const r = await readOperatorStatus({ fetch: f, nowMs: () => T0 });
@@ -46,6 +47,7 @@ describe("BP-09b operator status helper (GC-I2)", () => {
     expect(r.checkedAtMs).toBe(T0);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "schema-validated, a malformed file counts as unreachable"
   it("validates the schema: sending must be on/off and message a string", () => {
     expect(parseOperatorStatus(ON)?.sending).toBe("on");
     expect(parseOperatorStatus(OFF)?.message).toMatch(/maintenance/);
@@ -84,6 +86,7 @@ describe("BP-09b operator status helper (GC-I2)", () => {
     expect(operatorAllows(null, T0)).toBe(false);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "bypassing the service worker"
   it("the service worker never answers /status.json from its cache", async () => {
     const src = readFileSync(path.join(ROOT, "public", "sw.js"), "utf8");
     const listeners: Record<string, (e: unknown) => void> = {};
@@ -151,6 +154,7 @@ describe("BP-09b send sessions honour the operator flag (GC-I2)", () => {
     expect(audit.rows).toEqual([]);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "if it can't be fetched, sending stops (fail closed)"
   it("an unreachable flag refuses the session with code operator_unreachable", async () => {
     db = await openMemoryDb();
     const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
@@ -170,6 +174,7 @@ describe("BP-09b send sessions honour the operator flag (GC-I2)", () => {
     if (!r.ok) expect(r.code).toBe("operator_unreachable");
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "at least every 60 s during a send session"
   it("a running session stops once the last operator check is off or older than 60 s", () => {
     const session: SendSession = { id: "ss_1", deviceId: "dev-1", startedAtMs: T0, untilMs: T0 + 50 * 60_000, dayKey: "2026-12-10" };
     const token = { accessToken: "t", expiresAtMs: T0 + 3_600_000, scopes: [] } as never;

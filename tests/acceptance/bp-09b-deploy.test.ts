@@ -31,9 +31,10 @@ describe("BP-09b deploy pipeline: only a green main CI run deploys (SEC-51, CC-2
     expect(lintWorkflow(wf, "deploy.yml").ok).toBe(true);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "it starts only from a successful `main` CI run on the same commit"
   it("ci.yml calls the deploy only after verify and every e2e engine passed, only for a push to main", () => {
     const ci = readWorkflow("ci.yml");
-    const callers = [...jobs(ci).entries()].filter(([, j]) => /uses:\s*\.\/\.github\/workflows\/deploy\.yml/.test(j));
+    const callers = [...jobs(ci).entries()].filter(([, j]) => (j.search(/uses:\s*\.\/\.github\/workflows\/deploy\.yml/) !== -1));
     expect(callers.length, "exactly one ci.yml job calls deploy.yml").toBe(1);
     const [, job] = callers[0];
     const needs = needsOf(job);
@@ -47,18 +48,20 @@ describe("BP-09b deploy pipeline: only a green main CI run deploys (SEC-51, CC-2
     expect(lintWorkflow(ci, "ci.yml").ok).toBe(true);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "it does not repeat `verify:full`"
   it("deploy.yml never re-runs verify:full and production waits for staging in the GitHub production environment", () => {
     const wf = readWorkflow("deploy.yml");
     expect(stripComments(wf)).not.toMatch(/verify:full/);
     const all = jobs(wf);
-    const staging = [...all.values()].find((j) => /^ {4}environment:\s*(name:\s*)?staging\b/m.test(j) || /environment:\s*\n\s+name:\s*staging/.test(j));
-    const prodEntry = [...all.entries()].find(([, j]) => /^ {4}environment:\s*(name:\s*)?production\b/m.test(j) || /environment:\s*\n\s+name:\s*production/.test(j));
+    const staging = [...all.values()].find((j) => (j.search(/^ {4}environment:\s*(name:\s*)?staging\b/m) !== -1) || (j.search(/environment:\s*\n\s+name:\s*staging/) !== -1));
+    const prodEntry = [...all.entries()].find(([, j]) => (j.search(/^ {4}environment:\s*(name:\s*)?production\b/m) !== -1) || (j.search(/environment:\s*\n\s+name:\s*production/) !== -1));
     expect(staging, "a job deploys in the staging environment").toBeDefined();
     expect(prodEntry, "a job deploys in the production environment").toBeDefined();
     const stagingId = [...all.entries()].find(([, j]) => j === staging)![0];
     expect(needsOf(prodEntry![1])).toContain(stagingId);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "Deploy with a pinned `wrangler` devDependency (or the Direct Upload API) and any third-party action pinned by commit SHA"
   it("only CI holds deploy rights: wrangler is a pinned devDependency and the workflows pin every action by SHA", () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     const v = pkg.devDependencies?.wrangler as string | undefined;
@@ -69,6 +72,7 @@ describe("BP-09b deploy pipeline: only a green main CI run deploys (SEC-51, CC-2
 });
 
 describe("BP-09b deploy script with wrangler stubbed", () => {
+  // @spec: prompts/BP-09b-static-site-ops.md "the deploy job is skipped when the Cloudflare secrets are absent"
   it("skips cleanly, running nothing, when the Cloudflare secrets are absent (#19 not done)", async () => {
     const w = stubWrangler();
     const out = fakeOut({ appEnv: "staging", siteOrigin: STAGING_ORIGIN, googleOAuthClientId: STAGING_CLIENT });
@@ -78,6 +82,7 @@ describe("BP-09b deploy script with wrangler stubbed", () => {
     expect(w.calls).toEqual([]);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "the pipeline creates the two Pages projects if missing"
   it("creates the Direct Upload Pages projects when missing, then deploys staging to its own project", async () => {
     const w = stubWrangler([]);
     const out = fakeOut({ appEnv: "staging", siteOrigin: STAGING_ORIGIN, googleOAuthClientId: STAGING_CLIENT });
@@ -87,8 +92,8 @@ describe("BP-09b deploy script with wrangler stubbed", () => {
     const lines = w.calls.map((c) => c.args.join(" "));
     expect(PAGES_PROJECTS.staging).toBe("gtm-dashboard-staging");
     expect(PAGES_PROJECTS.production).toBe("gtm-dashboard");
-    expect(lines.some((l) => /^pages project create gtm-dashboard-staging\b.*--production-branch[ =]main/.test(l))).toBe(true);
-    const deployLine = lines.find((l) => /^pages deploy /.test(l))!;
+    expect(lines.some((l) => (l.search(/^pages project create gtm-dashboard-staging\b.*--production-branch[ =]main/) !== -1))).toBe(true);
+    const deployLine = lines.find((l) => (l.search(/^pages deploy /) !== -1))!;
     expect(deployLine).toMatch(/--project-name[ =]gtm-dashboard-staging\b/);
     expect(deployLine).toContain(out);
     // The token reaches wrangler only through its environment, never as an argument.
@@ -96,16 +101,18 @@ describe("BP-09b deploy script with wrangler stubbed", () => {
     expect(w.calls.every((c) => c.env.CLOUDFLARE_API_TOKEN === SECRETS.token && c.env.CLOUDFLARE_ACCOUNT_ID === SECRETS.accountId)).toBe(true);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "the pipeline creates the two Pages projects if missing"
   it("does not create a project that already exists", async () => {
     const w = stubWrangler(["gtm-dashboard", "gtm-dashboard-staging"]);
     const out = fakeOut({ appEnv: "production", siteOrigin: PROD_ORIGIN, googleOAuthClientId: PROD_CLIENT });
     const r = await deploy({ env: "production", outDir: out, secrets: SECRETS, git: MAIN, run: w.run });
     expect(r.ok).toBe(true);
     const lines = w.calls.map((c) => c.args.join(" "));
-    expect(lines.some((l) => /^pages project create/.test(l))).toBe(false);
-    expect(lines.find((l) => /^pages deploy /.test(l))).toMatch(/--project-name[ =]gtm-dashboard(\s|$)/);
+    expect(lines.some((l) => (l.search(/^pages project create/) !== -1))).toBe(false);
+    expect(lines.find((l) => (l.search(/^pages deploy /) !== -1))).toMatch(/--project-name[ =]gtm-dashboard(\s|$)/);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "Only CI deploys, only from protected `main`"
   it("refuses to deploy production from anything but a push to main", async () => {
     for (const git of [
       { ref: "refs/heads/bp-09b", event: "push", sha: "abc" },
@@ -146,6 +153,7 @@ describe("BP-09b deploy script with wrangler stubbed", () => {
     expect(r.message).toMatch(/previous|still serving|nothing changed/i);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "the first production deploy and any deploy that changes `status.json` still print a plain deploy summary"
   it("prints a plain deploy summary for the first production deploy and for a status.json change", async () => {
     const w = stubWrangler([]);
     const out = fakeOut({ appEnv: "production", siteOrigin: PROD_ORIGIN, googleOAuthClientId: PROD_CLIENT });
@@ -160,12 +168,13 @@ describe("BP-09b deploy script with wrangler stubbed", () => {
     expect(quiet.summary ?? "").not.toMatch(/first production deploy/i);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "builds the static export per environment"
   it("each environment's build sets its own APP_ENV in deploy.yml; staging never builds with the production address", () => {
     const wf = stripComments(readWorkflow("deploy.yml"));
     expect(wf).toMatch(/NEXT_PUBLIC_APP_ENV:\s*staging/);
     expect(wf).toMatch(/NEXT_PUBLIC_APP_ENV:\s*production/);
     const all = [...jobs(wf).values()];
-    const staging = all.find((j) => /NEXT_PUBLIC_APP_ENV:\s*staging/.test(j))!;
+    const staging = all.find((j) => (j.search(/NEXT_PUBLIC_APP_ENV:\s*staging/) !== -1))!;
     expect(staging).not.toContain(PROD_ORIGIN + "\n");
     expect(staging).not.toMatch(/NEXT_PUBLIC_SITE_ORIGIN:\s*https:\/\/gtm-dashboard\.pages\.dev/);
   });
@@ -188,12 +197,14 @@ describe("BP-09b one-step rollback against a fake Pages API (SEC-51)", () => {
     expect(api.calls).toEqual(["list gtm-dashboard", "rollback gtm-dashboard d1"]);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "a bad deploy can be rolled back in one step"
   it("refuses with a plain message when there is no earlier good build", async () => {
     const api = fakePagesApi([deps[0]]);
     await expect(rollback({ project: "gtm-dashboard", api })).rejects.toThrow(/no earlier|nothing to roll back/i);
     expect(api.calls.filter((c) => c.startsWith("rollback"))).toEqual([]);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "one-click rollback documented"
   it("the rollback workflow, if any, only rolls back: it never builds or uploads", () => {
     let wf: string | null = null;
     try {
@@ -210,6 +221,7 @@ describe("BP-09b one-step rollback against a fake Pages API (SEC-51)", () => {
 });
 
 describe("BP-09b per-environment headers stay out of the committed file (D420)", () => {
+  // @spec: prompts/BP-09b-static-site-ops.md "`public/_headers` stays committed and equal to `headersFile()`'s default output"
   it("public/_headers equals headersFile()'s default output", () => {
     expect(readFileSync(path.join(ROOT, "public", "_headers"), "utf8")).toBe(headersFile());
   });

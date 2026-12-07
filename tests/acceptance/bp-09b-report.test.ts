@@ -67,6 +67,7 @@ describe("BP-09b problem report contents (SEC-52, DB-92)", () => {
     }
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "then opens a prefilled GitHub issue or copies the text — nothing is sent automatically"
   it("opens a prefilled GitHub issue on the public repo; nothing is sent by the app", () => {
     const r = buildProblemReport({ version: "v1", userAgent: UA, diagnostics: [], description: "The deck is blank.", redactNames: [] });
     if (!r.ok) throw new Error("expected a report");
@@ -117,6 +118,7 @@ describe("BP-09b HELP.report contract row: saved locally with an audit row (BR-2
     expect(JSON.stringify(audit.rows)).not.toContain("acme.com");
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "| HELP.report | \"Report a problem\" → review → \"Open GitHub issue\" / \"Copy\" | Owner |"
   it("only the Owner can file a report (the contract row lists Owner only)", async () => {
     const { db, ws } = await seeded();
     const r = buildProblemReport({ version: "v1", userAgent: UA, diagnostics: [], description: "x happened", redactNames: [] });

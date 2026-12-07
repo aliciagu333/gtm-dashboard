@@ -11,7 +11,7 @@ describe("BP-09b docs/ops/RUNBOOK.md", () => {
   // @spec: prompts/BP-09b-static-site-ops.md "docs/ops/RUNBOOK.md: deploy, rollback, flip the sending flag, rotate the OAuth client, handle \"Google suspended our client\""
   it("has a section for each of the five operations", () => {
     const text = runbook();
-    const headings = text.split("\n").filter((l) => /^#{2,3} /.test(l)).join("\n").toLowerCase();
+    const headings = text.split("\n").filter((l) => (l.search(/^#{2,3} /) !== -1)).join("\n").toLowerCase();
     expect(headings).toMatch(/deploy/);
     expect(headings).toMatch(/roll ?back/);
     expect(headings).toMatch(/sending flag|status\.json|stop sending/);
@@ -37,6 +37,7 @@ describe("BP-09b docs/ops/RUNBOOK.md", () => {
 });
 
 describe("BP-09b privacy and terms pages exist as routes", () => {
+  // @spec: prompts/BP-09b-static-site-ops.md "Privacy page and Terms on the site, in plain words"
   it("src/app/privacy and src/app/terms pages exist", () => {
     expect(existsSync(path.join(ROOT, "src", "app", "privacy", "page.tsx"))).toBe(true);
     expect(existsSync(path.join(ROOT, "src", "app", "terms", "page.tsx"))).toBe(true);

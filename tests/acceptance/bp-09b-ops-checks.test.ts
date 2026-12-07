@@ -44,6 +44,7 @@ describe("BP-09b headers per environment (SEC-50, SEC-29, D420)", () => {
     expect(prod).toBe(headersFile());
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "the per-environment variants are written only to `out/_headers` at build"
   it("the committed public/_headers is never the per-environment variant", () => {
     expect(readFileSync(path.join(ROOT, "public", "_headers"), "utf8")).not.toMatch(/X-Robots-Tag/i);
   });
@@ -67,6 +68,7 @@ describe("BP-09b headers per environment (SEC-50, SEC-29, D420)", () => {
   });
 
   // SEC-51 also: a build that calls an unknown host fails before upload.
+  // @spec: docs/spec/BUG_PREVENTION.md "CSP connect-src allowlist blocks unknown hosts"
   it("the headers-file check fails a connect-src with any host beyond the allowlist", () => {
     expect(checkHeadersFile(headersFile()).ok).toBe(true);
     const evil = headersFile().replace("https://dns.google", "https://dns.google https://collector.example.net");
@@ -121,6 +123,7 @@ describe("BP-09b post-deploy smoke (JOB-43 re-test)", () => {
   }
   const goodHeaders = parseHeadersFile(headersFile());
 
+  // @spec: prompts/BP-09b-static-site-ops.md "CI checks the deployed headers"
   it("passes when the page, status.json and headers are served", async () => {
     const r = await smokeCheck({
       siteUrl: "https://gtm-dashboard.pages.dev",
@@ -133,6 +136,7 @@ describe("BP-09b post-deploy smoke (JOB-43 re-test)", () => {
     expect(r.ok).toBe(true);
   });
 
+  // @spec: prompts/BP-09b-static-site-ops.md "CI checks the deployed headers"
   it("fails with a plain line when status.json is missing or the headers are gone", async () => {
     const noStatus = await smokeCheck({
       siteUrl: "https://gtm-dashboard.pages.dev",
