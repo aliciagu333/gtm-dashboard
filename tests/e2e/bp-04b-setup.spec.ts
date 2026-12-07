@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-04b tests-first (tests-ahead draft): setup step 3 "Where you are", the sales-cycle
 // question and step 5 "Time and pace". Every control test checks the screen AND the database
@@ -163,7 +163,8 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+    const appErrors = withoutAxeFontFetch(clean.errors); // D368
+    expect(appErrors, appErrors.join("\n")).toEqual([]);
   });
 
   test("KPI: sign-in to finished setup steps 2–5 takes under 5 minutes on the text path", async ({ page }) => {
