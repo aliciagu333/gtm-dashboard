@@ -38,6 +38,7 @@
 - The cloud git proxy refuses tag pushes (403); record the tests-first commit hash in BUILD_LOG and a D# instead of retrying (D331).
 - e2e of anything stored in the browser database needs a read-only query hook; build it with the first screen that writes, not later (D335).
 - In WebKit, `page.route` misses requests a service worker passes through; use `test.use({ serviceWorkers: "block" })` when stubbing a file the app fetches (D423).
+- Usage saver for CI (Alicia 2026-12-07): wait for CI with one blocking call (`gh pr checks --watch` locally, a PR-activity subscription in cloud), never a polling loop; when a check fails, read only the failing step's last ~200 lines (`gh api repos/aliciagu333/gtm-dashboard/actions/jobs/<job id>/logs | tail -200`), never whole logs or full test reports.
 - Before tagging tests-first, run it against a throwaway stub implementation: tests that pass on a stub, or fail for import reasons only, are not real red tests (D315).
 - `tooling/checks/spec-tags.mjs` counts any `.test(` as a test: in test files use `regex.exec(s) !== null`, not `regex.test(s)` (BP-03b).
 - In the cloud, webkit fails in ~2 ms per test with "Host system is missing dependencies": run `pnpm exec playwright install-deps webkit` once, then rerun webkit only.
@@ -63,3 +64,9 @@
 - A consumer prompt can merge its provider's in-progress branch (merge, never rebase) to build and test against real code before the provider lands; tests then fail only for the consumer's own missing modules (D322).
 - When a CI mutation shard is cancelled at its time limit, check main's last full run of the same shard before blaming the PR: a slower runner setting (D196 forks) can push a whole shard past the limit; add shards (D199) rather than skip mutants.
 - Lean prompts (D439-D469): a rewritten prompt keeps every Tier 1 test verbatim, so word count stays ~1,100 for all-Tier-1 prompts; the saving is in dropped spec-reading lists, tests-first tag/KPI lines for Tier 2, and backlog items.
+- Contracts wave (D203): give every prompt a fixed migration-number block and a fail-closed provider seam up front; renumbering migrations at merge time cost three rounds on 03b/03c/04a/04b/05a in one day.
+- A perf e2e that seeds its fixture on the first visit times database creation, not the screen: reload once after seeding, then measure (D370).
+- `getByLabel(/^Owner$/)` misses a `<select>` wrapped inside its `<label>` (the label text then includes the options): use `<label htmlFor>` next to the select.
+- Build ahead of an unmerged prompt: a local, git-excluded shim of its missing module lets your tests run; never commit it, and re-run against the real module once it lands.
+- "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
+- E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).

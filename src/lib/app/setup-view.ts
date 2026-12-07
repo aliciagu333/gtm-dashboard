@@ -7,9 +7,9 @@
  * bundle (UI-92).
  *
  * Profiler wiring: under e2e (window.__GTM_E2E__) the founder's site comes from the in-browser
- * fake web (CT-1 contracts). In normal use the URL path needs BP-03b's research client and
- * BP-03c's QX; until they merge, readSite answers "isn't switched on yet" and offers the text
- * path, which alone completes the step (F-S1-04).
+ * fake web (CT-1 contracts). In normal use the URL path runs BP-03b's research client and
+ * BP-03c's QX on the founder's own key; with no key yet, readSite offers the text path, which
+ * alone completes the step (F-S1-04).
  */
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
@@ -63,15 +63,34 @@ export async function seedSetupForE2E(db: Db, ws: string, cfg: E2EConfig): Promi
   }
 }
 
-async function profilerDeps(db: Db, ws: string, cfg: E2EConfig | null): Promise<ProfilerDeps | null> {
-  if (!cfg) return null; // until BP-03b and BP-03c merge (see the header)
-  const { fakeSetupWeb } = await import("@/fakes/setup-web");
-  const web = fakeSetupWeb();
+async function profilerDeps(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null): Promise<ProfilerDeps | null> {
+  if (cfg) {
+    const { fakeSetupWeb } = await import("@/fakes/setup-web");
+    const web = fakeSetupWeb();
+    return {
+      research: web.research,
+      sources: web.sources,
+      qx: web.qx,
+      model: (req) => callModelWithBudget(req, { db, ws, kind: "research", zone: founderZone(), transport: web.transport, nowMs, sleep }),
+    };
+  }
+  // Normal use: BP-03b's research client and BP-03c's QX on the founder's own Claude key, every
+  // call reserved on BP-03d's ledger first. No key yet: readSite offers the text path (F-S1-04).
+  if (!keyStore || !(await keyStore.has())) return null;
+  const [{ anthropicTransport }, { createResearchClient, ledgerCostDeps }, { createSourceReader }, { createQuarantine }] = await Promise.all([
+    import("@/lib/ai/transport"),
+    import("@/lib/research/client"),
+    import("@/lib/research/store"),
+    import("@/lib/compliance/qx"),
+  ]);
+  const transport = anthropicTransport(() => keyStore.get());
+  const zone = founderZone();
+  const cost = ledgerCostDeps(db, ws, { nowMs, zone });
   return {
-    research: web.research,
-    sources: web.sources,
-    qx: web.qx,
-    model: (req) => callModelWithBudget(req, { db, ws, kind: "research", zone: founderZone(), transport: web.transport, nowMs, sleep }),
+    research: createResearchClient({ db, ws, transport, nowMs, sleep, ...cost }),
+    sources: createSourceReader(db, ws),
+    qx: createQuarantine({ db, ws, transport, nowMs, sleep, reserve: (usd) => cost.reserve(usd, { kind: "web_fetch", calls: 1 }), settle: cost.settle }),
+    model: (req) => callModelWithBudget(req, { db, ws, kind: "research", zone, transport, nowMs, sleep }),
   };
 }
 
@@ -152,7 +171,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
       };
     },
     ack: () => ackDataNotice(db, ctx),
-    readSite: async (url, base) => readSite(db, ctx, { url, base, deps: await profilerDeps(db, ws, cfg) }),
+    readSite: async (url, base) => readSite(db, ctx, { url, base, deps: await profilerDeps(db, ws, cfg, keyStore) }),
     saveText: (text, base) => saveTextDraft(db, ctx, { text, base }),
     confirm: (fields, base) => confirmProfile(db, ctx, { fields, base }),
     pickStage: async (traction) => said(await pickTraction(db, ctx, { traction, idempotencyId: idem("stage") })),

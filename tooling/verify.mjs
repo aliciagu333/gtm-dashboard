@@ -79,6 +79,12 @@ export function checkInactiveRungs(results, passingBps) {
   return inactive;
 }
 
+// D204: the record a ladder run writes for one rung. It keeps "scoped", because CI's merge step
+// (ci-shards.mjs) re-checks inactive rungs from the core part and a scoped PR run may select 0 tests.
+export function rungRecord(r) {
+  return { name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed, seconds: r.seconds, ...(r.scoped ? { scoped: true } : {}) };
+}
+
 // ---- executors -------------------------------------------------------------
 
 function sh(cmd, args, env = {}) {
@@ -300,7 +306,7 @@ function main() {
     failed,
     summary,
     inactive_rungs_after_activation: inactive,
-    rungs: results.map((r) => ({ name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed, seconds: r.seconds })),
+    rungs: results.map(rungRecord),
     totalSeconds: results.reduce((a, r) => a + (r.seconds || 0), 0),
     generatedAt: new Date().toISOString(),
   };
