@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-04b tests-first (tests-ahead draft): Settings -> Basics: stage switch with preview,
 // default editors with locked items, plain-language switch. Every control test checks the
@@ -147,7 +147,8 @@ test.describe("Settings -> Basics -> default editors (BP-04b)", () => {
     const errors = await openBasics(page, onSeed);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    expect(errors, errors.join("\n")).toEqual([]);
+    const appErrors = withoutAxeFontFetch(errors); // D368
+    expect(appErrors, appErrors.join("\n")).toEqual([]);
   });
 });
 

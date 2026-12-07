@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Lane · Setup",
 };
 
-// BP-04b host for setup steps 3, the sales-cycle question and 5; BP-04a's wizard takes over this route.
+// BP-04a: the setup wizard (data-use notice, step 2 "Your company"); BP-04b adds step 3, the sales-cycle question and step 5.
 export default function SetupPage() {
   return <GtmApp page="setup" />;
 }

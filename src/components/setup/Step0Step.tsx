@@ -576,7 +576,9 @@ export function Step0Step({ view, handlers }: { view: Step0View; handlers: Step0
     view.stage === "pre_seed" ? "Step 0: your hypothesis" : view.stage === "seed" ? "Step 0: your customers" : "Step 0: your closed-won deals";
   return (
     <section aria-labelledby="step0-h">
-      <h2 id="step0-h">{heading}</h2>
+      <h2 id="step0-h" tabIndex={-1}>
+        {heading}
+      </h2>
       {view.stage === "pre_seed" ? <HypothesisForm onSave={handlers.saveHypothesis} /> : <ListsStep view={view} handlers={handlers} />}
     </section>
   );

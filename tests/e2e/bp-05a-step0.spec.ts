@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-05a tests-first (tests-ahead draft): step 0 screens (setup step 4) for each stage, the CSV
 // import preview and confirm, the shared-facts confirm, the criterion override (gallery fixture
@@ -194,7 +194,7 @@ test.describe("Step 0, seed and Series A+ (BP-05a)", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       // axe XHR-fetches the Google Fonts sheet tokens.css @imports, which trips connect-src:
       // that request is the test tool's, not the app's, so only that one report is ignored.
-      const appErrors = clean.errors.filter((e) => !(e.includes("fonts.googleapis.com") && e.includes("connect-src")));
+      const appErrors = withoutAxeFontFetch(clean.errors);
       expect(appErrors, appErrors.join("\n")).toEqual([]);
     }
   });

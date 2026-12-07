@@ -666,12 +666,48 @@ end $fn$;
 create trigger evidence_claims_check before insert or update on evidence_claims for each row execute function _evidence_claims_check();
 `;
 
-// v9 (BP-04b; v8 is BP-03b sources/evidence): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
+// v9 (BP-04a, D167): setup step 2's confirmed "what you sell" and the data-use notice
+// acknowledgement (DATA_MODEL §3a). product_profile holds product, customer, value, the
+// offering kind (product / services; BP-04b's plain-language default reads
+// product_profile->>'offering_kind', D111), the source (a URL or the founder's own text), a
+// revision number and confirmed_at (null while it is a draft). A confirmed profile must have
+// all three answers; a source URL is never LinkedIn (no LinkedIn-derived data). Backfill
+// (DB-102): the workspace BP-01a created keeps null in both columns, which means "not done",
+// so setup resumes at the notice; nothing is guessed.
+const SETUP_PROFILE_V9 = `
+alter table workspaces add column product_profile jsonb;
+alter table workspaces add constraint workspaces_product_profile_shape check (
+  product_profile is null or (
+    jsonb_typeof(product_profile) = 'object'
+    and coalesce(product_profile->>'offering_kind', '') in ('product', 'services')
+    and (
+      jsonb_typeof(coalesce(product_profile->'source', 'null'::jsonb)) = 'null'
+      or (
+        jsonb_typeof(product_profile->'source') = 'object'
+        and coalesce(product_profile->'source'->>'kind', '') in ('url', 'text')
+        and coalesce(product_profile->'source'->>'url', '') !~* '(linkedin\\.com|lnkd\\.in)'
+      )
+    )
+    and (
+      product_profile->>'confirmed_at' is null
+      or (
+        length(btrim(coalesce(product_profile->>'product', ''))) between 1 and 500
+        and length(btrim(coalesce(product_profile->>'customer', ''))) between 1 and 500
+        and length(btrim(coalesce(product_profile->>'value', ''))) between 1 and 500
+      )
+    )
+  )
+);
+
+alter table memberships add column data_notice_ack_at timestamptz;
+`;
+
+// v10 (BP-04b): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
 // data: every config version owns its own rubric (copy on write), so records made under an
 // older version keep reading it. Existing workspaces get NO default stage (DB-102 backfill):
 // current_stage stays null, which Today shows as "Finish setup" and a blocker. Every
 // membership gets its user_settings row (one per membership in v1), now and on insert.
-const STAGE_DEFAULTS_V9 = `
+const STAGE_DEFAULTS_V10 = `
 alter table workspaces add column current_stage text
   check (current_stage in ('pre_seed','seed','series_a_plus'));
 alter table workspaces add column sales_cycle text
@@ -773,10 +809,10 @@ create trigger stage_rules_touch before update on stage_rules for each row execu
 create trigger user_settings_touch before update on user_settings for each row execute function _set_updated_at();
 `;
 
-// v10 (BP-03c, D161, DATA_MODEL §3b): where a public signal, its kind of QX fact and the quarantine's
+// v11 (BP-03c, D161, DATA_MODEL §3b): where a public signal, its kind of QX fact and the quarantine's
 // injection flag are stored. Append-only: existing sources read signal null and not suspected,
 // existing claims read field null. A suspected source is kept out of every draft (BP-06+).
-const QX_SIGNALS_V10 = `
+const QX_SIGNALS_V11 = `
 alter table sources add column signal text
   check (signal is null or signal in ('news', 'hiring', 'funding', 'launch', 'docs', 'github'));
 alter table sources add column injection_suspected boolean not null default false;
@@ -784,7 +820,7 @@ alter table evidence_claims add column field text check (field is null or field 
 create index sources_ws_signal on sources (workspace_id, signal) where signal is not null;
 `;
 
-// v11 (BP-05a, DATA_MODEL §3b/§3d/§4/§5, D169, D170): the research engine. Step 0 per stage,
+// v12 (BP-05a, DATA_MODEL §3b/§3d/§4/§5, D169, D170): the research engine. Step 0 per stage,
 // segments, accounts with the Account state machine (every transition listed; a guard that
 // reads a table a later prompt builds rejects until that prompt adds it), criterion checks
 // with database-set expiry, the integer-only account_fit view, people, the workspace
@@ -792,7 +828,7 @@ create index sources_ws_signal on sources (workspace_id, signal) where signal is
 // and foreign keys from BP-03e's sends and replies to people and accounts (NOT VALID, so rows
 // written before people existed are kept as they are, DB-102). Nothing here invents a row for
 // an existing workspace except the pepper, which every database needs once.
-const RESEARCH_ENGINE_V11 = `
+const RESEARCH_ENGINE_V12 = `
 -- Per-founder pepper (D169): random, created once, never rotated (D101), kept in the database so
 -- every backup and restore keeps hashes matching. Not a secret like the Claude key; never shown.
 create table founder_pepper (
@@ -1166,7 +1202,8 @@ export const MIGRATIONS: Migration[] = [
   { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
   { version: 7, name: "0007_mail", sql: MAIL_V7 },
   { version: 8, name: "0008_sources_evidence", sql: SOURCES_EVIDENCE_V8 },
-  { version: 9, name: "0009_stage_defaults", sql: STAGE_DEFAULTS_V9 },
-  { version: 10, name: "0010_qx_signals", sql: QX_SIGNALS_V10 },
-  { version: 11, name: "0011_research_engine", sql: RESEARCH_ENGINE_V11 },
+  { version: 9, name: "0009_setup_profile", sql: SETUP_PROFILE_V9 },
+  { version: 10, name: "0010_stage_defaults", sql: STAGE_DEFAULTS_V10 },
+  { version: 11, name: "0011_qx_signals", sql: QX_SIGNALS_V11 },
+  { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
 ];

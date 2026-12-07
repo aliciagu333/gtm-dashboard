@@ -30,6 +30,8 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    // D358: WebKit opens the IndexedDB-backed e2e database slowly (11-17 s on a loaded runner),
+    // and a test that reloads opens it more than once, so it gets a longer per-test budget.
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, timeout: 90_000 },
   ],
 });
