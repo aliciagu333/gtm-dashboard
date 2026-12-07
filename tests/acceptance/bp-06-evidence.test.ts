@@ -100,7 +100,7 @@ describe("BP-06 evidence cards (F-S2-06)", () => {
     await db.raw.query("update criterion_checks set state = 'not_met' where account_id = $1 and claim_id = $2", [s.accountId, s.claims[9]]);
     const page = await readAccountPage(db, s.ctx.ws, s.accountId);
     expect(page.criteria.map((c: { position: number }) => c.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    const by = Object.fromEntries(page.criteria.map((c: { position: number }) => [c.position, c]));
+    const by = Object.fromEntries(page.criteria.map((c) => [c.position, c]));
     expect(by[1]).toMatchObject({ state: "met" });
     expect(by[1].url).toMatch(/^https:/);
     expect(by[1].date).not.toBeNull();

@@ -22,6 +22,7 @@ describe("UI-62 names on the account page", () => {
     const page = await readAccountPage(db, s.ctx.ws, s.accountId);
     expect(page.company).toBe("Acme");
     expect(page.people[0].name).toBe("José Lee");
-    expect(JSON.stringify({ company: page.company, people: page.people })).not.toMatch(CONTROLS);
+    // D384: the scraped parts carry no control characters; `line` adds its own isolates on purpose (UI-93).
+    expect(JSON.stringify({ company: page.company, people: page.people.map((p) => ({ ...p, line: undefined })) })).not.toMatch(CONTROLS);
   });
 });

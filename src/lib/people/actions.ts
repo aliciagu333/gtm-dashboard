@@ -120,7 +120,8 @@ export async function confirmPersonEmail(
 export async function setPersonRegion(
   db: Db,
   ctx: ActionContext,
-  input: { personId: string; region: Region; idempotencyId: string },
+  // region arrives from the UI as a string and is checked at run time against REGIONS.
+  input: { personId: string; region: string; idempotencyId: string },
 ): Promise<ActionResult<{ region: Region }>> {
   if (ctx.role !== "owner") return { ok: false, code: "forbidden", message: PEOPLE_MESSAGES.forbidden };
   const person = await loadPerson(db, ctx.ws, input.personId);
@@ -133,7 +134,7 @@ export async function setPersonRegion(
     validate: () => ((REGIONS as readonly string[]).includes(input.region) ? true : PEOPLE_MESSAGES.region),
     run: async (tx) => {
       await tx.query("update people set region = $2 where id = $1", [person.id, input.region]);
-      return { region: input.region };
+      return { region: input.region as Region };
     },
   });
 }
