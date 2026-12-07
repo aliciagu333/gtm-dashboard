@@ -47,6 +47,8 @@
     { "id": "REC.setting", "route": "/settings", "roles": ["owner"] },
     { "id": "REC.consent", "route": "/meetings", "roles": ["owner"] },
     { "id": "REC.upload", "route": "/meetings", "roles": ["owner"] },
-    { "id": "REHEARSE.start", "route": "/meetings", "roles": ["owner"] }
+    { "id": "REHEARSE.start", "route": "/meetings", "roles": ["owner"] },
+    { "id": "SIGNIN.domain", "route": "/settings", "roles": ["owner"] },
+    { "id": "DATA.where", "route": "/settings", "roles": ["owner"] }
   ]
 }
