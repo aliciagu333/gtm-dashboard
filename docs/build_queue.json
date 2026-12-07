@@ -276,7 +276,7 @@
       "id": "BP-09",
       "title": "Owner approval: sequence approval, bulk approve, holds, Undo, notifications",
       "prompt": "prompts/BP-09-owner-approval.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-08"
       ],
@@ -285,7 +285,7 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-07"
+        "BP-08"
       ],
       "why": "approve on the deck",
       "wave": "P6a",
