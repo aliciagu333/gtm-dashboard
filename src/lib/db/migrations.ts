@@ -664,6 +664,8 @@ begin
   return new;
 end $fn$;
 create trigger evidence_claims_check before insert or update on evidence_claims for each row execute function _evidence_claims_check();
+`;
+
 // v9 (BP-04b; v8 is BP-03b sources/evidence): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
 // data: every config version owns its own rubric (copy on write), so records made under an
 // older version keep reading it. Existing workspaces get NO default stage (DB-102 backfill):
