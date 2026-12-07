@@ -17,7 +17,10 @@ import {
   changedFiles,
   shardStrykerConfig,
   strykerMode,
+  prScope,
 } from "../../tooling/ci-shards.mjs";
+import { rungRecord } from "../../tooling/verify.mjs";
+import { excludedFiles, checkExclusions, readExclusions } from "../../tooling/ci-exclusions.mjs";
 import { ROOT, makeTempRepo } from "../support/helpers";
 
 const mutant = (status: string) => ({ id: Math.random().toString(36), status });
@@ -227,6 +230,16 @@ describe("mergeLadder (the verify check over all parts)", () => {
     expect(zero.inactive_rungs_after_activation).toContain("mutation");
   });
 
+  it("passes a scoped PR run whose core unit rung selected 0 tests (D204)", () => {
+    const unit = rungRecord({ name: "unit", applicable: true, testsRun: 0, failed: 0, seconds: 1, scoped: true, detail: "x" });
+    expect(unit).toEqual({ name: "unit", applicable: true, testsRun: 0, failed: 0, seconds: 1, scoped: true });
+    const scopedCore = { ...core, rungs: [core.rungs[0], unit, core.rungs[2]] };
+    const r = mergeLadder({ core: scopedCore, external: { e2e: { testsRun: 6, failed: 0 }, mutation: { testsRun: 120, failed: 0 } }, passingBps: ["BP-01b"] });
+    expect(r.inactive_rungs_after_activation).not.toContain("unit");
+    const unscoped = { ...core, rungs: [core.rungs[0], rungRecord({ ...unit, scoped: undefined }), core.rungs[2]] };
+    expect(mergeLadder({ core: unscoped, external: { e2e: { testsRun: 6, failed: 0 }, mutation: { testsRun: 120, failed: 0 } }, passingBps: ["BP-01b"] }).inactive_rungs_after_activation).toContain("unit");
+  });
+
   it("fails when the core ladder part is missing or itself failed", () => {
     expect(mergeLadder({ core: null, external: { e2e: { testsRun: 1, failed: 0 }, mutation: { testsRun: 1, failed: 0 } }, passingBps: [] }).failed).toBeGreaterThan(0);
     const bad = { ...core, rungs: [...core.rungs, { name: "lint", applicable: true, testsRun: 2, failed: 1, seconds: 1 }] };
@@ -362,7 +375,8 @@ describe("mutation shards: incremental on PRs, full on main (Alicia's item A)", 
 
   it("main always gets the full run, PRs the incremental one; anything unknown is full", () => {
     const mutate = ["src/lib/jobs/queue.ts"];
-    expect(strykerMode({ eventName: "push", ref: "refs/heads/main" })).toBe("full-save");
+    expect(strykerMode({ eventName: "workflow_dispatch", ref: "refs/heads/main" })).toBe("full-save"); // D202: mutation runs only by hand on main
+    expect(strykerMode({ eventName: "push", ref: "refs/heads/main" })).toBe("full");
     expect(
       strykerMode({ eventName: "pull_request", ref: "refs/pull/20/merge", changed: ["src/lib/jobs/queue.ts", "tests/unit/queue.test.ts", "docs/DECISIONS.md"], mutate }),
     ).toBe("incremental");
@@ -400,8 +414,8 @@ describe("CI caches (Alicia's item A)", () => {
   });
 
   it("saves the mutation incremental report only from a green full run on main", () => {
-    const save = /- name: [^\n]*\n {8}if: \$\{\{ success\(\) && github\.ref == 'refs\/heads\/main' && github\.event_name == 'push' \}\}\n {8}uses: actions\/cache\/save@([0-9a-f]{40})[^\n]*\n {8}with:\n {10}path: ([^\n]+)\n {10}key: stryker-incremental-\$\{\{ github\.sha \}\}\n/.exec(ci);
-    expect(save, "save step: main push, green run").not.toBeNull();
+    const save = /- name: [^\n]*\n {8}if: \$\{\{ success\(\) && github\.ref == 'refs\/heads\/main' && github\.event_name == 'workflow_dispatch' \}\}\n {8}uses: actions\/cache\/save@([0-9a-f]{40})[^\n]*\n {8}with:\n {10}path: ([^\n]+)\n {10}key: stryker-incremental-\$\{\{ github\.sha \}\}\n/.exec(ci);
+    expect(save, "save step: manual run on main, green run").not.toBeNull();
     const restore = /uses: actions\/cache\/restore@([0-9a-f]{40})[^\n]*\n {8}with:\n {10}path: ([^\n]+)\n {10}key: stryker-incremental-[^\n]+\n {10}restore-keys: stryker-incremental-\n/.exec(ci);
     expect(restore, "restore step").not.toBeNull();
     expect(restore![2]).toBe(save![2]);
@@ -411,5 +425,124 @@ describe("CI caches (Alicia's item A)", () => {
     // The save lives in the verify gate (needs every shard), never in a shard job.
     const verifyJob = ci.slice(ci.indexOf("\n  verify:\n"));
     expect(verifyJob).toMatch(/actions\/cache\/save@/);
+  });
+});
+
+describe("PR scope: test only what changed on PRs, everything on main, mutation by hand (D201, D202)", () => {
+  const mutate = ["src/lib/send/gate.ts", "src/lib/optout/suppress.ts"];
+  const mutateGlobs = ["src/lib/send/gate.ts", "src/lib/optout/**/*.ts"];
+  const tier1Specs = ["tests/e2e/bp-03e-sending.spec.ts"];
+  const pr = (changed: string[] | null, extra: Record<string, unknown> = {}) =>
+    prScope({ eventName: "pull_request", changed: changed as string[], mutate, mutateGlobs, tier1Specs, ...extra });
+
+  it("runs everything on a push to main and on a manual run; only a manual run mutates", () => {
+    expect(prScope({ eventName: "push", changed: ["src/app/page.tsx"], mutate, mutateGlobs })).toEqual({ scoped: false, skipMutation: true, vitestChanged: false, e2eFiles: null });
+    expect(prScope({ eventName: "workflow_dispatch", changed: null as unknown as string[] })).toEqual({ scoped: false, skipMutation: false, vitestChanged: false, e2eFiles: null });
+  });
+
+  it("an unknown or empty change list on a PR runs everything except mutation", () => {
+    expect(pr(null)).toEqual({ scoped: false, skipMutation: true, vitestChanged: false, e2eFiles: null });
+    expect(pr([]).scoped).toBe(false);
+  });
+
+  it("scopes an ordinary Tier 2 change: --changed unit tests, journey + changed specs, no mutation", () => {
+    const r = pr(["src/app/inbox/page.tsx", "tests/e2e/bp-09b-help.spec.ts", "tests/unit/x.test.ts"]);
+    expect(r).toEqual({ scoped: true, skipMutation: true, vitestChanged: true, e2eFiles: ["tests/e2e/journey/", "tests/e2e/bp-09b-help.spec.ts"] });
+  });
+
+  it("a broad change (Tier 1 file, Tier 1 test folder, shared helper, CI, tooling, config) runs every vitest suite and the Tier 1 control specs, still no mutation", () => {
+    for (const f of ["src/lib/send/gate.ts", "tests/acceptance/a.test.ts", "tests/bugs/EM-03.test.ts", "tests/contracts/registry.json", "tests/support/helpers.ts", "tests/e2e/helper.ts", ".github/workflows/ci.yml", "tooling/verify.mjs", "package.json", "pnpm-lock.yaml", "playwright.config.ts", "stryker.conf.json", ".npmrc", "types/x.d.ts", "tests/ci-exclusions.json"]) {
+      const r = pr(["src/app/x.tsx", f]);
+      expect(r.scoped, f).toBe(true);
+      expect(r.vitestChanged, f).toBe(false);
+      expect(r.skipMutation, f).toBe(true);
+      expect(r.e2eFiles, f).toContain("tests/e2e/bp-03e-sending.spec.ts");
+    }
+  });
+
+  it("an unknown mutate set or a deleted mutate-set file counts as a Tier 1 change", () => {
+    expect(prScope({ eventName: "pull_request", changed: ["src/app/x.tsx"], mutate: [], mutateGlobs: [], tier1Specs }).vitestChanged).toBe(false);
+    expect(pr(["src/lib/optout/removed-file.ts"]).vitestChanged).toBe(false); // deleted: matches the glob only
+  });
+
+  it("leaves a docs-only change to the docs-only path", () => {
+    expect(pr(["docs/STATUS.md"]).scoped).toBe(false);
+  });
+
+  it("never runs an excluded spec (needs an unmerged provider, or quarantined)", () => {
+    const r = pr(["tests/e2e/bp-09b-help.spec.ts", "src/lib/send/gate.ts"], { excluded: ["tests/e2e/bp-09b-help.spec.ts", "tests/e2e/bp-03e-sending.spec.ts"] });
+    expect(r.e2eFiles).toEqual(["tests/e2e/journey/"]);
+  });
+
+  it("lets the merged ladder pass with mutation skipped only when asked, and still fails an e2e that ran 0 tests", () => {
+    const core = { mode: "full", bp: "", fingerprint: "abc", rungs: [{ name: "unit", applicable: true, testsRun: 0, failed: 0, scoped: true }] };
+    const ok = mergeLadder({ core, external: { e2e: { testsRun: 12, failed: 0 } }, passingBps: ["BP-01b"], skipMutation: true });
+    expect(ok.failed).toBe(0);
+    expect(ok.rungs.find((r: { name: string }) => r.name === "mutation")?.skipped).toBe("manual-dispatch-only");
+    const noE2e = mergeLadder({ core, external: { e2e: { testsRun: 0, failed: 0 } }, passingBps: ["BP-01b"], skipMutation: true });
+    expect(noE2e.failed).toBeGreaterThan(0);
+    const notSkipped = mergeLadder({ core, external: { e2e: { testsRun: 12, failed: 0 } }, passingBps: ["BP-01b"] });
+    expect(notSkipped.failed).toBeGreaterThan(0);
+  });
+
+  it("an unscoped vitest rung that ran 0 tests still fails on main", () => {
+    const core = { mode: "full", bp: "", fingerprint: "abc", rungs: [{ name: "bugs", applicable: true, testsRun: 0, failed: 0 }] };
+    const r = mergeLadder({ core, external: { e2e: { testsRun: 12, failed: 0 }, mutation: { testsRun: 5, failed: 0 } }, passingBps: ["BP-00a"] });
+    expect(r.inactive_rungs_after_activation).toContain("bugs");
+    expect(r.failed).toBeGreaterThan(0);
+  });
+});
+
+describe("CI exclusions and the manual mutation run (D202)", () => {
+  const ex = (o: Partial<{ needsProvider: { file: string; provider: string }[]; quarantine: { file: string; issue: number }[] }>) => ({ needsProvider: [], quarantine: [], ...o });
+  const t = { file: "tests/unit/needs-04a.test.ts", provider: "BP-04a" };
+
+  it("a needs-provider test never runs on a PR; on main it runs once its provider is passing", () => {
+    expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "pr", passingBps: ["BP-04a"] })).toEqual([t.file]);
+    expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "main", passingBps: [] })).toEqual([t.file]);
+    expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "main", passingBps: ["BP-04a"] })).toEqual([]);
+  });
+
+  it("a quarantined test is left out of every run, but a Tier 1 test or one without an issue number is refused", () => {
+    expect(excludedFiles({ exclusions: ex({ quarantine: [{ file: "tests/unit/flaky.test.ts", issue: 7 }] }), mode: "main" })).toEqual(["tests/unit/flaky.test.ts"]);
+    expect(checkExclusions(ex({ quarantine: [{ file: "tests/unit/flaky.test.ts", issue: 7 }] }))).toEqual([]);
+    expect(checkExclusions(ex({ quarantine: [{ file: "tests/bugs/EM-03.test.ts", issue: 7 }] })).join()).toMatch(/Tier 1/);
+    expect(checkExclusions(ex({ quarantine: [{ file: "tests/unit/flaky.test.ts", issue: 0 }] })).join()).toMatch(/issue/);
+    expect(checkExclusions(ex({ needsProvider: [{ file: "tests/unit/x.test.ts", provider: "later" }] })).join()).toMatch(/provider/);
+  });
+
+  it("a Tier 1 control spec (@ctl) or a ./-prefixed Tier 1 path is never quarantined, and the quarantine is ignored at run time", () => {
+    const q = (file: string) => ex({ quarantine: [{ file, issue: 7 }] });
+    for (const f of ["tests/e2e/bp-03e-sending.spec.ts", "./tests/bugs/EM-03.test.ts"]) {
+      expect(checkExclusions(q(f), ROOT).join(), f).toMatch(/Tier 1/);
+      expect(excludedFiles({ exclusions: q(f), mode: "main", root: ROOT }), f).toEqual([]);
+    }
+  });
+
+  it("the committed manifest is valid", () => {
+    expect(checkExclusions(readExclusions(ROOT))).toEqual([]);
+  });
+
+  it("the workflow runs mutation only for a manual run on main and keeps the required check names", () => {
+    const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+    expect(ci).toMatch(/^ {2}workflow_dispatch:/m);
+    const job = ci.split(/^ {2}(?=[a-z0-9-]+:\n)/m).find((j) => j.startsWith("mutation-shard:\n"))!;
+    expect(job).toMatch(/if: \$\{\{ github\.event_name == 'workflow_dispatch' \}\}/);
+    expect(ci).toMatch(/name: verify\n/);
+    expect(ci).toMatch(/E2E_SHARDS: \$\{\{ github\.event_name == 'pull_request' && 1 \|\| 2 \}\}/);
+  });
+});
+
+describe("production deploy is paused until the final check (D202)", () => {
+  it("production needs the switch file to say enabled; staging does not", () => {
+    const flag = JSON.parse(readFileSync(path.join(ROOT, "tooling", "ops", "production-deploy.json"), "utf8"));
+    expect(typeof flag.enabled).toBe("boolean");
+    const wf = readFileSync(path.join(ROOT, ".github", "workflows", "deploy.yml"), "utf8");
+    const jobs = wf.split(/^ {2}(?=[a-z0-9-]+:\n)/m);
+    const prod = jobs.find((j) => j.startsWith("production:\n"))!;
+    expect(prod).toMatch(/needs: \[staging, production-flag\]/);
+    expect(prod).toMatch(/if: \$\{\{ needs\.production-flag\.outputs\.enabled == 'true' \}\}/);
+    const staging = jobs.find((j) => j.startsWith("staging:\n"))!;
+    expect(staging).not.toMatch(/production-flag/);
   });
 });

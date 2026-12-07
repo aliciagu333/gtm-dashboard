@@ -11,6 +11,7 @@
 //                      (scripts/bugs_for.py --check, through the bug-presence check)
 // Both rungs keep running every test that exists, Tier 2 tests included, and the Tier 1
 // mutation scope (tooling/mutation-scope.json) is unchanged.
+import { excludedFiles, readExclusions, excludeMode } from "./ci-exclusions.mjs";
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -72,9 +73,16 @@ export function checkInactiveRungs(results, passingBps) {
     if (!r || r.type !== "test") continue;
     const active = !r.activatedBy || passingBps.includes(r.activatedBy);
     if (!active) continue;
+    if (res.scoped && res.applicable !== false) continue; // D201: a scoped unit run may select 0 tests
     if (res.applicable === false || (res.testsRun ?? 0) === 0) inactive.push(res.name);
   }
   return inactive;
+}
+
+// D204: the record a ladder run writes for one rung. It keeps "scoped", because CI's merge step
+// (ci-shards.mjs) re-checks inactive rungs from the core part and a scoped PR run may select 0 tests.
+export function rungRecord(r) {
+  return { name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed, seconds: r.seconds, ...(r.scoped ? { scoped: true } : {}) };
 }
 
 // ---- executors -------------------------------------------------------------
@@ -83,9 +91,15 @@ function sh(cmd, args, env = {}) {
   return spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, ...env } });
 }
 
+// D201/D202: on a scoped pull request CI sets CI_CHANGED_BASE and every vitest rung runs only the
+// tests affected by the change (`vitest --changed`); main and everything else run all of them.
 function runVitest(dir, tag) {
   const out = rel(".verify", `vitest-${tag}.json`);
-  const r = sh("pnpm", ["exec", "vitest", "run", dir, "--reporter=json", "--outputFile", out], { CI: "1" });
+  const scopedBase = process.env.CI_CHANGED_BASE;
+  // D202: test files left out on purpose (needs an unmerged provider; quarantined flake).
+  const skip = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT });
+  const args = ["exec", "vitest", "run", dir, ...(scopedBase ? ["--changed", scopedBase, "--passWithNoTests"] : []), ...skip.flatMap((f) => ["--exclude", f]), "--reporter=json", "--outputFile", out];
+  const r = sh("pnpm", args, { CI: "1" });
   let testsRun = 0;
   let failed = 0;
   try {
@@ -96,7 +110,7 @@ function runVitest(dir, tag) {
   } catch {
     failed = r.status === 0 ? 0 : 1;
   }
-  return { testsRun, failed, detail: (r.stdout + r.stderr).slice(-1500) };
+  return { testsRun, failed, ...(scopedBase ? { scoped: true } : {}), detail: (r.stdout + r.stderr).slice(-1500) };
 }
 
 // D129: every activatable rung has a real executor that reports its true test count,
@@ -292,7 +306,7 @@ function main() {
     failed,
     summary,
     inactive_rungs_after_activation: inactive,
-    rungs: results.map((r) => ({ name: r.name, applicable: r.applicable, testsRun: r.testsRun, failed: r.failed, seconds: r.seconds })),
+    rungs: results.map(rungRecord),
     totalSeconds: results.reduce((a, r) => a + (r.seconds || 0), 0),
     generatedAt: new Date().toISOString(),
   };

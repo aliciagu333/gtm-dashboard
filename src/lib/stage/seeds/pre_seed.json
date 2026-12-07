@@ -1,0 +1,108 @@
+{
+  "stage": "pre_seed",
+  "source": "docs/design/STAGE_PLAYBOOKS.md §2, §5, §7; docs/spec/AGENTS.md §4",
+  "criteria": [
+    {
+      "position": 1,
+      "label": "Has the problem now",
+      "required": true,
+      "freshnessDays": 90
+    },
+    {
+      "position": 2,
+      "label": "Knows and says it publicly",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 3,
+      "label": "Actively looking",
+      "required": false,
+      "freshnessDays": 90
+    },
+    {
+      "position": 4,
+      "label": "Built a workaround",
+      "required": true,
+      "freshnessDays": 180
+    },
+    {
+      "position": 5,
+      "label": "Has or can get budget",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 6,
+      "label": "Problem owner reachable",
+      "required": true,
+      "freshnessDays": 180
+    },
+    {
+      "position": 7,
+      "label": "Representative of the segment",
+      "required": false,
+      "freshnessDays": 365
+    },
+    {
+      "position": 8,
+      "label": "Capacity to co-build",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 9,
+      "label": "Trigger ≤90 days",
+      "required": false,
+      "freshnessDays": 90
+    },
+    {
+      "position": 10,
+      "label": "Early-adopter behaviour",
+      "required": false,
+      "freshnessDays": 180
+    }
+  ],
+  "sequenceTemplate": {
+    "steps": [
+      {
+        "day": 0,
+        "channel": "email"
+      },
+      {
+        "day": 2,
+        "channel": "linkedin_connect_note"
+      },
+      {
+        "day": 5,
+        "channel": "email"
+      },
+      {
+        "day": 9,
+        "channel": "linkedin_message"
+      },
+      {
+        "day": 14,
+        "channel": "email"
+      }
+    ]
+  },
+  "decisionRules": {
+    "reframe_after_accounts": {
+      "value": 80,
+      "isJudgment": true
+    },
+    "kill_after_accounts": {
+      "value": 400,
+      "isJudgment": true
+    },
+    "stop_interviewing_no_new_need": {
+      "value": 3,
+      "isJudgment": true
+    }
+  },
+  "budgets": {
+    "search": 8,
+    "fetch": 20
+  }
+}

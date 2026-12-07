@@ -2,8 +2,9 @@
 Serves: R9, R10, R25, R36 | Decisions: D101, D110, D112, D118 | Depends on: BP-28 (merged) | Recommended effort: high (the retention purge and bulk guard are Tier 1)
 Status: approved, lean rewrite (D200)
 
-## Objective
+<objective>
 Founders triage fast without ever bulk-sending, and anyone can run their own copy for free with every safety rule on by default.
+</objective>
 
 ## Tier 1 rules this touches (verbatim)
 - Bulk actions never approve or send, and the bulk action list is a fixed allow-list (skip, later, research again); the action layer refuses any other name (D620).
@@ -21,7 +22,7 @@ Founders triage fast without ever bulk-sending, and anyone can run their own cop
 ## Tier 1 controls (each needs a contract row + e2e asserting screen and database; all other controls are Tier 2)
 - BULK.triage (approve and send never offered), NOTIF.toggle (safety alerts cannot be turned off). VIEW.save is Tier 2.
 
-## Acceptance tests
+<acceptance_tests>
 - Given bulk actions Then approve and send are never offered, and the action layer refuses them if called (F-S8-08). [Tier 1]
 - Given a saved view When reopened Then the same filters apply.
 - Given a fresh clone in CI Then it builds and passes the smoke suite from the docs only, guardrails on, no paid service (F-S9-01, R37).
@@ -29,15 +30,22 @@ Founders triage fast without ever bulk-sending, and anyone can run their own cop
 - Given unengaged people first collected over 12 months ago When the app opens Then the purge removes them while suppression and audit rows remain, a scheduled step for a purged person is cancelled with the reason shown, and a person with a reply, meeting or open deal in 12 months is kept without their clock reset (F-S9-08, GC-G4). [Tier 1]
 - Given a backup made before a purge When restored Then purged people are removed again by the erasure log replay (D623). [Tier 1]
 - Given 500 selected rows When bulk skip, later or research again runs Then refused rows are untouched and listed, the estimate shows before research again, and no approve, send or mark-sent name is accepted by the bulk endpoint (D620). [Tier 1]
+</acceptance_tests>
 
 ## Out of scope
 Shared workspaces and team extras (BP-32/33); company sign-in and data location (BP-31). Rare cases (saved view naming a removed filter, laptop closed for a month, self-hoster without a custom domain) are in docs/HARDENING_BACKLOG.md.
 
-## Checks (lean mode, D200)
+<bug_guards>
+Run `python3 scripts/bugs_for.py BP-29` (prints only this prompt's rows). Tier 1 rows need a passing test; Tier 2 rows are a reviewer checklist item.
+</bug_guards>
+
+<checks>
 - While building: `pnpm verify:fast`. Once before the PR: `pnpm verify:full`. CI runs the 3-browser e2e; do not also run it locally.
 - `python3 scripts/bugs_for.py BP-29`: Tier 1 rows need a passing test; Tier 2 rows are a reviewer checklist item. Never load DECISIONS.md or BUG_PREVENTION.md whole.
 - Tier 1 parts: tests are committed before the code and the commit hash goes in the build-log (cloud cannot push tags). Tier 2 parts: tests with the code, no tag, no per-control e2e; extend the founder-journey e2e if a journey step is added.
 - Use only this prompt's D# block (D620-D629). Log to docs/build-log/BP-29.md.
+</checks>
 
-## When done
+<on_failure>
 Reviewer agent (fresh context) checks against this prompt; then build-log entry, PR, merge when all 4 checks are green. If something fails: Resolution Loop (docs/STANDARDS.md §6), record the conclusion as a D#, and keep going. Never weaken a Tier 1 rule.
+</on_failure>

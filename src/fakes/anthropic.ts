@@ -18,6 +18,29 @@ export function handle(request: FakeRequest): unknown {
     const chars = JSON.stringify({ system: request.system ?? null, messages: request.messages ?? [] }).length;
     return { input_tokens: Math.max(1, Math.ceil(chars / 3.2)) };
   }
+  // BP-05a agent 16 (step-0 pattern extractor): its structured answer, two shared facts.
+  if (request.schema_name === "step0_pattern" && !request.scenario) {
+    return {
+      id: "msg_fake_pattern",
+      type: "message",
+      role: "assistant",
+      model,
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            facts: [
+              { text: "They sell to finance teams at companies with 50 to 500 staff." },
+              { text: "They moved to a new billing tool in the last year." },
+            ],
+          }),
+        },
+      ],
+      stop_reason: "end_turn",
+      stop_sequence: null,
+      usage: { input_tokens: 240, output_tokens: 48 },
+    };
+  }
   switch (request.scenario) {
     case "rate_limit":
       return {

@@ -1,71 +1,34 @@
 # BP-NN: [title]
-Serves: R#, R# | Decisions: D# | Phase: P6 | Depends on: BP-NN (passing in docs/BUILD_LOG.md)
-Recommended effort: [medium | high]
-Status: draft (rules: docs/BUILD_PLAN.md "Prompt rules")
-
-<critical>
-[1–3 rules that must not be broken in this step]
-</critical>
-
-<context>
-Read docs/INDEX.md and CLAUDE.md "Build references", then: [specific files, e.g. docs/design/SCREENS_SPEC.md §n, docs/spec/DATA_MODEL.md §n, docs/spec/GUARDRAILS_CODE.md IDs]
-Feature IDs covered: [F-…]. Guardrail IDs enforced: [GC-…].
-</context>
-
-<bug_guards>
-Run `python3 scripts/bugs_for.py BP-NN`. Every printed row becomes a test in tests/bugs/<ID>.test.* (or pgTAP for database rows), written and committed with the acceptance tests before any feature code (rail BR-1). Rails BR-1…BR-12 (docs/spec/BUG_PREVENTION.md §2) apply. Key rows for this prompt: [IDs that shape the design, if any].
-</bug_guards>
+Serves: R#, R# | Decisions: D# | Phase: P6 | Depends on: BP-NN (passing)
+Recommended effort: medium  (high only if the main work is Tier 1: send gate, outbox, suppression, data safety)
+Status: draft (lean build mode, D200: about 800 words)
 
 <objective>
 [One sentence: the outcome, not the activity.]
 </objective>
 
-<scope>
-In: [...]
-Out (do NOT do): [...]
-Be ambitious inside the scope: handle empty, error and edge states, not just the happy path.
-</scope>
-
-<steps>
-1. [step] → Gate: [what must be true before step 2]
-</steps>
-
-## Interaction contract (UI prompts only; rail BR-2)
-<interaction_contract>
-One row per control the prompt adds, including Back, Cancel, dismiss and links. Each row needs a state driver (fixture for its Given) and one e2e test that acts through act(contractId) and checks the screen AND the database (expectDb or expectNoDataChange). Controls carry a unique data-contract="<Contract ID>".
-| Contract ID | Control | Roles that see it (others: hidden or greyed with reason, per PERMISSIONS) | Given | When | Then screen | Then data + audit | Error / empty / forbidden |
-|---|---|---|---|---|---|---|---|
-</interaction_contract>
-
-## Acceptance tests
-<acceptance_tests>
+<must_work>
+The happy path plus the common errors a real founder will hit, as about 5-8 acceptance tests (Given / When / Then). Every Tier 1 test is kept unchanged. Tier 2 tests are written with the code.
 - Given [...] When [...] Then [...]
-</acceptance_tests>
+</must_work>
 
-## Checks to run
+<tier1_rules>
+(Tier 1 areas keep every safeguard unchanged (D197): tests-first commit (record its hash in docs/build-log/BP-NN.md), a contract row plus e2e for each Tier 1 control, a test per Tier 1 bug row, and the full reviewer checklist.)
+The Tier 1 rules this prompt touches, pasted verbatim (GUARDRAILS_CODE ids, send gate, opt-outs ...). Delete the section if the prompt is all Tier 2.
+</tier1_rules>
+
+<spec_excerpts>
+Only the exact lines of the specs this prompt needs, pasted inline (data model rows, screen copy, UI_COPY lines). No "read these specs" lists.
+</spec_excerpts>
+
+<out_of_scope>
+[What this prompt does not do. Rare or extreme cases go to docs/HARDENING_BACKLOG.md, one line each.]
+</out_of_scope>
+
 <checks>
-Paste each command AND its output as evidence (verification ladder, rail BR-4):
-- pnpm verify:full  (lint + typecheck → unit → database → e2e on a production build → control inventory → bug tests → mutation on the safety core → full regression of earlier prompts)
-- git diff bp-NN-tests-first -- tests/ supabase/tests tooling/rail-fixtures  (expect no changes after the tests-first tag)
-- python3 scripts/bugs_for.py BP-NN --check
-- [prompt-specific commands]
+`pnpm verify:fast` while building; `pnpm verify:full` once before the PR; `python3 scripts/bugs_for.py BP-NN` for the bug rows (Tier 1 rows need a test, Tier 2 rows are a reviewer checklist). CI runs the 3-browser e2e. Founder-journey e2e extended with this prompt's steps (Tier 2).
 </checks>
 
-<kpis>
-- [metric]: [target] — measured by [how]
-</kpis>
-
-<design_checks>
-UI work only: tokens.css values only; UI_COPY checklist passes; axe shows 0 violations; keyboard path works; 320 px reflow works.
-</design_checks>
-
-<on_failure>
-Run the Resolution Loop (docs/STANDARDS.md §6): 3 different approaches, then a fallback that still meets the requirement; record it as a D# (type: resolution).
-</on_failure>
-
 <when_done>
-0. Tests first (rail BR-1): acceptance (each with an @spec: tag), contract and bug tests were committed and tagged bp-NN-tests-first before feature code; name the tag in BUILD_LOG.
-1. Reviewer agent checks against this prompt. 2. Append to docs/BUILD_LOG.md. 3. Update docs/STATUS.md. 4. git commit.
+Reviewer agent against this prompt (Tier 1 areas get the full checklist). Write docs/build-log/BP-NN.md (start and merge times, evidence). Failure: the 3-attempts rule (D140), record a D#.
 </when_done>
-
-Take your time. Quality matters more than speed. Do not skip validation steps.

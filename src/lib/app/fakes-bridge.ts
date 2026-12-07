@@ -37,6 +37,32 @@ export interface E2EConfig {
   seedUnknownSend?: boolean;
   /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
   watcherHeartbeatMinutesAgo?: number;
+  /** BP-04b: setup state reached through the real actions ("complete" = steps 2–5 done;
+   *  BP-05a "stage_done" = steps up to the sales cycle done, so /setup opens step 0). */
+  setup?: "company_done" | "complete" | "stage_done";
+  /** BP-04b: the traction answer used by setup "complete". */
+  stage?: "pre_seed" | "seed" | "series_a_plus";
+  /** BP-04b: whether the first-run agent card was already dismissed. */
+  agentCardSeen?: boolean;
+  /** BP-04b: an Anthropic key is already saved in the (in-memory) key store. */
+  claudeKey?: boolean;
+  /** BP-04b: a verified backup already exists. */
+  backupVerified?: boolean;
+  /** BP-04b: the confirmed product profile's offering kind (BP-04a, D167). */
+  offering?: "product" | "services";
+  /**
+   * BP-05b: Accounts screen fixture seeded after the stage (and step 0, unless "no_step0"):
+   * three_segments (3 segments, 40/12/0 accounts), list (Anvil, Birch, Cobalt), list_long (list
+   * plus Filler 01..60), preseed_floor / preseed_below (80 / 79 first-touched pre-seed accounts),
+   * intl_names (UI-93 name corpus), bulk_2000 (2,000 accounts), no_step0 (stage only).
+   */
+  accounts?: "three_segments" | "list" | "list_long" | "preseed_floor" | "preseed_below" | "intl_names" | "bulk_2000" | "no_step0";
+  /** BP-05b: the Accounts list read throws "accounts read failed (test)" once. */
+  failAccountsRead?: boolean;
+  /** BP-05a: one researched account (acme.example) with its 10 criterion checks. */
+  seedAccount?: boolean;
+  /** BP-05a: an open "Same company?" or "Same person?" question. */
+  seedDedupe?: "company" | "person";
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

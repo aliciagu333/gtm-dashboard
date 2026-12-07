@@ -11,14 +11,21 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *
  * Target journey (sign in with fakes → onboarding → research → drafts → approval → reply).
  * Steps covered here grow prompt by prompt; a step whose screens are not built yet is simply
- * not in this file yet. Covered today, after BP-03a/03d/03e:
+ * not in this file yet. Covered today, after BP-03a/03d/03e/04a/04b:
  *   1. sign in with the in-browser fakes
  *   2. the founder lands on Today with their workspace
+ *   2a. onboarding (BP-04a): the data-use notice, then step 2 "Your company" by the text path
+ *   2b. onboarding (BP-04b): step 3 "Where you are", the sales cycle, step 0 (BP-05a) and step 5 "Time and pace",
+ *       landing on Today with what still blocks sending
  *   3. Settings → AI: their own Anthropic key is saved and tested
  *   4. Settings → Sending: Gmail is connected (fake Gmail) and reply capture is healthy
  *   5. the browser database holds the mailbox and the audit trail for both
- * Still to add, by the prompt that builds it: onboarding (BP-04a/04b), research (BP-05a/05b),
- * drafts (BP-07), approval (BP-09), reply handling (BP-15).
+ * After BP-05a, research starts with step 0 (setup step 4):
+ *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
+ *      model) finds what they have in common, the founder edits one and confirms, and setup
+ *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * Still to add, by the prompt that builds it: the account list and
+ * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
 
@@ -29,9 +36,65 @@ test.describe("founder journey", () => {
     await expect(page.locator("h1")).toHaveText(/Today/);
     await expect(page.getByText("Lane", { exact: false }).first()).toBeVisible();
 
-    // 3: Settings → AI. Wait for the local database to open first: leaving Today while it is
-    // still downloading cancels that download, which the clean-page check counts as an error.
+    // Wait for the local database to open before leaving a page: leaving while it is still
+    // downloading cancels that download, which the clean-page check counts as an error.
     await waitForStorage(page);
+
+    // 2a: onboarding (BP-04a). The data-use notice comes first, then "Your company": the
+    // founder writes what they sell and confirms the draft.
+    await page.goto("/setup");
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /i understand/i }).click();
+    await page.getByRole("button", { name: /write it instead/i }).click();
+    await page
+      .getByLabel("What you sell, in about 3 sentences")
+      .fill("We sell docs search to support teams. They answer customer questions faster. We charge per seat.");
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await page.getByRole("button", { name: /looks right/i }).click();
+    await expect(page.getByRole("button", { name: /looks right/i })).toHaveCount(0);
+    const setup = await dbQuery<{ confirmed: string | null; ack: string | null }>(
+      page,
+      `select w.product_profile->>'confirmed_at' as confirmed, m.data_notice_ack_at::text as ack
+         from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'owner'`,
+    );
+    expect(setup[0].confirmed).not.toBeNull();
+    expect(setup[0].ack).not.toBeNull();
+
+    // 2b: onboarding (BP-04b). Stage, sales cycle and pace, then Today lists what still blocks
+    // sending (no key or Gmail yet).
+    await expect(page.getByRole("heading", { name: /where you are/i })).toBeVisible();
+    await page.getByRole("radio", { name: /1–30 paying customers/i }).check();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await page.getByRole("radio", { name: /1–3 months/i }).check();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    // Step 4 is step 0 (BP-05a, D369): 3 best and 3 lost customers, then confirm the shared facts.
+    await expect(page.getByRole("heading", { name: /step 0: your customers/i })).toBeVisible();
+    for (const [region, prefix] of [[/best customers/i, "best"], [/lost/i, "lost"]] as const) {
+      const r = page.getByRole("region", { name: region });
+      for (const i of [1, 2, 3]) {
+        await r.getByLabel(/name or domain/i).fill(`${prefix}${i}.example`);
+        await r.getByRole("button", { name: /^add$/i }).click();
+        await expect(r.getByRole("listitem").filter({ hasText: `${prefix}${i}.example` })).toBeVisible();
+      }
+    }
+    await expect(page.getByRole("list", { name: /shared facts/i }).getByRole("listitem").first()).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: /looks right/i }).click();
+    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+    await page.getByRole("radio", { name: /^20 minutes/i }).check();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await waitForStorage(page);
+    await expect(page.getByText("Nothing can send yet")).toBeVisible();
+    const pace = await dbQuery<{ stage: string; cycle: string; goal: number; minutes: number }>(
+      page,
+      `select w.current_stage as stage, w.sales_cycle as cycle, w.weekly_goal as goal, m.time_budget_min as minutes
+         from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'owner'`,
+    );
+    expect(pace[0]).toMatchObject({ stage: "seed", cycle: "1_3m" });
+    expect(Number(pace[0].goal)).toBe(3);
+    expect(Number(pace[0].minutes)).toBe(20);
+
+    // 3: Settings → AI.
     await page.goto("/settings");
     await waitForStorage(page);
     await page.getByLabel(/anthropic key/i).fill("sk-ant-api03-FAKEE2EKEY");
@@ -50,6 +113,40 @@ test.describe("founder journey", () => {
     expect(mailboxes[0].capture_status).toBe("healthy");
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toContain("gmail.connect");
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("research step 0: lists customers, confirms the shared facts, and the database records it (BP-05a)", async ({ page }) => {
+    // 6: setup is done up to the sales cycle (BP-04a/04b, through the real actions), stage seed.
+    const clean = await gotoApp(page, "/setup", { ...founder, setup: "stage_done", stage: "seed" } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await expect(page.getByRole("heading", { name: /step 0: your customers/i })).toBeVisible();
+    for (const [region, prefix] of [[/best customers/i, "best"], [/lost/i, "lost"]] as const) {
+      const r = page.getByRole("region", { name: region });
+      for (const i of [1, 2, 3]) {
+        await r.getByLabel(/name or domain/i).fill(`${prefix}${i}.example`);
+        await r.getByRole("button", { name: /^add$/i }).click();
+        await expect(r.getByRole("listitem").filter({ hasText: `${prefix}${i}.example` })).toBeVisible();
+      }
+    }
+    const facts = page.getByRole("list", { name: /shared facts/i });
+    await expect(facts.getByRole("listitem").first()).toBeVisible({ timeout: 15_000 });
+    await facts.getByRole("listitem").first().getByRole("button", { name: /^edit$/i }).click();
+    await page.getByRole("textbox", { name: /edit fact/i }).fill("Our best customers run support teams of 10 to 50 people");
+    await page.getByRole("button", { name: /^save$/i }).click();
+    await page.getByRole("button", { name: /looks right/i }).click();
+    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+
+    const step0 = await dbQuery<{ done: boolean; facts: string[] }>(
+      page,
+      "select completed_at is not null as done, payload->'facts' as facts from step0_inputs where stage = 'seed'",
+    );
+    expect(step0).toHaveLength(1);
+    expect(step0[0].done).toBe(true);
+    expect(step0[0].facts).toContain("Our best customers run support teams of 10 to 50 people");
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]));
 
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });

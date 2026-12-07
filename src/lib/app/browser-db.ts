@@ -1,6 +1,8 @@
 /**
- * Browser database bootstrap (client-only). Creates a PGlite instance — in-memory under
- * Playwright (deterministic, isolated per page), IndexedDB-backed otherwise — runs the
+ * Browser database bootstrap (client-only). Creates an IndexedDB-backed PGlite instance — under
+ * Playwright in its own database name (each test's fresh browser context isolates it, and it
+ * survives a reload or a move to another page within the test, as a founder's data does;
+ * BP-04b, D352) — runs the
  * migrations, and exposes the test-restore used by the backup verifier. Only ever called from
  * a useEffect, never during server prerender (PGlite needs the browser).
  */
@@ -38,7 +40,7 @@ function forceBufferedWasm(): void {
 export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: MigrateOptions }): Promise<Db> {
   forceBufferedWasm();
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = opts.e2e ? await PGlite.create() : await PGlite.create("idb://gtm-dashboard");
+  const pg = await PGlite.create(opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard");
   return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
 }
 

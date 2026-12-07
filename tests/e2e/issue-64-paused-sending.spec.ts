@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp } from "./_support";
+import { gotoApp, waitForStorage } from "./_support";
 
 // Issue #64: while Gmail is paused, Reconnect is the only primary action and Start sending is
 // disabled with a reason; after reconnecting it is the primary action again.
 test("paused Gmail: one primary button, Start sending disabled with a reason", async ({ page }) => {
   const clean = await gotoApp(page, "/settings", { autoSignedIn: true, gmailConnected: true, gmailPaused: "needs_sign_in" });
+  await waitForStorage(page); // D166/D358: Settings is storage-backed
   const sending = page.getByRole("region", { name: /^sending$/i });
   await expect(sending.getByText(/google access ended/i)).toBeVisible({ timeout: 15000 });
   const start = sending.getByRole("button", { name: /start sending/i });

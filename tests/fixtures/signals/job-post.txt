@@ -1,0 +1,6 @@
+Acme Invoices - Senior Data Engineer (Berlin or remote)
+
+Posted 28 November 2026
+
+We are hiring a senior data engineer to own our invoice reconciliation pipeline on Postgres and dbt.
+You will work in the Payments team and report to the head of engineering.

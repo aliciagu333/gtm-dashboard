@@ -2,7 +2,7 @@
 // retry-after) is a stop, not a retry: 0 retries, the local agent queue pauses, and the founder
 // sees a plain "paused: your Anthropic spend limit" banner (budget status).
 import { describe, expect, it, afterEach } from "vitest";
-import { openMemoryDb, type Db } from "../support/db";
+import { openMemoryDb, type Db, allowResearchJobs } from "../support/db";
 import { T0, ZONE, wsId, errorTransport } from "../support/cost";
 import { classifyError } from "@/lib/ai/errors";
 import { callModelWithBudget } from "@/lib/cost/guarded";
@@ -36,6 +36,7 @@ describe("AI-15 spend-limit 429 is a stop, never a retry", () => {
   it("makes exactly one call, pauses research jobs and shows the spend-limit banner", async () => {
     db = await openMemoryDb();
     const ws = await wsId(db);
+    await allowResearchJobs(db, ws); // D360: research jobs need step 0
     const { jobId } = await enqueue(db, { ws, kind: "research", payload: { schemaVersion: 1, a: 1 }, runAfterMs: T0 });
     const t = errorTransport(429, SPEND_429);
     const r = await callModelWithBudget(

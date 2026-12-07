@@ -445,6 +445,88 @@ input:not([type]) {
   color: var(--destructive);
 }
 
+/* ---- BP-04a: setup wizard (notice, your company) and Settings -> Your data ---------- */
+.setup-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.setup-eyebrow,
+.setup-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.setup-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.setup-facts dt {
+  font-weight: var(--weight-semibold);
+}
+
+.setup-facts dd {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.setup-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.setup-field input,
+.setup-field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2);
+  font: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+.setup-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.setup-choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.setup-choice input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.setup-text-toggle {
+  align-self: flex-start;
+}
+
+.setup-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
 .empty-status {
   font-weight: var(--weight-semibold);
 }
@@ -458,6 +540,215 @@ input:not([type]) {
 .switcher-list {
   padding-left: var(--space-4);
   margin: var(--space-1) 0;
+}
+
+/* ---- BP-04b: setup steps, Settings -> Basics, Today card and blockers ---------- */
+.muted {
+  color: var(--muted-foreground);
+}
+
+.plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  margin: var(--space-2) 0;
+}
+
+.choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0;
+  margin: var(--space-3) 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.choice input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.choice-desc {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field-inline {
+  flex-direction: row;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.field-inline input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.field input:not([type="checkbox"]),
+.field select {
+  min-height: 40px;
+  padding: var(--space-2);
+  font: inherit;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+.num-input {
+  width: 8rem;
+}
+
+.editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-left: var(--space-5);
+  margin: var(--space-3) 0;
+}
+
+.editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.editor-row > .field:first-child {
+  flex: 1 1 220px;
+}
+
+.locked-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.locked-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.locked-row dt {
+  font-weight: var(--weight-semibold);
+}
+
+.locked-row dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.switch {
+  gap: var(--space-3);
+}
+
+.switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 2px;
+  background: var(--line-strong);
+  border-radius: var(--radius-full);
+}
+
+.switch-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--paper);
+  border-radius: var(--radius-full);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--primary);
+}
+
+.switch[aria-checked="true"] .switch-thumb {
+  transform: translateX(16px);
+}
+
+.appbar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.help-wrap {
+  position: relative;
+}
+
+.help-menu {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  padding: var(--space-2);
+  margin-top: var(--space-1);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+}
+
+.blocker-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.blocker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.blocker-label {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.blocker-reason {
+  flex: 1 1 100%;
+  color: var(--muted-foreground);
+}
+
+.note {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
 }
 
 /* UI-73: reflow at 320 px / 400% zoom — one column, the rail becomes the bottom tab bar. */
@@ -497,7 +788,8 @@ input:not([type]) {
   box-shadow: var(--shadow-overlay);
 }
 
-.report-text {
+.report-text,
+.text-area {
   width: 100%;
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-sans);
@@ -537,5 +829,160 @@ input:not([type]) {
   justify-content: center;
   padding: 0;
   margin: 0;
+  list-style: none;
+}
+
+/* ---- BP-05b: Accounts (tabs, board, filters, list) ------------------------ */
+.accounts-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  max-width: 100%;
+  min-height: 24px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--foreground);
+  border-bottom-color: var(--primary);
+}
+
+.state-chip {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  background: var(--muted);
+  border-radius: var(--radius-full);
+}
+
+.count-lines {
+  padding-left: var(--space-5);
+  margin: var(--space-2) 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  margin: var(--space-4) 0;
+}
+
+.filters .filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.filters select {
+  max-width: 100%;
+  min-height: 24px;
+}
+
+.list-count {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.sort {
+  min-height: 24px;
+  padding: 0;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  color: var(--foreground);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.why-list {
+  padding-left: var(--space-5);
+  margin: var(--space-1) 0;
+  font-weight: var(--weight-regular);
+}
+
+.fit-required {
+  color: var(--muted-foreground);
+}
+
+/* At ≤480 px the list stacks into labelled rows (SCREENS_SPEC §8). */
+@media (max-width: 480px) {
+  .accounts-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .accounts-table,
+  .accounts-table tbody,
+  .accounts-table tr,
+  .accounts-table th,
+  .accounts-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .accounts-table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .accounts-table td {
+    border-bottom: 0;
+  }
+
+  .accounts-table td::before {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
+    content: attr(data-label);
+  }
+}
+
+/* Setup step 0 (BP-05a): customer lists, the CSV import and the shared facts. */
+.step0-list,
+.step0-import {
+  min-width: 0;
+  margin: var(--space-4) 0;
+}
+
+.step0-fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+/* The criteria list (CRIT.override fixture): one criterion per row. */
+.criteria-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  margin: var(--space-3) 0;
   list-style: none;
 }
