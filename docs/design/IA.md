@@ -31,7 +31,7 @@
 | Audit entry | Who approved/sent/changed what | actor, rule version, time | Workspace | F-S8-06 |
 | Task | A dated to-do created by the system or a person | type (not-now, no-show, warm-up, outcome reminder, unmatched reply/meeting, reply check), due, owner | Any object | F-S5-05/07, F-S4-01, F-S6-06 |
 | Commitment | A pre-PMF yes (design partner / pilot / none) | type, date, meeting | Meeting, Segment | F-S6-04 |
-| Sign-off | External approval of ICP, account sample, angles | link, password, expiry, decisions + notes | Workspace | F-S8-13 |
+| Sign-off | External approval of ICP, account sample, angles | shared Drive file, expiry, decisions + notes (D660) | Workspace | F-S8-13 |
 | Invitation | Pending seat (incl. pending Owner) | role, email, expiry | Workspace | F-S8-01/04 |
 | Data request | Data-subject access/delete | person, type, received date, 30-day due, status | Workspace | F-S9-05 |
 | Notification preference | Per user digest time and real-time list | settings | Member | F-S9-04 |
