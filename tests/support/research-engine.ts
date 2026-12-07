@@ -146,6 +146,15 @@ export async function insertClaim(db: Db, ws: string, sourceId: string, cols: Re
     source_id: sourceId,
     ...cols,
   };
+  // BP-03b's schema: a found excerpt carries its offsets into the snapshot and when it was
+  // checked (D361). Taken from the stored snapshot, so the row is what the quote checker writes.
+  if (row.excerpt_found === true && row.quote_start === undefined) {
+    const snap = await db.query<{ t: string | null }>("select snapshot_text as t from sources where id = $1", [sourceId]);
+    const start = (snap.rows[0]?.t ?? "").indexOf(String(row.quote));
+    row.quote_start = Math.max(0, start);
+    row.quote_end = Math.max(0, start) + String(row.quote).length;
+    row.checked_at = row.checked_at ?? daysAgo(0);
+  }
   const keys = Object.keys(row);
   const r = await db.raw.query<{ id: string }>(
     `insert into evidence_claims (${keys.join(", ")}) values (${keys.map((_, i) => `$${i + 1}`).join(", ")}) returning id`,

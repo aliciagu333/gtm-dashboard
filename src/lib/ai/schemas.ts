@@ -72,6 +72,44 @@ export const REQUEST_SHAPES: RequestShape[] = [
       },
     },
   },
+  {
+    // Agent 3's judge (BP-05a, AI-09): an array of {criterion, state, card_ids}, never a map.
+    name: "researcher_criteria",
+    schema: {
+      type: "object",
+      required: ["results"],
+      properties: {
+        results: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["criterion", "state", "card_ids"],
+            properties: {
+              criterion: { type: "integer" },
+              state: { type: "string", enum: ["met", "not_met", "unknown"] },
+              card_ids: { type: "array", items: { type: "string" } },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: "research_plan",
+    schema: { type: "object", required: ["queries"], properties: { queries: { type: "array", items: { type: "string" } } } },
+  },
+  {
+    name: "verifier_judgment",
+    schema: { type: "object", required: ["answer"], properties: { answer: { type: "string", enum: ["yes", "no", "cant_tell"] } } },
+  },
+  {
+    name: "step0_pattern",
+    schema: {
+      type: "object",
+      required: ["facts"],
+      properties: { facts: { type: "array", items: { type: "object", required: ["text"], properties: { text: { type: "string" } } } } },
+    },
+  },
 ];
 
 export interface Complexity {
