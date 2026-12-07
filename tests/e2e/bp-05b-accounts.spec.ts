@@ -388,6 +388,10 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
   test("2,000 accounts on the production build: the list renders within the LCP budget and a sort responds within the INP budget (UI-92)", async ({ page }) => {
     // @spec: prompts/BP-05b-accounts-screens.md AT8 "Given 2,000 seeded accounts When the list loads on the production build Then the performance budget holds"; UI-92
     const errors = await open(page, at("bulk_2000"));
+    // Measure a real load of the list, not the one-time database creation and fixture seeding
+    // of the first visit (cold: ~6.6 s for 3 accounts and for 2,000 alike), D370.
+    await page.reload();
+    await waitForStorage(page);
     await expect(list(page).locator('tbody [data-contract="LIST.row"]').first()).toBeVisible();
     const loadedMs = await page.evaluate(() => performance.now());
     expect(loadedMs, `first row after ${loadedMs.toFixed(0)} ms`).toBeLessThanOrEqual(BUDGETS.lcpMs);

@@ -76,7 +76,7 @@ const SIGNAL_WORDS: Record<string, string> = {
 const STRENGTH_ORDER: Record<Strength, number> = { None: 0, Some: 1, Strong: 2 };
 const DAY_MS = 86_400_000;
 
-interface Raw {
+export interface Raw {
   id: string;
   name: string;
   status: string;
@@ -95,7 +95,7 @@ interface Raw {
   last_contacted_age_ms: number | null;
 }
 
-interface Ranked extends Raw {
+export interface Ranked extends Raw {
   rank: number;
   why: [string, string, string];
 }
@@ -106,7 +106,7 @@ async function readRaw(db: Db, ws: string, segmentId: string | null | undefined)
   const trigger = stage ? (TRIGGER_POSITION[stage] ?? 0) : 0;
   const r = await db.query<Raw>(
     `with active as (
-       select c.id as criterion_id, c.position
+       select c.id as criterion_id, c.position, c.required
          from agent_configs g
          join workspaces w on w.id = g.workspace_id and w.current_stage = g.stage
          join icp_criteria c on c.rubric_id = g.rubric_id
@@ -161,8 +161,14 @@ async function readRaw(db: Db, ws: string, segmentId: string | null | undefined)
         group by h.account_id
      ),
      req as (
-       select f.account_id, f.required_met, f.required_total, f.criteria_total
-         from account_fit f where f.workspace_id = $1
+       -- Same rule as the account_fit view (met = a sourced card inside its window), computed
+       -- here from the rows already read instead of a second pass over every check.
+       select m.account_id, count(distinct m.position) filter (where act.required)::int as required_met
+         from met m join active act on act.position = m.position
+        group by m.account_id
+     ),
+     totals as (
+       select count(*)::int as criteria_total, (count(*) filter (where required))::int as required_total from active
      ),
      owners as (
        select user_id from memberships where workspace_id = $1 and role = 'owner' and user_id is not null
@@ -172,9 +178,9 @@ async function readRaw(db: Db, ws: string, segmentId: string | null | undefined)
                  when a.owner_user_id in (select user_id from owners) then 'you'
                  else 'teammate' end as owner_kind,
             coalesce(g.met, 0) as met,
-            coalesce(q.criteria_total, (select count(*)::int from active)) as criteria_total,
+            (select criteria_total from totals) as criteria_total,
             coalesce(q.required_met, 0) as required_met,
-            coalesce(q.required_total, 0) as required_total,
+            (select required_total from totals) as required_total,
             (extract(epoch from g.newest_met) * 1000)::float8 as newest_met_ms,
             coalesce(g.trigger_met, false) as trigger_met,
             coalesce(g.hosts, 0) as hosts,
@@ -228,7 +234,7 @@ function ageWords(ms: number): string {
 
 /** Three distinct reasons in words: the verified count, the trigger ("Why now"), freshness. */
 function whyOf(r: Raw, stage: string | null, nowMsValue: number): [string, string, string] {
-  const first = r.met === 1 ? `Meets 1 of ${r.criteria_total} checks, each backed by a source` : `Meets ${r.met} of ${r.criteria_total} checks, each backed by a source`;
+  const first = r.met === 0 ? `Meets 0 of ${r.criteria_total} checks: none verified by a source yet` : r.met === 1 ? `Meets 1 of ${r.criteria_total} checks, each backed by a source` : `Meets ${r.met} of ${r.criteria_total} checks, each backed by a source`;
   const sig = signalWord(r.signal);
   let second: string;
   if (r.trigger_met) second = sig ? `Why now: ${sig.toLowerCase()} recently, a buying trigger for your stage` : "Why now: a recent buying trigger for your stage";
@@ -323,17 +329,36 @@ function columnCompare(key: SortKey, a: Ranked, b: Ranked, stage: string | null)
   }
 }
 
+/** One read of a list (rank order, rows built once): sort and filter it without the database. */
+export interface AccountListData {
+  stage: string | null;
+  items: readonly ListItem[];
+}
+/** An account row plus what its columns sort and filter on (opaque to the screen). */
+export type ListItem = Ranked & { row: AccountRow };
+
+export async function readAccountList(db: Db, ws: string, opts: { segmentId?: string | null } = {}): Promise<AccountListData> {
+  const { stage, rows } = await ranked(db, ws, opts.segmentId);
+  return { stage, items: rows.map((r) => ({ ...r, row: toRow(r, stage) })) };
+}
+
+/** Sort and filter a list already read: pure and fast, so a header click responds at once. */
+export function viewAccountList(data: AccountListData, opts: { sort?: ListOptions["sort"]; filter?: ListFilter } = {}): { rows: AccountRow[]; total: number } {
+  const sort = opts.sort ?? null;
+  if (sort && !SORT_KEYS.includes(sort.key)) throw new Error(`Unknown sort column: ${String(sort.key)}`);
+  if (sort && sort.dir !== "asc" && sort.dir !== "desc") throw new Error(`Unknown sort direction: ${String(sort.dir)}`);
+  const filtered = opts.filter ? data.items.filter((r) => passes(r, opts.filter!)) : [...data.items];
+  if (sort) {
+    const sign = sort.dir === "asc" ? 1 : -1;
+    // Ties keep rank order in both directions, so a sort is stable and predictable.
+    filtered.sort((a, b) => sign * columnCompare(sort.key, a, b, data.stage) || a.rank - b.rank);
+  }
+  return { rows: filtered.map((r) => r.row), total: filtered.length };
+}
+
 /** The account list: rank order by default; any column sorts (asc/desc) and filters. */
 export async function listAccounts(db: Db, ws: string, opts: ListOptions = {}): Promise<{ rows: AccountRow[]; total: number }> {
   const sort = opts.sort ?? null;
   if (sort && !SORT_KEYS.includes(sort.key)) throw new Error(`Unknown sort column: ${String(sort.key)}`);
-  if (sort && sort.dir !== "asc" && sort.dir !== "desc") throw new Error(`Unknown sort direction: ${String(sort.dir)}`);
-  const { stage, rows } = await ranked(db, ws, opts.segmentId);
-  const filtered = opts.filter ? rows.filter((r) => passes(r, opts.filter!)) : rows;
-  if (sort) {
-    const sign = sort.dir === "asc" ? 1 : -1;
-    // Ties keep rank order in both directions, so a sort is stable and predictable.
-    filtered.sort((a, b) => sign * columnCompare(sort.key, a, b, stage) || a.rank - b.rank);
-  }
-  return { rows: filtered.map((r) => toRow(r, stage)), total: filtered.length };
+  return viewAccountList(await readAccountList(db, ws, { segmentId: opts.segmentId }), { sort, filter: opts.filter });
 }

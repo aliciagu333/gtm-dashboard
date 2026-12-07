@@ -62,6 +62,8 @@
     { "id": "LIST.row", "route": "/accounts", "roles": ["owner"] },
     { "id": "LIST.rank.why", "route": "/accounts", "roles": ["owner"] },
     { "id": "RESEARCH.more", "route": "/accounts", "roles": ["owner"] },
+    { "id": "LIST.more", "route": "/accounts", "roles": ["owner"] },
+    { "id": "LIST.retry", "route": "/accounts", "roles": ["owner"] },
     { "id": "CMP.info", "route": "/gallery", "non_production": true },
     { "id": "CMP.disclosure.sequence", "route": "/gallery", "non_production": true },
     { "id": "CMP.disclosure.criteria", "route": "/gallery", "non_production": true },

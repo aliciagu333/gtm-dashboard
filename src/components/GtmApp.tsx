@@ -56,6 +56,8 @@ interface OpenQuestion {
 // demand and stays out of the first-load bundle (UI-92 performance budget).
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
+// BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
+const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
@@ -68,7 +70,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -118,6 +120,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
   const [setupView, setSetupView] = useState<SetupView | null>(null);
+  // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
+  const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  const [accountName, setAccountName] = useState<string | null>(null);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -247,6 +252,20 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           if (cancelled) return;
           setSetupView(view);
           setPlain(view.plain);
+        }
+        // Accounts (BP-05b): e2e fixtures (accounts, spend) before the screen reads anything.
+        if (page === "accounts" || page === "account") {
+          if (cfg) {
+            await (await import("@/lib/app/accounts-view")).seedAccountsForE2E(db, wsStage, cfg);
+            const cv = await import("@/lib/app/cost-view");
+            await cv.seedCostForE2E(db, wsStage, cfg, nowMs(), cv.founderZone());
+          }
+          if (page === "account") {
+            const id = new URLSearchParams(window.location.search).get("id") ?? "";
+            const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [wsStage, id]);
+            if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
+          }
+          if (!cancelled) setAccountsWs(wsStage);
         }
         setReady(true);
         await refreshChip();
@@ -893,6 +912,50 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         <TabBar role="owner" current="settings" />
       </div>
     </div>
+    );
+  }
+
+  if (page === "accounts" || page === "account") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="accounts"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {page === "accounts" ? (
+              !ready || !accountsWs || !dbRef.current ? (
+                <>
+                  <h1>Accounts</h1>
+                  <StatusLine message="Loading your accounts…" />
+                </>
+              ) : (
+                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} failFirstRead={!!cfgRef.current?.failAccountsRead} />
+              )
+            ) : (
+              <>
+                <h1 className="wrap">{accountName ?? (ready ? "Account not found" : "Account")}</h1>
+                <p className="wrap">The full account page, with its people and evidence, arrives in a later update.</p>
+                <p>
+                  <a href="/accounts">Back to Accounts</a>
+                </p>
+              </>
+            )}
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="accounts" />
+        </div>
+      </div>
     );
   }
 
