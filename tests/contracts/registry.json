@@ -83,6 +83,13 @@
     { "id": "PIPE.close", "route": "/meetings", "roles": ["owner"] },
     { "id": "SLIP.action", "route": "/", "roles": ["owner"] },
     { "id": "PROOF.save", "route": "/meetings", "roles": ["owner"] },
-    { "id": "PROOF.permission", "route": "/meetings", "roles": ["owner"] }
+    { "id": "PROOF.permission", "route": "/meetings", "roles": ["owner"] },
+    { "id": "LESSON.keep", "route": "/", "roles": ["owner"] },
+    { "id": "LESSON.undo", "route": "/", "roles": ["owner"] },
+    { "id": "RULE.prompt.act", "route": "/accounts", "roles": ["owner"] },
+    { "id": "RULE.threshold.edit", "route": "/settings", "roles": ["owner"] },
+    { "id": "NORTH.settings", "route": "/", "roles": ["owner"] },
+    { "id": "NORTH.table", "route": "/", "roles": ["owner"] },
+    { "id": "LESSONS.tab", "route": "/accounts", "roles": ["owner"] }
   ]
 }
