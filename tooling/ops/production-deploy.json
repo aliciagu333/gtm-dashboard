@@ -1,0 +1,4 @@
+{
+  "comment": "D202: production deploy is paused until the final check. Staging keeps deploying every merge. To turn production on, set enabled to true in a one-line PR after the final check passes (docs/BUILD_CHANGES_LOG.md).",
+  "enabled": false
+}

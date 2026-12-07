@@ -76,9 +76,23 @@ jobs:
         if: steps.deploy.outputs.skipped != 'true'
         run: node tooling/ops/smoke.mjs --url https://gtm-dashboard-staging.pages.dev --env staging --version "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
 
+  # D202: production stays paused until the final check; tooling/ops/production-deploy.json says
+  # whether it is on. A skipped production job deploys nothing and fails nothing.
+  production-flag:
+    name: switch for the production deploy
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.flag.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - id: flag
+        run: |
+          echo "enabled=$(node -p "require('./tooling/ops/production-deploy.json').enabled === true")" >> "$GITHUB_OUTPUT"
+
   production:
     name: deploy production
-    needs: [staging]
+    needs: [staging, production-flag]
+    if: ${{ needs.production-flag.outputs.enabled == 'true' }}
     runs-on: ubuntu-latest
     environment:
       name: production
