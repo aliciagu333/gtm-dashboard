@@ -26,6 +26,7 @@ import { Rail } from "./ds/Rail";
 import { TabBar } from "./ds/TabBar";
 import { ActivityLog } from "./ds/ActivityLog";
 import { StatusLine } from "./ds/StatusLine";
+import { NameText } from "./ds/NameText";
 import { MoveScreen } from "./ds/MoveScreen";
 import { AiKeyPanel } from "./ds/AiKeyPanel";
 import { AgentQuestion } from "./ds/AgentQuestion";
@@ -38,6 +39,7 @@ import type { SetupView, TodayView } from "@/lib/app/stage-view";
 import type { ActiveConfig } from "@/lib/stage/config";
 import type { SalesCycle, Traction } from "@/lib/stage/seed";
 import type { BlockerId } from "@/lib/setup/blockers";
+import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
@@ -122,7 +124,19 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [setupView, setSetupView] = useState<SetupView | null>(null);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
+  // The account page shows the name the list remembered at once, before storage opens.
+  useEffect(() => {
+    if (page !== "account") return;
+    try {
+      const id = new URLSearchParams(window.location.search).get("id") ?? "";
+      const cached = sessionStorage.getItem(`gtm-account-name:${id}`);
+      if (cached) setAccountName(cached);
+    } catch {
+      /* storage blocked: the name comes from the database */
+    }
+  }, [page]);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -264,6 +278,15 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             const id = new URLSearchParams(window.location.search).get("id") ?? "";
             const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [wsStage, id]);
             if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
+          }
+          if (page === "accounts") {
+            const { loadAccountsInitial } = await import("@/lib/app/accounts-initial");
+            const initial = await loadAccountsInitial(db, wsStage, {
+              search: window.location.search,
+              locale: navigator.language || "en-US",
+              failRead: !!cfg?.failAccountsRead,
+            });
+            if (!cancelled) setAccountsInitial(initial);
           }
           if (!cancelled) setAccountsWs(wsStage);
         }
@@ -940,11 +963,11 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                   <StatusLine message="Loading your accounts…" />
                 </>
               ) : (
-                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} failFirstRead={!!cfgRef.current?.failAccountsRead} />
+                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
               )
             ) : (
               <>
-                <h1 className="wrap">{accountName ?? (ready ? "Account not found" : "Account")}</h1>
+                <h1 className="wrap">{accountName ? <NameText text={accountName} /> : ready ? "Account not found" : "Account"}</h1>
                 <p className="wrap">The full account page, with its people and evidence, arrives in a later update.</p>
                 <p>
                   <a href="/accounts">Back to Accounts</a>

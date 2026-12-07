@@ -47,3 +47,8 @@
 - Playwright strict mode refuses `getByRole("status")` when a page has two role=status elements: keep one status line per screen (D353).
 - Writing test files through the editor tool can turn `​`-style escapes into the literal invisible characters; after writing red-team or Unicode tests, scan for code points above U+007F and keep them as escapes (D321).
 - A consumer prompt can merge its provider's in-progress branch (merge, never rebase) to build and test against real code before the provider lands; tests then fail only for the consumer's own missing modules (D322).
+- A perf e2e that seeds its fixture on the first visit times database creation, not the screen: reload once after seeding, then measure (D370).
+- `getByLabel(/^Owner$/)` misses a `<select>` wrapped inside its `<label>` (the label text then includes the options): use `<label htmlFor>` next to the select.
+- Build ahead of an unmerged prompt: a local, git-excluded shim of its missing module lets your tests run; never commit it, and re-run against the real module once it lands.
+- "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
+- E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).

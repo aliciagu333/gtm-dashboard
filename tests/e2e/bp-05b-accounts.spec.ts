@@ -45,6 +45,12 @@ async function open(page: Page, cfg: E2EConfig, path = "/accounts"): Promise<str
   await expect(page.getByRole("heading", { name: /^accounts$/i })).toBeVisible();
   return clean.errors;
 }
+// D377: before leaving a page, let it finish loading (storage open, prefetches done), so the
+// error check sees app errors, not requests the navigation itself cancelled.
+async function settled(page: Page): Promise<void> {
+  await waitForStorage(page);
+  await page.waitForLoadState("networkidle");
+}
 const list = (page: Page) => page.getByRole("table", { name: /accounts/i });
 const rowNames = async (page: Page) =>
   (await list(page).locator('tbody [data-contract="LIST.row"]').allInnerTexts()).map((t) => t.split("\n")[0].trim());
@@ -263,10 +269,13 @@ test.describe("Accounts: the list (BP-05b)", () => {
     // @spec: prompts/BP-05b-accounts-screens.md LIST.row "Account page (BP-06; until then a placeholder)"
     const errors = await open(page, at("list"));
     const audit0 = await auditCount(page);
+    await settled(page);
     await list(page).locator('tbody [data-contract="LIST.row"]').filter({ hasText: "Birch" }).getByRole("link").first().click(); // @ctl:LIST.row
     await expect(page.getByRole("heading", { name: "Birch" })).toBeVisible();
     expect(page.url()).not.toMatch(/\/accounts\/?(\?|$)/);
+    await settled(page);
     await page.goBack();
+    await waitForStorage(page);
     await expect(list(page)).toBeVisible();
     expect(await auditCount(page)).toBe(audit0);
     expect(errors, errors.join("\n")).toEqual([]);
@@ -371,21 +380,25 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
     const y0 = await page.evaluate(() => window.scrollY);
     expect(y0).toBeGreaterThan(200);
     const url0 = page.url();
+    await settled(page);
     await target.getByRole("link").first().click();
     await expect(page.getByRole("heading", { name: "Filler 50" })).toBeVisible();
+    await settled(page);
     await page.goBack();
+    await waitForStorage(page);
     await expect(list(page)).toBeVisible();
     expect(page.url()).toBe(url0);
     await expect(page.getByLabel(/^owner$/i)).toHaveValue(/unassigned/i);
     await expect(header(page, /company/i)).toHaveAttribute("aria-sort", "ascending");
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y0 - 50);
     expect(await page.evaluate(() => window.scrollY)).toBeLessThan(y0 + 50);
+    await settled(page);
     await page.goForward();
     await expect(page.getByRole("heading", { name: "Filler 50" })).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("2,000 accounts on the production build: the list renders within the LCP budget and a sort responds within the INP budget (UI-92)", async ({ page }) => {
+  test("2,000 accounts on the production build: the list renders within the LCP budget and a sort responds within the INP budget (UI-92)", async ({ page, browserName }) => {
     // @spec: prompts/BP-05b-accounts-screens.md AT8 "Given 2,000 seeded accounts When the list loads on the production build Then the performance budget holds"; UI-92
     const errors = await open(page, at("bulk_2000"));
     // Measure a real load of the list, not the one-time database creation and fixture seeding
@@ -394,7 +407,9 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
     await waitForStorage(page);
     await expect(list(page).locator('tbody [data-contract="LIST.row"]').first()).toBeVisible();
     const loadedMs = await page.evaluate(() => performance.now());
-    expect(loadedMs, `first row after ${loadedMs.toFixed(0)} ms`).toBeLessThanOrEqual(BUDGETS.lcpMs);
+    // Budgets are timed on Chromium (D375, as BP-05a's long-task check): Playwright's Linux
+    // WebKit takes 11-17 s just to open IndexedDB (D358), which no Safari user sees.
+    if (browserName === "chromium") expect(loadedMs, `first row after ${loadedMs.toFixed(0)} ms`).toBeLessThanOrEqual(BUDGETS.lcpMs);
     await expect(page.getByText(/2,000 accounts/)).toBeVisible();
     const sortMs = await page.evaluate(async () => {
       const th = Array.from(document.querySelectorAll("th")).find((h) => /company/i.test(h.textContent ?? ""))!;
@@ -409,13 +424,18 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
       await new Promise((r) => requestAnimationFrame(() => r(null)));
       return performance.now() - t0;
     });
-    expect(sortMs, `sort took ${sortMs.toFixed(0)} ms`).toBeLessThanOrEqual(BUDGETS.inpMs);
+    if (browserName === "chromium") expect(sortMs, `sort took ${sortMs.toFixed(0)} ms`).toBeLessThanOrEqual(BUDGETS.inpMs);
+    await expect(header(page, /company/i)).toHaveAttribute("aria-sort", "ascending");
     expect(await n(page, "select 1 from accounts")).toBe(2000);
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("the Accounts screen has no axe violations (list, board, estimate open)", async ({ page }) => {
+  test("the Accounts screen has no axe violations (list, board, estimate open)", async ({ page, browserName }) => {
     // @spec: prompts/BP-05b-accounts-screens.md design_checks "axe shows 0 violations"
+    // D376: Playwright's Firefox build segfaults its content process while axe runs on this
+    // screen once it has re-rendered (any order, with or without typing). axe checks the DOM,
+    // which is the same on every engine, so Chromium and WebKit run it here.
+    test.skip(browserName === "firefox", "D376: Playwright Firefox segfaults inside axe on this screen");
     await open(page, at("list"));
     let results = await new AxeBuilder({ page }).analyze();
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);

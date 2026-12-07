@@ -11,10 +11,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import { readAccountList, viewAccountList, type AccountListData, type AccountRow, type SortKey } from "@/lib/accounts/list";
+import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import type { SegmentCard, SegmentDecision, SegmentState } from "@/lib/accounts/segments";
 import type { BulkEstimate } from "@/lib/cost/estimate";
 import { DEFAULT_LIST_STATE, listStateFromSearch, listStateToSearch, type ListState } from "@/lib/accounts/url-state";
-import { formatCount } from "@/lib/ui/format-number";
+import { formatCount, formatUsdUpTo } from "@/lib/ui/format-number";
 import { formatShortDate } from "@/lib/ui/format-date";
 import { Button } from "@/components/ds/Button";
 import { NameText } from "@/components/ds/NameText";
@@ -57,29 +58,31 @@ export function AccountsScreen({
   ws,
   zone,
   nowMs,
-  failFirstRead,
+  initial,
 }: {
   db: Db;
   ws: string;
   zone: string;
   nowMs: () => number;
-  failFirstRead?: boolean;
+  /** What the app read before it marked storage ready, so the first paint is the real list. */
+  initial?: AccountsInitial | null;
 }) {
   const ctx: ActionContext = useMemo(() => ({ role: "owner", ws, actorId: null }), [ws]);
   const locale = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
   const [state, setState] = useState<ListState>(() =>
     typeof window === "undefined" ? DEFAULT_LIST_STATE : listStateFromSearch(window.location.search),
   );
-  const [board, setBoard] = useState<{ stage: string | null; segments: SegmentCard[] } | null>(null);
-  const [data, setData] = useState<AccountListData | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [board, setBoard] = useState<{ stage: string | null; segments: SegmentCard[] } | null>(initial?.board ?? null);
+  const [data, setData] = useState<AccountListData | null>(initial && initial.list !== "error" ? initial.list : null);
+  const [loadError, setLoadError] = useState(initial?.list === "error");
   const [shown, setShown] = useState(PAGE);
   const [status, setStatus] = useState("");
   const [confirm, setConfirm] = useState<{ segmentId: string; d: SegmentDecision } | null>(null);
   const [undo, setUndo] = useState<{ segmentId: string; previous: SegmentState; message: string } | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [deciding, setDeciding] = useState(false);
-  const failRef = useRef(!!failFirstRead);
+  const skipBoardRef = useRef(!!initial);
+  const skipListRef = useRef(!!initial);
   const restoredRef = useRef(false);
 
   const segments = board?.segments ?? [];
@@ -108,26 +111,29 @@ export function AccountsScreen({
   const loadList = useCallback(async () => {
     setLoadError(false);
     try {
-      if (failRef.current) {
-        failRef.current = false;
-        throw new Error("accounts read failed (test)");
-      }
       setData(await readAccountList(db, ws, { segmentId }));
-    } catch (e) {
-      console.error(e);
+    } catch {
       setData(null);
       setLoadError(true);
     }
   }, [db, ws, segmentId]);
 
   useEffect(() => {
+    if (skipBoardRef.current) {
+      skipBoardRef.current = false;
+      return;
+    }
     void loadBoard();
   }, [loadBoard]);
 
   useEffect(() => {
     if (!board) return;
+    if (skipListRef.current) {
+      skipListRef.current = false;
+      if (initial && initial.segmentId === segmentId) return;
+    }
     void loadList();
-  }, [board, loadList]);
+  }, [board, loadList, initial, segmentId]);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -157,12 +163,12 @@ export function AccountsScreen({
 
   const onDecide = async () => {
     if (!confirm || !current) return;
-    const { decideSegment } = await import("@/lib/accounts/segments");
     const previous = current.state;
     const chosen = confirm;
-    // Close the confirm at once; the buttons stay hidden until the board reloads.
+    // Close the confirm at once (before any await); the buttons stay hidden until the board reloads.
     setConfirm(null);
     setDeciding(true);
+    const { decideSegment } = await import("@/lib/accounts/segments");
     const r = await decideSegment(db, ctx, { segmentId: chosen.segmentId, decision: chosen.d, idempotencyId: idem("seg") });
     if (!r.ok) {
       setStatus(r.message);
@@ -504,7 +510,17 @@ function AccountRowView({
   return (
     <tr data-contract="LIST.row">
       <th scope="row" className="wrap" data-label="Company">
-        <a href={`/accounts/view?id=${encodeURIComponent(r.accountId)}`}>
+        <a
+          href={`/accounts/view?id=${encodeURIComponent(r.accountId)}`}
+          onClick={() => {
+            // The account page shows the name at once, before storage opens (it re-reads it).
+            try {
+              sessionStorage.setItem(`gtm-account-name:${r.accountId}`, r.company);
+            } catch {
+              /* storage blocked: the page reads the name from the database instead */
+            }
+          }}
+        >
           <NameText text={r.company} />
         </a>
         <div>
@@ -597,7 +613,6 @@ function ResearchMore({
     }
   };
 
-  const usd = (n: number) => `$${(Math.ceil(n * 100) / 100).toFixed(2)}`;
   return (
     <div className="research-more">
       <Button contract="RESEARCH.more" primary ariaExpanded={open} ariaControls="research-more-panel" onClick={onOpen}>
@@ -621,10 +636,10 @@ function ResearchMore({
               <label className="stack">
                 <span>How many accounts</span>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min={1}
-                  max={500}
+                  pattern="[0-9]*"
+                  autoComplete="off"
                   value={count}
                   onChange={(e) => {
                     setCount(e.target.value);
@@ -638,7 +653,7 @@ function ResearchMore({
                 <>
                   <p className="wrap">
                     Research {estimate.accepted < estimate.requested ? `${estimate.accepted} of ${estimate.requested}` : estimate.accepted} accounts.
-                    Estimated cost: up to {usd(estimate.usd)} (our estimate). It counts against your daily limit.
+                    Estimated cost: up to {formatUsdUpTo(estimate.usd)} (our estimate). It counts against your daily limit.
                   </p>
                   {estimate.cappedReason ? <p className="wrap">{estimate.cappedReason}</p> : null}
                 </>
