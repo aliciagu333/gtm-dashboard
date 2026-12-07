@@ -18,7 +18,7 @@ Each section is owned by the thread that rewrote that batch of prompts. Add a li
 
 ### BP-08 review queue
 - Empty deck, one item, 30 items at 320 px, a card that disappears while open, slow network, two tabs with remapped keys. Tier 2 (the two-tab "Already reviewed" and key-repeat cases stay Tier 1 in the prompt).
-- Invalid nesting and focus obscured by sticky bars (UI-34, UI-71); performance budget beyond the 200 ms card render (UI-92). Tier 2.
+- Invalid nesting and focus obscured by sticky bars (UI-34, UI-71); extra per-screen timing beyond the 200 ms card render. Tier 2 (UI-92 itself stays Tier 1 via BP-02).
 
 ### BP-09 owner approval
 - Network failure mid-batch beyond the all-or-nothing-per-account test; an account that loses its trigger while the summary is open; an edit in another tab during approval beyond the GC-A2 test. These touch approvals, so they are Tier 1 the moment a real bug shows: promote with tests.

@@ -6,7 +6,7 @@ Status: approved, rewritten lean (D382, Alicia 2026-12-07; was reviewed D120, D1
 Lean mode (D197, D382): this prompt is Tier 1 almost end to end (approvals, notifications to self, mutation scope). Nothing is dropped: all tests-first, all contract rows with e2e, mutation scope on `src/lib/approval/**`. Only the stage-switch question UI and toast wording are Tier 2. Rare cases (network failure mid-batch, an account losing its trigger while the summary is open) beyond the tests below: docs/HARDENING_BACKLOG.md (BP-09 section). Do not read DECISIONS.md or BUG_PREVENTION.md whole.
 
 <critical>
-- Only the workspace Owner, signed in with Google in this browser and acting through a click, can create an approval; the approval function in the database worker refuses jobs, agents and anything else. Replies are never bulk-approved.
+- Only the workspace Owner, signed in with Google in this browser and acting through a click, can create an approval; the approval function in the database worker refuses jobs, agents and anything else. Send approval is never delegable and replies are never bulk-approved.
 - An approval covers exactly the content the Owner saw (content hash computed by the database worker from stored content); any later edit voids it for every unsent step.
 - Bulk approve only covers accounts that meet 7+ of 10, have a fresh trigger (≤30 days), every required criterion and sourced Why rows; unusual items are held back; the summary always comes first.
 - One founder per workspace (D118).
@@ -35,7 +35,7 @@ In:
 - Bulk approve: Owner only; eligibility and hold-backs as in <critical>; summary lists companies, people, emails, LinkedIn steps, first and last start dates under the cap; focus to its heading; "Approve N" or "Approve N−1" with reasons; all-or-nothing per account, failed account excluded and named.
 - Notifications: in-app list and browser notifications; optional email to the founder's own address via BP-03e's Gmail adapter, recipient always the signed-in founder, never anyone in `people` (lint + database test). BP-23 adds digests.
 - Stage switch: each active account gets one "Keep or redraft for {stage}?" question; approved text keeps going unchanged.
-Out: scheduling and sending (BP-12a/b); reply approval cards (BP-15); Send to {Owner}, proposals, delegation (BP-32); sign-off links (BP-33).
+Out: nudges and "Prepared by" (BP-32); scheduling and sending (BP-12a/b); reply approval cards (BP-15); Send to {Owner}, proposals, delegation (BP-32); sign-off links (BP-33).
 </scope>
 
 <steps>
@@ -47,18 +47,19 @@ Out: scheduling and sending (BP-12a/b); reply approval cards (BP-15); Send to {O
 | Control | Then |
 |---|---|
 | DECK.approve "Approve" (A) | approvals row with content hash, steps approved, audit; changed since shown → "This changed. Review again"; network failure → nothing marked approved |
-| DECK.undo "Undo" | approvals.undone_at, steps back; after first send: no Undo, plain reason |
+| DECK.undo "Undo" (Owner only) | approvals.undone_at, steps back; after first send: no Undo, plain reason |
 | DECK.evidence.open | review_actions.opened_evidence; enables Approve |
 | BULK.open "Approve all" | summary, focus on heading; hidden with <2 eligible |
 | BULK.confirm "Approve N" | "N approved, M held back"; changed accounts excluded and named |
 | BULK.cancel / Esc | nothing approved; focus back on "Approve all" |
-| STAGE.keep_redraft | Tier 2 (`"tier": 2`): Keep changes nothing; Redraft creates a new draft needing approval; expired → keep |
+| STAGE.keep_redraft | Keep changes nothing; Redraft creates a new draft needing approval for unsent steps; expired → keep. Tier 2 for the question UI; the "approved text unchanged" and "Redraft needs re-approval" cases are Tier 1 tests |
 
 <acceptance_tests>
 All Tier 1 except the last item (tests first, unchanged):
 - Approval from a job, an agent, or a page without the signed-in Owner's click is refused and writes no row (GC-A1); a background job calling the function or inserting an approval row directly is rejected by the database (GC-A6).
 - Sequence approved with step 1 sent, step 3 edited in any tab: steps 2–4 blocked until the Owner re-approves version n+1 with a diff (GC-A2).
-- Account at 6 of 10, without a fresh trigger, or missing a required criterion is not bulk-approved (GC-A4); regulated workspace with one unknown-compliance account shows "Approve N−1" and "Compliance not verified"; new segments, others' edits and unusual items are held back (GC-A5); a tier A account without a fresh trigger is never in bulk.
+- Account at 6 of 10, without a fresh trigger, or missing a required criterion is not bulk-approved (GC-A4); regulated workspace with one unknown-compliance account shows "Approve N−1" and "Compliance not verified"; new segments, others' edits and unusual items are held back (GC-A5); a tier A account without a fresh trigger is never in bulk and never sends without the Owner's own approval (F-S2-20).
+- Regenerating a draft voids any approval of it (Tier 1: BP-07 and BP-08 only return it to "Needs review"; this prompt owns the voiding).
 - Undo before the first send: nothing sends; after the first send: no Undo (GC-A9).
 - Unusual item with evidence unopened: Approve disabled.
 - Toast names day, time in the recipient's zone and person; every Skip has a reason.
@@ -66,10 +67,10 @@ All Tier 1 except the last item (tests first, unchanged):
 - Bulk where one account fails mid-way: it is excluded and named, others approved, none half-approved (DB-46); 12 eligible accounts: summary always first, lists every company, person, email, LinkedIn step, start dates keep each day within the mailbox cap.
 - Cancel or Esc in the summary approves nothing and returns focus.
 - An approval creates one in-app notification; email-to-self whose recipient is not the signed-in founder, or is in `people`, is refused and the lint fails on any other route (D116).
-- Tier 2: stage switch with 3 active approved accounts gives each one "Keep or redraft for {stage}?" and approved text is unchanged (D104).
+- Stage switch with 3 active approved accounts: approved text is unchanged and a Redraft needs re-approval (D104, Tier 1); each account gets one "Keep or redraft for {stage}?" question (Tier 2).
 </acceptance_tests>
 
-Tests-ahead branch tests-ahead/bp-09 (8b98916, stacked on bp-08): all of it counts as Tier 1 except the bp-09-notify-stage cases for the stage-switch question UI and UI-44 toast announcing, which are Tier 2 hardening; drop them if unfinished.
+Tests-ahead branch tests-ahead/bp-09 (8b98916, stacked on bp-08): all of it counts as Tier 1 except the bp-09-notify-stage cases for the stage-switch question UI states and UI-44 toast announcing, which are Tier 2 hardening; drop them if unfinished.
 
 <checks>
 Paste command and output: `pnpm verify:fast`; `pnpm verify:full` once on the final tree; `python3 scripts/bugs_for.py BP-09 --check`; `python3 scripts/validate_context.py`.

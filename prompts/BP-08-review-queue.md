@@ -17,7 +17,7 @@ Feature IDs covered: F-S1-10, F-S3-06, F-S3-07, F-S3-08, F-S3-09, F-S3-10, F-S3-
 </context>
 
 <bug_guards>
-Run `python3 scripts/bugs_for.py BP-08` (prints only this prompt's rows). Tier 1 rows need a test before the code: UI-04, UI-07, UI-39, UI-41, UI-42, UI-52, CC-11, CC-13, UI-35. Tier 2 rows are a reviewer checklist, not tests.
+Run `python3 scripts/bugs_for.py BP-08` (prints only this prompt's rows). Tier 1 rows need a test before the code: UI-04, UI-07, UI-39, UI-41, UI-42, UI-52, CC-11, CC-13, UI-35 and UI-92 (keep the standing BP-02 test). Tier 2 rows are a reviewer checklist, not tests.
 </bug_guards>
 
 <objective>
@@ -51,7 +51,7 @@ Tier 1 (tests first, unchanged):
 - Each verdict key runs the matching visible button's action with the deck focused; typing "a" in the editor fires no verdict; with shortcuts off, keys do nothing (UI-39); a held key acts on exactly one card (UI-41); the handler acts on the focused card, not a stale index (UI-42).
 - Cap of 10 sends left and a 10-minute budget: the queue never holds more than fits both.
 - 3 cards, card 1 gets a verdict: deck shows 2 with no reload, in this tab and a second tab (UI-04); the same card open in two tabs shows "Already reviewed" in the second and acts on nothing (UI-52); Back/Forward keep deck position (UI-07).
-- Editing a draft voids any approval.
+- Editing a draft voids any approval; a Skip without a reason is refused; an expired agent ask applies its safe default and never sends.
 
 Tier 2 (with the code):
 - Mixed queue sorted by recommendation with the touch/reply/edit strip.
@@ -61,7 +61,7 @@ Tier 2 (with the code):
 - 30 drafts reviewed by script need ≤2 actions each and each card renders <200 ms.
 </acceptance_tests>
 
-Tests-ahead branch tests-ahead/bp-08 (6e32205, stacked on bp-07): Tier 1 = bp-08-queue cap sizing, the UI-04, UI-07, UI-39, UI-41, UI-42, UI-52 bug tests, CC-11, CC-13, UI-35. Tier 2 hardening, drop if unfinished: bp-08-deck stage-variant cases, bp-08-keys remap/conflict cases, UI-34, UI-92 timing beyond the 200 ms check, per-control e2e.
+Tests-ahead branch tests-ahead/bp-08 (6e32205, stacked on bp-07): Tier 1 = bp-08-queue cap sizing, the UI-04, UI-07, UI-39, UI-41, UI-42, UI-52 bug tests, CC-11, CC-13, UI-35. Tier 2 hardening, drop if unfinished: bp-08-deck stage-variant cases, bp-08-keys remap/conflict cases, UI-34, per-control e2e.
 
 <checks>
 Paste command and output: `pnpm verify:fast`; `pnpm verify:full` once on the final tree; `python3 scripts/bugs_for.py BP-08`; `python3 scripts/validate_context.py`.

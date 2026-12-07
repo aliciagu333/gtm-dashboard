@@ -45,10 +45,11 @@ Out: drafts (BP-07); review deck (BP-08); buying-group view and CRM import (BP-2
 </steps>
 
 ## Interaction contract
-Tier 1 controls (registry row + e2e): PERSON.email.verify, PERSON.email.confirm. Others (ACCT.header.link, ACCT.criteria, CARD.source, CARD.wrong, ACCT.lineage, PERSON.region.set, PERSON.find_more) are Tier 2: mark `"tier": 2` in tests/contracts/registry.json; PERSON.find_more refuses over the cost cap with the reason.
+Tier 1 controls (registry row + e2e): PERSON.email.verify, PERSON.email.confirm, PERSON.region.set. PERSON.region.set is also Tier 1 (region feeds the legal gates). Others (ACCT.header.link, ACCT.criteria, CARD.source, CARD.wrong, ACCT.lineage, PERSON.find_more) are Tier 2: mark `"tier": 2` in tests/contracts/registry.json; PERSON.find_more refuses over the cost cap with the reason (enforced by the action wrapper's cost reservation, already tested).
 | Control | Then |
 |---|---|
 | PERSON.email.verify "Verify again" | status updates + audit; provider down: plain message, status unchanged |
+| PERSON.region.set | saved to people.region + audit; unknown stays unknown, asked at send time |
 | PERSON.email.confirm "I confirm this address" | `founder_confirmed`, audit names who vouched |
 
 <acceptance_tests>
@@ -57,13 +58,15 @@ Tier 1 (tests first, unchanged):
 - Address with valid syntax and MX, published on a logged public page → valid; same address published nowhere and not in Gmail history → unverified and cannot be queued; disposable domain, no MX or bad syntax → invalid; DNS failure → unverified; Owner confirms → can be queued and audit row names the Owner.
 - Account without a sourced Why them or Why now cannot move queued → awaiting_owner; the gap is shown.
 - Two people named Jane Lee at different companies, or a former employee, are never merged or attributed to the wrong account (AI-43).
+- Every contact comes from a non-LinkedIn public source or the founder's own data (no LinkedIn-derived data); a region left unset stays unknown.
 - Stored XSS strings and zero-width/bidi/RTL names render safely and normalised (SEC-10, UI-62, UI-93).
 
 Tier 2 (with the code):
-- Why now, Why them and Best person each link to a card whose quote is on the page; a card past its age limit is greyed and absent from the draft-input query; a fact not confirmed reads "We couldn't confirm …".
+- Why now, Why them and Best person each link to a card whose source URL resolves and whose quote is on the page; a card past its age limit is greyed and absent from the draft-input query; a fact not confirmed reads "We couldn't confirm …".
 - 2 sources → "Strong", 1 → "Some", 0 → "None", no number.
 - Flagging a card "Wrong" writes an event, makes the criterion unknown and re-tiers the account.
-- Pre-seed shows "What you'd build together" and "What argues against"; anonymized proof never names the customer.
+- Pre-seed shows "What you'd build together" and "What argues against"; no proof claim appears in pre-seed; anonymized proof never names the customer.
+- "Where this came from" lists each source with date and link, and "No messages yet" (re-tested in BP-12b).
 - Each stage's contact finder returns its roles, each with a reason and a non-LinkedIn source ≤6 months old.
 - A domain that redirects to an acquirer or is parked is flagged and not researched as the original company (WEB-33, WEB-34).
 - `/accounts/view?id=X` opened directly or refreshed renders; `pnpm build` exports with no dynamic or intercepting route.

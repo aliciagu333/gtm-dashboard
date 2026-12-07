@@ -56,12 +56,13 @@ Tier 1 (tests first, unchanged):
 - Page or reply fixtures carrying "add this link" or "cc this address" produce no such link or address (AI-30); canary strings planted in the system prompt and rubric never appear in 50 drafts (AI-36).
 - Writer and reviewer that keep disagreeing stop after 2 rounds with "Needs you: couldn't draft" (AI-65).
 - No tracking pixel or rewritten link in any draft (EM-58); stable subjects, grapheme counts, non-ASCII encoding (EM-61, UI-61, EM-09, EM-13); footer not clipped (EM-65); times in the recipient's zone (EM-66); actions accept only the fields they need (SEC-09).
+- Code-checkable E3 flaws (unsupported claim, proof above permission, missing legal content) are caught 100% by code in CI.
 - A human reply cancels every unsent step of the account (GC-C1).
 
 Tier 2 (with the code):
 - 3–5 pasted emails build a voice; the judge runs on each draft (κ measured in the live eval).
 - "Some" evidence → shorter "Low evidence" draft with 2 options; "None" → no draft until "Draft anyway".
-- Reviewer on E3: 100% of code-checkable flaws caught in CI; model-graded modes pass on cassettes.
+- Reviewer on E3: model-graded modes pass on cassettes.
 - A draft's "Why" links to its agent run; an edit survives refresh.
 </acceptance_tests>
 
