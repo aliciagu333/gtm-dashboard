@@ -33,16 +33,31 @@ self.addEventListener("fetch", (event) => {
   // sending (fail closed) instead of an old cached "on".
   if (url.pathname === "/status.json") return;
 
+  const isStatic = url.pathname.startsWith("/_next/static/"); // hashed file names: never change
+  const store = (res) => {
+    // Only good answers are kept; a 404/500 during a deploy switch must not stick.
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+    }
+    return res;
+  };
+
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match("/", { ignoreSearch: true }));
-    }),
+    isStatic
+      ? caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then(store))
+      : // Pages and other files: network first, so a reload after a deploy shows the new
+        // version; the cache answers only when the network does not (offline).
+        fetch(req)
+          .then(store)
+          .catch((err) =>
+            caches
+              .match(req, { ignoreSearch: true })
+              .then((hit) => hit || (req.mode === "navigate" ? caches.match("/", { ignoreSearch: true }) : undefined))
+              .then((hit) => {
+                if (hit) return hit;
+                throw err; // not a page we have: fail as a network error, never HTML for a script
+              }),
+          ),
   );
 });
