@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-04a: the setup wizard (step registry, resume, Back), the data-use notice, Settings -> Your
 // data, and step 2 "Your company" (URL path through the setup profiler; text path). Every
@@ -391,7 +391,8 @@ test.describe("Setup accessibility (BP-04a step 5)", () => {
     await page.goto("/data?from=setup#your-data");
     await waitForStorage(page);
     await axe(page);
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+    const appErrors = withoutAxeFontFetch(clean.errors); // D368
+    expect(appErrors, appErrors.join("\n")).toEqual([]);
   });
 
   test("the whole of steps 1 and 2 works from the keyboard alone", async ({ page }) => {
