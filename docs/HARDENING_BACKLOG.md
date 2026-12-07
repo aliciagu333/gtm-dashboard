@@ -1,7 +1,24 @@
 # Hardening backlog
-> Purpose: rare or extreme cases moved out of the build prompts by lean mode; prioritised after beta from real bugs · Load: cold · Updated: 2026-12-07 · Decisions: lean mode (D200 and per-prompt D565/D575/D585/D595/D605)
+> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here.
 
-Nothing here is dropped. Each item was in a build prompt's "Be ambitious inside the scope" line or was an extreme edge of a Must-work item. After beta, an item is built when a real founder hits it (or QA finds it), as a fixer PR with a test. Any item that touches sending, data or money is Tier 1 when built.
+## BP-10 first value (D439)
+- A founder who switches stage right after first value: re-rank or re-check shown accounts and leave no stale reason on screen (D170).
+- Slow sites, a services company, a very large site.
+
+## BP-11 inbox, domain, legal, region (D449)
+- Registrar-specific fix steps and "send these steps to whoever set up your website" tailoring.
+- Separate-domain advice and the 14–28-day warm-up task.
+- "Test not received in 5 minutes" guidance for the DKIM test mail.
+- Sending-alias edge cases beyond the verified-alias check.
+
+## BP-12a send gate (D459)
+- A pause arriving between reservation and the Gmail call, and a backup going stale mid-session, beyond the tests 9-10 coverage.
+- Nothing from EM-03/04/17/18: they are Tier 1 home rows and stay tested.
+
+## BP-12b scheduler and pause (D469)
+- Half-hour-offset time zones beyond the DST property test.
+- A reply arriving one second before hand-off; an app update during a send session.
+- Holiday calendars beyond Mon–Fri.
 
 ## BP-23 (notifications, data rights)
 - A 2 GB export on a low-memory laptop (Firefox/WebKit chunked build, memory ceiling). Tier 1 (data).
