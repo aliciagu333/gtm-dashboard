@@ -33,8 +33,8 @@ Nothing ever goes out unless every rule says yes at that moment, and nothing eve
 
 <scope>
 In:
-- Migrations: send_counters, health_events and the domain flags on sending_domains (written by BP-13; here created and fixture-tested), with constraints and upgrade fixtures.
-- `canSend(item)` in the GUARDRAILS_CODE order (operator status flag and kill switch → pauses → sending lock + send session + backup verified in 24 h → Owner identity (signed-in founder) → approval content hash → suppression → account stopped or new reply → open reply check → reply capture → legal identity and footer → email valid → region → domain authentication and health → cap → send window); each failure stored as the step's blocked reason in plain words. Pause and kill-switch flags are read from the primary database here; their controls are BP-12b.
+- Migrations (D450): send_counters, health_events, the pause columns `workspaces.paused_at` and `workspaces.paused_reason` (owner, health, kill; `mailboxes.paused_reason` already exists from BP-03e and takes the same values), and the paused_at, halted_at and daily_cap columns on `sending_domains` (the table comes from BP-11; BP-13 writes the health and halt flags, here they are created and fixture-tested), with constraints and upgrade fixtures.
+- `canSend(item)` in the GUARDRAILS_CODE order (operator status flag via BP-09b's `src/lib/ops/operator-status.ts`, then kill switch → pauses → sending lock + send session + backup verified in 24 h → Owner identity (signed-in founder) → approval content hash → suppression → account stopped or new reply → open reply check → reply capture → legal identity and footer → email valid → region → domain authentication and health → cap → send window); each failure stored as the step's blocked reason in plain words. Pause and kill-switch flags are read from the primary database here; their controls are BP-12b.
 - `reserve_and_send()`: atomic mailbox and domain counters (GC-B1, GC-B3, GC-J5), ramp 10 → +5 every 3 clean days → 30, lower-only edits, no carry-over of unused cap, ramp restart after a health pause, sequences pinned to one mailbox (GC-B4), every email counted including replies and Mark sent, LinkedIn not (GC-B2).
 - Carry-over of work: approved items that miss today's cap go first tomorrow, and tomorrow's review queue offers that many fewer new drafts (F-S4-04).
 - Wire canSend in front of the BP-03e outbox; place BP-03e's "Couldn't confirm this sent" card on Today.
@@ -74,7 +74,7 @@ Be ambitious inside the scope: two tabs and two devices racing for the last slot
 - Given the operator status flag set to off Then canSend fails with the operator message (GC-I2 re-test).
 - Given each canSend input returning UNKNOWN in turn Then the item stays unsent with that check's plain reason (CC-20).
 - Given a domain whose halt flag is set (fixture) Then every mailbox on it stops within one cycle (F-S4-19).
-- Given a workspace with 50 random approvals When the property test runs 10,000 reservations across concurrent tabs Then no cap or ramp rule is ever broken (DB-30).
+- Given a workspace with 50 random approvals When the property test runs 10,000 reservations across concurrent tabs Then no cap or ramp rule is ever broken (DB-30). The 10,000 runs go against the pure reservation function and the same sequences against the real PGlite counters in batches of at least 500, with the test timeout declared in the test so it cannot flake under full-ladder load (D450).
 </acceptance_tests>
 
 ## Checks to run
