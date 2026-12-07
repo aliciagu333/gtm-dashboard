@@ -219,7 +219,7 @@
       "id": "BP-06",
       "title": "Account page, people finder, evidence cards, email verification",
       "prompt": "prompts/BP-06-account-page-people-evidence.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-05b"
       ],
