@@ -48,19 +48,6 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-// Start fetching the storage stack while the page itself loads (it stays out of the first-load
-// bundle, UI-92, but its chunks are requested before the load event), so leaving the page right
-// after it loads never aborts a half-fetched chunk (D352). Nothing runs until the effect awaits it.
-if (typeof window !== "undefined") {
-  void Promise.all([
-    import("@/lib/app/browser-db"),
-    import("@/lib/backup/drive"),
-    import("@/lib/backup/drive-transport"),
-    import("@/lib/backup/manager"),
-    import("@/lib/app/setup-view"),
-  ]).catch(() => undefined);
-}
-
 export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);

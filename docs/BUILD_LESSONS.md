@@ -35,3 +35,4 @@
 - A fake clock shared by concurrent sleepers must be an ordered timer queue, not `clock += ms`, or every start lands at the end (D302).
 - Keep screen copy from repeating a word an e2e locates by (e.g. "daily limit", "reply check"): Playwright strict mode fails on two matches.
 - Run Stryker on just the new files first (`stryker run --mutate "a.ts,b.ts"`); Stryker sandboxes the tree at start, so tests added mid-run are not counted.
+- Firefox e2e: follow page-loading links from the keyboard (a Playwright mouse click logs "Layout was forced" from its own script), and never use a page after axe has run in it (the content process crashes); check a DOM copy in a second tab instead (D342).

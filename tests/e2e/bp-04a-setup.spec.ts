@@ -95,8 +95,11 @@ test.describe("Setup: data-use notice (BP-04a)", () => {
     const clean = await open(page, fresh);
     await expect(noticeHeading(page)).toBeVisible();
     const before = await counter(page);
-    await page.getByRole("link", { name: "Your data" }).click(); // @ctl:SETUP.notice.yourdata
-    await expect(page).toHaveURL(/\/data\?from=setup#your-data$/);
+    // D342: links that load a new page are followed from the keyboard; in Firefox a Playwright
+    // mouse click on one logs "Layout was forced..." from Playwright's injected script, not the app.
+    await page.getByRole("link", { name: "Your data" }).focus();
+    await page.keyboard.press("Enter"); // @ctl:SETUP.notice.yourdata
+    await page.waitForURL(/\/data\?from=setup#your-data$/, { waitUntil: "load" }); // D342
     await waitForStorage(page);
     await expect(page.getByRole("heading", { name: "Where your data lives" })).toBeVisible();
     const section = page.locator("#your-data");
@@ -105,7 +108,9 @@ test.describe("Setup: data-use notice (BP-04a)", () => {
     await expect(section.getByText(/delete/i).first()).toBeVisible();
     expect(await counter(page)).toBe(before);
     expect(await ackAt(page)).toBeNull();
-    await page.getByRole("link", { name: "Back to setup" }).click();
+    await page.getByRole("link", { name: "Back to setup" }).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/setup/, { waitUntil: "load" }); // D342
     await waitForStorage(page);
     await expect(noticeHeading(page)).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -335,8 +340,28 @@ test.describe("Setup wizard: Back, resume, idempotency (BP-04a)", () => {
 });
 
 test.describe("Setup accessibility (BP-04a step 5)", () => {
+  // D342: in Firefox, using a page again after axe has run in it crashes the content process
+  // (SIGSEGV; also on main's Settings page, so not this app). There, axe checks an exact copy of
+  // the screen (its DOM with scripts removed, the same stylesheets through a <base>) in a second
+  // tab that is closed afterwards, so every rule still runs on every screen (the copy finds the
+  // same 33 passing rules as the live notice screen, and planted violations). Chromium and
+  // WebKit check the live page.
   const axe = async (page: Page) => {
-    const r = await new AxeBuilder({ page }).analyze();
+    let target = page;
+    if (page.context().browser()?.browserType().name() === "firefox") {
+      const html = await page.evaluate(() => {
+        const doc = document.documentElement.cloneNode(true) as HTMLElement;
+        doc.querySelectorAll("script").forEach((el) => el.remove());
+        const base = document.createElement("base");
+        base.href = location.href;
+        doc.querySelector("head")?.prepend(base);
+        return `<!DOCTYPE html>${doc.outerHTML}`;
+      });
+      target = await page.context().newPage();
+      await target.setContent(html, { waitUntil: "load" });
+    }
+    const builder = new AxeBuilder({ page: target });
+    const r = await builder.analyze().finally(() => (target !== page ? target.close() : undefined));
     expect(r.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   };
 
