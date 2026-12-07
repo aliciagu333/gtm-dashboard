@@ -664,6 +664,111 @@ begin
   return new;
 end $fn$;
 create trigger evidence_claims_check before insert or update on evidence_claims for each row execute function _evidence_claims_check();
+// v9 (BP-04b; v8 is BP-03b sources/evidence): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
+// data: every config version owns its own rubric (copy on write), so records made under an
+// older version keep reading it. Existing workspaces get NO default stage (DB-102 backfill):
+// current_stage stays null, which Today shows as "Finish setup" and a blocker. Every
+// membership gets its user_settings row (one per membership in v1), now and on insert.
+const STAGE_DEFAULTS_V9 = `
+alter table workspaces add column current_stage text
+  check (current_stage in ('pre_seed','seed','series_a_plus'));
+alter table workspaces add column sales_cycle text
+  check (sales_cycle in ('lt_1m','1_3m','3_6m','6m_plus'));
+alter table workspaces add column weekly_goal integer
+  check (weekly_goal between 1 and 10);
+alter table memberships add column time_budget_min integer
+  check (time_budget_min in (10, 20, 30));
+alter table memberships add column agent_card_seen_at timestamptz;
+
+create table workspace_stage_history (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  started_at timestamptz not null default now(),
+  ended_at timestamptz,
+  changed_by uuid references memberships(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  check (ended_at is null or ended_at >= started_at)
+);
+-- One open row per workspace (DATA_MODEL §3a): a switch closes the old row first.
+create unique index workspace_stage_history_one_open
+  on workspace_stage_history (workspace_id) where ended_at is null;
+
+create table icp_rubrics (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  created_at timestamptz not null default now()
+);
+create index icp_rubrics_ws on icp_rubrics (workspace_id, stage);
+
+create table icp_criteria (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  rubric_id uuid not null references icp_rubrics(id) on delete restrict,
+  position integer not null check (position between 1 and 10),
+  label text not null check (length(btrim(label)) between 1 and 200),
+  required boolean not null default false,
+  freshness_days integer not null check (freshness_days between 1 and 3650),
+  created_at timestamptz not null default now(),
+  unique (rubric_id, position)
+);
+
+create table agent_configs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  version integer not null check (version >= 1),
+  rubric_id uuid not null references icp_rubrics(id) on delete restrict,
+  budgets jsonb not null default '{}'::jsonb,
+  sequence_template jsonb not null default '{}'::jsonb,
+  decision_rules jsonb not null default '{}'::jsonb,
+  source text not null default 'seed' check (source in ('seed','edit','undo','switch')),
+  created_at timestamptz not null default now(),
+  unique (workspace_id, stage, version)
+);
+
+-- Editable thresholds (DATA_MODEL §3e). stage is null for a rule that follows the sales
+-- cycle rather than the stage (the slip-flag defaults, D168), so it survives a switch.
+create table stage_rules (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text check (stage in ('pre_seed','seed','series_a_plus')),
+  key text not null check (key ~ '^[a-z][a-z0-9_]{0,62}$'),
+  value numeric not null check (value >= 0),
+  is_judgment boolean not null default true,
+  effective_from timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index stage_rules_one_per_key on stage_rules (workspace_id, stage, key) nulls not distinct;
+
+-- Per user settings (DATA_MODEL §3a, D168): one row per membership in v1.
+create table user_settings (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null unique references memberships(id) on delete restrict,
+  li_notice_accepted_at timestamptz,
+  li_daily_cap integer not null default 15 check (li_daily_cap between 0 and 30),
+  key_remaps jsonb not null default '{}'::jsonb,
+  plain_language boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create function _membership_user_settings() returns trigger language plpgsql as $fn$
+begin
+  insert into user_settings (membership_id) values (new.id) on conflict (membership_id) do nothing;
+  return new;
+end
+$fn$;
+create trigger memberships_user_settings after insert on memberships
+  for each row execute function _membership_user_settings();
+
+-- Backfill (DB-102): every existing membership gets its settings row; no stage is guessed.
+insert into user_settings (membership_id) select id from memberships on conflict (membership_id) do nothing;
+
+create trigger stage_rules_touch before update on stage_rules for each row execute function _set_updated_at();
+create trigger user_settings_touch before update on user_settings for each row execute function _set_updated_at();
 `;
 
 export const MIGRATIONS: Migration[] = [
@@ -675,4 +780,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
   { version: 7, name: "0007_mail", sql: MAIL_V7 },
   { version: 8, name: "0008_sources_evidence", sql: SOURCES_EVIDENCE_V8 },
+  { version: 9, name: "0009_stage_defaults", sql: STAGE_DEFAULTS_V9 },
 ];

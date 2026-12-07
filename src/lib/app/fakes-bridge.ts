@@ -37,6 +37,18 @@ export interface E2EConfig {
   seedUnknownSend?: boolean;
   /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
   watcherHeartbeatMinutesAgo?: number;
+  /** BP-04b: setup state reached through the real actions ("complete" = steps 2–5 done). */
+  setup?: "company_done" | "complete";
+  /** BP-04b: the traction answer used by setup "complete". */
+  stage?: "pre_seed" | "seed" | "series_a_plus";
+  /** BP-04b: whether the first-run agent card was already dismissed. */
+  agentCardSeen?: boolean;
+  /** BP-04b: an Anthropic key is already saved in the (in-memory) key store. */
+  claudeKey?: boolean;
+  /** BP-04b: a verified backup already exists. */
+  backupVerified?: boolean;
+  /** BP-04b: the confirmed product profile's offering kind (BP-04a, D167). */
+  offering?: "product" | "services";
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

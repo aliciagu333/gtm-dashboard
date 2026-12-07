@@ -22,6 +22,7 @@ import { StackTable } from "@/components/ds/StackTable";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { MeetingCard } from "@/components/ds/MeetingCard";
 import { FieldError } from "@/components/ds/FieldError";
+import { AiWrongNote } from "@/components/ds/AiWrongNote";
 import { WorkspaceSwitcher } from "@/components/ds/WorkspaceSwitcher";
 import { NewVersionBanner } from "@/components/ds/NewVersionBanner";
 import { UpdateReadyBanner } from "@/components/ds/UpdateReadyBanner";
@@ -97,6 +98,7 @@ export default function GalleryPage() {
           ]}
           voiceNote="Likely to expand the ops team this quarter."
         />
+        <AiWrongNote />
         <EvidenceList
           items={[
             { text: "Hiring a second ops analyst", source: "LinkedIn · Jun" },
