@@ -29,7 +29,9 @@ test.describe("founder journey", () => {
     await expect(page.locator("h1")).toHaveText(/Today/);
     await expect(page.getByText("Lane", { exact: false }).first()).toBeVisible();
 
-    // 3: Settings → AI. The founder pastes their own key; the fake Anthropic answers.
+    // 3: Settings → AI. Wait for the local database to open first: leaving Today while it is
+    // still downloading cancels that download, which the clean-page check counts as an error.
+    await waitForStorage(page);
     await page.goto("/settings");
     await waitForStorage(page);
     await page.getByLabel(/anthropic key/i).fill("sk-ant-api03-FAKEE2EKEY");
