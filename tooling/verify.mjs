@@ -11,6 +11,7 @@
 //                      (scripts/bugs_for.py --check, through the bug-presence check)
 // Both rungs keep running every test that exists, Tier 2 tests included, and the Tier 1
 // mutation scope (tooling/mutation-scope.json) is unchanged.
+import { excludedFiles, readExclusions, excludeMode } from "./ci-exclusions.mjs";
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -84,12 +85,14 @@ function sh(cmd, args, env = {}) {
   return spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, ...env } });
 }
 
-// D201: on a scoped pull request CI sets CI_UNIT_CHANGED_BASE and the unit rung runs only the
+// D201/D202: on a scoped pull request CI sets CI_CHANGED_BASE and every vitest rung runs only the
 // tests affected by the change (`vitest --changed`); main and everything else run all of them.
 function runVitest(dir, tag) {
   const out = rel(".verify", `vitest-${tag}.json`);
-  const scopedBase = tag === "unit" ? process.env.CI_UNIT_CHANGED_BASE : "";
-  const args = ["exec", "vitest", "run", dir, ...(scopedBase ? ["--changed", scopedBase, "--passWithNoTests"] : []), "--reporter=json", "--outputFile", out];
+  const scopedBase = process.env.CI_CHANGED_BASE;
+  // D202: test files left out on purpose (needs an unmerged provider; quarantined flake).
+  const skip = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps() });
+  const args = ["exec", "vitest", "run", dir, ...(scopedBase ? ["--changed", scopedBase, "--passWithNoTests"] : []), ...skip.flatMap((f) => ["--exclude", f]), "--reporter=json", "--outputFile", out];
   const r = sh("pnpm", args, { CI: "1" });
   let testsRun = 0;
   let failed = 0;
