@@ -1,5 +1,5 @@
 # Hardening backlog
-> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here.
+> Purpose: rare or extreme cases moved out of the build prompts in lean build mode (Alicia, 2026-12-07). Nothing here is deleted; it is prioritized after beta from real bugs. Each section is owned by the rewrite batch that created it. Tier 1 safeguards are never moved here. How to add (D200): a new section per rewrite batch, one bullet per cut item, `- <the case, one line> (was: where in the old prompt)`.
 
 ## BP-10 first value (D439)
 - A founder who switches stage right after first value: re-rank or re-check shown accounts and leave no stale reason on screen (D170).
@@ -41,6 +41,21 @@
 - Network failure mid-batch beyond the all-or-nothing-per-account test; an account that loses its trigger while the summary is open; an edit in another tab during approval beyond the GC-A2 test. These touch approvals, so they are Tier 1 the moment a real bug shows: promote with tests.
 - Toast announcement timing for assistive tech (UI-44) and the stage-switch question UI states. Tier 2.
 
+## BP-28 to BP-33 (lean/bp-28-33)
+Tests-ahead tests for these prompts that cover only Tier 2 behaviour are Tier 2 hardening: keep them if already passing, do not finish unfinished ones.
+
+### BP-28 learning extras
+- Rollback during a canary beyond the single breach test; Owner answering on day 8; approval while the regression runner is over the cost cap; variant with no data on every screen.
+### BP-29 extras, self-host, purge
+- Saved view naming a filter that no longer exists; self-hoster without a custom domain edge cases; laptop closed for a month (purge catch-up); engaged person first collected 13 months ago (kept) beyond the acceptance test.
+### BP-30 data APIs, recording, rehearsal
+- 2-hour transcript over the cost cap; audio file when storage is full; transcript with extra attendees; rehearsal at thin history and at the 20-turn cap beyond the main test.
+### BP-31 company sign-in, verification
+- Alias-domain account joining a domain-restricted workspace; Workspace account with no `hd` beyond the main test; Google asking for changes after submission; planted extra store variants.
+### BP-32 shared workspaces 1
+- Member removed mid-session; role changed while a form is open; Owner away across a weekend; Viewer with redaction off; 50,000-op stress beyond spike gate (e).
+### BP-33 agency workspaces
+- 30 real client workspaces memory profile while switching; guest signing in with a different Google account beyond the ignored-decision test; guest rejecting after partial approval; agency member removed from one client only; disputed usage line edge cases.
 ## BP-16 booking capture (D511)
 - BP-16: a booking reschedule that crosses a daylight-saving change (was: "Be ambitious" line, scope)
 - BP-16: a booking made by a colleague of the prospect (was: "Be ambitious" line, scope)
