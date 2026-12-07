@@ -31,10 +31,44 @@ import type { SuppressionChecker, SuppressionReason, SuppressionTarget, Suppress
 import { queueSend, processSend, reapStaleSending, reconcileSends, getSend } from "../../src/lib/send/outbox";
 import { startSendSession } from "../../src/lib/send/session";
 import { runReplyCheck } from "../../src/lib/mail/reply-check";
-import { suppress } from "../../src/lib/suppression/suppress";
-import { isSuppressed } from "../../src/lib/suppression/check";
-import { canSend } from "../../src/lib/send/can-send";
-import { openApp, resumeRecovery, restoreVersion, headerStatus } from "../../src/lib/recovery/launch";
+import { createSuppressionChecker } from "../../src/lib/suppression/check";
+import { openApp, resumeRecovery, restoreVersion, headerStatus, type RestoreRecovery } from "../../src/lib/recovery/launch";
+import type { DriveTransport as SuppressionDrive } from "../../src/lib/backup/drive";
+
+/* ------------------------------------------------------------------ modules of unmerged prompts
+ * BP-11/BP-13 (suppress, the Drive suppression file, restore_hold) and BP-12a/BP-13 (canSend)
+ * build in parallel (D203). They are loaded at run time by path so this seam compiles before they
+ * merge; these drill tests are listed in tests/ci-exclusions.json `needsProvider` and run on main
+ * once BP-11, BP-12a and BP-13 are passing (D202, D482). Signatures as on tests-ahead/bp-13. */
+const SRC = new URL("../../src/lib/", import.meta.url);
+async function later<T>(rel: string): Promise<T> {
+  return (await import(/* @vite-ignore */ new URL(rel, SRC).href)) as T;
+}
+interface SuppressMod {
+  createSuppressor(db: Db, o: { drive: SuppressionDrive }): Suppressor;
+}
+interface RestoreHoldMod {
+  onRestored(db: Db, o: { backupAtMs: number }): Promise<void>;
+  restoreHoldActive(db: Db): Promise<boolean>;
+  finishRestoreCatchUp(
+    db: Db,
+    ws: string,
+    o: { searchReplies: (q: { afterMs: number }) => Promise<unknown[]>; drive: SuppressionDrive; nowMs: number },
+  ): Promise<{ cleared: boolean }>;
+}
+type CanSendMod = {
+  canSend(db: Db, item: { stepId?: string; sendId?: string; deviceId?: string; nowMs: number }): Promise<{ ok: true } | { ok: false; code: string; reason?: string; message?: string }>;
+};
+
+/** BP-13's restore hold behind the launch's RestoreRecovery seam (the app wires the same three calls). */
+function restoreRecovery(drive: SuppressionDrive): RestoreRecovery {
+  return {
+    onRestored: async (db, o) => (await later<RestoreHoldMod>("suppression/restore-hold.ts")).onRestored(db, o),
+    holdActive: async (db) => (await later<RestoreHoldMod>("suppression/restore-hold.ts")).restoreHoldActive(db),
+    catchUp: async (db, ws, o) =>
+      (await later<RestoreHoldMod>("suppression/restore-hold.ts")).finishRestoreCatchUp(db, ws, { ...o, drive }),
+  };
+}
 
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
@@ -265,6 +299,8 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
     },
     requestToken: async () =>
       shared.googleDisabled.on ? { ok: false as const, error: "invalid_client" } : { ok: true as const, token: rig.token },
+    restoreAndCount,
+    recovery: restoreRecovery(drive.transport),
   });
 
   async function session(onDb: Db, dev: string) {
@@ -328,7 +364,10 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
     },
     header: async () => (await headerStatus(w.db, { nowMs: clock.now })) as HeaderStatus,
     restoreHold: () => readRestoreHold(w.db),
-    canSend: async (sendId) => (await canSend(w.db, { sendId, deviceId, nowMs: clock.now })) as GateResult,
+    async canSend(sendId) {
+      const g = await (await later<CanSendMod>("send/can-send.ts")).canSend(w.db, { sendId, deviceId, nowMs: clock.now });
+      return g.ok ? { ok: true } : { ok: false, code: g.code, message: g.reason ?? g.message ?? "" };
+    },
     async queue(to, sendKey) {
       const q = await queueSend(w.db, { ws: rig.ws, mailboxId: rig.mailboxId, to, subject: "Hello", text: "Hi there", sendKey }, { nowMs: clock.now });
       return { sendId: q.sendId, messageId: q.messageId };
@@ -355,11 +394,11 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
       rig.fake.deliver({ from, to: FOUNDER, subject: "Re: Hello", body, inReplyTo, atMs: clock.now });
     },
     suppressor: {
-      suppress: (ws: string, target: SuppressionTarget, reason: SuppressionReason) =>
-        suppress(w.db, ws, target, reason, { store, nowMs: clock.now }) as Promise<void>,
+      suppress: async (ws: string, target: SuppressionTarget, reason: SuppressionReason) =>
+        (await later<SuppressMod>("suppression/suppress.ts")).createSuppressor(w.db, { drive: drive.transport }).suppress(ws, target, reason),
     },
     checker: {
-      isSuppressed: (ws: string, target: SuppressionTarget) => isSuppressed(w.db, ws, target) as Promise<boolean>,
+      isSuppressed: (ws: string, target: SuppressionTarget) => createSuppressionChecker(w.db).isSuppressed(ws, target),
     },
     emailsTo: (address) =>
       (rig.fake.messages as Array<{ labelIds: string[]; headers: Record<string, string> }>).filter(
@@ -371,8 +410,11 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
         "select table_name as t from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1",
       );
       for (const { t } of tables.rows) {
-        if (["backups", "devices", "diagnostics", "_idempotency", "schema_migrations"].includes(t)) continue;
-        const r = await w.db.query<{ n: number }>(`select count(*)::int as n from "${t}"`);
+        // Bookkeeping, not the founder's data: backup/device records, write-once keys, the change
+        // counter, and BP-13's restore_hold row that every restore adds (D482).
+        if (["backups", "devices", "diagnostics", "idempotency_keys", "app_meta", "schema_version", "schema_migrations"].includes(t)) continue;
+        const where = t === "settings_local" ? " where name <> 'restore_hold'" : "";
+        const r = await w.db.query<{ n: number }>(`select count(*)::int as n from "${t}"${where}`);
         out[t] = Number(r.rows[0].n);
       }
       return out;
