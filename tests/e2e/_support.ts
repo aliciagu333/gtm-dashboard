@@ -11,6 +11,24 @@ export interface E2EConfig {
   driveQuota?: boolean;
   forceMove?: boolean;
   seedQuestion?: boolean;
+  /** BP-03d: seed today's/past AI spend (runs = $0.25 yesterday + $0.40 today; spent_two = $2 today; at_cap = $3 today). */
+  seedCost?: "runs" | "spent_two" | "at_cap";
+  /** BP-03d: seed a scheduled-job heartbeat that is older than twice its period. */
+  seedHeartbeat?: "stale";
+  /** BP-03d: how many accounts the test-only bulk-run route requests. */
+  bulkAccounts?: number;
+  /** BP-03e: the fake Gmail's answer to "Connect Gmail". */
+  gmail?: "success" | "partial_scopes" | "admin_block";
+  /** BP-03e: start with Gmail already connected (the app runs its first reply check on open). */
+  gmailConnected?: boolean;
+  /** BP-03e: seed a send Gmail could not confirm, past the 10-minute reconcile window. */
+  seedUnknownSend?: boolean;
+  /** BP-03e: Gmail connected but this tab has no Gmail access yet (as after a reload). */
+  gmailTokenMissing?: boolean;
+  /** BP-03e: the connected mailbox starts paused. */
+  gmailPaused?: "needs_sign_in" | "admin_blocked" | "scope_missing";
+  /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
+  watcherHeartbeatMinutesAgo?: number;
 }
 
 export interface CleanPage {
@@ -34,6 +52,22 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
   await page.goto(path);
   await page.waitForSelector("body[data-hydrated='true']", { timeout: 15000 }).catch(() => {});
   return { errors };
+}
+
+/**
+ * Read the in-browser database (e2e only: the app exposes a read-only query hook when
+ * window.__GTM_E2E__ is set, never in production). Lets an e2e assert the database as well as
+ * the screen (BR-2, DoD "checks the screen and the database").
+ */
+export async function dbQuery<T = Record<string, unknown>>(page: Page, sql: string, params: unknown[] = []): Promise<T[]> {
+  await page.waitForFunction(() => !!(window as unknown as { __GTM_TEST_DB__?: unknown }).__GTM_TEST_DB__, null, { timeout: 15000 });
+  return page.evaluate(
+    async ([q, p]) => {
+      const hook = (window as unknown as { __GTM_TEST_DB__: { query: (s: string, a: unknown[]) => Promise<unknown[]> } }).__GTM_TEST_DB__;
+      return hook.query(q as string, p as unknown[]);
+    },
+    [sql, params] as const,
+  ) as Promise<T[]>;
 }
 
 // The signed-in shell renders at once, but anything backed by the browser database (the backup

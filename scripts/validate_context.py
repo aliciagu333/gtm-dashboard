@@ -4,6 +4,7 @@ import re, sys, json, pathlib, glob
 root = pathlib.Path(__file__).resolve().parent.parent
 docs, fails = root / "docs", []
 def read(p): return p.read_text() if p.exists() else ""
+def cells_of(row): return [c.strip() for c in re.split(r"(?<!\\)\|", row.strip().strip("|"))]  # Markdown: "\|" is a literal pipe inside a cell (D188)
 
 # §1 required files + headers + hot budget
 HOT = ["INDEX.md", "PROTOCOL.md", "REQUIREMENTS.md", "STATUS.md"]
@@ -33,19 +34,19 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from dnumbers import reserved_numbers, decision_number_problems
 fails += decision_number_problems(decs, reserved_numbers(read(docs / "build_queue.json")))
 for row in re.findall(r"^\| D\d+ \|.*$", read(docs / "DECISIONS.md"), re.M):
-    cells = [c.strip() for c in row.strip("|").split("|")]
+    cells = cells_of(row)
     if len(cells) != 9: fails.append(f"decision row has {len(cells)} fields (need 9): {cells[0]}")
     elif not (cells[2] == "active" or cells[2].startswith("superseded by D")): fails.append(f"{cells[0]}: bad status '{cells[2]}'")
     elif cells[3] not in ("decision", "resolution"): fails.append(f"{cells[0]}: bad type '{cells[3]}'")
 for row in re.findall(r"^\| R\d+ \|.*$", read(docs / "REQUIREMENTS.md"), re.M):
-    cells = [c.strip() for c in row.strip("|").split("|")]
+    cells = cells_of(row)
     if len(cells) != 4 or not (cells[3] == "active" or cells[3].startswith("superseded by R")): fails.append(f"requirement row malformed: {cells[0]}")
 asks = re.findall(r"^\| M(\d+)\.(\d+) \|.*$", read(docs / "ASK_LEDGER.md"), re.M)
 ask_msgs = {int(m) for m, _ in asks}
 missing = [m for m in msgs if m not in ask_msgs and m != max(msgs, default=0)]  # newest message may be mid-processing
 if missing: fails.append(f"messages with no asks in ASK_LEDGER: {missing}")
 for row in re.findall(r"^\| M\d+\.\d+ \|.*$", read(docs / "ASK_LEDGER.md"), re.M):
-    cells = [c.strip() for c in row.strip("|").split("|")]
+    cells = cells_of(row)
     if len(cells) != 7 or cells[5] not in ("done", "in-progress", "pending", "ongoing"): fails.append(f"ask row malformed or bad status: {cells[0]}")
 
 # privacy (D34)

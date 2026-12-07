@@ -334,10 +334,262 @@ create index agent_questions_open on agent_questions (workspace_id, status) wher
 create trigger agent_questions_touch before update on agent_questions for each row execute function _set_updated_at();
 `;
 
+// v6 (BP-03d): the founder's own AI spending — a daily cap per workspace, a cost ledger with
+// reservation and settlement (AI-21/22), bulk runs and batch items matched by an opaque
+// custom_id that carries workspace_id (AI-28/29), verified batch shapes (AI-29 dry run) and
+// scheduled-job heartbeats for the health line (JOB-43). Money is numeric (never float);
+// `day` is the founder-local calendar day (a date, not an instant); every instant is
+// timestamptz (DB-60); no secret-named column (GC-G4).
+const COST_LEDGER_V6 = `
+alter table workspaces add column cost_cap_usd numeric(10,2) not null default 3 check (cost_cap_usd > 0);
+alter table workspaces add column spend_paused_day date;
+
+create table bulk_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null,
+  requested_count integer not null check (requested_count >= 0),
+  accepted_count integer not null check (accepted_count >= 0 and accepted_count <= requested_count),
+  estimate_usd numeric(14,6) not null check (estimate_usd >= 0),
+  first_run boolean not null,
+  capped_reason text,
+  status text not null default 'started' check (status in ('started','done','cancelled')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index bulk_runs_ws on bulk_runs (workspace_id, created_at desc);
+
+create table cost_ledger (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  day date not null,
+  job_kind text not null check (job_kind in ('discovery','research','drafting','triage','optout','meeting_kit')),
+  run_id uuid references agent_runs(id) on delete restrict,
+  bulk_run_id uuid references bulk_runs(id) on delete restrict,
+  status text not null default 'reserved' check (status in ('reserved','settled','released')),
+  reserved_usd numeric(14,6) not null check (reserved_usd >= 0),
+  settled_usd numeric(14,6) check (settled_usd >= 0),
+  price_version text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index cost_ledger_day on cost_ledger (workspace_id, day);
+
+create table batch_items (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  custom_id text not null unique check (custom_id ~ '^[A-Za-z0-9_-]{1,64}$'),
+  bulk_run_id uuid references bulk_runs(id) on delete restrict,
+  ledger_id uuid references cost_ledger(id) on delete restrict,
+  account_ref text not null,
+  provider_batch_id text,
+  status text not null default 'pending'
+    check (status in ('pending','succeeded','requeued','flagged')),
+  result_text text,
+  error text,
+  submitted_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index batch_items_pending on batch_items (workspace_id, submitted_at) where status = 'pending';
+
+create table batch_shapes (
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  shape_key text not null,
+  verified_at timestamptz not null,
+  primary key (workspace_id, shape_key)
+);
+
+create table scheduled_heartbeats (
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null,
+  period_ms bigint not null check (period_ms > 0),
+  last_beat_at timestamptz not null,
+  alerted_at timestamptz,
+  primary key (workspace_id, kind)
+);
+
+create trigger bulk_runs_touch before update on bulk_runs for each row execute function _set_updated_at();
+create trigger cost_ledger_touch before update on cost_ledger for each row execute function _set_updated_at();
+create trigger batch_items_touch before update on batch_items for each row execute function _set_updated_at();
+`;
+
+// v7 (BP-03e, D162): the mail tables. No earlier prompt creates them. DATA_MODEL §3c/§3d with the
+// §0 browser-first amendments: no vault/provider/inbound columns (Google tokens live in memory
+// only); person/account/step links stay nullable until BP-05a and BP-07 add those tables.
+// `sends` is the outbox (GC-B6): one row per email, Message-ID fixed at creation, unique
+// send_key, a state machine enforced by a trigger, never retried automatically. A human reply
+// stops every unsent send on its thread or to its sender at once (trigger; BP-07 extends it to
+// sequence_steps). Reply text is untrusted and kept apart in reply_bodies (read only through
+// the BP-03c quarantine). All instants timestamptz; no secret-named column.
+const MAIL_V7 = `
+create table mailboxes (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  address text not null,
+  scopes_granted text[] not null default '{}',
+  capture_status text not null default 'checking' check (capture_status in ('checking','healthy','bad')),
+  capture_reason text,
+  last_check_ok_at timestamptz,
+  first_full_check_at timestamptz,
+  last_check_error text,
+  backoff_until timestamptz,
+  backoff_ms integer,
+  paused_reason text check (paused_reason in ('needs_sign_in','admin_blocked','scope_missing')),
+  watcher_last_run_at timestamptz,
+  daily_cap integer not null default 10 check (daily_cap between 0 and 30),
+  clean_days integer not null default 0 check (clean_days >= 0),
+  connected_at timestamptz not null default now(),
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index mailboxes_address on mailboxes (workspace_id, lower(address));
+
+create table sends (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  mailbox_id uuid not null references mailboxes(id) on delete restrict,
+  person_id uuid,
+  account_id uuid,
+  step_id uuid,
+  kind text not null check (kind in ('first_touch','follow_up','reply','manual_marked')),
+  status text not null default 'queued'
+    check (status in ('queued','sending','sent','failed_not_sent','send_unknown','cancelled')),
+  send_key text not null,
+  message_id text not null unique,
+  gmail_message_id text,
+  thread_id text,
+  in_reply_to text,
+  recipient text not null,
+  session_id text,
+  attempted_at timestamptz,
+  sent_at timestamptz,
+  proof_source text check (proof_source in ('sent_folder','bcc_copy','owner_confirmed','none')),
+  failure_reason text,
+  cancel_reason text,
+  reconcile_attempts integer not null default 0,
+  last_reconcile_at timestamptz,
+  needs_owner boolean not null default false,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, send_key)
+);
+create index sends_status on sends (workspace_id, status);
+create index sends_thread on sends (workspace_id, thread_id);
+create index sends_recipient on sends (workspace_id, lower(recipient));
+
+-- The outbox state machine (DATA_MODEL §4, GC-B6). message_id and send_key never change.
+create function _sends_guard() returns trigger language plpgsql as $fn$
+begin
+  if new.message_id is distinct from old.message_id then
+    raise exception 'sends: message_id is fixed at creation';
+  end if;
+  if new.send_key is distinct from old.send_key then
+    raise exception 'sends: send_key is fixed at creation';
+  end if;
+  if new.status is distinct from old.status and not (
+       (old.status = 'queued' and new.status in ('sending','sent','cancelled','failed_not_sent'))
+    or (old.status = 'sending' and new.status in ('sent','failed_not_sent','send_unknown','queued'))
+    or (old.status = 'send_unknown' and new.status in ('sent','queued'))
+  ) then
+    raise exception 'sends: transition % -> % not allowed', old.status, new.status;
+  end if;
+  new.updated_at := now();
+  return new;
+end
+$fn$;
+create trigger sends_guard before update on sends for each row execute function _sends_guard();
+
+-- Test sends' content until BP-07/BP-12b bring message_bodies (bodies sit apart, DATA_MODEL §1).
+create table send_contents (
+  send_id uuid primary key references sends(id) on delete cascade,
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  subject text not null,
+  body_text text not null,
+  created_at timestamptz not null default now()
+);
+
+-- One table, two kinds (DATA_MODEL §0): the Gmail history checkpoint, and the manual-path
+-- "Any replies?" answer BP-11 uses.
+create table reply_checks (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null check (kind in ('gmail','manual')),
+  mailbox_id uuid references mailboxes(id) on delete cascade,
+  history_id text,
+  checked_at timestamptz,
+  send_id uuid references sends(id) on delete set null,
+  answer text,
+  answered_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (kind <> 'gmail' or mailbox_id is not null)
+);
+create unique index reply_checks_gmail on reply_checks (mailbox_id) where kind = 'gmail';
+
+create table replies (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  mailbox_id uuid references mailboxes(id) on delete restrict,
+  person_id uuid,
+  account_id uuid,
+  step_id uuid,
+  send_id uuid references sends(id) on delete set null,
+  gmail_message_id text not null,
+  thread_id text not null,
+  from_address text not null,
+  received_at timestamptz not null,
+  folder text not null default 'inbox' check (folder in ('inbox','spam','other')),
+  is_auto_reply boolean not null default false,
+  auto_reason text,
+  source text not null default 'gmail_check' check (source in ('gmail_check','full_search','watcher','manual')),
+  intent text check (intent in ('meeting_request','interested','question_objection','referral','wrong_person',
+    'not_now','not_interested','unsubscribe','out_of_office','unsure')),
+  status text not null default 'captured' check (status in ('captured','handled','needs_owner','waiting_owner',
+    'returned','approved','scheduled','sent','failed_not_sent','dont_reply')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, gmail_message_id)
+);
+create index replies_thread on replies (workspace_id, thread_id);
+
+-- Untrusted reply text (DATA_MODEL §3d): read only through the BP-03c quarantine.
+create table reply_bodies (
+  reply_id uuid primary key references replies(id) on delete cascade,
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  subject text,
+  body_text text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- A human reply stops every unsent send on its thread or to its sender at once (F-S5-12, D162).
+create function _replies_stop_sends() returns trigger language plpgsql as $fn$
+begin
+  if not new.is_auto_reply then
+    update sends set status = 'cancelled', cancel_reason = 'reply'
+     where workspace_id = new.workspace_id
+       and status = 'queued'
+       and ((thread_id is not null and thread_id = new.thread_id)
+            or lower(recipient) = lower(new.from_address));
+  end if;
+  return new;
+end
+$fn$;
+create trigger replies_stop_sends after insert on replies for each row execute function _replies_stop_sends();
+
+create trigger mailboxes_touch before update on mailboxes for each row execute function _set_updated_at();
+create trigger reply_checks_touch before update on reply_checks for each row execute function _set_updated_at();
+create trigger replies_touch before update on replies for each row execute function _set_updated_at();
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
   { version: 3, name: "0003_run_log", sql: RUN_LOG_V3 },
   { version: 4, name: "0004_jobs", sql: JOBS_V4 },
   { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
+  { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
+  { version: 7, name: "0007_mail", sql: MAIL_V7 },
 ];
