@@ -131,6 +131,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.cycle.pick
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
     await page.goto("/");
+    await waitForStorage(page); // D356: let Today finish loading before leaving (D166 rule)
     await page.goto("/setup");
     await waitForStorage(page);
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
