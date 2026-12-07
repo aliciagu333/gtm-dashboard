@@ -12,9 +12,27 @@ import { gotoApp } from "./_support";
 test.describe("BP-02 component gallery", () => {
   test("every gallery state has 0 axe violations", async ({ page }) => {
     const { errors } = await gotoApp(page, "/gallery", {});
+    // The page's own load must be clean under the real Content-Security-Policy (the e2e server
+    // now sends out/_headers, D189).
+    expect(errors, errors.join("\n")).toEqual([]);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
-    expect(errors, errors.join("\n")).toEqual([]);
+    // axe-core XHR-fetches cross-origin stylesheets so it can read their rules, which trips
+    // connect-src for the Google Fonts sheet tokens.css @imports. That request is the test
+    // tool's, not the app's (the assertion above proves the page itself logged nothing), and
+    // widening connect-src for it would weaken the real policy (D193).
+    const appErrors = errors.filter(
+      // Each engine words its CSP report differently ("Refused to connect to", "violates the
+      // following Content Security Policy directive"), so match the request itself.
+      (e) => !(e.includes("fonts.googleapis.com") && e.includes("connect-src")),
+    );
+    expect(appErrors, appErrors.join("\n")).toEqual([]);
+  });
+
+  test("the e2e server sends the deployed security headers, so every run meets the live CSP (D189)", async ({ request }) => {
+    const csp = (await request.get("/gallery")).headers()["content-security-policy"] ?? "";
+    expect(csp).toContain("require-trusted-types-for 'script'");
+    expect(csp).toMatch(/script-src 'self' 'sha256-/);
   });
 
   test("a keyboard-only user reaches controls with a visible 2px focus outline", async ({ page }) => {
