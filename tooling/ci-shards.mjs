@@ -149,10 +149,10 @@ export function isDocsOnly(files, codeRefs = new Set()) {
 // (and a red main stops merges). Anything unknown, any config/tooling/shared-helper change, and
 // any change to a Tier 1 file runs everything exactly as before. Conservative by construction.
 const SHARED_PREFIXES = [
-  ".github/", ".claude/", "tooling/", "scripts/", "tests/support/", "tests/fixtures/", "tests/e2e/_support",
+  ".github/", ".claude/", "tooling/", "scripts/", "types/", "public/", "tests/support/", "tests/fixtures/", "tests/e2e/_support",
 ];
 const SHARED_FILES = new Set([
-  "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "playwright.config.ts", "vitest.config.ts",
+  ".npmrc", "CODEOWNERS", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "playwright.config.ts", "vitest.config.ts",
   "stryker.conf.json", "tsconfig.json", "next.config.ts", "eslint.config.mjs", "stylelint.config.mjs",
 ]);
 const TIER1_TEST_DIRS = ["tests/acceptance/", "tests/bugs/", "tests/contracts/", "tests/db/", "tests/e2e/control-inventory/"];
@@ -165,17 +165,22 @@ export const JOURNEY_DIR = "tests/e2e/journey/";
  * - scoped=true: unit tests via `vitest --changed`; e2e = the founder journey plus the changed
  *   e2e spec files; mutation only if a file in the mutate set (the safety core) changed.
  */
-export function prScope({ eventName, changed, mutate = [] } = {}) {
+export function prScope({ eventName, changed, mutate = [], mutateGlobs = [], tier1Specs = [] } = {}) {
   const full = { scoped: false, skipMutation: false, e2eFiles: null };
   if (eventName !== "pull_request" || !Array.isArray(changed) || changed.length === 0) return full;
   if (isDocsOnly(changed)) return full; // handled by the docs-only path
+  // Unknown mutate set (could not be read) -> run everything: never guess a Tier 1 file is untouched.
+  if (mutate.length === 0 || mutateGlobs.length === 0) return full;
   const mutated = new Set(mutate);
-  const touchesMutate = changed.some((f) => mutated.has(f));
-  const shared = changed.some((f) => SHARED_FILES.has(f) || SHARED_PREFIXES.some((p) => f.startsWith(p)));
+  // Match the changed paths against the globs too, so a DELETED mutate-set file (absent from the
+  // resolved list) still counts as a Tier 1 change.
+  const touchesMutate = changed.some((f) => mutated.has(f) || mutateGlobs.some((g) => path.matchesGlob(f, g)));
+  const shared = changed.some((f) => SHARED_FILES.has(f) || SHARED_PREFIXES.some((p) => f.startsWith(p)) || (f.startsWith("tests/e2e/") && !f.endsWith(".spec.ts")));
   const tier1Tests = changed.some((f) => TIER1_TEST_DIRS.some((d) => f.startsWith(d)));
   if (shared || tier1Tests || touchesMutate) return full;
   const specs = changed.filter((f) => /^tests\/e2e\/.+\.spec\.ts$/.test(f) && !f.startsWith(JOURNEY_DIR));
-  return { scoped: true, skipMutation: true, e2eFiles: [JOURNEY_DIR, ...specs] };
+  // Tier 1 control specs (tagged @ctl) always run: Tier 1 keeps its full suites (D197, D201).
+  return { scoped: true, skipMutation: true, e2eFiles: [...new Set([JOURNEY_DIR, ...tier1Specs, ...specs])] };
 }
 
 /** Rebuild the full ladder result from the core part plus the sharded rungs. */
@@ -270,8 +275,20 @@ export function changedFiles({ root = ROOT, base = process.env.CI_DIFF_BASE } = 
 
 export function currentPrScope() {
   let mutate = [];
-  try { mutate = mutateFiles().files; } catch { /* unknown: prScope then sees no mutate set and still runs everything shared */ }
-  return prScope({ eventName: process.env.GITHUB_EVENT_NAME, changed: changedFiles(), mutate });
+  let mutateGlobs = [];
+  let tier1Specs = [];
+  try {
+    const m = mutateFiles();
+    mutate = m.files;
+    mutateGlobs = m.conf.mutate;
+    tier1Specs = globSync("tests/e2e/*.spec.ts", { cwd: ROOT })
+      .map((f) => f.split(path.sep).join("/"))
+      .filter((f) => readFileSync(rel(f), "utf8").includes("@ctl"));
+  } catch {
+    // Unreadable mutate set: prScope sees an empty one and runs everything.
+    mutate = [];
+  }
+  return prScope({ eventName: process.env.GITHUB_EVENT_NAME, changed: changedFiles(), mutate, mutateGlobs, tier1Specs });
 }
 
 export function docsOnlyChange() {

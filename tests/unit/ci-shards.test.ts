@@ -417,7 +417,9 @@ describe("CI caches (Alicia's item A)", () => {
 
 describe("PR scope: test only what changed on PRs, everything on main (D201)", () => {
   const mutate = ["src/lib/send/gate.ts", "src/lib/optout/suppress.ts"];
-  const pr = (changed: string[] | null) => prScope({ eventName: "pull_request", changed: changed as string[], mutate });
+  const mutateGlobs = ["src/lib/send/gate.ts", "src/lib/optout/**/*.ts"];
+  const tier1Specs = ["tests/e2e/bp-03e-sending.spec.ts"];
+  const pr = (changed: string[] | null) => prScope({ eventName: "pull_request", changed: changed as string[], mutate, mutateGlobs, tier1Specs });
 
   it("runs everything on a push to main and when the change list is unknown or empty", () => {
     expect(prScope({ eventName: "push", changed: ["src/app/page.tsx"], mutate })).toEqual({ scoped: false, skipMutation: false, e2eFiles: null });
@@ -429,17 +431,29 @@ describe("PR scope: test only what changed on PRs, everything on main (D201)", (
     const r = pr(["src/app/inbox/page.tsx", "tests/e2e/bp-09b-help.spec.ts", "tests/unit/x.test.ts"]);
     expect(r.scoped).toBe(true);
     expect(r.skipMutation).toBe(true);
-    expect(r.e2eFiles).toEqual(["tests/e2e/journey/", "tests/e2e/bp-09b-help.spec.ts"]);
+    expect(r.e2eFiles).toEqual(["tests/e2e/journey/", "tests/e2e/bp-03e-sending.spec.ts", "tests/e2e/bp-09b-help.spec.ts"]);
   });
 
   it("runs everything, mutation included, when a Tier 1 (mutate set) file changes", () => {
     expect(pr(["src/lib/send/gate.ts", "src/app/x.tsx"])).toEqual({ scoped: false, skipMutation: false, e2eFiles: null });
   });
 
+  it("runs everything when the mutate set is unknown or a mutate-set file was deleted", () => {
+    expect(prScope({ eventName: "pull_request", changed: ["src/app/x.tsx"], mutate: [], mutateGlobs: [] }).scoped).toBe(false);
+    expect(pr(["src/lib/optout/removed-file.ts"]).scoped).toBe(false); // deleted: not in the resolved list, matches the glob
+  });
+
   it("runs everything when a Tier 1 test folder, a shared helper, CI, tooling or a config file changes", () => {
-    for (const f of ["tests/acceptance/a.test.ts", "tests/bugs/EM-03.test.ts", "tests/contracts/registry.json", "tests/support/helpers.ts", "tests/e2e/_support.ts", ".github/workflows/ci.yml", "tooling/verify.mjs", "package.json", "pnpm-lock.yaml", "playwright.config.ts", "stryker.conf.json"]) {
+    for (const f of ["tests/acceptance/a.test.ts", "tests/bugs/EM-03.test.ts", "tests/contracts/registry.json", "tests/support/helpers.ts", "tests/e2e/_support.ts", ".github/workflows/ci.yml", "tooling/verify.mjs", "package.json", "pnpm-lock.yaml", "playwright.config.ts", "stryker.conf.json", ".npmrc", "types/x.d.ts", "tests/e2e/helper.ts"]) {
       expect(pr(["src/app/x.tsx", f]).scoped, f).toBe(false);
     }
+  });
+
+  it("an unscoped unit rung that ran 0 tests still fails on main (only a scoped one may be empty)", () => {
+    const core = { mode: "full", bp: "", fingerprint: "abc", rungs: [{ name: "unit", applicable: true, testsRun: 0, failed: 0 }] };
+    const r = mergeLadder({ core, external: { e2e: { testsRun: 12, failed: 0 }, mutation: { testsRun: 5, failed: 0 } }, passingBps: [] });
+    expect(r.inactive_rungs_after_activation).toContain("unit");
+    expect(r.failed).toBeGreaterThan(0);
   });
 
   it("leaves a docs-only change to the docs-only path", () => {
