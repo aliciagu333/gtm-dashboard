@@ -1276,6 +1276,12 @@ create index account_hypotheses_account on account_hypotheses (account_id, creat
 -- person counts as a verified contact only with such a card, or when the founder vouched.
 alter table people add column source_claim_ids uuid[] not null default '{}';
 
+-- CARD.wrong (F-S2-07): the founder's "Wrong" flag on a card. Undo clears it; each flag and
+-- undo is also an evidence_wrong event in the append-only log.
+alter table evidence_claims add column flagged_wrong_at timestamptz;
+alter table evidence_claims add column flagged_wrong_by uuid;
+alter table evidence_claims add column flagged_wrong_note text check (flagged_wrong_note is null or length(btrim(flagged_wrong_note)) between 1 and 1000);
+
 -- The review gate (AGENTS §0 rule 8, DATA_MODEL §4): the gaps that keep an account out of the
 -- Owner's review. why_them / why_now: the newest hypothesis cites a card for each. email: at
 -- least one contact, and every contact founder_confirmed, or valid with a role tie-in card (AI-43). stale_criterion: a met check
