@@ -34,7 +34,8 @@ describe("BP-08 verdicts on the deck (F-S3-07)", () => {
     expect(ok.ok).toBe(true);
     const ra = await db.query<{ reason_code: string }>("select reason_code from review_actions");
     expect(ra.rows).toEqual([{ reason_code: "bad_timing" }]);
-    const ev = await db.query("select * from events where type = 'review_skip'");
+    // D402: LEARNING §1 / BP-06's events.type names this event 'skip' (there is no 'review_skip').
+    const ev = await db.query("select * from events where type = 'skip' and source = 'review_deck'");
     expect(ev.rows).toHaveLength(1);
     expect((await db.query("select * from sends")).rows).toEqual([]);
     expect((await loadDeck(db, ws, { nowMs: T0 })).cards).toHaveLength(ids.length - 1);
