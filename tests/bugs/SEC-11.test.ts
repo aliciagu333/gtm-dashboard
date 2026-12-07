@@ -14,10 +14,10 @@ describe("SEC-11 Content-Security-Policy", () => {
     expect(d["script-src"].filter((t) => t !== "'wasm-unsafe-eval'").join(" ")).not.toMatch(/unsafe-inline|unsafe-eval/);
   });
 
-  it("allows exactly what the browser-held database needs: wasm compilation and its own worker (D191)", () => {
+  it("allows exactly what the browser-held database needs: wasm compilation, and workers only from this site (D191)", () => {
     const d = cspDirectives();
     expect(d["script-src"]).toContain("'wasm-unsafe-eval'");
-    expect(d["worker-src"]).toEqual(["'self'", "blob:"]);
+    expect(d["worker-src"]).toEqual(["'self'"]);
   });
 
   it("sets object-src none, base-uri self and frame-ancestors none (anti-clickjack)", () => {
@@ -57,6 +57,15 @@ describe("SEC-11 Trusted Types policy", () => {
 
   it("refuses a script URL on any other origin", () => {
     expect(() => runPolicy("https://attacker.example/x.js")).toThrow(/blocked script URL/);
+    expect(() => runPolicy("//attacker.example/x.js")).toThrow(/blocked script URL/);
+  });
+
+  it("refuses blob:, data: and javascript: URLs, even when they report this origin (D194)", () => {
+    // A blob: URL made by this page has the page's own origin; only the scheme tells it apart.
+    expect(new URL("blob:https://gtm-dashboard.pages.dev/1234").origin).toBe("https://gtm-dashboard.pages.dev");
+    for (const url of ["blob:https://gtm-dashboard.pages.dev/1234", "data:text/javascript,alert(1)", "javascript:alert(1)"]) {
+      expect(() => runPolicy(url), url).toThrow(/blocked script URL/);
+    }
   });
 
   it("defines no other sink: raw HTML and compiled code stay blocked", () => {

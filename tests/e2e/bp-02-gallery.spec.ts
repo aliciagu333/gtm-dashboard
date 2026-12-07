@@ -29,6 +29,12 @@ test.describe("BP-02 component gallery", () => {
     expect(appErrors, appErrors.join("\n")).toEqual([]);
   });
 
+  test("the e2e server sends the deployed security headers, so every run meets the live CSP (D189)", async ({ request }) => {
+    const csp = (await request.get("/gallery")).headers()["content-security-policy"] ?? "";
+    expect(csp).toContain("require-trusted-types-for 'script'");
+    expect(csp).toMatch(/script-src 'self' 'sha256-/);
+  });
+
   test("a keyboard-only user reaches controls with a visible 2px focus outline", async ({ page }) => {
     await gotoApp(page, "/gallery", {});
     await page.keyboard.press("Tab");

@@ -41,8 +41,9 @@ export function cspDirectives(opts: CspOptions = {}): Record<string, string[]> {
     "frame-ancestors": ["'none'"],
     "form-action": ["'self'"],
     "frame-src": ["'none'"],
-    // PGlite starts its own worker from a blob URL; scripts still come from this site only.
-    "worker-src": ["'self'", "blob:"],
+    // Workers (the service worker) only from this site. No blob: — the database runs on the page,
+    // and a blob worker would run code outside script-src (D191).
+    "worker-src": ["'self'"],
   };
   if (trustedTypes) d["require-trusted-types-for"] = ["'script'"];
   return d;

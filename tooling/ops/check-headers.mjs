@@ -113,7 +113,7 @@ export function checkHeadersFile(text, { env } = {}) {
  * is checked here, before any upload.
  */
 export function checkInlineScriptHashes(outDir, headersText) {
-  if (!existsSync(outDir)) return { ok: true, violations: [] };
+  if (!existsSync(outDir)) return { ok: false, violations: [`no build output at ${outDir}: the CSP hashes could not be checked (D194)`] };
   const needed = inlineScriptHashes(outDir);
   const script = parseCsp(parseHeadersFile(headersText)["content-security-policy"] ?? "").get("script-src") ?? [];
   const have = new Set(script);
@@ -129,6 +129,25 @@ export function checkInlineScriptHashes(outDir, headersText) {
   };
 }
 
+/**
+ * Cloudflare Pages ignores a `_headers` line over 2,000 characters (the whole line counts) and
+ * allows at most 100 rules. The CSP grows with every pinned hash, so this fails before it is cut
+ * off (D194; developers.cloudflare.com/pages/configuration/headers/).
+ */
+export const HEADERS_LINE_LIMIT = 2000;
+export function checkHeadersLimits(headersText) {
+  const violations = [];
+  const lines = headersText.split("\n");
+  lines.forEach((line, i) => {
+    if (line.length > HEADERS_LINE_LIMIT) {
+      violations.push(`_headers line ${i + 1} is ${line.length} characters; Cloudflare allows ${HEADERS_LINE_LIMIT} (D194)`);
+    }
+  });
+  const rules = lines.filter((l) => /^\S/.test(l)).length;
+  if (rules > 100) violations.push(`_headers has ${rules} rules; Cloudflare allows 100 (D194)`);
+  return { ok: violations.length === 0, violations };
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const envAt = args.indexOf("--env");
@@ -137,7 +156,7 @@ if (import.meta.main) {
   const text = readFileSync(file, "utf8");
   const r = checkHeadersFile(text, env ? { env } : {});
   const inline = checkInlineScriptHashes(path.dirname(path.resolve(file)), text);
-  const violations = [...r.violations, ...inline.violations];
+  const violations = [...r.violations, ...inline.violations, ...checkHeadersLimits(text).violations];
   if (violations.length) {
     for (const v of violations) console.error(`headers: ${v}`);
     process.exit(1);

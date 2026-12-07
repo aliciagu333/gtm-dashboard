@@ -145,7 +145,7 @@ describe("BP-09b post-deploy smoke (JOB-43 re-test)", () => {
       "/status.json": { status: 200, body: JSON.stringify({ sending: "on", message: "" }), headers: stagingHeaders },
       "/build-info.json": { status: 200, body: JSON.stringify({ version }), headers: stagingHeaders },
     });
-        const site = { siteUrl: "https://gtm-dashboard-staging.pages.dev", env: "staging" as const };
+    const site = { siteUrl: "https://gtm-dashboard-staging.pages.dev", env: "staging" as const };
     for (const expectVersion of [sha, sha.slice(0, 7)]) {
       const r = await smokeCheck({ ...site, fetch: fakeFetch(routes(sha)), expectVersion });
       expect({ expectVersion, ok: r.ok, line: r.line }).toEqual({ expectVersion, ok: true, line: r.line });
@@ -153,6 +153,11 @@ describe("BP-09b post-deploy smoke (JOB-43 re-test)", () => {
     const older = await smokeCheck({ ...site, fetch: fakeFetch(routes("1111111222222233333334444444555555566666")), expectVersion: sha });
     expect(older.ok).toBe(false);
     expect(older.line).toMatch(/not the new/);
+    // An empty or too-short recorded version is a prefix of every sha: it must never pass (D194).
+    for (const served of ["", "0", "0a5c4a", "dev"]) {
+      const r = await smokeCheck({ ...site, fetch: fakeFetch(routes(served)), expectVersion: sha });
+      expect({ served, ok: r.ok }).toEqual({ served, ok: false });
+    }
   });
 
   // @spec: prompts/BP-09b-static-site-ops.md "CI checks the deployed headers"

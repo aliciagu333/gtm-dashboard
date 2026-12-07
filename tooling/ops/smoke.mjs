@@ -51,7 +51,13 @@ export async function smokeCheck({ siteUrl, env, fetch, expectVersion }) {
       }
       // The built site records the full commit sha; the deploy may pass its short form (or the
       // other way round), so one being the start of the other is the same build (D429).
-      const same = served !== null && (served === expectVersion || served.startsWith(expectVersion) || expectVersion.startsWith(served));
+      // Prefix matching only between real shas (7+ hex characters), so an empty or short
+      // recorded version can never pass as the new build (D194).
+      const sha = (v) => typeof v === "string" && /^[0-9a-f]{7,40}$/.test(v);
+      const same =
+        served !== null &&
+        (served === expectVersion ||
+          (sha(served) && sha(expectVersion) && (served.startsWith(expectVersion) || expectVersion.startsWith(served))));
       if (!same) {
         return fail(`The site serves version ${served ?? "unknown"}, not the new ${expectVersion}.`);
       }

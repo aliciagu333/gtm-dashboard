@@ -2,7 +2,7 @@
 // nonces, so the Content-Security-Policy in out/_headers pins `script-src 'self'` plus
 // the SHA-256 hashes of every inline <script> Next emits into the static HTML. This runs
 // after `next build` and rewrites only out/_headers — it never touches the HTML, so it
-// can never break hydration. Best-effort: any problem is logged and the build continues.
+// can never break hydration. Any problem stops the build: a CSP without the hashes ships a blank site.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -30,7 +30,8 @@ export function htmlFiles(dir) {
   return out;
 }
 
-export const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+// `\ssrc=` so that a `data-src=` attribute does not make an inline script look external (D194).
+export const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 
 /** The SHA-256 CSP tokens of every inline <script> in the built HTML under `dir`. */
 export function inlineScriptHashes(dir = OUT) {
@@ -83,8 +84,9 @@ function main() {
     }
     console.log(`csp-inject: pinned ${r.pinned} inline-script hash(es) into out/_headers`);
   } catch (e) {
-    // Never fail the build on a CSP-finalise problem; the committed base CSP still ships.
-    console.warn(`csp-inject: skipped (${e?.message ?? e})`);
+    // Fail the build: the base CSP without hashes blocks the app's own scripts (D189, D194).
+    console.error(`csp-inject: failed (${e?.message ?? e})`);
+    process.exit(1);
   }
 }
 

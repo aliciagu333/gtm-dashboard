@@ -5,7 +5,8 @@
  * without a policy the site loads nothing at all (D190: it only showed on the deployed site,
  * because the local e2e server sent no headers).
  *
- * The `default` policy therefore vouches for ONE thing: a script URL on this site's own origin.
+ * The `default` policy therefore vouches for ONE thing: an http(s) script URL on this site's own
+ * origin (not blob:, data: or javascript:).
  * Anything else — a URL on another origin, raw HTML, a string compiled as code — still throws,
  * so the DOM-XSS sinks the rule exists for stay closed.
  */
@@ -16,7 +17,10 @@ export const TRUSTED_TYPES_POLICY = `(function(){
     tt.createPolicy('default', {
       createScriptURL: function (url) {
         var u = new URL(url, document.baseURI);
-        if (u.origin !== window.location.origin) throw new TypeError('blocked script URL: ' + u.origin);
+        // blob: URLs report the page's own origin, so the scheme is checked too (D194).
+        if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.origin !== window.location.origin) {
+          throw new TypeError('blocked script URL: ' + u.protocol + '//' + u.host);
+        }
         // Return the value unchanged: Next's chunk loader keys its pending promises on the
         // exact string it assigned, so rewriting it to an absolute URL leaves the promise
         // unresolved and the app waits for ever (D192).
