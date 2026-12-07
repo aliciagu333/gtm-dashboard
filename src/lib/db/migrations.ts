@@ -666,6 +666,497 @@ end $fn$;
 create trigger evidence_claims_check before insert or update on evidence_claims for each row execute function _evidence_claims_check();
 `;
 
+// v9 (BP-04b; v8 is BP-03b sources/evidence): stage, sales cycle and pace (DATA_MODEL §3a/§3b/§3e, D168). Stage defaults are
+// data: every config version owns its own rubric (copy on write), so records made under an
+// older version keep reading it. Existing workspaces get NO default stage (DB-102 backfill):
+// current_stage stays null, which Today shows as "Finish setup" and a blocker. Every
+// membership gets its user_settings row (one per membership in v1), now and on insert.
+const STAGE_DEFAULTS_V9 = `
+alter table workspaces add column current_stage text
+  check (current_stage in ('pre_seed','seed','series_a_plus'));
+alter table workspaces add column sales_cycle text
+  check (sales_cycle in ('lt_1m','1_3m','3_6m','6m_plus'));
+alter table workspaces add column weekly_goal integer
+  check (weekly_goal between 1 and 10);
+alter table memberships add column time_budget_min integer
+  check (time_budget_min in (10, 20, 30));
+alter table memberships add column agent_card_seen_at timestamptz;
+
+create table workspace_stage_history (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  started_at timestamptz not null default now(),
+  ended_at timestamptz,
+  changed_by uuid references memberships(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  check (ended_at is null or ended_at >= started_at)
+);
+-- One open row per workspace (DATA_MODEL §3a): a switch closes the old row first.
+create unique index workspace_stage_history_one_open
+  on workspace_stage_history (workspace_id) where ended_at is null;
+
+create table icp_rubrics (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  created_at timestamptz not null default now()
+);
+create index icp_rubrics_ws on icp_rubrics (workspace_id, stage);
+
+create table icp_criteria (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  rubric_id uuid not null references icp_rubrics(id) on delete restrict,
+  position integer not null check (position between 1 and 10),
+  label text not null check (length(btrim(label)) between 1 and 200),
+  required boolean not null default false,
+  freshness_days integer not null check (freshness_days between 1 and 3650),
+  created_at timestamptz not null default now(),
+  unique (rubric_id, position)
+);
+
+create table agent_configs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  version integer not null check (version >= 1),
+  rubric_id uuid not null references icp_rubrics(id) on delete restrict,
+  budgets jsonb not null default '{}'::jsonb,
+  sequence_template jsonb not null default '{}'::jsonb,
+  decision_rules jsonb not null default '{}'::jsonb,
+  source text not null default 'seed' check (source in ('seed','edit','undo','switch')),
+  created_at timestamptz not null default now(),
+  unique (workspace_id, stage, version)
+);
+
+-- Editable thresholds (DATA_MODEL §3e). stage is null for a rule that follows the sales
+-- cycle rather than the stage (the slip-flag defaults, D168), so it survives a switch.
+create table stage_rules (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text check (stage in ('pre_seed','seed','series_a_plus')),
+  key text not null check (key ~ '^[a-z][a-z0-9_]{0,62}$'),
+  value numeric not null check (value >= 0),
+  is_judgment boolean not null default true,
+  effective_from timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index stage_rules_one_per_key on stage_rules (workspace_id, stage, key) nulls not distinct;
+
+-- Per user settings (DATA_MODEL §3a, D168): one row per membership in v1.
+create table user_settings (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null unique references memberships(id) on delete restrict,
+  li_notice_accepted_at timestamptz,
+  li_daily_cap integer not null default 15 check (li_daily_cap between 0 and 30),
+  key_remaps jsonb not null default '{}'::jsonb,
+  plain_language boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create function _membership_user_settings() returns trigger language plpgsql as $fn$
+begin
+  insert into user_settings (membership_id) values (new.id) on conflict (membership_id) do nothing;
+  return new;
+end
+$fn$;
+create trigger memberships_user_settings after insert on memberships
+  for each row execute function _membership_user_settings();
+
+-- Backfill (DB-102): every existing membership gets its settings row; no stage is guessed.
+insert into user_settings (membership_id) select id from memberships on conflict (membership_id) do nothing;
+
+create trigger stage_rules_touch before update on stage_rules for each row execute function _set_updated_at();
+create trigger user_settings_touch before update on user_settings for each row execute function _set_updated_at();
+`;
+
+// v10 (BP-03c, D161, DATA_MODEL §3b): where a public signal, its kind of QX fact and the quarantine's
+// injection flag are stored. Append-only: existing sources read signal null and not suspected,
+// existing claims read field null. A suspected source is kept out of every draft (BP-06+).
+const QX_SIGNALS_V10 = `
+alter table sources add column signal text
+  check (signal is null or signal in ('news', 'hiring', 'funding', 'launch', 'docs', 'github'));
+alter table sources add column injection_suspected boolean not null default false;
+alter table evidence_claims add column field text check (field is null or field ~ '^[a-z][a-z_]*$');
+create index sources_ws_signal on sources (workspace_id, signal) where signal is not null;
+`;
+
+// v11 (BP-05a, DATA_MODEL §3b/§3d/§4/§5, D169, D170): the research engine. Step 0 per stage,
+// segments, accounts with the Account state machine (every transition listed; a guard that
+// reads a table a later prompt builds rejects until that prompt adds it), criterion checks
+// with database-set expiry, the integer-only account_fit view, people, the workspace
+// do-not-contact list, per-founder suppression hashes with the pepper kept in the database,
+// and foreign keys from BP-03e's sends and replies to people and accounts (NOT VALID, so rows
+// written before people existed are kept as they are, DB-102). Nothing here invents a row for
+// an existing workspace except the pepper, which every database needs once.
+const RESEARCH_ENGINE_V11 = `
+-- Per-founder pepper (D169): random, created once, never rotated (D101), kept in the database so
+-- every backup and restore keeps hashes matching. Not a secret like the Claude key; never shown.
+create table founder_pepper (
+  id boolean primary key default true check (id),
+  pepper text not null check (pepper ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now()
+);
+insert into founder_pepper (pepper)
+  values (encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8')), 'hex'));
+create function _founder_pepper_frozen() returns trigger language plpgsql as $fn$
+begin
+  raise exception 'the pepper is never changed or removed (D101, D169)';
+end $fn$;
+create trigger founder_pepper_frozen before update or delete on founder_pepper for each row execute function _founder_pepper_frozen();
+
+-- Hypothesis tab (segments) and step 0 (one row per workspace and stage).
+create table segments (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  hypothesis text not null check (length(btrim(hypothesis)) between 1 and 2000),
+  keep_kill_rule text not null check (length(btrim(keep_kill_rule)) between 1 and 1000),
+  kill_signal text,
+  state text not null default 'active' check (state in ('active','keep','reframe','killed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index segments_ws on segments (workspace_id, state);
+
+create table step0_inputs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  payload jsonb not null default '{}'::jsonb,
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, stage)
+);
+
+-- T (DATA_MODEL §3b step0_inputs): no research batch without step 0 for the current stage.
+create function step0_done(p_ws uuid) returns boolean language sql stable as $fn$
+  select exists (
+    select 1 from step0_inputs s join workspaces w on w.id = s.workspace_id
+     where s.workspace_id = p_ws and w.current_stage is not null and s.stage = w.current_stage and s.completed_at is not null)
+$fn$;
+create function _jobs_research_needs_step0() returns trigger language plpgsql as $fn$
+begin
+  if new.kind = 'research' and not step0_done(new.workspace_id) then
+    raise exception 'Finish step 0 first (no research batch without step 0 for the current stage)';
+  end if;
+  return new;
+end $fn$;
+create trigger jobs_research_needs_step0 before insert on jobs for each row execute function _jobs_research_needs_step0();
+
+-- A step-0 pattern confirmation makes a new config version (STEP0.pattern.confirm).
+alter table agent_configs drop constraint agent_configs_source_check;
+alter table agent_configs add constraint agent_configs_source_check check (source in ('seed','edit','undo','switch','step0'));
+
+create table accounts (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  domain_norm text not null check (domain_norm ~ '^[a-z0-9][a-z0-9.-]*\\.[a-z0-9-]+$' and domain_norm !~* '(^|\\.)(linkedin\\.com|lnkd\\.in)$'),
+  domain_hash text check (domain_hash is null or domain_hash ~ '^[0-9a-f]{64}$'),
+  name text not null check (length(btrim(name)) between 1 and 300),
+  registry_ids jsonb not null default '[]'::jsonb,
+  segment_id uuid references segments(id) on delete restrict,
+  status text not null default 'universe' check (status in
+    ('universe','watch','queued','awaiting_owner','approved','in_sequence','replied','meeting','opportunity','won','lost','suppressed','parked')),
+  status_reason text,
+  tier text check (tier is null or tier in ('A','B','C','D')),
+  research_depth text check (research_depth is null or research_depth in ('one_to_one','one_to_few','one_to_many')),
+  owner_user_id uuid,
+  snoozed_until timestamptz,
+  disqualifier text,
+  trigger_at timestamptz,
+  ended_at timestamptz,
+  researched_at timestamptz,
+  research_stop_reason text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, domain_norm)
+);
+create index accounts_ws_status_tier on accounts (workspace_id, status, tier);
+create index accounts_ws_name on accounts (workspace_id, lower(name));
+
+create table account_status_history (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  "from" text not null,
+  "to" text not null,
+  reason text,
+  actor text not null default 'system',
+  at timestamptz not null default now()
+);
+create index account_status_history_account on account_status_history (account_id, at);
+create function _append_only() returns trigger language plpgsql as $fn$
+begin
+  raise exception '% is append-only', tg_table_name;
+end $fn$;
+create trigger account_status_history_append_only before update or delete on account_status_history
+  for each row execute function _append_only();
+
+create table people (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  name text not null check (length(btrim(name)) between 1 and 300),
+  title text,
+  role_reason text,
+  email text check (email is null or email ~ '^[^@\\s]+@[^@\\s]+$'),
+  email_hash text check (email_hash is null or email_hash ~ '^[0-9a-f]{64}$'),
+  email_status text not null default 'unverified' check (email_status in ('unverified','valid','invalid','founder_confirmed')),
+  email_verified_via text check (email_verified_via is null or email_verified_via in ('published_source','gmail_history','founder')),
+  email_checked_at timestamptz,
+  email_confirmed_by uuid,
+  region text check (region is null or region in ('us','eu','uk','ca','other','unknown')),
+  uk_sole_trader boolean,
+  casl_proof_claim_id uuid references evidence_claims(id) on delete restrict,
+  first_collected_at timestamptz not null default now(),
+  linkedin_url text,
+  linkedin_url_origin text check (linkedin_url_origin is null or linkedin_url_origin in ('founder_entered','public_page_link')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (linkedin_url is null or linkedin_url_origin is not null)
+);
+-- DB-36: emails compare trimmed and lower-case, so the unique key cannot be dodged by spelling.
+create function _people_normalize() returns trigger language plpgsql as $fn$
+begin
+  if new.email is not null then
+    new.email := lower(btrim(new.email));
+    if new.email = '' then new.email := null; end if;
+  end if;
+  return new;
+end $fn$;
+create trigger people_normalize before insert or update on people for each row execute function _people_normalize();
+create unique index people_ws_email on people (workspace_id, email) where email is not null;
+create unique index people_ws_linkedin on people (workspace_id, linkedin_url) where linkedin_url is not null;
+create index people_account on people (account_id);
+create index people_ws_name on people (workspace_id, lower(name));
+
+create table criterion_checks (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  criterion_id uuid not null references icp_criteria(id) on delete restrict,
+  state text not null check (state in ('met','not_met','unknown')),
+  claim_id uuid references evidence_claims(id) on delete restrict,
+  source_date timestamptz,
+  is_regulation boolean not null default false,
+  checked_at timestamptz not null default now(),
+  expires_at timestamptz,
+  override_by uuid,
+  override_note text check (override_note is null or length(btrim(override_note)) between 1 and 1000),
+  override_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (account_id, criterion_id),
+  -- C (DATA_MODEL §3b): a met or not-met check carries its card, unless the founder overrode it
+  -- with a note (CRIT.override, D361). An override without a card never counts toward N.
+  check (state = 'unknown' or claim_id is not null or (override_note is not null and override_at is not null))
+);
+create index criterion_checks_account on criterion_checks (account_id);
+
+-- T: expires_at = source_date + freshness_days (the criterion's window). No date, no expiry.
+create function _criterion_checks_expiry() returns trigger language plpgsql as $fn$
+declare d integer;
+begin
+  select freshness_days into d from icp_criteria where id = new.criterion_id;
+  new.expires_at := case when new.source_date is null then null else new.source_date + make_interval(days => d) end;
+  return new;
+end $fn$;
+create trigger criterion_checks_expiry before insert or update on criterion_checks
+  for each row execute function _criterion_checks_expiry();
+
+-- account_fit (DATA_MODEL §3b): integers only, never a percentage or score. Per account, the
+-- newest check at each position of a rubric of the workspace's current stage; met counts only
+-- with a card inside its window; a stale or missing check counts as unknown; required is read
+-- from the active config (the newest version of the current stage).
+create view account_fit as
+with active as (
+  select g.workspace_id, c.position, c.required
+    from agent_configs g
+    join workspaces w on w.id = g.workspace_id and w.current_stage = g.stage
+    join icp_criteria c on c.rubric_id = g.rubric_id
+   where g.version = (select max(x.version) from agent_configs x where x.workspace_id = g.workspace_id and x.stage = g.stage)
+),
+latest as (
+  select distinct on (k.account_id, c.position)
+         k.account_id, c.position, k.state, k.claim_id, k.expires_at, k.override_note
+    from criterion_checks k
+    join icp_criteria c on c.id = k.criterion_id
+    join icp_rubrics r on r.id = c.rubric_id
+    join workspaces w on w.id = k.workspace_id and w.current_stage = r.stage
+   order by k.account_id, c.position, k.checked_at desc, k.updated_at desc
+),
+scored as (
+  select a.id as account_id, a.workspace_id, act.position, act.required,
+         (l.state = 'met' and l.claim_id is not null and l.expires_at > now()) as is_met,
+         (l.state = 'not_met' and (l.override_note is not null or l.expires_at > now())) as is_not_met
+    from accounts a
+    join active act on act.workspace_id = a.workspace_id
+    left join latest l on l.account_id = a.id and l.position = act.position
+)
+select account_id, workspace_id,
+       (count(*) filter (where is_met))::int as met,
+       (count(*) filter (where is_not_met))::int as not_met,
+       (count(*) - count(*) filter (where is_met) - count(*) filter (where is_not_met))::int as unknown,
+       (count(*) filter (where required and is_met))::int as required_met,
+       (count(*) filter (where required))::int as required_total,
+       count(*)::int as criteria_total
+  from scored
+ group by account_id, workspace_id;
+
+-- Founder's do-not-contact list (DATA_MODEL §3b): hashed, never deleted (opt-out rows).
+create table workspace_dnc (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null check (kind in ('person','email','domain')),
+  value_hash text not null check (value_hash ~ '^[0-9a-f]{64}$'),
+  reason text,
+  created_at timestamptz not null default now(),
+  unique (workspace_id, kind, value_hash)
+);
+create function _no_delete() returns trigger language plpgsql as $fn$
+begin
+  raise exception 'rows of % are never deleted', tg_table_name;
+end $fn$;
+create trigger workspace_dnc_no_delete before delete on workspace_dnc for each row execute function _no_delete();
+
+-- suppression_global (DATA_MODEL §3d, D169): per founder (no workspace_id), hashed with the
+-- pepper, kept by every deletion. An email row also carries its domain_hash but suppresses
+-- only that address; a domain row (email_hash null) suppresses the whole domain.
+create table suppression_global (
+  id uuid primary key default gen_random_uuid(),
+  email_hash text unique check (email_hash is null or email_hash ~ '^[0-9a-f]{64}$'),
+  domain_hash text not null check (domain_hash ~ '^[0-9a-f]{64}$'),
+  reason text not null check (reason in
+    ('unsubscribe_link','reply_opt_out','not_interested','wrong_person','hard_bounce','complaint','dnc_manual','import')),
+  first_seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+-- DB-36: NULL email_hash must not let the same domain row in twice.
+create unique index suppression_global_domain_only on suppression_global (domain_hash) where email_hash is null;
+create trigger suppression_global_no_delete before delete on suppression_global for each row execute function _no_delete();
+create function _suppression_global_add_only() returns trigger language plpgsql as $fn$
+begin
+  raise exception 'a suppression is never changed or removed (GC-D4)';
+end $fn$;
+create trigger suppression_global_add_only before update on suppression_global for each row execute function _suppression_global_add_only();
+
+-- is_suppressed() (DATA_MODEL §5): called before research, drafting and sending. Callers pass
+-- hashes made with the founder's pepper (src/lib/suppression/hash.ts).
+create function is_suppressed(p_email_hash text, p_domain_hash text) returns boolean language sql stable as $fn$
+  select exists (
+    select 1 from suppression_global g
+     where (p_email_hash is not null and g.email_hash = p_email_hash)
+        or (p_domain_hash is not null and g.email_hash is null and g.domain_hash = p_domain_hash))
+$fn$;
+
+-- BP-03e's sends and replies point at people and accounts (D162). NOT VALID: rows written before
+-- people existed keep their values; every new row is checked (DB-102, nothing invented).
+alter table sends add constraint sends_person_fk foreign key (person_id) references people(id) on delete restrict not valid;
+alter table sends add constraint sends_account_fk foreign key (account_id) references accounts(id) on delete restrict not valid;
+alter table replies add constraint replies_person_fk foreign key (person_id) references people(id) on delete restrict not valid;
+alter table replies add constraint replies_account_fk foreign key (account_id) references accounts(id) on delete restrict not valid;
+
+-- Account state machine (DATA_MODEL §4, D169). Every listed transition is here; the guards
+-- BP-05a can read are built (gates, N, required criteria, step 0, suppression, the 90-day
+-- recontact rule, parked on a disqualifier). A transition whose guard reads a table a later
+-- prompt builds is rejected, naming that prompt, until it adds its guard.
+create function _account_transition_guard() returns trigger language plpgsql as $fn$
+declare
+  f record;
+  pre_send constant text[] := array['universe','watch','queued','awaiting_owner','approved'];
+  later text;
+begin
+  if tg_op = 'INSERT' then
+    if new.status <> 'universe' then
+      raise exception 'a new account starts in universe (DATA_MODEL §4)';
+    end if;
+    return new;
+  end if;
+  if new.status = old.status then
+    return new;
+  end if;
+  select met, required_met, required_total into f from account_fit where account_id = new.id;
+  if new.status = 'parked' then
+    if not (old.status = any(pre_send)) then
+      raise exception 'only an account before sending can be parked';
+    end if;
+    if new.disqualifier is null or btrim(new.disqualifier) = '' then
+      raise exception 'parked needs a disqualifier';
+    end if;
+    return new;
+  end if;
+  if new.status = 'suppressed' then
+    if not (
+      (new.domain_hash is not null and is_suppressed(null, new.domain_hash))
+      or (exists (select 1 from people p where p.account_id = new.id)
+          and not exists (select 1 from people p where p.account_id = new.id
+                           and (p.email_hash is null or not is_suppressed(p.email_hash, new.domain_hash))))
+    ) then
+      raise exception 'suppressed needs every contact at the account to be suppressed';
+    end if;
+    return new;
+  end if;
+  if old.status = 'universe' and new.status = 'watch' then
+    if new.disqualifier is not null or coalesce(f.met, 0) < 5 then
+      raise exception 'universe to watch needs the gates to pass and N of at least 5';
+    end if;
+    return new;
+  end if;
+  if old.status = 'watch' and new.status = 'queued' then
+    if new.disqualifier is not null or coalesce(f.met, 0) < 7 or coalesce(f.required_met, 0) < coalesce(f.required_total, 0)
+       or not step0_done(new.workspace_id) then
+      raise exception 'watch to queued needs N of at least 7, the required criteria met and step 0 done';
+    end if;
+    return new;
+  end if;
+  if old.status in ('lost','in_sequence') and new.status = 'watch' then
+    if new.domain_hash is not null and is_suppressed(null, new.domain_hash) then
+      raise exception 'a suppressed account never returns to watch (GC-C5)';
+    end if;
+    if new.ended_at is null or new.trigger_at is null or new.trigger_at < new.ended_at + interval '90 days' then
+      raise exception 'back to watch needs a new dated trigger at least 90 days after the end (GC-C5)';
+    end if;
+    return new;
+  end if;
+  later := case
+    when old.status = 'queued' and new.status = 'awaiting_owner' then 'BP-06 (sourced Why them and Why now, verified emails)'
+    when old.status = 'awaiting_owner' and new.status = 'approved' then 'BP-09 (Owner approval)'
+    when old.status = 'approved' and new.status = 'awaiting_owner' then 'BP-09 (Undo)'
+    when old.status = 'approved' and new.status = 'in_sequence' then 'BP-12b (first step sent)'
+    when old.status = 'in_sequence' and new.status = 'replied' then 'BP-15 (reply captured)'
+    when old.status in ('replied','in_sequence') and new.status = 'meeting' then 'BP-16 (meeting booked)'
+    when old.status = 'meeting' and new.status in ('opportunity','lost') then 'BP-17 (outcome confirmed)'
+    when old.status = 'opportunity' and new.status in ('won','lost') then 'BP-18 (close with a reason)'
+    else null end;
+  if later is not null then
+    raise exception 'account % to % waits for its guard in %', old.status, new.status, later;
+  end if;
+  raise exception 'account % to % is not an allowed transition (DATA_MODEL §4)', old.status, new.status;
+end $fn$;
+create trigger accounts_transition_guard before insert or update of status on accounts
+  for each row execute function _account_transition_guard();
+
+create function _account_status_history() returns trigger language plpgsql as $fn$
+begin
+  insert into account_status_history (workspace_id, account_id, "from", "to", reason)
+    values (new.workspace_id, new.id, old.status, new.status, new.status_reason);
+  return new;
+end $fn$;
+create trigger accounts_status_history after update of status on accounts
+  for each row when (old.status is distinct from new.status) execute function _account_status_history();
+
+create trigger segments_touch before update on segments for each row execute function _set_updated_at();
+create trigger step0_inputs_touch before update on step0_inputs for each row execute function _set_updated_at();
+create trigger accounts_touch before update on accounts for each row execute function _set_updated_at();
+create trigger people_touch before update on people for each row execute function _set_updated_at();
+create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -675,4 +1166,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
   { version: 7, name: "0007_mail", sql: MAIL_V7 },
   { version: 8, name: "0008_sources_evidence", sql: SOURCES_EVIDENCE_V8 },
+  { version: 9, name: "0009_stage_defaults", sql: STAGE_DEFAULTS_V9 },
+  { version: 10, name: "0010_qx_signals", sql: QX_SIGNALS_V10 },
+  { version: 11, name: "0011_research_engine", sql: RESEARCH_ENGINE_V11 },
 ];

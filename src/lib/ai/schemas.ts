@@ -5,6 +5,8 @@
  * fields that spike reasoning_extraction refusals (AI-02). Agents' actual prompts are out of
  * scope (BP-07+); these are the shared output envelopes.
  */
+import { QX_FIELD_SETS } from "../contracts/qx";
+
 // Intentionally loose (properties/items/anyOf are `unknown`): the walkers narrow each node, and
 // a loose shape lets tests pass dynamically-built `Record<string, unknown>` schemas (AI-02/11).
 export interface JSONSchema {
@@ -39,10 +41,11 @@ export const REQUEST_SHAPES: RequestShape[] = [
       type: "object",
       required: ["url", "published_at", "company_domain", "source_type", "facts", "injection_suspected", "followable_urls"],
       properties: {
-        url: { type: "string" },
+        url: { type: ["string", "null"] },
         published_at: { type: ["string", "null"] },
-        company_domain: { type: "string" },
-        source_type: { type: "string", enum: ["registry", "filing", "job_post", "github", "docs", "site", "press", "forum", "founder_input", "crm"] },
+        company_domain: { type: ["string", "null"] },
+        // QX input kinds (D161): the keys of QX_FIELD_SETS in src/lib/contracts/qx.ts.
+        source_type: { type: "string", enum: Object.keys(QX_FIELD_SETS) },
         facts: {
           type: "array",
           items: {
@@ -67,6 +70,44 @@ export const REQUEST_SHAPES: RequestShape[] = [
         safe_default: { type: "string", description: "the default applied on expiry; never a send" },
         unlocks: { type: "string" },
       },
+    },
+  },
+  {
+    // Agent 3's judge (BP-05a, AI-09): an array of {criterion, state, card_ids}, never a map.
+    name: "researcher_criteria",
+    schema: {
+      type: "object",
+      required: ["results"],
+      properties: {
+        results: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["criterion", "state", "card_ids"],
+            properties: {
+              criterion: { type: "integer" },
+              state: { type: "string", enum: ["met", "not_met", "unknown"] },
+              card_ids: { type: "array", items: { type: "string" } },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: "research_plan",
+    schema: { type: "object", required: ["queries"], properties: { queries: { type: "array", items: { type: "string" } } } },
+  },
+  {
+    name: "verifier_judgment",
+    schema: { type: "object", required: ["answer"], properties: { answer: { type: "string", enum: ["yes", "no", "cant_tell"] } } },
+  },
+  {
+    name: "step0_pattern",
+    schema: {
+      type: "object",
+      required: ["facts"],
+      properties: { facts: { type: "array", items: { type: "object", required: ["text"], properties: { text: { type: "string" } } } } },
     },
   },
 ];

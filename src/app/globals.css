@@ -460,6 +460,215 @@ input:not([type]) {
   margin: var(--space-1) 0;
 }
 
+/* ---- BP-04b: setup steps, Settings -> Basics, Today card and blockers ---------- */
+.muted {
+  color: var(--muted-foreground);
+}
+
+.plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  margin: var(--space-2) 0;
+}
+
+.choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0;
+  margin: var(--space-3) 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.choice input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.choice-desc {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field-inline {
+  flex-direction: row;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.field-inline input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.field input:not([type="checkbox"]),
+.field select {
+  min-height: 40px;
+  padding: var(--space-2);
+  font: inherit;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+.num-input {
+  width: 8rem;
+}
+
+.editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-left: var(--space-5);
+  margin: var(--space-3) 0;
+}
+
+.editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.editor-row > .field:first-child {
+  flex: 1 1 220px;
+}
+
+.locked-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.locked-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.locked-row dt {
+  font-weight: var(--weight-semibold);
+}
+
+.locked-row dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.switch {
+  gap: var(--space-3);
+}
+
+.switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 2px;
+  background: var(--line-strong);
+  border-radius: var(--radius-full);
+}
+
+.switch-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--paper);
+  border-radius: var(--radius-full);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--primary);
+}
+
+.switch[aria-checked="true"] .switch-thumb {
+  transform: translateX(16px);
+}
+
+.appbar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.help-wrap {
+  position: relative;
+}
+
+.help-menu {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  padding: var(--space-2);
+  margin-top: var(--space-1);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+}
+
+.blocker-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.blocker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.blocker-label {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.blocker-reason {
+  flex: 1 1 100%;
+  color: var(--muted-foreground);
+}
+
+.note {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
 /* UI-73: reflow at 320 px / 400% zoom — one column, the rail becomes the bottom tab bar. */
 @media (max-width: 860px) {
   .shell {
