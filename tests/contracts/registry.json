@@ -49,6 +49,21 @@
     { "id": "REC.upload", "route": "/meetings", "roles": ["owner"] },
     { "id": "REHEARSE.start", "route": "/meetings", "roles": ["owner"] },
     { "id": "SIGNIN.domain", "route": "/settings", "roles": ["owner"] },
-    { "id": "DATA.where", "route": "/settings", "roles": ["owner"] }
+    { "id": "DATA.where", "route": "/settings", "roles": ["owner"] },
+    { "id": "SETUP.approver", "route": "/setup", "roles": ["owner"] },
+    { "id": "PEOPLE.invite", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "PEOPLE.role", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "PEOPLE.remove", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "PEOPLE.delegate", "route": "/settings", "roles": ["owner"] },
+    { "id": "PEOPLE.kits", "route": "/settings", "roles": ["owner"] },
+    { "id": "DRAFT.propose", "route": "/drafts", "roles": ["admin",  "member"] },
+    { "id": "WS.redaction", "route": "/settings", "roles": ["owner"] },
+    { "id": "AWAY.set", "route": "/settings", "roles": ["owner"] },
+    { "id": "ACCT.owner", "route": "/accounts", "roles": ["owner",  "admin"] },
+    { "id": "COACH.note", "route": "/meetings", "roles": ["owner"] },
+    { "id": "SHARE.level", "route": "/settings", "roles": ["owner",  "admin",  "member"] },
+    { "id": "OWNER.handoff", "route": "/settings", "roles": ["owner"] },
+    { "id": "AUDIT.export", "route": "/settings", "roles": ["owner",  "admin"] },
+    { "id": "SWITCH.ws", "route": "/", "roles": ["owner",  "admin",  "member",  "viewer"] }
   ]
 }
