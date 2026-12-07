@@ -77,6 +77,12 @@
     { "id": "OUTCOME.confirm", "route": "/meetings", "roles": ["owner"] },
     { "id": "OUTCOME.noshow", "route": "/meetings", "roles": ["owner"] },
     { "id": "LADDER.rung", "route": "/meetings", "roles": ["owner"] },
-    { "id": "PARTNER.terms.edit", "route": "/meetings", "roles": ["owner"] }
+    { "id": "PARTNER.terms.edit", "route": "/meetings", "roles": ["owner"] },
+    { "id": "PIPE.move", "route": "/meetings", "roles": ["owner"] },
+    { "id": "PIPE.filter.stage", "route": "/meetings", "roles": ["owner"] },
+    { "id": "PIPE.close", "route": "/meetings", "roles": ["owner"] },
+    { "id": "SLIP.action", "route": "/", "roles": ["owner"] },
+    { "id": "PROOF.save", "route": "/meetings", "roles": ["owner"] },
+    { "id": "PROOF.permission", "route": "/meetings", "roles": ["owner"] }
   ]
 }
