@@ -13,7 +13,8 @@
 //   BP-13   src/lib/suppression/suppress.ts   suppress(db, ws, target, reason, { store, nowMs })
 //           src/lib/suppression/check.ts      isSuppressed(db, ws, target)
 //           src/lib/suppression/drive-file.ts append + mergeOnRestore (called by suppress() and by the launch)
-//           src/lib/sending/can-send.ts       canSend(db, { sendId, deviceId, nowMs })
+//           src/lib/send/can-send.ts       canSend(db, { sendId, deviceId, nowMs })
+//           (tests-ahead/bp-13 calls canSend(db, { stepId, nowMs }); the builder maps sendId -> stepId here only)
 //           settings_local.restore_hold       (read through ./restore-hold)
 //   BP-13b  src/lib/recovery/launch.ts        openApp(deps), resumeRecovery(deps), restoreVersion(deps, backupId),
 //                                              headerStatus(db, { nowMs })
@@ -32,7 +33,7 @@ import { startSendSession } from "../../src/lib/send/session";
 import { runReplyCheck } from "../../src/lib/mail/reply-check";
 import { suppress } from "../../src/lib/suppression/suppress";
 import { isSuppressed } from "../../src/lib/suppression/check";
-import { canSend } from "../../src/lib/sending/can-send";
+import { canSend } from "../../src/lib/send/can-send";
 import { openApp, resumeRecovery, restoreVersion, headerStatus } from "../../src/lib/recovery/launch";
 
 export const DAY = 86_400_000;
