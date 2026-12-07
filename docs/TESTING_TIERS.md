@@ -51,6 +51,9 @@ Prompts are rewritten to about 800 words (Objective, Must work with about 5-8 ac
 ## Scoped PR runs (D201)
 A PR runs the unit tests affected by its change (`vitest --changed`), the founder journey plus the e2e specs it changed, and mutation only when a mutate-set file (the Tier 1 safety core) changed. A change to shared helpers, config, tooling, CI, a Tier 1 test folder or a mutate-set file, or an unknown change list, runs everything. Main runs everything after every merge; a red main stops merges.
 
+## Finish-today CI (D202)
+A PR run is the ladder with `vitest --changed` on every suite (all suites in full when the change is broad: a Tier 1 file, a Tier 1 test folder, shared helpers, config, tooling or CI), the founder journey on 3 browsers, and the Tier 1 control specs when broad. Mutation never runs on a PR: it is a manual run on main (Actions > CI > Run workflow) on the Tier 1 core, three times a day while building, and a score drop is an S1 bug. A test that needs an unmerged prompt goes in `tests/ci-exclusions.json` under `needsProvider`: it never runs on a PR and runs on main once the provider is passing. A flaky non-Tier-1 test may be quarantined there with an open issue labeled `quarantine`; a Tier 1 test never. Merge 3-5 green PRs per batch. Details: docs/BUILD_CHANGES_LOG.md.
+
 ## Promotion (one-way)
 A Tier 2 row, control or module moves to Tier 1 — with tests — as soon as it touches sending, data or money. That includes a bug found in it after release (see below). Nothing ever moves from Tier 1 to Tier 2.
 

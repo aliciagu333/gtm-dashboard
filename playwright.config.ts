@@ -11,6 +11,8 @@ export default defineConfig({
   // Only Playwright specs — the control-inventory *.test.ts under tests/e2e is a Vitest
   // rung, not a Playwright test (UI-80/UI-88).
   testMatch: "**/*.spec.ts",
+  // D202: specs left out of this run (tests/ci-exclusions.json), set by tooling/ci-shards.mjs.
+  testIgnore: process.env.PW_TEST_IGNORE ? process.env.PW_TEST_IGNORE.split(",") : undefined,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
