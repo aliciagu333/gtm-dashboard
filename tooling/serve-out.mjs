@@ -63,7 +63,14 @@ createServer(async (req, res) => {
   }
   try {
     const body = await readFile(file);
-    res.writeHead(200, { ...SITE_HEADERS, "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+    // Hashed build assets are immutable, as production static hosts serve them; a page that is
+    // left right after it loads then reads the storage engine from the cache (D352).
+    const immutable = (req.url || "").startsWith("/_next/static/");
+    res.writeHead(200, {
+      ...SITE_HEADERS,
+      "content-type": TYPES[path.extname(file)] || "application/octet-stream",
+      ...(immutable ? { "cache-control": "public, max-age=31536000, immutable" } : {}),
+    });
     res.end(body);
   } catch {
     try {

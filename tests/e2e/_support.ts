@@ -35,6 +35,16 @@ export interface CleanPage {
   errors: string[];
 }
 
+/**
+ * axe-core XHR-fetches cross-origin stylesheets to read their rules, which trips connect-src
+ * for the Google Fonts sheet tokens.css @imports (Chromium logs it). That request is the test
+ * tool's, not the app's; widening connect-src for it would weaken the real policy (D193, D368).
+ * Drops only that one report, so every other error still fails the test.
+ */
+export function withoutAxeFontFetch(errors: string[]): string[] {
+  return errors.filter((e) => !(e.includes("fonts.googleapis.com") && e.includes("connect-src")));
+}
+
 export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Promise<CleanPage> {
   const errors: string[] = [];
   page.on("console", (m) => {
@@ -75,7 +85,9 @@ export async function dbQuery<T = Record<string, unknown>>(page: Page, sql: stri
 // (UI-92 keeps it out of the first-load bundle). That took up to 5.1 s after hydration on a
 // loaded WebKit runner, beyond the default 5 s expect wait (issue #10, D166). The app marks the
 // outcome on <body data-storage="ready|failed">; wait for that event, then assert as usual.
-export const STORAGE_OPEN_TIMEOUT_MS = 15_000;
+// Since D352 the e2e database lives in IndexedDB (so reloads keep data), and Playwright's
+// WebKit on a loaded Linux runner took 11-17 s to open it; 30 s leaves room (D358).
+export const STORAGE_OPEN_TIMEOUT_MS = 30_000;
 
 export async function waitForStorage(page: Page): Promise<void> {
   const body = page.locator("body[data-storage]");

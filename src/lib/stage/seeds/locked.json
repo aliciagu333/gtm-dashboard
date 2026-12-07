@@ -1,0 +1,22 @@
+{
+  "source": "docs/design/STAGE_PLAYBOOKS.md §9 Locked (all stages)",
+  "areas": {
+    "ICP": "Dated source per criterion; never a %; no LinkedIn-derived evidence",
+    "Research": "Free/paid source list excludes LinkedIn-derived vendors",
+    "Messages": "No false claims; no naming without permission",
+    "Sequence": "Owner approval per account + every reply; founder presses LinkedIn Send; any-reply stop; opt-out/bounce rules",
+    "Volume": "≤30/day per mailbox ramping from 10; per-domain count; no rotation to evade limits",
+    "Meeting": "App sends nothing on booking",
+    "Metrics": "Learning counts human replies only; judgment thresholds labelled \"our estimate\" in the UI"
+  },
+  "rules": {
+    "mailbox_daily_max": {
+      "value": 30,
+      "label": "Emails a day per mailbox, at most"
+    },
+    "mailbox_daily_start": {
+      "value": 10,
+      "label": "Emails a day per mailbox at the start"
+    }
+  }
+}
