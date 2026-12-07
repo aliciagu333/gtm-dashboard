@@ -157,7 +157,7 @@ export async function seedAccount(db: Db, opts: { status?: string; domain?: stri
   const person = (
     await db.query<{ id: string }>(
       "insert into people (workspace_id, account_id, name, title, email, email_status) values ($1, $2, $3, $4, $5, 'valid') returning id",
-      [ws, acc, "Dana Reyes", "Head of Support", "dana@brightwell.example.com"],
+      [ws, acc, "Dana Reyes", "Head of Support", `dana@${opts.domain ?? "brightwell.example.com"}`],
     )
   ).rows[0].id;
   return { ws, accountId: acc, personId: person };
