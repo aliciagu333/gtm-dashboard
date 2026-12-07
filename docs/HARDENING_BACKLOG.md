@@ -1,5 +1,5 @@
 # Hardening backlog
-> Purpose: rare, extreme or "be ambitious" cases moved out of build prompts by lean build mode (D200); fixed after beta from real bugs · Load: cold · Updated: 2026-12-07 · Decisions: D200
+> Purpose: rare, extreme or "be ambitious" cases moved out of build prompts by lean build mode (D200); fixed after beta from real bugs · Load: cold · Updated: 2026-12-07 · Format: STANDARDS.md §1 · Decisions: D200
 
 Nothing here is deleted work: each item was cut from a build prompt so the prompt stays small. After beta, pick items by what real founders actually hit (QA bugs S1/S2/S3, D198), not by order. Tier 1 safety rules are never moved here (D200).
 
