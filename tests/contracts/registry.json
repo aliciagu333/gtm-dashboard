@@ -38,6 +38,14 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "PROPOSAL.approve", "route": "/accounts", "roles": ["owner"] },
+    { "id": "PROPOSAL.decline", "route": "/accounts", "roles": ["owner"] },
+    { "id": "PROPOSAL.diff", "route": "/accounts", "roles": ["owner"] },
+    { "id": "PROPOSAL.queued", "route": "/accounts", "roles": ["owner"] },
+    { "id": "PROPOSAL.idea", "route": "/accounts", "roles": ["owner"] },
+    { "id": "CHANGELOG.open", "route": "/accounts", "roles": ["owner"] },
+    { "id": "BADGE.open", "route": "/", "roles": ["owner"] },
+    { "id": "VARIANT.open", "route": "/accounts", "roles": ["owner"] }
   ]
 }
