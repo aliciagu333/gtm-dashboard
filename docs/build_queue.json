@@ -94,7 +94,7 @@
       "merges_after": [
         "BP-03d"
       ],
-      "why": "tests-ahead branch ready; reserve/settle injected (D158), so it builds now and merges right after BP-03d",
+      "why": "merged (PR 65, 2026-12-07); tests-ahead branch ready; reserve/settle injected (D158), so it builds now and merges right after BP-03d",
       "wave": "P6a",
       "beta_ready": true
     },
