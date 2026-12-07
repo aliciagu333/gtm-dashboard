@@ -19,6 +19,12 @@ export interface E2EConfig {
   forceMove?: boolean;
   /** Seed an open agent question for the ASK.answer e2e (never set in normal use). */
   seedQuestion?: boolean;
+  /** BP-03d: seed AI spend (runs = $0.25 yesterday + $0.40 today; spent_two = $2 today; at_cap = $3 today). */
+  seedCost?: "runs" | "spent_two" | "at_cap";
+  /** BP-03d: seed a scheduled-job heartbeat older than twice its period. */
+  seedHeartbeat?: "stale";
+  /** BP-03d: how many accounts the test-only bulk-run route requests. */
+  bulkAccounts?: number;
   /** BP-03e: what Google answers to "Connect Gmail" (never set in normal use). */
   gmail?: "success" | "partial_scopes" | "admin_block";
   /** BP-03e: start with Gmail already connected to the in-browser fake. */

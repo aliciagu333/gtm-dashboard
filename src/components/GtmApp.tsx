@@ -29,6 +29,8 @@ import { StatusLine } from "./ds/StatusLine";
 import { MoveScreen } from "./ds/MoveScreen";
 import { AiKeyPanel } from "./ds/AiKeyPanel";
 import { AgentQuestion } from "./ds/AgentQuestion";
+import { CostPanel, type CostView } from "./ds/CostPanel";
+import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
@@ -54,7 +56,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -77,6 +79,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
   const [question, setQuestion] = useState<OpenQuestion | null>(null);
   const [askStatus, setAskStatus] = useState<string | null>(null);
 
+  // Settings -> Cost and the test-only bulk-run route (BP-03d).
+  const [costView, setCostView] = useState<CostView | null>(null);
+  const [capInput, setCapInput] = useState("");
+  const [capError, setCapError] = useState<string | null>(null);
+  const [capStatus, setCapStatus] = useState<string | null>(null);
+  const [bulkEst, setBulkEst] = useState<BulkEstimateView | null>(null);
+  const [bulkStatus, setBulkStatus] = useState<string | null>(null);
+  const bulkAccountsRef = useRef<string[]>([]);
   // Settings -> Sending (BP-03e).
   const [sending, setSending] = useState<SendingState | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -177,18 +187,36 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
         const db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
         dbRef.current = db;
-        if (cfg && APP_ENV !== "production") {
-          // E2E only: a read-only query hook so tests can check the database behind the screen.
-          (window as unknown as { __GTM_E2E_QUERY__?: unknown }).__GTM_E2E_QUERY__ = async (sql: string, params: unknown[] = []) => {
-            if (!/^\s*select\b/i.test(sql) || sql.includes(";")) throw new Error("e2e query hook: SELECT only");
-            return (await db.query(sql, params)).rows;
-          };
-        }
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
+        if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
         setReady(true);
         await refreshChip();
+
+        // Settings -> Cost and the test-only bulk-run route (BP-03d). Loaded on demand (UI-92).
+        if (page === "settings" || page === "bulk") {
+          const wsRow0 = await db.query<{ id: string }>("select id from workspaces limit 1");
+          if (cancelled) return;
+          const ws0 = wsRow0.rows[0].id;
+          wsIdRef.current = ws0;
+          const cv = await import("@/lib/app/cost-view");
+          const zone = cv.founderZone();
+          if (cfg) await cv.seedCostForE2E(db, ws0, cfg, nowMs(), zone);
+          if (page === "settings") {
+            const view = await cv.loadCostView(db, ws0, nowMs(), zone);
+            if (!cancelled) {
+              setCostView(view);
+              setCapInput(view.capUsd.toFixed(2));
+            }
+          } else if (cfg) {
+            const n = cfg.bulkAccounts ?? 11;
+            bulkAccountsRef.current = Array.from({ length: n }, (_, i) => `test-account-${i + 1}`);
+            const { bulkEstimate } = await import("@/lib/cost/actions");
+            const est = await bulkEstimate(db, ws0, n);
+            if (!cancelled) setBulkEst(est);
+          }
+        }
 
         // Settings -> AI (BP-03a). The key store is separate from the database; it is loaded on
         // demand so it stays out of the first-load bundle (UI-92). Seed and load any open
@@ -416,6 +444,45 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
     }
   }, []);
 
+  const onSaveCap = useCallback(async () => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const [{ setDailyCap }, cv] = await Promise.all([import("@/lib/cost/actions"), import("@/lib/app/cost-view")]);
+    const zone = cv.founderZone();
+    const r = await setDailyCap(db, { role: "owner", ws, actorId: null }, { usd: capInput, nowMs: nowMs(), zone });
+    if (!r.ok) {
+      setCapError(r.message);
+      setCapStatus(null);
+      return;
+    }
+    setCapError(null);
+    setCapStatus(r.message);
+    setCapInput(r.capUsd.toFixed(2));
+    setCostView(await cv.loadCostView(db, ws, nowMs(), zone));
+  }, [capInput]);
+
+  const onStartBulk = useCallback(async () => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const [{ startBulkRun }, cv] = await Promise.all([import("@/lib/cost/actions"), import("@/lib/app/cost-view")]);
+    const r = await startBulkRun(db, { role: "owner", ws, actorId: null }, {
+      accounts: bulkAccountsRef.current,
+      nowMs: nowMs(),
+      zone: cv.founderZone(),
+    });
+    setBulkEst(null);
+    setBulkStatus(r.ok ? `Started: researching ${r.accepted} accounts.` : `Not started. ${r.message}`);
+  }, []);
+
+  const onCancelBulk = useCallback(async () => {
+    const { cancelBulkEstimate } = await import("@/lib/cost/actions");
+    cancelBulkEstimate();
+    setBulkEst(null);
+    setBulkStatus("Estimate closed. Nothing was spent.");
+  }, []);
+
   const onAnswerQuestion = useCallback(
     async (choice: string) => {
       const db = dbRef.current;
@@ -552,6 +619,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
               onHelp={() => setKeyHelp((v) => !v)}
             />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
+            <CostPanel
+              view={costView}
+              value={capInput}
+              fieldError={capError}
+              status={capStatus}
+              onChange={setCapInput}
+              onSave={onSaveCap}
+            />
             <SendingPanel
               state={sending}
               zone={ZONE}
@@ -569,6 +644,27 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" }) {
             />
           </>
         )}
+        <p>
+          <a href="/">Back to the app</a>
+        </p>
+      </main>
+    );
+  }
+
+  if (page === "bulk") {
+    return (
+      <main>
+        <h1>Bulk research run</h1>
+        <p className="wrap">
+          This page is only for automated tests. The real &ldquo;Research these accounts&rdquo; button arrives with the
+          Accounts screen.
+        </p>
+        {bulkEst ? <BulkEstimate estimate={bulkEst} onStart={onStartBulk} onCancel={onCancelBulk} /> : null}
+        {bulkStatus ? (
+          <p role="status" className="notice wrap">
+            {bulkStatus}
+          </p>
+        ) : null}
         <p>
           <a href="/">Back to the app</a>
         </p>

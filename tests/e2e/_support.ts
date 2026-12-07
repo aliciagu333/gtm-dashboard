@@ -11,6 +11,12 @@ export interface E2EConfig {
   driveQuota?: boolean;
   forceMove?: boolean;
   seedQuestion?: boolean;
+  /** BP-03d: seed today's/past AI spend (runs = $0.25 yesterday + $0.40 today; spent_two = $2 today; at_cap = $3 today). */
+  seedCost?: "runs" | "spent_two" | "at_cap";
+  /** BP-03d: seed a scheduled-job heartbeat that is older than twice its period. */
+  seedHeartbeat?: "stale";
+  /** BP-03d: how many accounts the test-only bulk-run route requests. */
+  bulkAccounts?: number;
   /** BP-03e: the fake Gmail's answer to "Connect Gmail". */
   gmail?: "success" | "partial_scopes" | "admin_block";
   /** BP-03e: start with Gmail already connected (the app runs its first reply check on open). */
@@ -48,6 +54,22 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
   return { errors };
 }
 
+/**
+ * Read the in-browser database (e2e only: the app exposes a read-only query hook when
+ * window.__GTM_E2E__ is set, never in production). Lets an e2e assert the database as well as
+ * the screen (BR-2, DoD "checks the screen and the database").
+ */
+export async function dbQuery<T = Record<string, unknown>>(page: Page, sql: string, params: unknown[] = []): Promise<T[]> {
+  await page.waitForFunction(() => !!(window as unknown as { __GTM_TEST_DB__?: unknown }).__GTM_TEST_DB__, null, { timeout: 15000 });
+  return page.evaluate(
+    async ([q, p]) => {
+      const hook = (window as unknown as { __GTM_TEST_DB__: { query: (s: string, a: unknown[]) => Promise<unknown[]> } }).__GTM_TEST_DB__;
+      return hook.query(q as string, p as unknown[]);
+    },
+    [sql, params] as const,
+  ) as Promise<T[]>;
+}
+
 // The signed-in shell renders at once, but anything backed by the browser database (the backup
 // chip, Settings) appears only after the storage stack is loaded on demand and PGlite opens
 // (UI-92 keeps it out of the first-load bundle). That took up to 5.1 s after hydration on a
@@ -60,17 +82,4 @@ export async function waitForStorage(page: Page): Promise<void> {
   await body.waitFor({ state: "attached", timeout: STORAGE_OPEN_TIMEOUT_MS });
   const outcome = await body.getAttribute("data-storage");
   if (outcome !== "ready") throw new Error(`local storage did not open: data-storage="${outcome ?? ""}"`);
-}
-
-/**
- * BP-03e: read the browser database from an e2e test (contract rows assert the database as
- * well as the screen, BR-2). The app exposes a SELECT-only hook only when Playwright set
- * window.__GTM_E2E__ and the build is not production.
- */
-export async function dbQuery<T = Record<string, unknown>>(page: Page, sql: string, params: unknown[] = []): Promise<T[]> {
-  await page.waitForFunction(() => typeof (window as unknown as { __GTM_E2E_QUERY__?: unknown }).__GTM_E2E_QUERY__ === "function", null, { timeout: 15000 });
-  return page.evaluate(
-    ([q, p]) => (window as unknown as { __GTM_E2E_QUERY__: (s: string, p: unknown[]) => Promise<unknown[]> }).__GTM_E2E_QUERY__(q as string, p as unknown[]),
-    [sql, params] as const,
-  ) as Promise<T[]>;
 }
