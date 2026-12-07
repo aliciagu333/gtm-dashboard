@@ -5,6 +5,7 @@
   "testRunner": "vitest",
   "plugins": ["@stryker-mutator/vitest-runner"],
   "coverageAnalysis": "perTest",
+  "vitest": { "pool": "forks" },
   "thresholds": { "break": 80, "high": 95, "low": 85 },
   "mutate": [
     "src/lib/send/action-wrapper.ts",
