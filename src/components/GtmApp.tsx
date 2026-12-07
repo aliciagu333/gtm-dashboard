@@ -68,6 +68,9 @@ const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) => m.AccountScreen), { ssr: false });
+const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
+const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
@@ -81,7 +84,11 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
+<<<<<<< HEAD
 export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
+=======
+export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "account"; accountId?: string | null }) {
+>>>>>>> origin/bp-07
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -255,6 +262,10 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        // BP-06: the account page seed (e2e only; real actions for the account and its people).
+        if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
+        // BP-07: Acme's draft sequence (e2e only; the real store).
+        if (cfg?.account && cfg.drafts) await (await import("@/lib/app/drafts-e2e")).seedDraftsForE2E(db, wsSetup, cfg);
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -861,6 +872,19 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     return <MoveScreen permanent={permanentOrigin} />;
   }
 
+  // BP-06: the account page (/accounts/view?id=…).
+  if (page === "account") {
+    return (
+      <main>
+        <AccountScreen ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
+        <DraftPanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
+        <p>
+          <a href="/">Back to the app</a>
+        </p>
+      </main>
+    );
+  }
+
   if (page === "setup") {
     return (
       <main>
@@ -904,6 +928,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onRemove={onRemoveKey}
               onHelp={() => setKeyHelp((v) => !v)}
             />
+            <VoicePanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
             <CostPanel

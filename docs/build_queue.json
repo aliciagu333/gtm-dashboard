@@ -215,7 +215,7 @@
       "id": "BP-06",
       "title": "Account page, people finder, evidence cards, email verification",
       "prompt": "prompts/BP-06-account-page-people-evidence.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-05b"
       ],
@@ -236,7 +236,7 @@
       "id": "BP-07",
       "title": "Voice, writer, draft rules, sources in drafts, reviewer agent",
       "prompt": "prompts/BP-07-writer-voice-reviewer.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-06"
       ],
