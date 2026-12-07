@@ -1,0 +1,159 @@
+/**
+ * Settings → Sending controller (BP-03e, client-only, loaded with import()). Wires the Gmail
+ * adapter (real www.googleapis.com, or the in-browser fake under Playwright) to the founder's
+ * database and keeps the screen's state: capture health, Reply watcher, send session, and sends
+ * Gmail could not confirm. It runs the reply check on open (watcher labels first), every 60 s
+ * while open, and before each send; on open it also reaps sends a closed tab left mid-send and
+ * reconciles them by Message-ID in Sent (JOB-08, GC-B6). Every write goes through the library
+ * functions, which use the one action wrapper or the exactly-once write path (BR-3).
+ */
+import type { Db } from "@/lib/db/open";
+import type { ActionContext } from "@/lib/db/action";
+import type { GoogleToken } from "@/lib/auth/token";
+import { needsRenewal } from "@/lib/auth/token";
+import type { Lease } from "@/lib/backup/lease";
+import { upsertDevice } from "@/lib/backup/devices";
+import { GmailAdapter, gmailFetchTransport, type GmailTransport } from "@/lib/mail/gmail";
+import { interpretGmailConsent } from "@/lib/mail/consent";
+import { connectMailbox, getActiveMailbox, type MailboxRow } from "@/lib/mail/mailbox";
+import { captureHealth, type CaptureView } from "@/lib/mail/capture";
+import { runReplyCheck, type CapturedReply } from "@/lib/mail/reply-check";
+import { readWatcher, confirmWatcher, watcherStatus, type WatcherState } from "@/lib/mail/watcher";
+import { startSendSession, sessionAllows, type SendSession } from "@/lib/send/session";
+import { reapStaleSending, reconcileSends, unconfirmedSends, decideUnknown, type SendRow } from "@/lib/send/outbox";
+
+export interface SendingState {
+  mailbox: MailboxRow | null;
+  capture: CaptureView;
+  watcher: { state: WatcherState; words: string; lastRunMs: number | null };
+  unconfirmed: SendRow[];
+  session: SendSession | null;
+  /** "Start sending", "Keep sending", or null when a session is active. */
+  sessionAction: "start" | "keep" | null;
+  /** This tab has no fresh Google access for Gmail (after a reload or after about an hour). */
+  needsGoogle: boolean;
+}
+
+export interface SendingDeps {
+  db: Db;
+  ctx: ActionContext;
+  getToken: () => GoogleToken | null;
+  nowMs: () => number;
+  zone: string;
+  deviceId: string;
+  deviceName: string;
+  /** Under Playwright: the fake Gmail transport. Otherwise the real fetch transport is used. */
+  transport?: GmailTransport;
+  notify?: (r: CapturedReply) => void;
+}
+
+export class SendingController {
+  readonly gmail: GmailAdapter;
+  private session: SendSession | null = null;
+  private readonly d: SendingDeps;
+
+  constructor(d: SendingDeps) {
+    this.d = d;
+    this.gmail = new GmailAdapter({ transport: d.transport ?? gmailFetchTransport(), getToken: d.getToken, nowMs: d.nowMs });
+  }
+
+  async state(): Promise<SendingState> {
+    const now = this.d.nowMs();
+    const mailbox = await getActiveMailbox(this.d.db);
+    const w = watcherStatus(mailbox?.watcherLastRunAtMs ?? null, now);
+    const token = this.d.getToken();
+    const gate = sessionAllows(this.session, token, { nowMs: now, zone: this.d.zone });
+    return {
+      mailbox,
+      capture: captureHealth(mailbox, now),
+      watcher: { ...w, lastRunMs: mailbox?.watcherLastRunAtMs ?? null },
+      unconfirmed: mailbox ? await unconfirmedSends(this.d.db) : [],
+      session: gate.ok ? this.session : null,
+      sessionAction: gate.ok ? null : this.session && gate.code === "KEEP_SENDING" ? "keep" : "start",
+      needsGoogle: !!mailbox && (!token || needsRenewal(token, now)),
+    };
+  }
+
+  /** On open and every 60 s: watcher labels first, then replies, then stuck sends. */
+  async tick(opts: { opening?: boolean } = {}): Promise<void> {
+    const mailbox = await getActiveMailbox(this.d.db);
+    if (!mailbox || mailbox.pausedReason) return;
+    const now = this.d.nowMs();
+    if (opts.opening) await readWatcher(this.d.db, mailbox.id, this.gmail, { nowMs: now });
+    await runReplyCheck(this.d.db, mailbox.id, { gmail: this.gmail, nowMs: now, notify: this.d.notify });
+    await reapStaleSending(this.d.db, { currentSessionId: this.session?.id ?? null, nowMs: now });
+    await reconcileSends(this.d.db, this.gmail, { nowMs: now });
+  }
+
+  /** GMAIL.connect: judge Google's answer, record the mailbox, run the first full check. */
+  async connect(resp: unknown, accountEmail: string | null, expectedEmail: string | null): Promise<{ ok: true; token: GoogleToken } | { ok: false; code: string; message: string }> {
+    const r = interpretGmailConsent(resp, { nowMs: this.d.nowMs(), accountEmail, expectedEmail });
+    if (!r.ok) return { ok: false, code: r.code, message: r.message };
+    const address = (accountEmail ?? r.token.email ?? "").toLowerCase();
+    const c = await connectMailbox(this.d.db, this.d.ctx, { address, scopesGranted: r.token.scopes, nowMs: this.d.nowMs() });
+    if (!c.ok) return { ok: false, code: c.code, message: c.message };
+    return { ok: true, token: { ...r.token, email: address } };
+  }
+
+  /**
+   * Renew Google access for the connected mailbox from the founder's click (Start / Keep
+   * sending, or after a reload). Only judges Google's answer: the mailbox row is unchanged.
+   */
+  async renew(resp: unknown, accountEmail: string | null): Promise<{ ok: true; token: GoogleToken } | { ok: false; code: string; message: string }> {
+    const mailbox = await getActiveMailbox(this.d.db);
+    if (!mailbox) return { ok: false, code: "not_connected", message: "Connect Gmail first." };
+    const r = interpretGmailConsent(resp, { nowMs: this.d.nowMs(), accountEmail, expectedEmail: mailbox.address });
+    if (!r.ok) return { ok: false, code: r.code, message: r.message };
+    return { ok: true, token: { ...r.token, email: mailbox.address.toLowerCase() } };
+  }
+
+  /** The sending lock (DB-114): the device registry row that holds it, or this device takes it. */
+  private async lease(): Promise<Lease> {
+    const r = await this.d.db.query<{ device_id: string; name: string; last_seen: unknown }>(
+      "select device_id, name, last_seen from devices where holds_send_lock order by last_seen desc limit 1",
+    );
+    const now = this.d.nowMs();
+    if (r.rows.length && r.rows[0].device_id !== this.d.deviceId) {
+      const seen = r.rows[0].last_seen as { getTime?: () => number } | string;
+      const at = typeof seen === "string" ? Date.parse(seen) : (seen.getTime?.() ?? now);
+      return { deviceId: r.rows[0].device_id, deviceName: r.rows[0].name, heartbeatAtMs: at };
+    }
+    await upsertDevice(this.d.db, { deviceId: this.d.deviceId, name: this.d.deviceName, holdsSendLock: true, nowMsIso: String(now) });
+    return { deviceId: this.d.deviceId, deviceName: this.d.deviceName, heartbeatAtMs: now };
+  }
+
+  /** SEND.session.start: from the founder's click only. */
+  async startSession(): Promise<{ ok: true; untilMs: number } | { ok: false; message: string }> {
+    const mailbox = await getActiveMailbox(this.d.db);
+    if (!mailbox) return { ok: false, message: "Connect Gmail first." };
+    const r = await startSendSession(this.d.db, this.d.ctx, {
+      clicked: true,
+      token: this.d.getToken(),
+      lease: await this.lease(),
+      deviceId: this.d.deviceId,
+      nowMs: this.d.nowMs(),
+      zone: this.d.zone,
+      gmail: this.gmail,
+      mailboxId: mailbox.id,
+    });
+    if (!r.ok) return { ok: false, message: r.message };
+    this.session = r.session;
+    await reapStaleSending(this.d.db, { currentSessionId: r.session.id, nowMs: this.d.nowMs() });
+    return { ok: true, untilMs: r.session.untilMs };
+  }
+
+  /** SEND.unknown.decide. */
+  async decide(sendId: string, choice: "sent" | "send_again"): Promise<{ ok: boolean; message?: string }> {
+    const r = await decideUnknown(this.d.db, this.d.ctx, { sendId, choice }, { gmail: this.gmail, nowMs: this.d.nowMs() });
+    return r.ok ? { ok: true } : { ok: false, message: r.message };
+  }
+
+  /** WATCHER.setup "Check it works". */
+  async checkWatcher(): Promise<{ running: boolean; help: string | null } | { error: string }> {
+    const mailbox = await getActiveMailbox(this.d.db);
+    if (!mailbox) return { error: "Connect Gmail first." };
+    const r = await confirmWatcher(this.d.db, this.d.ctx, { mailboxId: mailbox.id, gmail: this.gmail, nowMs: this.d.nowMs() });
+    if (!r.ok || !r.data) return { error: r.ok ? "Try again in a minute." : r.message };
+    return { running: r.data.running, help: r.data.help };
+  }
+}

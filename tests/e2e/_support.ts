@@ -17,6 +17,18 @@ export interface E2EConfig {
   seedHeartbeat?: "stale";
   /** BP-03d: how many accounts the test-only bulk-run route requests. */
   bulkAccounts?: number;
+  /** BP-03e: the fake Gmail's answer to "Connect Gmail". */
+  gmail?: "success" | "partial_scopes" | "admin_block";
+  /** BP-03e: start with Gmail already connected (the app runs its first reply check on open). */
+  gmailConnected?: boolean;
+  /** BP-03e: seed a send Gmail could not confirm, past the 10-minute reconcile window. */
+  seedUnknownSend?: boolean;
+  /** BP-03e: Gmail connected but this tab has no Gmail access yet (as after a reload). */
+  gmailTokenMissing?: boolean;
+  /** BP-03e: the connected mailbox starts paused. */
+  gmailPaused?: "needs_sign_in" | "admin_blocked" | "scope_missing";
+  /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
+  watcherHeartbeatMinutesAgo?: number;
 }
 
 export interface CleanPage {

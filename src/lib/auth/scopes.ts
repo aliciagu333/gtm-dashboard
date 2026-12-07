@@ -15,6 +15,13 @@ export const SCOPE = {
   gmailReadonly: "https://www.googleapis.com/auth/gmail.readonly",
 } as const;
 
+/**
+ * The Gmail scopes (BP-03e, F-S4-02, EM-25): exactly send + read, nothing wider (no modify,
+ * no compose/drafts, no full mail access). Asked later than sign-in, from the founder's click on
+ * "Connect Gmail", with a plain reason (incremental consent). Only the mail adapter uses them.
+ */
+export const GMAIL_SCOPES: readonly string[] = Object.freeze([SCOPE.gmailSend, SCOPE.gmailReadonly]);
+
 /** What we REQUEST at sign-in (BP-01b). */
 export const SIGNIN_REQUEST_SCOPES = [SCOPE.profile, SCOPE.driveAppData];
 

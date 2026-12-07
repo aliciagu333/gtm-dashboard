@@ -437,7 +437,7 @@ input:not([type]) {
 
 .bar {
   width: 16px;
-  height: 100%;
+  height: 100%; /* fallback; Chart sets the real height from the value */
   background: var(--chart-1);
 }
 
