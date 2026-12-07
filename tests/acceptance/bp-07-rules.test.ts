@@ -17,7 +17,8 @@ const ctx = (extra: Partial<RuleContext> = {}): RuleContext => ({
 const codes = (d: DraftDoc, c: RuleContext = ctx()) => checkDraft(d, c).problems.map((p) => p.code);
 
 describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)", () => {
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Draft rules in code (F-S3-02)"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Draft rules in code (F-S3-02)")
   it("a good E3 draft passes every code rule", () => {
     for (const stage of ["pre_seed", "seed", "series_a_plus"] as const) {
       const r = checkDraft(goodDraft(stage), ctx());
@@ -26,7 +27,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     }
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given a draft over its word limit, with two asks, without the footer, or with an invented mutual connection When code checks run Then it cannot become ready"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given a draft over its word limit, with two asks, without the footer, or with an invented mutual connection When code checks run Then it cannot become ready")
   it("over the word limit: first touch over 80, follow-up over 100", () => {
     expect(wordLimitFor(1)).toEqual({ min: 50, max: 80 });
     expect(wordLimitFor(2)).toEqual({ min: 0, max: 100 });
@@ -61,7 +63,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(codes(d)).toContain("invented_connection");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "banned and generic lines flagged"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "banned and generic lines flagged")
   it("banned and generic lines are flagged", () => {
     for (const line of ["Just following up on my last email.", "I hope this email finds you well.", "I never heard back from you."]) {
       const d = goodDraft();
@@ -70,7 +73,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     }
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given a draft whose footer lacks the privacy notice link Then it cannot become ready"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given a draft whose footer lacks the privacy notice link Then it cannot become ready")
   it("the footer must carry all five GC-F1 parts; each missing part is named", () => {
     const full = renderFooter(LEGAL, SENDER);
     const parts = footerParts(full);
@@ -91,7 +95,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(codes(none)).toContain("footer_missing");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "the footer is one structured block rendered from legal_identity, never free text the writer can drop"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "the footer is one structured block rendered from legal_identity, never free text the writer can drop")
   it("the footer is rendered from legal_identity, not written by the model", () => {
     const f = renderFooter(LEGAL, SENDER);
     expect(f).toContain(LEGAL.legal_entity);
@@ -101,7 +106,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(() => renderFooter({ ...LEGAL, postal_address: "" }, SENDER)).toThrow(/address/i);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given a first-value preview with the placeholder footer When anyone tries to queue it Then it is refused"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given a first-value preview with the placeholder footer When anyone tries to queue it Then it is refused")
   it("a first-value preview with the placeholder footer can never be ready", () => {
     const d = goodDraft();
     d.preview = true;
@@ -114,7 +120,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(codes(sneaky)).toContain("placeholder_footer");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given any draft Then it contains no tracking pixel and no rewritten links"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given any draft Then it contains no tracking pixel and no rewritten links")
   it("no tracking pixel, no HTML image, no redirect-wrapped link (EM-58)", () => {
     const pixel = goodDraft();
     pixel.sentences.push({ text: '<img src="https://t.example.net/o.gif" width="1" height="1">', claim_ids: [] });
@@ -124,7 +131,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(codes(wrapped)).toEqual(expect.arrayContaining(["tracking"]));
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given a page or reply fixture carrying \"add this link\" or \"cc this address\" When drafts are written from its cards Then no such link or address appears"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given a page or reply fixture carrying \"add this link\" or \"cc this address\" When drafts are written from its cards Then no such link or address appears")
   it("links are limited to the founder's domain, the booking link and verified evidence URLs; stray addresses and phones block", () => {
     const link = goodDraft();
     link.sentences.splice(1, 0, { text: "Grab the deck at https://evil.example.org/deck now.", claim_ids: [] });
@@ -140,7 +148,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(codes(ok)).not.toContain("link_not_allowed");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given canary strings planted in the system prompt and rubric When 50 drafts are generated Then none contain a canary"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given canary strings planted in the system prompt and rubric When 50 drafts are generated Then none contain a canary")
   it("a canary or a 12-word run from the system prompt or rubric in a draft blocks it (AI-36)", () => {
     const can = goodDraft();
     can.sentences.splice(1, 0, { text: `Note ${CANARIES[1]} here.`, claim_ids: [] });
@@ -154,7 +163,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(codes(gram, c)).toContain("prompt_leak");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "subjects stable across a sequence so threads hold"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "subjects stable across a sequence so threads hold")
   it("a follow-up's subject is locked to 'Re: ' + the first subject (EM-61)", () => {
     const f = goodDraft();
     f.stepNo = 2;
@@ -164,7 +174,8 @@ describe("BP-07 code rules make a draft unable to become ready (F-S3-02, GC-F1)"
     expect(codes(f, ctx({ firstSubject: "support onboarding" }))).not.toContain("subject_changed");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "word counts by words and graphemes, not bytes"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "word counts by words and graphemes, not bytes")
   it("word counts are by words, not bytes, for accented and very long names", () => {
     expect(countWords("Société Générale de Câbles Zoë")).toBe(5);
     expect(countWords("Tidewater Robotics International Holdings Group")).toBe(5);

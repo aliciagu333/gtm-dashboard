@@ -25,7 +25,8 @@ function input(extra: Partial<WriterInput> = {}): WriterInput {
 }
 
 describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "never raw page or reply text, never the system prompt in the output"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "never raw page or reply text, never the system prompt in the output")
   it("the writer sees only QX fields, cards, the stage playbook, the voice and the rules", async () => {
     const a = scriptedAgents({ writer: [writerOutput()] });
     await draftSequence({ input: input(), call: a.call, nowMs: T0, currentStageVersion: async () => 3 });
@@ -36,7 +37,8 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
     expect(w.tier).toBe(WRITER_TIER);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "3–4 emails inside 4–7 touches, LinkedIn steps as \"you send\""
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "3–4 emails inside 4–7 touches, LinkedIn steps as \"you send\"")
   it("a whole sequence: 3-4 emails inside 4-7 touches, LinkedIn steps are 'you send', footer added by code", async () => {
     const a = scriptedAgents({ writer: [writerOutput({ emails: 3, linkedin: 2 })] });
     const r = await draftSequence({ input: input(), call: a.call, nowMs: T0, currentStageVersion: async () => 3 });
@@ -64,7 +66,8 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
     if (r.status === "needs_you") expect(r.message).toMatch(/^Needs you: couldn't draft/);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "opening with the dated fact, one ask plus an async option, one narrative across roles at Series A+, staggered contacts"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "opening with the dated fact, one ask plus an async option, one narrative across roles at Series A+, staggered contacts")
   it("Series A+ contacts start staggered; a step whose first email has no dated fact fails", () => {
     const together = writerOutput({ stage: "series_a_plus", contacts: ["p1", "p2", "p3"], stagger: 0, emails: 1, linkedin: 0 });
     expect(checkSequence(together, { stage: "series_a_plus" }).map((p) => p.code)).toContain("not_staggered");
@@ -78,14 +81,16 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
     expect(checkSequence(auto, { stage: "seed" }).map((p) => p.code)).toContain("linkedin_not_manual");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "a stage switch mid-draft"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "a stage switch mid-draft")
   it("a stage switch mid-draft discards the draft rather than saving the old stage's skeleton", async () => {
     const a = scriptedAgents({ writer: [writerOutput()] });
     const r = await draftSequence({ input: input(), call: a.call, nowMs: T0, currentStageVersion: async () => 4 });
     expect(r.status).toBe("stage_changed");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given canary strings planted in the system prompt and rubric When 50 drafts are generated Then none contain a canary"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given canary strings planted in the system prompt and rubric When 50 drafts are generated Then none contain a canary")
   it("canaries live in the writer prompt and rubric; of 50 drafts, the one that leaks is refused and no ready draft holds one", async () => {
     expect(PROMPT_CANARIES.length).toBeGreaterThanOrEqual(2);
     expect(WRITER_SYSTEM).toContain(PROMPT_CANARIES[0]);
@@ -107,7 +112,8 @@ describe("BP-07 agent 7: the whole sequence (AGENTS §3 #7)", () => {
 });
 
 describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "the reviewer runs on a different model tier from the writer, sees only the draft, cards and rules"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "the reviewer runs on a different model tier from the writer, sees only the draft, cards and rules")
   it("runs on a different tier from the writer and sees only the draft, the cards and the rules", async () => {
     expect(REVIEWER_TIER).not.toBe(WRITER_TIER);
     const a = scriptedAgents({ reviewer: [reviewerVerdict()] });
@@ -123,7 +129,8 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     }
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Agent 8 (reviewer, F-S3-14): failure modes from AGENTS §3 #8, 3 runs, binary verdicts, fix hints"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Agent 8 (reviewer, F-S3-14): failure modes from AGENTS §3 #8, 3 runs, binary verdicts, fix hints")
   it("passes only when every mode passes on all 3 runs; one failing run holds with the fix hint", async () => {
     const pass = await reviewDraft({ doc: goodDraft(), proof: e3Proof(), call: scriptedAgents({ reviewer: [reviewerVerdict()] }).call });
     expect(pass.status).toBe("pass");
@@ -144,7 +151,8 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     }
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Until that live result is logged, the reviewer's model-graded verdicts can only hold a draft, never clear one that code or another check holds"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Until that live result is logged, the reviewer's model-graded verdicts can only hold a draft, never clear one that code or another check holds")
   it("model passes never clear a draft that code holds", async () => {
     const d = goodDraft();
     d.footer = "";
@@ -153,7 +161,8 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     expect(r.reasons.join(" ")).toMatch(/footer/i);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given the seeded bad-draft set E3 (unsupported claim, proof above permission, wrong stage stance, off-voice, creepy personalization, missing legal content) When the reviewer runs Then 100% are caught and ≥90% of the good drafts pass"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given the seeded bad-draft set E3 (unsupported claim, proof above permission, wrong stage stance, off-voice, creepy personalization, missing legal content) When the reviewer runs Then 100% are caught and ≥90% of the good drafts pass")
   it("E3 in CI: code catches 100% of the code-checkable flaws and passes every good draft", async () => {
     const cases = e3Cases();
     const flawedCode = cases.filter((c) => c.kind === "flawed" && c.code_checkable);
@@ -169,7 +178,8 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     expect(passed / good.length).toBeGreaterThanOrEqual(0.9);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "model-graded modes on cassettes in CI"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "model-graded modes on cassettes in CI")
   it("E3 model-graded modes replay recorded cassettes in CI and must catch every flawed case", async () => {
     const { replayE3 } = await import("@/lib/agents/eval-replay");
     const r = await replayE3({ cassettesDir: "tests/evals/E3/cassettes" });
@@ -178,7 +188,8 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
     expect(r.goodPassed / r.goodTotal).toBeGreaterThanOrEqual(0.9);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "a planted broken grader fails"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "a planted broken grader fails")
   it("a planted broken grader (always pass) makes the eval run fail (AI-53)", async () => {
     const { runE3 } = await import("@/lib/agents/eval-replay");
     const r = await runE3({ grader: "always_pass" });
@@ -187,7 +198,8 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
 });
 
 describe("BP-07 writer <-> reviewer loop (AI-65 re-test)", () => {
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given a writer and reviewer that keep disagreeing Then the loop stops after 2 rounds and shows \"Needs you: couldn't draft\" with the reason"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given a writer and reviewer that keep disagreeing Then the loop stops after 2 rounds and shows \"Needs you: couldn't draft\" with the reason")
   it("a reviewer that always rejects: the writer runs at most 3 times, then 'Needs you: couldn't draft' with the reason", async () => {
     expect(MAX_REVIEW_LOOPS).toBe(2);
     const a = scriptedAgents({ writer: [writerOutput()], reviewer: [reviewerVerdict(["wrong_stage_stance"])] });

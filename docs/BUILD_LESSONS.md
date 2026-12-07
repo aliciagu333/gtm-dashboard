@@ -63,3 +63,4 @@
 - A consumer prompt can merge its provider's in-progress branch (merge, never rebase) to build and test against real code before the provider lands; tests then fail only for the consumer's own missing modules (D322).
 - When a CI mutation shard is cancelled at its time limit, check main's last full run of the same shard before blaming the PR: a slower runner setting (D196 forks) can push a whole shard past the limit; add shards (D199) rather than skip mutants.
 - Lean prompts (D439-D469): a rewritten prompt keeps every Tier 1 test verbatim, so word count stays ~1,100 for all-Tier-1 prompts; the saving is in dropped spec-reading lists, tests-first tag/KPI lines for Tier 2, and backlog items.
+- A tests-ahead branch names functions before the code exists; run the dup-exports rung on the merged tree first, since a tests-ahead name (BP-07 `checkSteps`) can clash with an earlier prompt's export (D392).

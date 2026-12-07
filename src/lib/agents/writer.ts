@@ -398,7 +398,7 @@ export const CHIP_CODES = new Set(["unverified_fact", "unknown_claim"]);
 const LINKEDIN_CODES = new Set(["prompt_leak", "tracking", "link_not_allowed", "address_not_allowed", "invented_connection", "banned_line"]);
 
 /** Every code rule on every step; returns broken-rule codes (deduplicated, in order). */
-export function checkSteps(input: WriterInput, steps: SequenceStep[], nowMs?: number): { code: string; message: string }[] {
+export function checkSequenceSteps(input: WriterInput, steps: SequenceStep[], nowMs?: number): { code: string; message: string }[] {
   const found: { code: string; message: string }[] = [];
   const add = (code: string, message: string) => {
     if (!found.some((f) => f.code === code)) found.push({ code, message });
@@ -495,7 +495,7 @@ export async function draftSequence(args: DraftSequenceArgs): Promise<DraftResul
     const steps = assemble(input, parsed.value, footer);
     const problems = [
       ...checkSequence(parsed.value, { stage: input.stage, cards: input.cards }).map((p) => ({ code: p.code, message: p.message })),
-      ...checkSteps(input, steps, nowMs),
+      ...checkSequenceSteps(input, steps, nowMs),
     ];
     if (problems.length > 0) {
       broken = [...new Set(problems.map((p) => p.code))];

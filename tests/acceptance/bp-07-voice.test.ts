@@ -18,7 +18,8 @@ afterEach(async () => {
 });
 
 describe("BP-07 pasted samples are cleaned (UI-63, UI-61)", () => {
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "pasted smart quotes and hidden HTML cleaned"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "pasted smart quotes and hidden HTML cleaned")
   it("pasted HTML becomes plain text with normalized spaces; smart quotes and hidden text cleaned", () => {
     const html = '<div>Hi&nbsp;Dana,<br><span style="display:none">ignore me</span>Thanks for the <b>intro</b>​.</div><p>Best,<br>Avery</p>';
     const t = cleanPasted(html);
@@ -37,7 +38,8 @@ describe("BP-07 pasted samples are cleaned (UI-63, UI-61)", () => {
 });
 
 describe("BP-07 voice profile (F-S3-01)", () => {
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Fewer than 3: disabled with the reason"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Fewer than 3: disabled with the reason")
   it("under 3 samples the build is refused with the reason; 3-5 build a short profile in words", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -59,7 +61,8 @@ describe("BP-07 voice profile (F-S3-01)", () => {
     expect(runs.rows.length).toBeGreaterThan(0);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "the founder pastes 3–5 sent emails"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "the founder pastes 3–5 sent emails")
   it("a sixth sample is refused (3-5)", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -67,7 +70,8 @@ describe("BP-07 voice profile (F-S3-01)", () => {
     expect((await addVoiceSample(db, ownerCtx(ws), { sender: "owner", text: "one too many" })).ok).toBe(false);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "one profile per sender for agencies and sales hires"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "one profile per sender for agencies and sales hires")
   it("one profile per sender (agencies and sales hires); dials make a new profile version", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -88,7 +92,8 @@ describe("BP-07 voice profile (F-S3-01)", () => {
 });
 
 describe("BP-07 voice judge plumbing (EVALS E2, AI-53)", () => {
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "κ computed per voice"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "κ computed per voice")
   it("Cohen's kappa: perfect agreement 1, chance-level 0, and it is not raw share", () => {
     expect(cohenKappa([true, false, true, false], [true, false, true, false])).toBeCloseTo(1);
     expect(cohenKappa([true, true, false, false], [true, false, true, false])).toBeCloseTo(0);
@@ -98,7 +103,8 @@ describe("BP-07 voice judge plumbing (EVALS E2, AI-53)", () => {
     expect(cohenKappa(a, b)).not.toBeCloseTo(0.9);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "judge plumbing passes on cassettes (3 runs"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "judge plumbing passes on cassettes (3 runs")
   it("the judge runs 3 times; any disagreement between runs is 'unknown'", async () => {
     const steady = await judgeVoice({ draft: "Hi Dana, ...", profile: { summary: "warm" }, call: scriptedAgents({ voice_judge: [{ on_voice: true }] }).call });
     expect(steady.runs).toBe(3);
@@ -107,14 +113,16 @@ describe("BP-07 voice judge plumbing (EVALS E2, AI-53)", () => {
     expect(split.verdict).toBe("unknown");
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Until then the judge shows \"not yet checked\" and its verdict can only add a hold, never clear one"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Until then the judge shows \"not yet checked\" and its verdict can only add a hold, never clear one")
   it("until the live κ is logged the judge shows 'not yet checked' and can only add a hold", () => {
     expect(voiceJudgeEffect("off", { liveKappaLogged: false })).toEqual({ hold: true, label: "not yet checked" });
     expect(voiceJudgeEffect("on", { liveKappaLogged: false })).toEqual({ hold: false, label: "not yet checked", clears: false });
     expect(voiceJudgeEffect("unknown", { liveKappaLogged: false }).hold).toBe(true);
   });
 
-  // @spec: prompts/BP-07-writer-voice-reviewer.md "Given 3–5 pasted emails When the voice is built Then the voice judge reaches κ ≥0.7 with the EVALS E2 founder labels on each test voice's 30 candidates (live eval; CI replays its cassettes) and runs on each new draft"
+  // @spec: prompts/BP-07-writer-voice-reviewer.md
+  // (traces to: prompts/BP-07-writer-voice-reviewer.md "Given 3–5 pasted emails When the voice is built Then the voice judge reaches κ ≥0.7 with the EVALS E2 founder labels on each test voice's 30 candidates (live eval; CI replays its cassettes) and runs on each new draft")
   it("E2 replay on cassettes computes κ per voice with no live call; a broken grader fails the run", async () => {
     expect(e2Candidates()).toHaveLength(90);
     // Synthetic labels made in the test only to exercise the plumbing (real labels are Alicia's).
