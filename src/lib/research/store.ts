@@ -17,6 +17,7 @@
 import type { Db } from "../db/open";
 import type { PgClient } from "../db/client";
 import type { FetchProvenance, PageOutcome, SourceReader, SourceView } from "../contracts/research";
+import { QX_FIELD_SETS } from "../contracts/qx";
 import { checkQuote, quoteBounds } from "../compliance/quote-checker";
 import { hostOf, isBlockedUrl } from "./denylist";
 import { classifyPage, classifyFetchError } from "./page-outcome";
@@ -50,7 +51,7 @@ export interface StoreClaimInput {
   claimText: string;
   quote: string;
   statedOrInferred: "stated" | "inferred";
-  /** A QX field name (D161). Accepted now, stored once BP-03c adds the column. */
+  /** A QX field name (D161): must be in the QX field set for the source's kind (BP-03c). */
   field?: string | null;
 }
 
@@ -67,6 +68,7 @@ const MESSAGES = {
   too_long: "The quote is longer than 14 words.",
   empty: "The quote is empty.",
   claim_empty: "The fact needs a subject and a short statement.",
+  field_not_allowed: "That kind of fact can't come from this kind of page.",
 };
 
 function kindFor(host: string): string {
@@ -126,6 +128,7 @@ interface SourceRow {
   outcome: PageOutcome;
   snapshot_text: string | null;
   media_type: string | null;
+  kind: string;
 }
 
 export async function storeClaim(db: Db, input: StoreClaimInput): Promise<StoreClaimResult> {
@@ -136,7 +139,7 @@ export async function storeClaim(db: Db, input: StoreClaimInput): Promise<StoreC
 
   // The newest stored snapshot of exactly this URL in this workspace (AI-39, WEB-20).
   const found = await db.query<SourceRow>(
-    `select id, outcome, snapshot_text, media_type from sources
+    `select id, outcome, snapshot_text, media_type, kind from sources
       where workspace_id = $1 and url = $2 order by fetched_at desc, created_at desc limit 1`,
     [input.ws, input.url],
   );
@@ -146,17 +149,23 @@ export async function storeClaim(db: Db, input: StoreClaimInput): Promise<StoreC
     return { ok: false, code: "source_unreadable", message: MESSAGES.source_unreadable };
   }
 
+  // D161: a QX field must belong to the field set of the source's kind (App check).
+  const field = input.field ?? null;
+  if (field !== null && !(QX_FIELD_SETS as Record<string, readonly string[] | undefined>)[src.kind]?.includes(field)) {
+    return { ok: false, code: "invalid", message: MESSAGES.field_not_allowed };
+  }
+
   const check = checkQuote({ quote: input.quote, snapshot: src.snapshot_text, mediaType: src.media_type });
   const id = crypto.randomUUID();
   await db.writeInfra(`claim.store:${id}`, async (tx: PgClient) => {
     await tx.query(
       `insert into evidence_claims
          (id, workspace_id, subject, claim_text, quote, source_id, stated_or_inferred,
-          excerpt_found, quote_start, quote_end, dom_region, checked_at)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())`,
+          excerpt_found, quote_start, quote_end, dom_region, checked_at, field)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now(), $12)`,
       [
         id, input.ws, input.subject.trim(), input.claimText.trim(), input.quote.trim(), src.id, input.statedOrInferred,
-        check.ok, check.ok ? check.start : null, check.ok ? check.end : null, check.region,
+        check.ok, check.ok ? check.start : null, check.ok ? check.end : null, check.region, field,
       ],
     );
   });
