@@ -77,7 +77,7 @@
       "merges_after": [
         "BP-03a"
       ],
-      "why": "building now",
+      "why": "merged (PR 29, 2026-12-07)",
       "wave": "P6a",
       "beta_ready": true
     },
