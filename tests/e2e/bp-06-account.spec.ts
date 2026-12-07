@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, scanAxe, type E2EConfig } from "./_support";
 
 // BP-06: the account page /accounts/view?id=… (D380, UI-32). Lean mode (D200, docs/TESTING_TIERS.md):
 // only the Tier 1 controls keep a per-control e2e (PERSON.email.verify, PERSON.email.confirm,
@@ -154,12 +153,12 @@ test.describe("Account page: route, safety and design checks (BP-06)", () => {
     await expect(page.getByText(/^(Strong|Some|None)$/).first()).toBeVisible();
   });
 
-  test("the account page has no axe violations (criteria and lineage open)", async ({ page }) => {
+  test("the account page has no axe violations (criteria and lineage open)", async ({ page, browserName }) => {
     // @spec: prompts/BP-06 design_checks "axe shows 0 violations"
     await openAccount(page, at("researched"));
     await page.getByRole("button", { name: /all 10 criteria/i }).click();
     await personRegion(page, "Jane Lee").getByRole("button", { name: /where this came from/i }).click();
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName); // D664 (#105): Firefox scans a static copy
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 

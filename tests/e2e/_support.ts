@@ -1,4 +1,5 @@
 import { type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 // The app uses REAL Google sign-in on localhost; it only routes through the in-browser fakes
 // when Playwright has set window.__GTM_E2E__ before load (never set in normal use), so the
@@ -94,4 +95,39 @@ export async function waitForStorage(page: Page): Promise<void> {
   await body.waitFor({ state: "attached", timeout: STORAGE_OPEN_TIMEOUT_MS });
   const outcome = await body.getAttribute("data-storage");
   if (outcome !== "ready") throw new Error(`local storage did not open: data-storage="${outcome ?? ""}"`);
+}
+
+/**
+ * axe on the page as it is now (D664). In Firefox the scan runs on a static copy of the live
+ * page's DOM and styles in a second tab: Playwright's Firefox build (1.65.1) segfaults its
+ * content process when axe walks a large live page of this app (the browser database's
+ * WebAssembly heap is resident there, #105), while the same DOM and CSS as a static page never
+ * crash. axe reads only the DOM and computed styles, so the copy is checked against the same
+ * rules; form values and open/closed states are copied with it. Chromium and WebKit scan the
+ * live page.
+ */
+export async function scanAxe(page: Page, browserName: string): Promise<Awaited<ReturnType<AxeBuilder["analyze"]>>> {
+  if (browserName !== "firefox") return new AxeBuilder({ page }).analyze();
+  const html = await page.evaluate(() => {
+    for (const el of document.querySelectorAll("input")) {
+      if (el.type === "checkbox" || el.type === "radio") el.toggleAttribute("checked", el.checked);
+      else el.setAttribute("value", el.value);
+    }
+    for (const el of document.querySelectorAll("textarea")) el.textContent = el.value;
+    for (const el of document.querySelectorAll("option")) el.toggleAttribute("selected", el.selected);
+    for (const el of document.querySelectorAll("details")) el.toggleAttribute("open", el.open);
+    const doc = document.documentElement.cloneNode(true) as HTMLElement;
+    for (const s of doc.querySelectorAll("script")) s.remove();
+    const base = document.createElement("base");
+    base.href = location.href;
+    doc.querySelector("head")?.prepend(base);
+    return "<!DOCTYPE html>" + doc.outerHTML;
+  });
+  const copy = await page.context().newPage();
+  try {
+    await copy.setContent(html, { waitUntil: "load" });
+    return await new AxeBuilder({ page: copy }).analyze();
+  } finally {
+    await copy.close();
+  }
 }
