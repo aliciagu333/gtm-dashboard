@@ -1,0 +1,29 @@
+/**
+ * The page's Trusted Types policy (SEC-11). The CSP sets `require-trusted-types-for 'script'`,
+ * which blocks every assignment to a script sink unless a policy vouches for the value. The
+ * app's own code never builds script URLs, but Next's chunk loader sets `script.src`, so
+ * without a policy the site loads nothing at all (D190: it only showed on the deployed site,
+ * because the local e2e server sent no headers).
+ *
+ * The `default` policy therefore vouches for ONE thing: a script URL on this site's own origin.
+ * Anything else — a URL on another origin, raw HTML, a string compiled as code — still throws,
+ * so the DOM-XSS sinks the rule exists for stay closed.
+ */
+export const TRUSTED_TYPES_POLICY = `(function(){
+  try {
+    var tt = window.trustedTypes;
+    if (!tt || !tt.createPolicy || tt.defaultPolicy) return;
+    tt.createPolicy('default', {
+      createScriptURL: function (url) {
+        var u = new URL(url, document.baseURI);
+        if (u.origin !== window.location.origin) throw new TypeError('blocked script URL: ' + u.origin);
+        // Return the value unchanged: Next's chunk loader keys its pending promises on the
+        // exact string it assigned, so rewriting it to an absolute URL leaves the promise
+        // unresolved and the app waits for ever (D192).
+        return url;
+      },
+    });
+  } catch (e) {
+    /* An older browser without Trusted Types needs no policy. */
+  }
+})();`;

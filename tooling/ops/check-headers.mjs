@@ -5,8 +5,10 @@
 //   checkDeployedHeaders(map, {env})  after upload: the live response headers (smoke.mjs), plus
 //                                     X-Robots-Tag: noindex on staging and previews (D420).
 // CLI: node tooling/ops/check-headers.mjs [out/_headers] [--env staging|production]
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
 import { CONNECT_SRC } from "../../src/lib/app/security-headers.ts";
+import { inlineScriptHashes } from "../csp-inject.mjs";
 
 const REQUIRED = [
   ["content-security-policy", "Content-Security-Policy"],
@@ -105,14 +107,39 @@ export function checkHeadersFile(text, { env } = {}) {
   return r;
 }
 
+/**
+ * Every inline <script> the build emits must have its hash in the CSP, or the live site blocks
+ * its own scripts and the app never starts (D189). A header-less local server hides this, so it
+ * is checked here, before any upload.
+ */
+export function checkInlineScriptHashes(outDir, headersText) {
+  if (!existsSync(outDir)) return { ok: true, violations: [] };
+  const needed = inlineScriptHashes(outDir);
+  const script = parseCsp(parseHeadersFile(headersText)["content-security-policy"] ?? "").get("script-src") ?? [];
+  const have = new Set(script);
+  const missing = needed.filter((h) => !have.has(h));
+  if (needed.length === 0) {
+    return { ok: false, violations: ["no inline script was found in the build: the CSP hashes could not be checked (D189)"] };
+  }
+  return {
+    ok: missing.length === 0,
+    violations: missing.length
+      ? [`content-security-policy script-src is missing ${missing.length} of ${needed.length} inline-script hashes: the live site would block its own scripts (D189)`]
+      : [],
+  };
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const envAt = args.indexOf("--env");
   const env = envAt === -1 ? undefined : args[envAt + 1];
   const file = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--env") ?? "out/_headers";
-  const r = checkHeadersFile(readFileSync(file, "utf8"), env ? { env } : {});
-  if (!r.ok) {
-    for (const v of r.violations) console.error(`headers: ${v}`);
+  const text = readFileSync(file, "utf8");
+  const r = checkHeadersFile(text, env ? { env } : {});
+  const inline = checkInlineScriptHashes(path.dirname(path.resolve(file)), text);
+  const violations = [...r.violations, ...inline.violations];
+  if (violations.length) {
+    for (const v of violations) console.error(`headers: ${v}`);
     process.exit(1);
   }
   console.log(`ok: ${file} carries every security header${env ? ` for ${env}` : ""}`);

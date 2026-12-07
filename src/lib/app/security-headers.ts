@@ -3,7 +3,8 @@
  * The static site may connect only to itself, Anthropic, Google sign-in/APIs and
  * dns.google. script-src is self-only (plus build-time SHA-256 hashes of Next's inline
  * bootstrap scripts; a static site cannot issue per-request nonces, SEC-11). No
- * unsafe-inline/unsafe-eval in script-src; object-src none; base-uri self; frame-ancestors
+ * unsafe-inline and no JS unsafe-eval in script-src (only 'wasm-unsafe-eval', which the
+ * browser-held database needs, D191); object-src none; base-uri self; frame-ancestors
  * none; Trusted Types. Fonts come from Google Fonts as tokens.css loads them (style/font
  * only); offline the site falls back to the system font stack.
  */
@@ -26,7 +27,11 @@ export function cspDirectives(opts: CspOptions = {}): Record<string, string[]> {
   const { scriptHashes = [], trustedTypes = true } = opts;
   const d: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", ...scriptHashes.map((h) => `'${h}'`)],
+    // 'wasm-unsafe-eval' is NOT 'unsafe-eval': it allows WebAssembly compilation and nothing
+    // else, and the founder's database (PGlite, a Postgres compiled to WebAssembly) cannot open
+    // without it. Without it the live site loads and then never opens any data (D191). JS eval,
+    // new Function and inline scripts stay blocked.
+    "script-src": ["'self'", "'wasm-unsafe-eval'", ...scriptHashes.map((h) => `'${h}'`)],
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com"],
     "img-src": ["'self'", "data:"],
@@ -36,6 +41,8 @@ export function cspDirectives(opts: CspOptions = {}): Record<string, string[]> {
     "frame-ancestors": ["'none'"],
     "form-action": ["'self'"],
     "frame-src": ["'none'"],
+    // PGlite starts its own worker from a blob URL; scripts still come from this site only.
+    "worker-src": ["'self'", "blob:"],
   };
   if (trustedTypes) d["require-trusted-types-for"] = ["'script'"];
   return d;

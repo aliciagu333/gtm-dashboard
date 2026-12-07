@@ -6,16 +6,37 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { walk } from "./checks/_util.mjs";
+import { readdirSync, statSync } from "node:fs";
 
 const ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const OUT = path.join(ROOT, "out");
 const HEADERS = path.join(OUT, "_headers");
 
-function inlineScriptHashes() {
+/** Every .html file under dir. Its own walker on purpose: the shared one skips `out` by name,
+ * which silently left the CSP without hashes and broke hydration on the live site (D189). */
+export function htmlFiles(dir) {
+  const out = [];
+  const visit = (p) => {
+    let st;
+    try {
+      st = statSync(p);
+    } catch {
+      return;
+    }
+    if (st.isDirectory()) for (const e of readdirSync(p)) visit(path.join(p, e));
+    else if (st.isFile() && p.endsWith(".html")) out.push(p);
+  };
+  visit(dir);
+  return out;
+}
+
+export const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+
+/** The SHA-256 CSP tokens of every inline <script> in the built HTML under `dir`. */
+export function inlineScriptHashes(dir = OUT) {
   const hashes = new Set();
-  const INLINE = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
-  for (const file of walk([OUT], { exts: [".html"] })) {
+  const INLINE = new RegExp(INLINE_SCRIPT.source, "gi");
+  for (const file of htmlFiles(dir)) {
     const html = readFileSync(file, "utf8");
     for (const m of html.matchAll(INLINE)) {
       const body = m[1];
@@ -26,26 +47,45 @@ function inlineScriptHashes() {
   return [...hashes];
 }
 
+/** Pin the hashes into a `_headers` text; returns the text unchanged when there are none. */
+export function pinHashes(headersText, hashes) {
+  if (hashes.length === 0) return headersText;
+  // Idempotent: drop any hashes a previous run pinned, then pin this build's set.
+  const cleaned = headersText.replace(/script-src 'self'(?: 'sha256-[A-Za-z0-9+/=]+')*/, "script-src 'self'");
+  return cleaned.replace(/script-src 'self'/, `script-src 'self' ${hashes.join(" ")}`);
+}
+
+export function finaliseCsp({ outDir = OUT, headersFile = path.join(outDir, "_headers") } = {}) {
+  if (!existsSync(headersFile)) return { ok: false, pinned: 0, reason: "no _headers in the build" };
+  const hashes = inlineScriptHashes(outDir);
+  if (hashes.length === 0) {
+    // Not "nothing to do": a Next build always emits inline scripts, so none found means the
+    // scan missed them and the deployed CSP would block hydration (D189).
+    return { ok: false, pinned: 0, reason: "no inline scripts found in the build" };
+  }
+  const original = readFileSync(headersFile, "utf8");
+  writeFileSync(headersFile, pinHashes(original, hashes));
+  return { ok: true, pinned: hashes.length, hashes };
+}
+
 function main() {
   try {
     if (!existsSync(HEADERS)) {
       console.log("csp-inject: no out/_headers (nothing to finalise)");
       return;
     }
-    const hashes = inlineScriptHashes();
-    if (hashes.length === 0) {
-      console.log("csp-inject: no inline scripts found; _headers unchanged");
-      return;
+    const r = finaliseCsp();
+    if (!r.ok) {
+      // A CSP without the hashes blocks every inline script, so the app never starts: stop the
+      // build rather than ship a site that only looks fine behind a header-less local server.
+      console.error(`csp-inject: ${r.reason}`);
+      process.exit(1);
     }
-    const original = readFileSync(HEADERS, "utf8");
-    // Add the hashes right after `script-src 'self'` in the CSP line (first match only).
-    const updated = original.replace(/script-src 'self'/, `script-src 'self' ${hashes.join(" ")}`);
-    writeFileSync(HEADERS, updated);
-    console.log(`csp-inject: pinned ${hashes.length} inline-script hash(es) into out/_headers`);
+    console.log(`csp-inject: pinned ${r.pinned} inline-script hash(es) into out/_headers`);
   } catch (e) {
     // Never fail the build on a CSP-finalise problem; the committed base CSP still ships.
     console.warn(`csp-inject: skipped (${e?.message ?? e})`);
   }
 }
 
-main();
+if (import.meta.main) main();
