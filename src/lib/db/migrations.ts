@@ -334,10 +334,91 @@ create index agent_questions_open on agent_questions (workspace_id, status) wher
 create trigger agent_questions_touch before update on agent_questions for each row execute function _set_updated_at();
 `;
 
+// v6 (BP-03d): the founder's own AI spending — a daily cap per workspace, a cost ledger with
+// reservation and settlement (AI-21/22), bulk runs and batch items matched by an opaque
+// custom_id that carries workspace_id (AI-28/29), verified batch shapes (AI-29 dry run) and
+// scheduled-job heartbeats for the health line (JOB-43). Money is numeric (never float);
+// `day` is the founder-local calendar day (a date, not an instant); every instant is
+// timestamptz (DB-60); no secret-named column (GC-G4).
+const COST_LEDGER_V6 = `
+alter table workspaces add column cost_cap_usd numeric(10,2) not null default 3 check (cost_cap_usd > 0);
+alter table workspaces add column spend_paused_day date;
+
+create table bulk_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null,
+  requested_count integer not null check (requested_count >= 0),
+  accepted_count integer not null check (accepted_count >= 0 and accepted_count <= requested_count),
+  estimate_usd numeric(14,6) not null check (estimate_usd >= 0),
+  first_run boolean not null,
+  capped_reason text,
+  status text not null default 'started' check (status in ('started','done','cancelled')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index bulk_runs_ws on bulk_runs (workspace_id, created_at desc);
+
+create table cost_ledger (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  day date not null,
+  job_kind text not null check (job_kind in ('discovery','research','drafting','triage','optout','meeting_kit')),
+  run_id uuid references agent_runs(id) on delete restrict,
+  bulk_run_id uuid references bulk_runs(id) on delete restrict,
+  status text not null default 'reserved' check (status in ('reserved','settled','released')),
+  reserved_usd numeric(14,6) not null check (reserved_usd >= 0),
+  settled_usd numeric(14,6) check (settled_usd >= 0),
+  price_version text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index cost_ledger_day on cost_ledger (workspace_id, day);
+
+create table batch_items (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  custom_id text not null unique check (custom_id ~ '^[A-Za-z0-9_-]{1,64}$'),
+  bulk_run_id uuid references bulk_runs(id) on delete restrict,
+  ledger_id uuid references cost_ledger(id) on delete restrict,
+  account_ref text not null,
+  provider_batch_id text,
+  status text not null default 'pending'
+    check (status in ('pending','succeeded','requeued','flagged')),
+  result_text text,
+  error text,
+  submitted_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index batch_items_pending on batch_items (workspace_id, submitted_at) where status = 'pending';
+
+create table batch_shapes (
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  shape_key text not null,
+  verified_at timestamptz not null,
+  primary key (workspace_id, shape_key)
+);
+
+create table scheduled_heartbeats (
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null,
+  period_ms bigint not null check (period_ms > 0),
+  last_beat_at timestamptz not null,
+  alerted_at timestamptz,
+  primary key (workspace_id, kind)
+);
+
+create trigger bulk_runs_touch before update on bulk_runs for each row execute function _set_updated_at();
+create trigger cost_ledger_touch before update on cost_ledger for each row execute function _set_updated_at();
+create trigger batch_items_touch before update on batch_items for each row execute function _set_updated_at();
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
   { version: 3, name: "0003_run_log", sql: RUN_LOG_V3 },
   { version: 4, name: "0004_jobs", sql: JOBS_V4 },
   { version: 5, name: "0005_agent_questions", sql: AGENT_QUESTIONS_V5 },
+  { version: 6, name: "0006_cost_ledger", sql: COST_LEDGER_V6 },
 ];

@@ -68,7 +68,7 @@
       "id": "BP-03d",
       "title": "Agent platform 2: cost reservation, caps, cost meter, bulk estimate, daily cap per founder",
       "prompt": "prompts/BP-03d-cost-cap-meter.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-03a"
       ],

@@ -35,6 +35,12 @@ export interface CallModelDeps {
   seenSchemas?: Set<string>;
   maxTokensCap?: number;
   random?: () => number;
+  /**
+   * BP-03d (AI-21): called before every extra billed turn inside one callModel (a pause_turn
+   * continuation or the one max_tokens retry) so the cost cap is checked before EACH call, not
+   * only the first. Returning ok:false stops with a plain "cost_cap" outcome and no HTTP call.
+   */
+  reserveTurn?: (turn: { reason: "pause_turn" | "token_retry"; maxTokens: number }) => Promise<{ ok: boolean; message?: string }>;
 }
 
 export interface ToolSpec {
@@ -186,6 +192,8 @@ export async function callModel(req: CallModelRequest, deps: CallModelDeps): Pro
   let containerId = req.containerId;
   let pauseCount = 0;
   let tokenRetries = 0;
+  // Every billed response adds its own cost: a continuation or retry is a separate charge.
+  let totalCost = 0;
 
   for (;;) {
     const body: Record<string, unknown> = {
@@ -231,6 +239,7 @@ export async function callModel(req: CallModelRequest, deps: CallModelDeps): Pro
         message: cls?.message ?? "The request failed.",
         attempts: outcome.attempts,
         tokenRetries,
+        costUsd: totalCost,
       };
     }
 
@@ -239,6 +248,7 @@ export async function callModel(req: CallModelRequest, deps: CallModelDeps): Pro
     const content = Array.isArray(parsed.content) ? parsed.content : [];
     const usage = normUsage(parsed.usage);
     const model = parsed.model ?? spec.id;
+    totalCost += costUsd(model, usage, registry);
     const requestId =
       resp.headers?.["request-id"] ?? resp.headers?.["x-request-id"] ?? (typeof parsed.id === "string" ? parsed.id : null);
     const base: ModelResult = {
@@ -249,8 +259,15 @@ export async function callModel(req: CallModelRequest, deps: CallModelDeps): Pro
       model,
       requestId,
       attempts: outcome.attempts,
-      costUsd: costUsd(model, usage, registry),
+      costUsd: totalCost,
       tokenRetries,
+    };
+
+    const extraTurn = async (reason: "pause_turn" | "token_retry", maxTokens: number): Promise<ModelResult | null> => {
+      if (!deps.reserveTurn) return null;
+      const ok = await deps.reserveTurn({ reason, maxTokens });
+      if (ok.ok) return null;
+      return { ...base, outcome: "error", errorCode: "cost_cap", message: ok.message ?? "The daily limit was reached." };
     };
 
     const stop = parsed.stop_reason;
@@ -260,6 +277,8 @@ export async function callModel(req: CallModelRequest, deps: CallModelDeps): Pro
       if (pauseCount >= PAUSE_TURN_LIMIT) {
         return { ...base, outcome: "error", errorCode: "pause_limit", message: "The model paused too many times." };
       }
+      const refused = await extraTurn("pause_turn", tokens);
+      if (refused) return refused;
       pauseCount++;
       messages = [...messages, { role: "assistant", content }];
       if (parsed.container?.id) containerId = parsed.container.id;
@@ -276,9 +295,12 @@ export async function callModel(req: CallModelRequest, deps: CallModelDeps): Pro
 
     if (stop === "max_tokens") {
       if (tokenRetries === 0) {
-        tokenRetries = 1;
         const cap = deps.maxTokensCap ?? Number.POSITIVE_INFINITY;
-        tokens = Math.min(tokens * 2, cap);
+        const next = Math.min(tokens * 2, cap);
+        const refused = await extraTurn("token_retry", next);
+        if (refused) return { ...refused, outcome: "truncated", tokenRetries, toolUseDropped: lastIsTool };
+        tokenRetries = 1;
+        tokens = next;
         continue;
       }
       return { ...base, outcome: "truncated", tokenRetries, toolUseDropped: lastIsTool };

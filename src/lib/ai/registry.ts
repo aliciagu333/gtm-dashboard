@@ -5,6 +5,7 @@
  * the Anthropic pricing docs (Haiku 5.5 / Sonnet 5.5 / Opus 5.5).
  */
 import type { Tier, Usage } from "./types";
+import { costFromUsage } from "../cost/prices";
 
 export interface ModelSpec {
   tier: Tier;
@@ -95,11 +96,11 @@ export function guardResearchStart(nowMs: number, registry: ModelSpec[] = MODEL_
   if (problems.length) throw new RetiredModelError(problems);
 }
 
-/** Dollar cost of a call from the response usage fields and the model's registry price (AI-68). */
-export function costUsd(id: string, usage: Usage, registry: ModelSpec[] = MODEL_REGISTRY): number {
-  const spec = specForId(id, registry);
-  if (!spec) return 0;
-  const inTok = Number(usage.input_tokens ?? 0) + Number(usage.cache_read_input_tokens ?? 0) + Number(usage.cache_creation_input_tokens ?? 0);
-  const outTok = Number(usage.output_tokens ?? 0);
-  return (inTok / 1_000_000) * spec.inPerMTok + (outTok / 1_000_000) * spec.outPerMTok;
+/**
+ * Dollar cost of a call from the response usage fields (AI-68). Delegates to the versioned price
+ * table (BP-03d, AI-23/AI-24) so cache reads/writes, tiers and web search are each priced on
+ * their own; an unknown model is priced at the most expensive model, never $0.
+ */
+export function costUsd(id: string, usage: Usage, _registry: ModelSpec[] = MODEL_REGISTRY): number {
+  return costFromUsage(id, usage).usd;
 }
