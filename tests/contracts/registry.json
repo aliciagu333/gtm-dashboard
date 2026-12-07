@@ -38,6 +38,16 @@
     { "id": "GALLERY.demo_reversible", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.approve", "route": "/gallery", "non_production": true },
     { "id": "GALLERY.edit", "route": "/gallery", "non_production": true },
-    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true }
+    { "id": "GALLERY.skip", "route": "/gallery", "non_production": true },
+    { "id": "INBOX.outlook", "route": "/setup", "roles": ["owner"] },
+    { "id": "INBOX.outlook.off", "route": "/setup", "roles": ["owner"] },
+    { "id": "TRACK.channel", "route": "/setup", "roles": ["owner"] },
+    { "id": "REGION.bulk", "route": "/accounts", "roles": ["owner"] },
+    { "id": "NOTNOW.task", "route": "/", "roles": ["owner"] },
+    { "id": "SLOTS.pick", "route": "/replies", "roles": ["owner"] },
+    { "id": "OOO.delegate", "route": "/replies", "roles": ["owner"] },
+    { "id": "REENGAGE.add", "route": "/accounts", "roles": ["owner"] },
+    { "id": "NOSHOW.slots", "route": "/meetings", "roles": ["owner"] },
+    { "id": "REFERRAL.accept", "route": "/replies", "roles": ["owner"] }
   ]
 }
