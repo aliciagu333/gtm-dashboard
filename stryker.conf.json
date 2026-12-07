@@ -24,6 +24,8 @@
     "src/lib/db/action.ts",
     "src/lib/compliance/qx*.ts",
     "src/lib/compliance/quote-checker*.ts",
+    "src/lib/compliance/visible-text.ts",
+    "src/lib/research/denylist.ts",
     "src/lib/compliance/region-gate*.ts",
     "src/lib/compliance/footer*.ts",
     "src/lib/reply/opt-out-net*.ts"
