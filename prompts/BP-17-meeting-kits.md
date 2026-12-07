@@ -30,6 +30,7 @@ Before every call the founder knows exactly what to say, ask and offer for that 
 <scope>
 In:
 - Migrations: meeting_kits, meeting_outcomes, deals (DATA_MODEL §3d; BP-18 builds the pipeline on deals) with constraints and an upgrade fixture (BP-01a).
+- Account guards and deals (D169, D520): confirming an outcome as qualified moves the account `meeting → opportunity` and inserts the deal (stage `qualified`, amount and close date from the outcome, owner = the founder) in the same step, which is what BP-18's pipeline reads; confirming an outcome with a close reason and no qualification moves the account `meeting → lost` with that reason (new row in DATA_MODEL §4), feeding the seed disqualifier pattern. Neither moves while the outcome is only prefilled.
 - Agent 11 kits (F-S6-01 Must part): discovery and demo kits per stage, opening with a ≤120-word "Say this"; attendees, why they took the meeting, pains and how to handle them, talk track, questions, objections with proof (within permission), the ask, contact count versus the deal-size target, the budget question by meeting 2; each section filled or "no history yet"; one fresh research call, marked "partial — missing fresh news" if it fails.
 - Pre-seed discovery kit (F-S6-04): interview guide from INTERVIEW_GUIDE, commitment ask, commitment rate with its denominator.
 - Commitment ladder and design-partner tracker (F-S6-14): 5 rungs, default terms (5–8 teams, about 3 months, biweekly 30 minutes, pay-or-convert date), red flags, needs extracted by the AI and the founder independently, then merged.
@@ -56,7 +57,7 @@ Be ambitious inside the scope: a meeting with five attendees, a prospect with no
 | MEET.open_prep | "Open prep" | Owner | Meeting scheduled | Opens it | Kit in stage order, "Say this" first | None | Kit still building: progress in words; partial: labelled |
 | KIT.section | Section disclosures (questions, objections, proof …) | Same | Kit open | Expands one | Section content with sources | None | Empty: "No history yet" |
 | OUTCOME.paste | "Paste notes or transcript" | Owner | Meeting held | Pastes text | Prefill updates | Text stored privately; run row | Empty paste: nothing changes |
-| OUTCOME.confirm | "Confirm outcome" | Owner | Outcome card prefilled | Edits fields, confirms | Card closes; next step on the account; follow-up draft in the queue | meeting_outcomes confirmed; learning event; edit history; audit row | No next step and no close reason: refused with the reason |
+| OUTCOME.confirm | "Confirm outcome" | Owner | Outcome card prefilled | Edits fields, confirms | Card closes; next step on the account; follow-up draft in the queue | meeting_outcomes confirmed; learning event; edit history; audit row; qualified → account opportunity + one deal (stage qualified); close reason and not qualified → account lost with the reason; a next step with neither stays in meeting | No next step and no close reason: refused with the reason |
 | OUTCOME.noshow | "They didn't show" | Owner | Meeting time passed | Presses it | Meeting marked no-show | meetings.status no_show; audit row | – |
 | LADDER.rung | Ladder rung picker (pre-seed) | Owner | Pre-seed outcome card | Picks a rung or "none" | Tracker updates | ladder_rung saved | Required before confirm at pre-seed |
 | PARTNER.terms.edit | Design-partner terms | Owner | Pre-seed tracker | Edits and saves | New terms shown | Saved; audit row | – |
@@ -71,6 +72,7 @@ Be ambitious inside the scope: a meeting with five attendees, a prospect with no
 - Given a held meeting When the founder tries to close it without a next step or outcome Then it is refused; Given an unconfirmed outcome Then it is absent from learning; Given a re-sync after an edit Then the edited field is unchanged (F-S6-06).
 - Given each pre-seed outcome Then it records a ladder rung or "none" (F-S6-14).
 - Given the research call fails Then the kit is marked "partial — missing fresh news" and still opens (agent 11).
+- Given an outcome confirmed as qualified Then the account becomes opportunity and one deal at stage qualified exists; Given a close reason and no qualification Then the account becomes lost with the reason; Given an unconfirmed prefill Then neither happens (D169, D520).
 - Given a confirmed outcome Then a follow-up draft appears in the review queue and nothing is sent without approval (F-S6-06).
 </acceptance_tests>
 
@@ -84,7 +86,7 @@ Paste each command AND its output as evidence (verification ladder, rail BR-4):
 </checks>
 
 <kpis>
-- Acceptance tests passed: 8/8 — pasted output.
+- Acceptance tests passed: 9/9 — pasted output.
 - Bug-register rows for BP-17 (home + also) with a passing test: 100% — `bugs_for.py BP-17 --check`.
 - Controls without a proven contract test (control inventory, every role): 0.
 </kpis>
