@@ -64,6 +64,12 @@
     { "id": "BULK.open", "route": "/accounts", "roles": ["owner"] },
     { "id": "BULK.confirm", "route": "/accounts", "roles": ["owner"] },
     { "id": "BULK.cancel", "route": "/accounts", "roles": ["owner"] },
-    { "id": "STAGE.keep_redraft", "route": "/", "roles": ["owner"] }
+    { "id": "STAGE.keep_redraft", "route": "/", "roles": ["owner"] },
+    { "id": "BOOK.link.save", "route": "/settings", "roles": ["owner"] },
+    { "id": "BOOK.capture.test", "route": "/settings", "roles": ["owner"] },
+    { "id": "BOOK.booked", "route": "/accounts", "roles": ["owner"] },
+    { "id": "BOOK.suggest.accept", "route": "/", "roles": ["owner"] },
+    { "id": "BOOK.unmatched.link", "route": "/", "roles": ["owner"] },
+    { "id": "BOOK.health.fix", "route": "/", "roles": ["owner"] }
   ]
 }
