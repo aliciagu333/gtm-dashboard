@@ -5,10 +5,25 @@
 // lines appended by two branches merge trivially. tests/unit/contracts/providers.test.ts checks
 // that every provider whose home prompt is logged passing is registered here.
 
+import type { PgClient } from "../db/client";
+import { provide } from "./providers";
+import { createSuppressionChecker } from "../suppression/check";
+
 let registeredOnce = false;
+let appDb: Pick<PgClient, "query"> | null = null;
+
+/** The app shell hands over its database once it is open; until then providers that read it
+ * stay fail-closed (a suppression check answers "suppressed"). */
+export function setRealProvidersDb(db: Pick<PgClient, "query"> | null): void {
+  appDb = db;
+}
 
 export function registerRealProviders(): void {
   if (registeredOnce) return;
   registeredOnce = true;
   // Home prompts add their provide(...) lines here.
+  // BP-05a (GC-D3): the real suppression check; no database yet = suppressed (fail closed).
+  provide("suppression-check", {
+    isSuppressed: async (ws, target) => (appDb ? createSuppressionChecker(appDb).isSuppressed(ws, target) : true),
+  });
 }
