@@ -42,7 +42,7 @@ concurrency:
 env:
   # Keep these equal to the length of the shard lists in the matrices below.
   E2E_SHARDS: 2
-  MUTATION_SHARDS: 4
+  MUTATION_SHARDS: 8
   # What this run changed, for the docs-only early finish (audit #2): a PR's merge commit
   # against its base parent, a push against the previous main. Unknown -> run everything.
   CI_DIFF_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
@@ -165,11 +165,13 @@ jobs:
     # A hung Stryker child held a main run for hours (GitHub's default limit is 6 h), and main
     # runs are never cancelled (D186), so every later main run and its deploy queued behind it.
     # Green main shards take up to 56 min; 90 min fails a hang loudly instead (D195).
+    # Since Stryker runs tests in forks (D196) a full run of a quarter of the mutate set no
+    # longer fits in 90 min, so the set is split 8 ways (D199).
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
