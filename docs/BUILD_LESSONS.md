@@ -44,6 +44,6 @@
 - Before tagging tests-first, run it against a throwaway stub implementation: tests that pass on a stub, or fail for import reasons only, are not real red tests (D315).
 - `tooling/checks/spec-tags.mjs` counts any `.test(` as a test: in test files use `regex.exec(s) !== null`, not `regex.test(s)` (BP-03b).
 - In the cloud, webkit fails in ~2 ms per test with "Host system is missing dependencies": run `pnpm exec playwright install-deps webkit` once, then rerun webkit only.
-- Two-tier testing (D189): before writing tests, name the prompt's Tier 1 areas and run `python3 scripts/bugs_for.py BP-NN` — Tier 2 rows and Tier 2 controls need no test, so most of the old scaffolding (tests-first commit, a bug test per row, an e2e per control) is Tier 1 only.
+- Two-tier testing (D195): before writing tests, name the prompt's Tier 1 areas and run `python3 scripts/bugs_for.py BP-NN` — Tier 2 rows and Tier 2 controls need no test, so most of the old scaffolding (tests-first commit, a bug test per row, an e2e per control) is Tier 1 only.
 - Playwright browsers in a cloud container can be one build behind the pinned version: `pnpm exec playwright install chromium firefox webkit` and `playwright install-deps webkit` (WebKit needs libgtk-4/gstreamer) before the 3-browser run.
 - In an e2e that moves between pages, wait for `waitForStorage(page)` before `page.goto`: leaving a page while PGlite's wasm is still downloading cancels it and the clean-page check fails (Chromium); clicking the rail instead tripped Firefox's 'Layout was forced' warning.

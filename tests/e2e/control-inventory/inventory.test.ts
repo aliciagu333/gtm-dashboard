@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { inventoryReport, tier1Matcher } from "../../../tooling/checks/control-inventory.mjs";
 
 // BR-2 control inventory (the control-inventory rung, activated at BP-02), scoped to Tier 1 by
-// two-tier testing (D189, docs/TESTING_TIERS.md): every Tier 1 control rendered in src carries a
+// two-tier testing (D195, docs/TESTING_TIERS.md): every Tier 1 control rendered in src carries a
 // data-contract that is in the registry, and every Tier 1 registry id is exercised by a test
 // tagged @ctl:<id> — 0 untested, 0 untracked Tier 1 controls. Tier 2 controls need neither; the
 // founder-journey e2e covers them. Every registry id, either tier, must still be rendered.
@@ -28,7 +28,7 @@ describe("control inventory (rail BR-2, Tier 1 scope)", () => {
   });
 });
 
-describe("tier scoping (D189, fails closed)", () => {
+describe("tier scoping (D195, fails closed)", () => {
   const registry = {
     tier1Patterns: ["^SETTINGS\\.cost\\."],
     tier2Patterns: ["^(CMP|SETTINGS)\\."],
