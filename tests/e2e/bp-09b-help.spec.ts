@@ -31,6 +31,8 @@ test.describe("Report a problem (BP-09b)", () => {
   });
 
   test("@ctl:HELP.report Open GitHub issue opens a prefilled issue page and nothing is sent by the app", async ({ page }) => {
+    // e2e stays offline (D423): github.com would redirect a signed-out browser to /login.
+    await page.context().route("https://github.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>GitHub</p>" }));
     const clean = await gotoApp(page, "/", signedIn);
     await waitForStorage(page);
     const outbound: string[] = [];
@@ -78,6 +80,9 @@ test.describe("Privacy page (BP-09b)", () => {
 });
 
 test.describe("Operator status flag (BP-09b, GC-I2)", () => {
+  // page.route can't see requests a service worker lets through in WebKit; block the worker so
+  // the stubbed status.json is what the app reads (D423).
+  test.use({ serviceWorkers: "block" });
   test("with status.json sending off, Start sending shows the operator message and no session starts", async ({ page }) => {
     await page.route("**/status.json*", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ sending: "off", message: "Sending is paused for maintenance." }) }),

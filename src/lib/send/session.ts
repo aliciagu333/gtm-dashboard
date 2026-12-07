@@ -13,6 +13,7 @@ import { needsRenewal, RENEW_BEFORE_MS } from "@/lib/auth/token";
 import { canSendFrom, type Lease } from "@/lib/backup/lease";
 import type { GmailAdapter } from "@/lib/mail/gmail";
 import { getMailbox, pauseMailbox } from "@/lib/mail/mailbox";
+import { operatorAllows, operatorBlockMessage, type OperatorCheck } from "@/lib/ops/operator-status";
 
 /** A session ends at most 55 minutes after the click (the token lasts about an hour). */
 export const SESSION_MAX_MS = 55 * 60_000;
@@ -34,7 +35,9 @@ export type SessionStartCode =
   | "admin_blocked"
   | "wrong_account"
   | "not_connected"
-  | "gmail_unreachable";
+  | "gmail_unreachable"
+  | "operator_off"
+  | "operator_unreachable";
 
 export type SessionStartResult = { ok: true; session: SendSession } | { ok: false; code: SessionStartCode; message: string };
 
@@ -48,6 +51,14 @@ export interface StartSessionInput {
   zone: string;
   gmail: GmailAdapter;
   mailboxId: string;
+  /**
+   * The operator status flag (GC-I2, BP-09b): reads public/status.json through the one shared
+   * helper (src/lib/ops/operator-status.ts). Checked before anything else; off, missing,
+   * malformed or unreachable refuses the session (the reader never throws; a throw here
+   * also starts nothing). The app always passes it
+   * (SendingController); it is optional only for BP-03e's unit rigs that predate the flag.
+   */
+  operator?: () => Promise<OperatorCheck>;
 }
 
 /** The calendar day of an instant in a time zone, e.g. "2026-12-07". */
@@ -63,6 +74,13 @@ function sessionId(nowMs: number): string {
 
 export async function startSendSession(db: Db, ctx: ActionContext, i: StartSessionInput): Promise<SessionStartResult> {
   if (!i.clicked) return { ok: false, code: "no_click", message: "Press Start sending to send today's emails." };
+  if (i.operator) {
+    const check = await i.operator();
+    if (!operatorAllows(check, i.nowMs)) {
+      const code = check && !check.ok && check.reason === "off" ? "operator_off" : "operator_unreachable";
+      return { ok: false, code, message: operatorBlockMessage(check) };
+    }
+  }
   if (!canSendFrom(i.lease, i.deviceId, i.nowMs)) {
     const where = i.lease ? `on ${i.lease.deviceName}` : "not on this device yet";
     return { ok: false, code: "lock_elsewhere", message: `Sending is ${where}. Move it here first.` };
@@ -112,8 +130,20 @@ export async function startSendSession(db: Db, ctx: ActionContext, i: StartSessi
 
 export type SessionGate = { ok: true } | { ok: false; code: "START_SENDING" | "KEEP_SENDING"; message: string };
 
-/** May a send go out now under this session? (UI-97: an expiring token waits for one click.) */
-export function sessionAllows(session: SendSession | null, token: GoogleToken | null, o: { nowMs: number; zone: string }): SessionGate {
+/**
+ * May a send go out now under this session? (UI-97: an expiring token waits for one click.)
+ * With `operator` given (BP-09b, GC-I2), the last operator check must be "on" and at most
+ * 60 s old; otherwise the session stops and the founder sees the operator's message, and
+ * pressing Start sending checks the flag again. `null` counts as never checked (stops).
+ */
+export function sessionAllows(
+  session: SendSession | null,
+  token: GoogleToken | null,
+  o: { nowMs: number; zone: string; operator?: OperatorCheck | null },
+): SessionGate {
+  if (o.operator !== undefined && !operatorAllows(o.operator, o.nowMs)) {
+    return { ok: false, code: "START_SENDING", message: operatorBlockMessage(o.operator) };
+  }
   if (!session || session.dayKey !== dayKey(o.nowMs, o.zone)) {
     return { ok: false, code: "START_SENDING", message: "Press Start sending" };
   }

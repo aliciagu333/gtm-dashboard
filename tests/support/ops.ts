@@ -17,15 +17,15 @@ export function stubWrangler(projects: string[] = [], opts: { failOn?: RegExp } 
   const run = async (args: string[], env: Record<string, string | undefined> = {}) => {
     calls.push({ args: [...args], env: { ...env } });
     const line = args.join(" ");
-    if (opts.failOn && opts.failOn.test(line)) return { code: 1, stdout: "", stderr: "Upload failed: network error" };
-    if (/^pages project list/.test(line)) {
+    if (opts.failOn && opts.failOn.exec(line)) return { code: 1, stdout: "", stderr: "Upload failed: network error" };
+    if (/^pages project list/.exec(line)) {
       return { code: 0, stdout: JSON.stringify(projects.map((name) => ({ name, "Project Name": name }))), stderr: "" };
     }
-    if (/^pages project create (\S+)/.test(line)) {
+    if (/^pages project create (\S+)/.exec(line)) {
       projects.push(line.match(/^pages project create (\S+)/)![1]);
       return { code: 0, stdout: "Successfully created the project", stderr: "" };
     }
-    if (/^pages deploy/.test(line)) return { code: 0, stdout: "Deployment complete! https://abc123.example.pages.dev", stderr: "" };
+    if (/^pages deploy/.exec(line)) return { code: 0, stdout: "Deployment complete! https://abc123.example.pages.dev", stderr: "" };
     return { code: 0, stdout: "", stderr: "" };
   };
   return { run, calls, projects };
