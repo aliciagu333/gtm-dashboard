@@ -17,7 +17,7 @@ test("BP-07 creates voice_profiles, sequences, sequence_steps, message_bodies an
   const db = await openMemoryDb();
   try {
     const r = await db.query<{ table_name: string }>(
-      "select table_name from information_schema.tables where table_name in ('voice_profiles','sequences','sequence_steps','message_bodies','legal_identity')",
+      "select table_name from information_schema.tables where table_schema = 'public' and table_name in ('voice_profiles','sequences','sequence_steps','message_bodies','legal_identity')",
     );
     assert.deepEqual(r.rows.map((x) => x.table_name).sort(), ["legal_identity", "message_bodies", "sequence_steps", "sequences", "voice_profiles"]);
   } finally {

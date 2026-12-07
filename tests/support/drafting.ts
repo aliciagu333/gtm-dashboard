@@ -148,12 +148,24 @@ export async function wsOf(db: Db): Promise<string> {
 
 export async function seedAccount(db: Db, opts: { status?: string; domain?: string } = {}) {
   const ws = await wsOf(db);
+  // D392 (widened per D145): accounts start in universe with a name (BP-05a's guard); the wanted
+  // status is state setup, written with triggers off as tests/support/accounts.ts does.
+  const domain = opts.domain ?? "brightwell.example.com";
   const acc = (
     await db.query<{ id: string }>(
-      "insert into accounts (workspace_id, domain_norm, status) values ($1, $2, $3) returning id",
-      [ws, opts.domain ?? "brightwell.example.com", opts.status ?? "queued"],
+      "insert into accounts (workspace_id, domain_norm, name) values ($1, $2, $3) returning id",
+      [ws, domain, domain.split(".")[0].replace(/^./, (c) => c.toUpperCase())],
     )
   ).rows[0].id;
+  const status = opts.status ?? "queued";
+  if (status !== "universe") {
+    await db.raw.query("set session_replication_role = replica");
+    try {
+      await db.raw.query("update accounts set status = $2 where id = $1", [acc, status]);
+    } finally {
+      await db.raw.query("set session_replication_role = origin");
+    }
+  }
   const person = (
     await db.query<{ id: string }>(
       "insert into people (workspace_id, account_id, name, title, email, email_status) values ($1, $2, $3, $4, $5, 'valid') returning id",

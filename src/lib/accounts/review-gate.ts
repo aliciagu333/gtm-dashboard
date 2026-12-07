@@ -8,13 +8,14 @@
 import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
 
-export type ReviewGap = "why_them" | "why_now" | "email" | "stale_criterion";
+export type ReviewGap = "why_them" | "why_now" | "email" | "stale_criterion" | "sequence";
 
 export const GAP_WORDS: Record<ReviewGap, string> = {
   why_them: "We couldn't confirm why this company fits yet.",
   why_now: "We couldn't confirm why now yet.",
   email: "No contact has a verified email yet.",
   stale_criterion: "Some evidence is out of date and needs a fresh check.",
+  sequence: "The sequence isn't ready yet: every step needs to pass its checks.",
 };
 
 /** The gap codes keeping this account out of review (empty when it may enter). */
