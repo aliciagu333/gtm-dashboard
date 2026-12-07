@@ -47,7 +47,7 @@ export function AiKeyPanel(props: AiKeyPanelProps) {
           How do I get a key?
         </Button>
       </div>
-      <p role="status" className="notice">
+      <p className="notice">
         {props.keyMasked ? `Saved key: ${props.keyMasked}` : "No key saved yet."}
       </p>
       {props.status ? <p role="status">{props.status}</p> : null}

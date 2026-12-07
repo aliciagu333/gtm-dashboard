@@ -19,6 +19,7 @@ import {
   strykerMode,
   prScope,
 } from "../../tooling/ci-shards.mjs";
+import { rungRecord } from "../../tooling/verify.mjs";
 import { excludedFiles, checkExclusions, readExclusions } from "../../tooling/ci-exclusions.mjs";
 import { ROOT, makeTempRepo } from "../support/helpers";
 
@@ -227,6 +228,16 @@ describe("mergeLadder (the verify check over all parts)", () => {
     const zero = mergeLadder({ core, external: { e2e: { testsRun: 105, failed: 0 }, mutation: { testsRun: 0, failed: 0 } }, passingBps: ["BP-01b"] });
     expect(zero.failed).toBeGreaterThan(0);
     expect(zero.inactive_rungs_after_activation).toContain("mutation");
+  });
+
+  it("passes a scoped PR run whose core unit rung selected 0 tests (D204)", () => {
+    const unit = rungRecord({ name: "unit", applicable: true, testsRun: 0, failed: 0, seconds: 1, scoped: true, detail: "x" });
+    expect(unit).toEqual({ name: "unit", applicable: true, testsRun: 0, failed: 0, seconds: 1, scoped: true });
+    const scopedCore = { ...core, rungs: [core.rungs[0], unit, core.rungs[2]] };
+    const r = mergeLadder({ core: scopedCore, external: { e2e: { testsRun: 6, failed: 0 }, mutation: { testsRun: 120, failed: 0 } }, passingBps: ["BP-01b"] });
+    expect(r.inactive_rungs_after_activation).not.toContain("unit");
+    const unscoped = { ...core, rungs: [core.rungs[0], rungRecord({ ...unit, scoped: undefined }), core.rungs[2]] };
+    expect(mergeLadder({ core: unscoped, external: { e2e: { testsRun: 6, failed: 0 }, mutation: { testsRun: 120, failed: 0 } }, passingBps: ["BP-01b"] }).inactive_rungs_after_activation).toContain("unit");
   });
 
   it("fails when the core ladder part is missing or itself failed", () => {

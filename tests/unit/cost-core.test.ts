@@ -2,7 +2,7 @@
 // guarded.ts): the small rules each acceptance test depends on, pinned one by one so the
 // mutation rung can tell a correct rule from a mutated one. Fixed instants only (CC-25).
 import { describe, expect, it, afterEach } from "vitest";
-import { openMemoryDb, type Db } from "../support/db";
+import { openMemoryDb, type Db, allowResearchJobs } from "../support/db";
 import { T0, ZONE, wsId, capTo, fixedTransport, message, ledgerTotal } from "../support/cost";
 import {
   capFraction,
@@ -258,6 +258,7 @@ describe("spend-limit pause and job gate", () => {
   it("markSpendPaused holds stoppable queued jobs only, and lifts with clearSpendPaused", async () => {
     db = await openMemoryDb();
     const ws = await wsId(db);
+    await allowResearchJobs(db, ws); // D360: research jobs need step 0
     const r = await enqueue(db, { ws, kind: "research", payload: { schemaVersion: 1, x: 1 }, runAfterMs: T0 });
     const t = await enqueue(db, { ws, kind: "triage", payload: { schemaVersion: 1, x: 2 }, runAfterMs: T0 });
     await markSpendPaused(db, ws, { nowMs: T0, zone: ZONE });
@@ -279,6 +280,7 @@ describe("spend-limit pause and job gate", () => {
   it("gateDueJob: research at the cap pauses; triage and unknown kinds run; under budget runs", async () => {
     db = await openMemoryDb();
     const ws = await wsId(db);
+    await allowResearchJobs(db, ws); // D360: research jobs need step 0
     const res = await enqueue(db, { ws, kind: "research", payload: { schemaVersion: 1, y: 1 }, runAfterMs: T0 });
     expect(await gateDueJob(db, await getJob(db, res.jobId), { nowMs: T0, zone: ZONE })).toEqual({ run: true, reason: null });
     await reserve(db, { ws, kind: "research", usd: 3, nowMs: T0, zone: ZONE });

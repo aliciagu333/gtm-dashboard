@@ -1,0 +1,113 @@
+{
+  "stage": "series_a_plus",
+  "source": "docs/design/STAGE_PLAYBOOKS.md §2, §5, §7; docs/spec/AGENTS.md §4",
+  "criteria": [
+    {
+      "position": 1,
+      "label": "Same segment as ≥3 closed-won",
+      "required": true,
+      "freshnessDays": 365
+    },
+    {
+      "position": 2,
+      "label": "Size band of closed-won",
+      "required": false,
+      "freshnessDays": 365
+    },
+    {
+      "position": 3,
+      "label": "Stack matching closed-won",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 4,
+      "label": "Trigger ≤90 days",
+      "required": false,
+      "freshnessDays": 90
+    },
+    {
+      "position": 5,
+      "label": "Relevant hiring ≤60 days",
+      "required": false,
+      "freshnessDays": 60
+    },
+    {
+      "position": 6,
+      "label": "Warm path (former champion, investor, customer) from own records",
+      "required": false,
+      "freshnessDays": 365
+    },
+    {
+      "position": 7,
+      "label": "Buying group ≥3 roles across ≥2 functions identifiable",
+      "required": false,
+      "freshnessDays": 180
+    },
+    {
+      "position": 8,
+      "label": "Public priority ≤12 months matching your value",
+      "required": false,
+      "freshnessDays": 365
+    },
+    {
+      "position": 9,
+      "label": "Expected deal ≥ ACV floor",
+      "required": true,
+      "freshnessDays": 365
+    },
+    {
+      "position": 10,
+      "label": "Referenceable customer in segment",
+      "required": false,
+      "freshnessDays": 365
+    }
+  ],
+  "sequenceTemplate": {
+    "contacts": {
+      "min": 3,
+      "max": 5
+    },
+    "staggered": true,
+    "steps": [
+      {
+        "day": 0,
+        "channel": "email"
+      },
+      {
+        "day": 3,
+        "channel": "linkedin_connect_note"
+      },
+      {
+        "day": 7,
+        "channel": "email"
+      },
+      {
+        "day": 12,
+        "channel": "linkedin_message"
+      },
+      {
+        "day": 18,
+        "channel": "email"
+      },
+      {
+        "day": 24,
+        "channel": "email"
+      }
+    ]
+  },
+  "decisionRules": {
+    "min_held_to_stage1_pct": {
+      "value": 40,
+      "isJudgment": true
+    },
+    "coverage_short_weeks": {
+      "value": 2,
+      "isJudgment": true
+    }
+  },
+  "budgets": {
+    "search": 8,
+    "fetch": 25
+  }
+}
