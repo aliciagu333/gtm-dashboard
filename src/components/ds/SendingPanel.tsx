@@ -65,6 +65,11 @@ export function SendingPanel(p: SendingPanelProps) {
   return (
     <section aria-labelledby="sending-h">
       <h2 id="sending-h">Sending</h2>
+      {s?.operatorMessage && s.operatorMessage !== p.sessionError ? (
+        <p role="status" className="wrap">
+          {s.operatorMessage}
+        </p>
+      ) : null}
       {!connected ? (
         <>
           <p className="wrap">{GMAIL_CONNECT_MESSAGES.why}</p>
