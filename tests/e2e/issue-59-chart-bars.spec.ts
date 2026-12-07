@@ -5,9 +5,10 @@ import { gotoApp, waitForStorage } from "./_support";
 test("chart bars are scaled to their values, tallest is full height, zero days are flat", async ({ page }) => {
   const clean = await gotoApp(page, "/settings", { autoSignedIn: true, seedCost: "runs" });
   await waitForStorage(page);
-  const bars = page.locator(".bars .bar");
-  await expect(bars).toHaveCount(7);
-  const h = await bars.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  const chart = page.getByRole("img", { name: /ai cost per day/i });
+  await expect(chart).toBeVisible();
+  const h = await chart.evaluate((el) => Array.from(el.children).map((e) => e.getBoundingClientRect().height));
+  expect(h).toHaveLength(7);
   const max = Math.max(...h);
   expect(max).toBeGreaterThan(20);
   expect(h.filter((x) => Math.abs(x - max) < 1)).toHaveLength(1); // only the $0.40 day is full height
