@@ -712,6 +712,38 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "SAMPLE.open",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SAMPLE.back",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SAMPLE.clear",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SAMPLE.clear.confirm",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
     }
   ]
 }

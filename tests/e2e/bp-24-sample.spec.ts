@@ -1,0 +1,81 @@
+import { test, expect, type Page } from "@playwright/test";
+import { gotoApp, dbQuery, waitForStorage } from "./_support";
+
+// BP-24 Tier 1 controls (tests first): the sample workspace (F-S1-03, D571). Each test checks
+// the screen AND the database (BR-2): the sample lives in its own database, the real one is
+// untouched, and "Clear sample data" deletes the sample database (with an audit row in the real
+// log for a signed-in founder, none for a visitor).
+// @ctl:SAMPLE.open @ctl:SAMPLE.back @ctl:SAMPLE.clear @ctl:SAMPLE.clear.confirm
+
+const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
+const n = async (page: Page, sql: string) => Number((await dbQuery<{ n: number }>(page, `select count(*)::int as n from (${sql}) q`))[0].n);
+const sampleIdbs = (page: Page) =>
+  page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).map((d) => d.name ?? "").filter((x) => x.endsWith("sample-e2e")));
+
+test.describe("BP-24 sample workspace", () => {
+  // @ctl:SAMPLE.open @ctl:SAMPLE.back
+  test("Try the sample company shows Sample data on every screen; Back to my workspace leaves the real data untouched", async ({ page }) => {
+    const clean = await gotoApp(page, "/settings", founder);
+    await waitForStorage(page);
+    const realAccounts = await n(page, "select 1 from accounts");
+    const realAudit = await n(page, "select 1 from audit_log");
+    await page.locator("[data-contract='SAMPLE.open']").click();
+    await waitForStorage(page);
+    await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
+    // The screen reads the sample database, which holds the demo company.
+    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.example'")).toBe(1);
+    for (const route of ["/", "/accounts", "/settings", "/data"]) {
+      await page.goto(route);
+      await waitForStorage(page);
+      await expect(page.getByRole("region", { name: "Sample data" }), route).toBeVisible();
+    }
+    await page.goto("/accounts");
+    await waitForStorage(page);
+    await expect(page.getByText("Brightwell Support").first()).toBeVisible();
+    // Nothing in the sample offers approve or send.
+    await expect(page.getByRole("button", { name: /^(approve|send)/i })).toHaveCount(0);
+    await page.locator("[data-contract='SAMPLE.back']").click();
+    await waitForStorage(page);
+    await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
+    expect(await n(page, "select 1 from accounts")).toBe(realAccounts);
+    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.example'")).toBe(0);
+    expect(await n(page, "select 1 from audit_log")).toBe(realAudit);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  // @ctl:SAMPLE.clear @ctl:SAMPLE.clear.confirm
+  test("Clear sample data deletes the sample database and returns to the real workspace with one audit row", async ({ page }) => {
+    const clean = await gotoApp(page, "/settings", founder);
+    await waitForStorage(page);
+    const realAccounts = await n(page, "select 1 from accounts");
+    const realAudit = await n(page, "select 1 from audit_log");
+    await page.locator("[data-contract='SAMPLE.open']").click();
+    await waitForStorage(page);
+    expect(await sampleIdbs(page)).not.toEqual([]);
+    await page.locator("[data-contract='SAMPLE.clear']").click();
+    await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
+    await waitForStorage(page);
+    await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
+    await expect(page.locator("[data-contract='SAMPLE.open']")).toBeVisible();
+    expect(await sampleIdbs(page)).toEqual([]);
+    expect(await n(page, "select 1 from accounts")).toBe(realAccounts);
+    expect(await n(page, "select 1 from audit_log")).toBe(realAudit + 1);
+    expect(await n(page, "select 1 from audit_log where action = 'sample.clear'")).toBe(1);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  // @ctl:SAMPLE.clear @ctl:SAMPLE.clear.confirm
+  test("a signed-out visitor tries the sample, clears it, and is back at sign-in", async ({ page }) => {
+    const clean = await gotoApp(page, "/", { signin: "success" });
+    await page.locator("[data-contract='AUTH.sample']").click();
+    await waitForStorage(page);
+    await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
+    expect(await n(page, "select 1 from people where email like '%@brightwell.example'")).toBe(1);
+    await page.locator("[data-contract='SAMPLE.clear']").click();
+    await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
+    await expect(page.locator("[data-contract='AUTH.google']")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
+    expect(await sampleIdbs(page)).toEqual([]);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+});
