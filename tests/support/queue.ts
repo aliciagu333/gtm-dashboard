@@ -64,20 +64,28 @@ export const key = (k: string, extra: Partial<KeyEv> = {}): KeyEv => ({ key: k, 
 // these helpers (D145), never an assertion.
 export async function seedDeck(db: Db, n: number, opts: { stage?: string } = {}) {
   // BP-07's helpers load lazily so the pure BP-08 tests run without BP-07 (D402).
-  const { seedAccount, seedLegalIdentity } = await import("./drafting");
+  const { seedAccount, seedLegalIdentity, goodDraft, LEGAL, SENDER } = await import("./drafting");
+  const { renderFooter } = await import("../../src/lib/compliance/footer");
+  // An email step becomes ready only with a body that carries the full footer (BP-07's GC-F1
+  // trigger), so seed it as draft, add the body, then mark it ready (D402).
+  const d = goodDraft();
+  const body = [d.greeting, d.sentences.map((x: { text: string }) => x.text).join(" "), d.signoff, renderFooter(LEGAL, SENDER)].join("\n\n");
   const ids: Array<{ accountId: string; sequenceId: string; stepId: string }> = [];
   let ws = "";
   for (let i = 0; i < n; i++) {
     const s = await seedAccount(db, { status: "awaiting_owner", domain: `acc${i}.example.com` });
     ws = s.ws;
     if (i === 0) await seedLegalIdentity(db, s.ws);
-    const seq = (await db.query<{ id: string }>("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'ready') returning id", [s.ws, s.accountId])).rows[0].id;
+    const seq = (await db.query<{ id: string }>("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'draft') returning id", [s.ws, s.accountId])).rows[0].id;
     const step = (
       await db.query<{ id: string }>(
-        "insert into sequence_steps (workspace_id, sequence_id, person_id, step_no, day_offset, channel, status, idempotency_key) values ($1, $2, $3, 1, 0, 'email', 'ready', $4) returning id",
+        "insert into sequence_steps (workspace_id, sequence_id, person_id, step_no, day_offset, channel, status, idempotency_key) values ($1, $2, $3, 1, 0, 'email', 'draft', $4) returning id",
         [s.ws, seq, s.personId, `deck-${i}`],
       )
     ).rows[0].id;
+    await db.query("insert into message_bodies (workspace_id, step_id, subject, body, author, claim_ids) values ($1, $2, 'support onboarding', $3, 'agent', '{}')", [s.ws, step, body]);
+    await db.query("update sequence_steps set status = 'ready' where id = $1", [step]);
+    await db.query("update sequences set status = 'ready' where id = $1", [seq]);
     ids.push({ accountId: s.accountId, sequenceId: seq, stepId: step });
   }
   void opts;
