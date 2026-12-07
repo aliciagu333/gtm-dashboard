@@ -33,17 +33,23 @@ export function collectCtlTags({ root }) {
 
 /**
  * Is this control in the Tier 1 safety core (two-tier testing, D189, docs/TESTING_TIERS.md)?
- * Tier 1 when the registry row says `"tier": 1`, or when the id matches one of the registry's
- * `tier1Patterns` (sending, approvals, opt-outs, keys, data, money, permissions). Everything
- * else is Tier 2: it needs no registry row and no per-control e2e; the founder-journey e2e
- * covers it. A control with no pattern list falls back to Tier 1 (fail safe).
+ * Fails closed: a control is Tier 2 ONLY when the registry says `"tier": 2` for it, or its id
+ * matches one of `tier2Patterns` (an allow-list of ordinary screen controls) and none of
+ * `tier1Patterns` (Tier 1 exceptions inside a Tier 2 prefix, e.g. SETTINGS.cost.*). Every other
+ * id — including any new prefix a later prompt invents (DECK, REPLY, LI ...) — is Tier 1, so it
+ * needs a registry row and an @ctl e2e. Adding a tier2 pattern needs a D# and the reviewer's check.
  */
 export function tier1Matcher(registry) {
-  const patterns = registry.tier1Patterns;
-  if (!Array.isArray(patterns)) return () => true;
-  const res = patterns.map((p) => new RegExp(p));
+  const toRe = (list) => (Array.isArray(list) ? list.map((p) => new RegExp(p)) : []);
+  const t1 = toRe(registry.tier1Patterns);
+  const t2 = toRe(registry.tier2Patterns);
   const explicit = new Map((registry.controls || []).map((c) => [c.id, c.tier]));
-  return (id) => explicit.get(id) === 1 || res.some((re) => re.test(id));
+  return (id) => {
+    if (explicit.get(id) === 1) return true;
+    if (explicit.get(id) === 2) return false;
+    if (t1.some((re) => re.test(id))) return true;
+    return !t2.some((re) => re.test(id));
+  };
 }
 
 /**

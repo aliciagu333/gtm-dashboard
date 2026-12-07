@@ -23,11 +23,17 @@ home = [l for l in rows if cells(l)[1] == bp]
 again = [l for l in rows if cells(l)[1] != bp and bp in also(l)]
 standing = [l for l in rows if cells(l)[3] == "yes" and l not in home]
 hdr = "| ID | Home | Also | Standing | Bug | Failure in this product | Prevention | Proof test | Tier | Conf | Lane |\n|---|---|---|---|---|---|---|---|---|---|---|"
+# The Lane is always the LAST cell (a few rows carry pipes inside code, so counting cells from the
+# left is unreliable, e.g. DB-40). Only an exact `tier2` makes a row Tier 2; anything else is Tier 1
+# (fail safe), and an invalid Lane value fails this script so a typo can never drop a test.
 def lane(l):
-    c = cells(l)
-    return c[10] if len(c) > 10 else "tier1"          # a row with no Lane column is treated as Tier 1
-def tier1(rows): return [l for l in rows if lane(l) == "tier1"]
-def tier2(rows): return [l for l in rows if lane(l) != "tier1"]
+    last = cells(l)[-1]
+    return last if last in ("tier1", "tier2") else None
+bad_lanes = [cells(l)[0] for l in rows if lane(l) is None]
+if bad_lanes:
+    sys.exit(f"Rows with no valid Lane (tier1 or tier2) in docs/spec/BUG_PREVENTION.md: {', '.join(bad_lanes)}")
+def tier1(rows): return [l for l in rows if lane(l) != "tier2"]
+def tier2(rows): return [l for l in rows if lane(l) == "tier2"]
 print(f"# {bp}: {len(home)} home rows, {len(again)} re-test rows, {len(standing)} standing rows from other prompts (CI runs their tests on every change)")
 print("# Two-tier testing (D189, docs/TESTING_TIERS.md): tier1 rows need a test in tests/bugs/<ID>.*; tier2 rows are a reviewer checklist item (build the prevention, no test).\n")
 for title, part in (("Home (build it here)", home), ("Also (re-test here)", again), ("Standing (keep passing)", standing)):

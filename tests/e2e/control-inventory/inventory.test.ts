@@ -28,41 +28,44 @@ describe("control inventory (rail BR-2, Tier 1 scope)", () => {
   });
 });
 
-describe("tier scoping (D189)", () => {
+describe("tier scoping (D189, fails closed)", () => {
   const registry = {
-    tier1Patterns: ["^(SEND|KEY)\\.", "^SETTINGS\\.cost\\."],
-    controls: [
-      { id: "SEND.session.start" },
-      { id: "CMP.toast.close" },
-      { id: "SETTINGS.cost.cap" },
-      { id: "HELP.privacy", tier: 1 },
-    ],
+    tier1Patterns: ["^SETTINGS\\.cost\\."],
+    tier2Patterns: ["^(CMP|SETTINGS)\\."],
+    controls: [{ id: "HELP.privacy", tier: 1 }, { id: "DECK.flip", tier: 2 }],
   };
+  const isTier1 = tier1Matcher(registry);
 
-  it("treats a sending, key or cost control as Tier 1 and an ordinary screen control as Tier 2", () => {
-    const isTier1 = tier1Matcher(registry);
-    expect(isTier1("SEND.session.start")).toBe(true);
-    expect(isTier1("KEY.save")).toBe(true);
-    expect(isTier1("SETTINGS.cost.cap")).toBe(true);
-    expect(isTier1("SETTINGS.theme")).toBe(false);
+  it("treats an ordinary screen control on the Tier 2 allow-list as Tier 2", () => {
     expect(isTier1("CMP.toast.close")).toBe(false);
+    expect(isTier1("SETTINGS.theme")).toBe(false);
   });
 
-  it("treats a control marked \"tier\": 1 as Tier 1 even when no pattern matches it", () => {
-    expect(tier1Matcher(registry)("HELP.privacy")).toBe(true);
+  it("keeps a Tier 1 exception inside a Tier 2 prefix as Tier 1", () => {
+    expect(isTier1("SETTINGS.cost.cap")).toBe(true);
   });
 
-  it("falls back to Tier 1 for every control when the registry names no patterns (fail safe)", () => {
-    expect(tier1Matcher({ controls: [{ id: "CMP.toast.close" }] })("CMP.toast.close")).toBe(true);
+  it("treats any control not on the allow-list, such as a new approval prefix, as Tier 1", () => {
+    expect(isTier1("DECK.approve")).toBe(true);
+    expect(isTier1("REPLY.approve")).toBe(true);
+    expect(isTier1("SEND.session.start")).toBe(true);
   });
 
-  it("requires no test and no registry row for a Tier 2 control rendered in the source", () => {
-    const report = inventoryReport({
-      root: ROOT,
-      registry: { tier1Patterns: ["^NOTHINGMATCHES\\."], controls: [] },
-    });
-    expect(report.untracked).toEqual([]);
-    expect(report.uncovered).toEqual([]);
-    expect(report.tier2.length).toBeGreaterThan(0);
+  it("honours an explicit tier on a single control", () => {
+    expect(isTier1("HELP.privacy")).toBe(true);
+    expect(isTier1("DECK.flip")).toBe(false);
+  });
+
+  it("treats every control as Tier 1 when the registry has no tier lists (or empty ones)", () => {
+    expect(tier1Matcher({ controls: [] })("CMP.toast.close")).toBe(true);
+    expect(tier1Matcher({ tier1Patterns: [], tier2Patterns: [], controls: [] })("CMP.toast.close")).toBe(true);
+  });
+
+  it("flags an untracked Tier 1 control and lets an untracked Tier 2 control through", () => {
+    const strict = inventoryReport({ root: ROOT, registry: { controls: [] } });
+    expect(strict.untracked.length).toBeGreaterThan(0);
+    const loose = inventoryReport({ root: ROOT, registry: { tier2Patterns: ["."], controls: [] } });
+    expect(loose.untracked).toEqual([]);
+    expect(loose.tier2.length).toBeGreaterThan(0);
   });
 });
