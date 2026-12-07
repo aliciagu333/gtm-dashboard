@@ -1,0 +1,998 @@
+{
+ "set": "E2",
+ "version": "1",
+ "synthetic": true,
+ "note": "Synthetic voice-judge cassette built from each candidate's construction (built_as == voice), D390/D391/D392: exercises the replay plumbing only. It is not a recording and not a label; Alicia's live eval replaces it.",
+ "entries": {
+  "v-warm-d01": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d02": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d03": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d04": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d05": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d06": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d07": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d08": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d09": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d10": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d11": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d12": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d13": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d14": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d15": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d16": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d17": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d18": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d19": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d20": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d21": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d22": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d23": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d24": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d25": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d26": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d27": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d28": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-warm-d29": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-warm-d30": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d01": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d02": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d03": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d04": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d05": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d06": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d07": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d08": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d09": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d10": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d11": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d12": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d13": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d14": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d15": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d16": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d17": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d18": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d19": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d20": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d21": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d22": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d23": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d24": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d25": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d26": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d27": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d28": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-formal-d29": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-formal-d30": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d01": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d02": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d03": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d04": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d05": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d06": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d07": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d08": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d09": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d10": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d11": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d12": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d13": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d14": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d15": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d16": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d17": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d18": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d19": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d20": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d21": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d22": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d23": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d24": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d25": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d26": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d27": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d28": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ],
+  "v-terse-d29": [
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   },
+   {
+    "on_voice": true
+   }
+  ],
+  "v-terse-d30": [
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   },
+   {
+    "on_voice": false
+   }
+  ]
+ }
+}
