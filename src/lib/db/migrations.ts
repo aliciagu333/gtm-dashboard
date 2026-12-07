@@ -1574,6 +1574,32 @@ end
 $fn$;
 `;
 
+// BP-08 (D401, migration block 22-24): review_actions (DATA_MODEL §3c), one verdict per subject
+// version (UI-07, UI-52), a skip needs its reason; shortcut on/off and the edit-rate nudge's seen
+// flag in user_settings (key_remaps exists since v11, D400). subject_id has no foreign key: a
+// verdict can be on a sequence step, a reply or a brief.
+const REVIEW_QUEUE_V22 = `
+create table review_actions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  subject_type text not null default 'step' check (subject_type in ('step', 'reply', 'brief', 'linkedin')),
+  subject_id uuid not null,
+  subject_version integer not null check (subject_version >= 1),
+  verdict text not null check (verdict in ('approve', 'edit', 'skip', 'later', 'reject')),
+  reason_code text check (reason_code in ('wrong_fit', 'bad_timing', 'already_talking', 'other')),
+  edit_diff jsonb,
+  seconds integer check (seconds is null or seconds >= 0),
+  opened_evidence boolean not null default false,
+  actor_id uuid,
+  created_at timestamptz not null default now(),
+  constraint review_actions_skip_reason check (verdict <> 'skip' or reason_code is not null),
+  constraint review_actions_one_verdict unique (subject_id, subject_version)
+);
+create index review_actions_ws_created on review_actions (workspace_id, created_at);
+alter table user_settings add column shortcuts_enabled boolean not null default true;
+alter table user_settings add column nudge_seen_until timestamptz;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1589,4 +1615,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },
   { version: 19, name: "0019_drafting", sql: DRAFTING_V19 },
+  { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
 ];
