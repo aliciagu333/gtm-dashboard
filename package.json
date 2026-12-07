@@ -25,7 +25,9 @@
     "mutation": "stryker run",
     "verify:fast": "node tooling/verify.mjs fast",
     "verify:full": "node tooling/verify.mjs full",
-    "verify:set-bp": "node tooling/set-bp.mjs"
+    "verify:set-bp": "node tooling/set-bp.mjs",
+    "tips:gen": "node tooling/tips/tips-gen.mjs",
+    "tips:check": "node tooling/tips/tips-check.mjs && node tooling/tips/tips-gen.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

@@ -1,0 +1,68 @@
+{
+  "set": "E8",
+  "version": "test-fixture-1",
+  "label_source": "test-fixture",
+  "note": "Synthetic drafts and edits written for tests only (D574). Not founder labels: the real E8 set is Alicia's 50 edited drafts, imported through scripts/evals/import_labels.py.",
+  "cases": [
+    {
+      "id": "e8f-01",
+      "draft": "Hi Dana, saw that Brightwell grew support headcount to 40 people this year. Teams that size usually spend 12 hours a week on onboarding tickets. Worth a short chat?",
+      "edited": "Hi Dana, saw that Brightwell grew support headcount to 45 people this year. Teams that size usually spend 10 hours a week on onboarding tickets. Worth a short chat?"
+    },
+    {
+      "id": "e8f-02",
+      "draft": "Hi Marcus, congrats on the Series A for Tallyhoo last month. Most finance teams at your stage close the books in 9 days; we got Fernwood to 4.",
+      "edited": "Hi Marcus, congrats on the seed round for Tallyhoo in October. Most finance teams at your stage close the books in 9 days; we got Fernwood to 4."
+    },
+    {
+      "id": "e8f-03",
+      "draft": "Hi Priya, your team at Quillmere launched invoice sync in March. Customers like Ardent cut late payments by 18% after switching.",
+      "edited": "Hi Priya, your team at Quillmere launched invoice sync in April. Customers like Ardent cut late payments by 15% after switching."
+    },
+    {
+      "id": "e8f-04",
+      "draft": "Hi Tom, I noticed Halden Labs is hiring three support engineers in Berlin. That usually means ticket volume doubled recently.",
+      "edited": "Hi Tomas, I noticed Halden Labs is hiring two support engineers in Munich. That usually means ticket volume grew recently."
+    },
+    {
+      "id": "e8f-05",
+      "draft": "Hi Lena, Okapi's changelog says you now serve 1,200 clinics. We help teams like yours answer 30% of questions without an agent.",
+      "edited": "Hi Lena, Okapi's changelog says you now serve 1,500 clinics. We help teams like yours answer 30% of questions without an agent."
+    },
+    {
+      "id": "e8f-06",
+      "draft": "Hi Sam, saw your post about moving Northvale to usage-based pricing. Billing errors tend to spike for 2 months after a change like that.",
+      "edited": "Hi Sam, saw your talk about moving Northvale to usage-based pricing. Billing errors tend to spike for 3 months after a change like that."
+    },
+    {
+      "id": "e8f-07",
+      "draft": "Hi Aiko, Brightwell's new Tokyo office opened in June with 25 people. Our onboarding kit is already in Japanese.",
+      "edited": "Hi Aiko, Brightwell's new Osaka office opened in July with 25 people. Our onboarding kit is already in Japanese."
+    },
+    {
+      "id": "e8f-08",
+      "draft": "Hi Raj, you mentioned on the podcast that Fernwood handles 8,000 tickets a month. We cut first response time by 40% for Ardent.",
+      "edited": "Hi Raj, you mentioned on the podcast that Fernwood handles 6,000 tickets a month. We cut first response time by a third for Ardent."
+    },
+    {
+      "id": "e8f-09",
+      "draft": "Hi Chloe, Tallyhoo just passed 500 customers according to your site. Congrats. Would a 15 minute call next week work?",
+      "edited": "Hi Chloe, Tallyhoo just passed 600 customers according to your site. Congrats. Would a 20 minute call next week work?"
+    },
+    {
+      "id": "e8f-10",
+      "draft": "Hi Ben, your careers page at Okapi lists a Head of Revenue role. Usually that comes with a new pipeline target for Q1.",
+      "edited": "Hi Ben, your careers page at Okapi lists a VP of Revenue role. Usually that comes with a new pipeline target for Q2."
+    },
+    {
+      "id": "e8f-11",
+      "draft": "Hi Nora, Halden Labs moved its docs to a new portal in May. We saw 22% fewer how-to tickets at Quillmere after a similar move.",
+      "edited": "Hi Nora, Halden Labs moved its docs to a new portal in May. We saw 20% fewer how-to tickets at Quillmere after a similar move, which surprised us."
+    },
+    {
+      "id": "e8f-12",
+      "draft": "Hi Leo, Northvale's team grew from 12 to 30 since January. Happy to share what worked for Ardent at that size.",
+      "edited": "Hi Leo, Northvale's team grew from 12 to 28 since February. Happy to share what worked for Ardent at that size."
+    }
+  ]
+}
