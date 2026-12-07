@@ -220,3 +220,32 @@ export async function listProblemReports(db: Db): Promise<SavedReport[]> {
   );
   return r.rows.map((row) => (typeof row.value === "string" ? (JSON.parse(row.value) as SavedReport) : row.value));
 }
+
+/** Tables that hold prospect or company names (people from BP-05a, accounts from BP-06). */
+const NAME_SOURCES: { table: string; column: string }[] = [
+  { table: "people", column: "name" },
+  { table: "accounts", column: "name" },
+];
+
+/**
+ * Every prospect and company name on this device, so a report can strip them (SEC-52, DB-92).
+ * Tables that don't exist yet (earlier prompts) are skipped; a read error gives no names
+ * rather than blocking the report.
+ */
+export async function knownProspectNames(db: Pick<Db, "query">, limit = 5000): Promise<string[]> {
+  const out = new Set<string>();
+  for (const s of NAME_SOURCES) {
+    try {
+      const has = await db.query<{ ok: boolean }>(
+        "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = $1 and column_name = $2) as ok",
+        [s.table, s.column],
+      );
+      if (!has.rows[0]?.ok) continue;
+      const r = await db.query<{ n: string | null }>(`select distinct ${s.column} as n from ${s.table} where ${s.column} is not null limit ${Math.max(1, Math.floor(limit))}`);
+      for (const row of r.rows) if (row.n && row.n.trim().length >= 2) out.add(row.n.trim());
+    } catch {
+      continue;
+    }
+  }
+  return [...out];
+}

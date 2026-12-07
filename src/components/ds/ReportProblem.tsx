@@ -61,12 +61,14 @@ export function ReportProblem({ getDb, getWs, version, redactNames }: ReportProb
         diagnostics = [];
       }
     }
+    // Prospect and company names on this device are stripped too (SEC-52, DB-92).
+    const prospects = db ? await lib.knownProspectNames(db) : [];
     const r = lib.buildProblemReport({
       version,
       userAgent: navigator.userAgent,
       diagnostics,
       description,
-      redactNames,
+      redactNames: [...redactNames, ...prospects],
     });
     if (!r.ok) {
       setFieldError(r.message);
