@@ -178,7 +178,7 @@
       "id": "BP-05a",
       "title": "Research engine: step 0, stage rubric and criterion checks, account researcher and criteria verifier, tiers, dedupe, recontact rule",
       "prompt": "prompts/BP-05a-research-engine.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-04b"
       ],
