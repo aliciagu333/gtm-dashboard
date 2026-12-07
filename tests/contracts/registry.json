@@ -704,6 +704,69 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "VOICE.paste",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "VOICE.build",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "VOICE.dials",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DRAFT.ack",
+      "route": "/gallery",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DRAFT.anyway",
+      "route": "/gallery",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DRAFT.option",
+      "route": "/gallery",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DRAFT.why",
+      "route": "/gallery",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DRAFT.regenerate",
+      "route": "/gallery",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }
