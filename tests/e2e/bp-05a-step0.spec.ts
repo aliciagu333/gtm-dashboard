@@ -163,9 +163,14 @@ test.describe("Step 0, seed and Series A+ (BP-05a)", () => {
     for (const stage of ["pre_seed", "seed"] as const) {
       const clean = await gotoApp(page, "/setup", at(stage));
       await waitForStorage(page);
+      // The page's own load must be clean before axe runs (D193, D367).
+      expect(clean.errors, clean.errors.join("\n")).toEqual([]);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-      expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+      // axe XHR-fetches the Google Fonts sheet tokens.css @imports, which trips connect-src:
+      // that request is the test tool's, not the app's, so only that one report is ignored.
+      const appErrors = clean.errors.filter((e) => !(e.includes("fonts.googleapis.com") && e.includes("connect-src")));
+      expect(appErrors, appErrors.join("\n")).toEqual([]);
     }
   });
 });
