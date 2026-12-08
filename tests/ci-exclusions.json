@@ -56,6 +56,10 @@
     {
       "file": "tests/acceptance/bp-29-purge-engaged.test.ts",
       "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-16-steps.test.ts",
+      "provider": "BP-07"
     }
   ],
   "quarantine": []

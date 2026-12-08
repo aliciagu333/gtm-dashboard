@@ -22,6 +22,7 @@ import { registerStageSteps } from "@/lib/stage/setup-steps";
 import type { Step0Handlers } from "@/components/setup/Step0Step";
 import type { KeyStore } from "@/lib/ai/keystore";
 import { registerStep0 } from "@/lib/research/step0";
+import { registerBookingStep } from "@/lib/booking/setup-step";
 import { loadStep0View } from "./step0-view";
 import { pickSalesCycle, pickTraction, savePace } from "@/lib/stage/actions";
 import { readCurrentStage } from "@/lib/stage/config";
@@ -155,6 +156,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
   registerSetupSteps(registry, db);
   registerStageSteps(registry, db);
   registerStep0(registry, db);
+  registerBookingStep(registry, db);
   if (flags(cfg).fakeStep3) registerTestStep3(registry); // a no-op now: BP-04b's real step 3 holds order 30
   const ctx = ownerCtx(ws);
   const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
@@ -178,5 +180,9 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
     pickCycle: async (cycle) => said(await pickSalesCycle(db, ctx, { cycle, idempotencyId: idem("cycle") })),
     savePace: async (minutes, weeklyGoal) => said(await savePace(db, ctx, { minutes, weeklyGoal, idempotencyId: idem("pace") })),
     step0: step0Api(db, ws, cfg, keyStore),
+    saveBookingLink: async (url) => {
+      const r = await (await import("@/lib/booking/actions")).saveBookingLink(db, ctx, { url, idempotencyId: idem("booking-link") });
+      return r.ok ? null : r.message;
+    },
   };
 }
