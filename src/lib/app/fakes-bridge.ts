@@ -67,6 +67,12 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-32: a shared-workspace team on the fake Drive (src/lib/app/team-e2e.ts). */
+  team?: { as?: "owner" | "admin" | "member" | "viewer"; members?: boolean; workspaces?: number };
+  /** BP-32: "Who approves sends?" not answered yet (every other e2e starts with "Me"). */
+  firstRun?: boolean;
+  /** BP-32: plain accounts for the owner picker. */
+  seedAccounts?: { count: number };
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
