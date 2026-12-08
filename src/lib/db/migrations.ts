@@ -1,3 +1,4 @@
+import { SUPPRESSION_V40 } from "./sql/suppression-v40";
 import { SHARED_V94 } from "./sql/shared-v94";
 import { AGENCY_V97 } from "./sql/agency-v97";
 /**
@@ -2600,6 +2601,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 19, name: "0019_drafting", sql: DRAFTING_V19 },
   { version: 31, name: "0031_outreach_compliance", sql: OUTREACH_COMPLIANCE_V31 },
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
+  { version: 40, name: "0040_suppression_bounces", sql: SUPPRESSION_V40 },
   { version: 94, name: "0094_shared_workspaces", sql: SHARED_V94 },
   { version: 97, name: "0097_agency", sql: AGENCY_V97 },
   { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
