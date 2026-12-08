@@ -83,7 +83,8 @@ export async function erasePersonRows(tx: Q, person: PersonRow, out?: { fileKeys
   // Stored public-page snapshots that name them (D569): masked in place, same length, so other
   // claims' quote offsets still hold; only under the erase flag (the WEB-32 freeze allows nothing else).
   if (has("sources", "snapshot_text", "workspace_id")) {
-    const needles = [name, person.email?.trim() ?? ""].filter((x) => x.length >= 3);
+    // Longest first, so an email that contains the name is masked whole.
+    const needles = [name, person.email?.trim() ?? ""].filter((x) => x.length >= 3).sort((a, b) => b.length - a.length);
     if (needles.length) {
       await tx.query("select set_config('gtm.erase_person', 'on', true)");
       for (const n of needles) {
