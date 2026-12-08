@@ -714,6 +714,21 @@
       ]
     },
     {
+      "id": "SIGNIN.domain",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.where",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
       "id": "INBOX.manual",
       "route": "/setup",
       "roles": [

@@ -68,6 +68,17 @@ export default function PrivacyPage() {
         <p className="wrap">You can remove this app&rsquo;s access at any time in your Google account settings.</p>
       </section>
 
+      <section aria-labelledby="privacy-limited-h">
+        <h2 id="privacy-limited-h">Google user data</h2>
+        <p className="wrap">
+          Our use of information received from Google APIs will adhere to the Google API Services User Data Policy,
+          including the Limited Use requirements. Gmail and Drive data is used only to show you your own replies and
+          keep your backups. Reply text goes to Anthropic only from your own browser with your own key, so the AI can
+          sort and draft answers; it never passes through a server of ours, because there is none. Google data is
+          never used for advertising, never sold and never read by people.
+        </p>
+      </section>
+
       <section aria-labelledby="privacy-never-h">
         <h2 id="privacy-never-h">What we never do</h2>
         <ul>
