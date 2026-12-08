@@ -31,7 +31,7 @@ export function RepliesSection({
   getKey,
   e2e = null,
   onCount,
-  initialOpen = null,
+  openParam = null,
 }: {
   db: Db;
   ws: string;
@@ -41,13 +41,19 @@ export function RepliesSection({
   /** Playwright's reply fixtures (never set in normal use). */
   e2e?: ReplySeedConfig | null;
   onCount?: (n: number) => void;
-  /** A reply to open first (the /replies?id= page, an alert link). */
-  initialOpen?: string | null;
+  /** The search parameter naming a reply to open first (`/replies?id=`, `/?reply=` from a notification). */
+  openParam?: "id" | "reply" | null;
 }) {
   const [cards, setCards] = useState<ReplyCardData[]>([]);
   const [alerts, setAlerts] = useState<ReplyAlert[]>([]);
   const [optOuts, setOptOuts] = useState<HandledOptOut[]>([]);
-  const [open, setOpen] = useState<string | null>(initialOpen);
+  const [open, setOpen] = useState<string | null>(null);
+  // Read after mount (never in render: UI-36).
+  useEffect(() => {
+    if (!openParam) return;
+    const id = new URLSearchParams(window.location.search).get(openParam);
+    if (id) setOpen(id);
+  }, [openParam]);
   // The version of each card the Owner is looking at. Another tab's change refreshes the list but
   // not an open card, so "Approve reply" checks what was shown ("Review again" otherwise, GC-A2).
   const [shown, setShown] = useState<Record<string, ReplyCardData>>({});

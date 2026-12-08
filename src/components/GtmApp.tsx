@@ -1148,7 +1148,6 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
 
   // BP-15: one reply's card (`/replies?id=`), e.g. from an alert; the same section as Today.
   if (page === "replies") {
-    const replyId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") : null;
     return (
       <div className="shell">
         <Rail
@@ -1174,7 +1173,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                 zone={ZONE}
                 getKey={async () => (await keyStoreRef.current?.get()) ?? null}
                 e2e={cfgRef.current}
-                initialOpen={replyId}
+                openParam="id"
               />
             ) : (
               <StatusLine message="Loading your replies…" />
@@ -1389,7 +1388,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                 getKey={async () => (await keyStoreRef.current?.get()) ?? null}
                 e2e={cfgRef.current}
                 onCount={setReplyCount}
-                initialOpen={typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("reply") : null}
+                openParam="reply"
               />
             ) : null}
             {replyCount === 0 ? (
