@@ -18,14 +18,14 @@ export interface Command {
   permission: string;
   href?: string;
   /** A panel opened in place, by id (the shell handles it). */
-  run?: "shortcuts" | "report" | "sample";
+  run?: "shortcuts";
   keywords?: string;
 }
 
 const ALL: readonly Command[] = [
   { id: "go.today", label: "Go to Today", permission: "navigate", href: "/", keywords: "home needs you" },
   { id: "go.accounts", label: "Go to Accounts", permission: "navigate", href: "/accounts", keywords: "companies list" },
-  { id: "go.review", label: "Review drafts waiting for approval", permission: "approve_sequence", href: "/", keywords: "approve deck" },
+  { id: "go.review", label: "Review what is waiting for your approval", permission: "approve_sequence", href: "/", keywords: "approve deck draft" },
   { id: "go.settings", label: "Open Settings", permission: "open_settings", href: "/settings" },
   { id: "go.key", label: "Add or change your Claude key", permission: "open_settings", href: settingsHref("keys"), keywords: "ai anthropic" },
   { id: "go.sending", label: "Connect Gmail and check sending", permission: "authorize_mailbox", href: "/settings", keywords: "mail send" },
@@ -33,7 +33,8 @@ const ALL: readonly Command[] = [
   { id: "go.data", label: "Where your data lives", permission: "navigate", href: "/data", keywords: "backup restore export" },
   { id: "go.privacy", label: "Read the privacy policy", permission: "navigate", href: DEFAULT_PRIVACY_PATH },
   { id: "open.shortcuts", label: "Show keyboard shortcuts", permission: "navigate", run: "shortcuts", keywords: "keys help ?" },
-  { id: "open.sample", label: "Try the sample company", permission: "open_settings", run: "sample", keywords: "demo example" },
+  // Opened from Settings, where only a signed-in founder is (a visitor uses "Try with sample data").
+  { id: "open.sample", label: "Try the sample company", permission: "open_settings", href: "/settings", keywords: "demo example" },
 ];
 
 /** Approve and send never appear in the sample (GC-A1, D571). */
@@ -42,7 +43,7 @@ const APPROVE_OR_SEND = /approve|send|mailbox/;
 export function commandsFor(role: Role, opts: { mode: AppMode }): Command[] {
   return ALL.filter((c) => can(role, c.permission) !== false)
     .filter((c) => opts.mode !== "sample" || !APPROVE_OR_SEND.test(c.permission))
-    .filter((c) => opts.mode !== "sample" || c.run !== "sample");
+    .filter((c) => opts.mode !== "sample" || c.id !== "open.sample");
 }
 
 /** Commands whose label or keywords hold every word typed. */

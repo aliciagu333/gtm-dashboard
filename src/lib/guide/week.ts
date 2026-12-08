@@ -19,7 +19,7 @@ export const GUIDE_TASKS: readonly GuideTask[] = [
   { id: "key", title: "Add your own Claude key so the agent can research", href: "/settings?section=keys" },
   { id: "gmail", title: "Connect Gmail so replies are caught", href: "/settings" },
   { id: "accounts", title: "Look through your accounts and who fits", href: "/accounts" },
-  { id: "review", title: "Review the first drafts the agent wrote", href: "/" },
+  { id: "review", title: "Review the first emails the agent wrote", href: "/" },
   { id: "data", title: "Check where your data lives and that it is backed up", href: "/data" },
   { id: "menu", title: "Press Ctrl+K (⌘K on a Mac) to find any action", href: "/" },
 ];

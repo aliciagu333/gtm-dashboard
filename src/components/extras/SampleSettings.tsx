@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import type { Db } from "@/lib/db/open";
 import { nowMs } from "@/lib/clock";
 
-export function SampleSettings({ db, ws, sample }: { db: Db | null; ws: string | null; sample: boolean }) {
+export function SampleSettings({ db, ws, sample, signedIn }: { db: Db | null; ws: string | null; sample: boolean; signedIn: boolean }) {
   const [tipsOn, setTipsOn] = useState<boolean | null>(null);
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -19,7 +19,8 @@ export function SampleSettings({ db, ws, sample }: { db: Db | null; ws: string |
 
   const open = async () => {
     const b = await import("@/lib/sample/browser");
-    b.enterSampleSession("founder");
+    // Only a signed-in founder comes back to a workspace (and gets the audit row on clear).
+    b.enterSampleSession(signedIn ? "founder" : "visitor");
     b.reloadForSample();
   };
 

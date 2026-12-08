@@ -51,11 +51,12 @@ const MESSAGES: Record<ActionCode, string> = {
 
 /**
  * BP-24 (F-S1-03, GC-A1, GC-A6, D571): approve and send never run on sample data. An action is
- * an approval or a send by its name (`approval.*`, `approve.*`, `send.*`, `outbox.*`, `bulk_approve*`),
+ * an approval or a send by any dot-separated part of its name (`approval`, `approve`, `send`,
+ * `outbox`, `bulk_approve`: `send.step`, `reply.send`, `sequence.approve` ...),
  * so a later prompt's action is covered without opting in. Refused when the app is in sample mode
  * or the database is the sample database: either signal alone is enough.
  */
-const APPROVE_OR_SEND = /^(approval|approve|approvals|send|sends|outbox|bulk_approve)(\.|_|$)/i;
+const APPROVE_OR_SEND = /(^|\.)(approval|approve|approvals|send|sends|outbox|bulk_approve)(\.|_|$)/i;
 
 export function isApproveOrSend(name: string): boolean {
   return APPROVE_OR_SEND.test(name);

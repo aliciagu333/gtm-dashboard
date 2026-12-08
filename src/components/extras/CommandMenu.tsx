@@ -12,7 +12,8 @@ import { commandsFor, filterCommands, onCommandMenuKey, platformOf, type Command
 import { globalShortcuts, isHelpKey, shortcutSheet } from "@/lib/cmdk/help-sheet";
 
 /** Fired by an app bar's Search button to open the menu. */
-export const CMDK_EVENT = "gtm:cmdk";
+export { CMDK_EVENT } from "@/lib/cmdk/event";
+import { CMDK_EVENT } from "@/lib/cmdk/event";
 
 export interface DeckKeys {
   enabled: boolean;

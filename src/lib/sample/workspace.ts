@@ -12,13 +12,13 @@ import { nowMs } from "../clock";
 import { runAction, type ActionResult } from "../db/action";
 import type { AppMode, ModeSwitch } from "../auth/mode";
 
-export const SAMPLE_COMPANY = { name: "Brightwell Support", domain: "brightwell.example" } as const;
+export const SAMPLE_COMPANY = { name: "Brightwell Support", domain: "brightwell.test" } as const;
 
 /** The sample's accounts and their one contact each. The first contact is the one who replied. */
 const SAMPLE_ACCOUNTS = [
-  { name: SAMPLE_COMPANY.name, domain: SAMPLE_COMPANY.domain, person: "Dana Okafor", title: "Head of Support", email: "dana@brightwell.example" },
-  { name: "Tallyhoo Health", domain: "tallyhoo.example", person: "Marcus Lee", title: "VP Customer Experience", email: "marcus@tallyhoo.example" },
-  { name: "Quarry Lane Software", domain: "quarrylane.example", person: "Priya Raman", title: "Support Operations Lead", email: "priya@quarrylane.example" },
+  { name: SAMPLE_COMPANY.name, domain: SAMPLE_COMPANY.domain, person: "Dana Okafor", title: "Head of Support", email: "dana@brightwell.test" },
+  { name: "Tallyhoo Health", domain: "tallyhoo.test", person: "Marcus Lee", title: "VP Customer Experience", email: "marcus@tallyhoo.test" },
+  { name: "Quarry Lane Software", domain: "quarrylane.test", person: "Priya Raman", title: "Support Operations Lead", email: "priya@quarrylane.test" },
 ] as const;
 
 const wsOf = async (db: Db): Promise<string> => (await db.query<{ id: string }>("select id from workspaces order by created_at limit 1")).rows[0].id;

@@ -78,3 +78,21 @@ export function reloadForSample(): void {
   if (typeof document !== "undefined") delete document.body.dataset.storage;
   window.location.reload();
 }
+
+const CLEAR_KEY = "gtm.sample.clear";
+
+/**
+ * "Clear sample data" is finished on the next page load, before any database opens: the sample
+ * database is never closed under a screen still reading it, and nothing holds it open when it is
+ * deleted. Remembers who asked (a founder gets the audit row, a visitor none).
+ */
+export function requestSampleClear(entry: SampleEntry): void {
+  store()?.setItem(CLEAR_KEY, entry);
+}
+
+export function takeSampleClear(): SampleEntry | null {
+  const s = store();
+  const v = s?.getItem(CLEAR_KEY);
+  s?.removeItem(CLEAR_KEY);
+  return v === "founder" || v === "visitor" ? v : null;
+}

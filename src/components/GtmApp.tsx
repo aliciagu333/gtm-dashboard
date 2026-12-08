@@ -47,12 +47,9 @@ import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
-import { sampleEntry, enterSampleSession, reloadForSample, setActiveSampleDb, type SampleEntry } from "@/lib/sample/browser";
+import { sampleEntry, enterSampleSession, reloadForSample, setActiveSampleDb, takeSampleClear, type SampleEntry } from "@/lib/sample/browser";
 import { setAppMode } from "@/lib/auth/mode";
-import { SampleBanner } from "./extras/SampleBanner";
-import { CommandMenu, CMDK_EVENT } from "./extras/CommandMenu";
-import { GuidePanel, TipCard, ReviewHelpers } from "./extras/TodayExtras";
-import { SampleSettings } from "./extras/SampleSettings";
+import { CMDK_EVENT } from "@/lib/cmdk/event";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
 registerRealProviders();
@@ -67,6 +64,13 @@ interface OpenQuestion {
 
 // Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
 // demand and stays out of the first-load bundle (UI-92 performance budget).
+// BP-24 extras load on their own so first-load JS stays inside the 200 KB budget.
+const SampleBanner = dynamic(() => import("./extras/SampleBanner").then((m) => m.SampleBanner), { ssr: false });
+const CommandMenu = dynamic(() => import("./extras/CommandMenu").then((m) => m.CommandMenu), { ssr: false });
+const GuidePanel = dynamic(() => import("./extras/TodayExtras").then((m) => m.GuidePanel), { ssr: false });
+const TipCard = dynamic(() => import("./extras/TodayExtras").then((m) => m.TipCard), { ssr: false });
+const ReviewHelpers = dynamic(() => import("./extras/TodayExtras").then((m) => m.ReviewHelpers), { ssr: false });
+const SampleSettings = dynamic(() => import("./extras/SampleSettings").then((m) => m.SampleSettings), { ssr: false });
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
@@ -95,24 +99,16 @@ type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "
  */
 export function GtmApp({ page }: { page: PageName }) {
   const [entry, setEntry] = useState<SampleEntry | null>(null);
-  const [e2e, setE2e] = useState(false);
   useEffect(() => {
     setEntry(sampleEntry());
-    setE2e(!!readE2EConfig(APP_ENV));
   }, []);
   return (
     <>
-      {entry ? <SampleBanner entry={entry} email={null} e2e={e2e} /> : null}
+      {entry ? <SampleBanner entry={entry} /> : null}
       <CommandMenu
         role="owner"
         mode={entry ? "sample" : "connected"}
         buttonless
-        onRun={(r) => {
-          if (r === "sample") {
-            enterSampleSession("founder");
-            reloadForSample();
-          }
-        }}
       />
       <GtmAppPage page={page} sample={entry} />
     </>
@@ -331,6 +327,24 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
         }
         const db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
+        // BP-24 (D571, D576): finish a "Clear sample data" asked for on the last page, before
+        // anything opens the sample again: delete its database, and a founder gets one audit row.
+        const cleared = takeSampleClear();
+        if (cleared) {
+          const [{ createModeSwitch }, { clearSampleData }, { deleteSampleIdb }] = await Promise.all([
+            import("@/lib/auth/mode"),
+            import("@/lib/sample/workspace"),
+            import("@/lib/sample/browser"),
+          ]);
+          const founder = cleared === "founder";
+          const modes = createModeSwitch({
+            mode: founder ? "connected" : "signed_out",
+            session: founder ? { email: tokenRef.current?.email ?? "", signedInAtMs: nowMs() } : null,
+          });
+          modes.enterSample();
+          await clearSampleData({ modes, realDb: founder ? db : null, idempotencyId: `sample.clear:${nowMs()}`, dropSampleDb: () => deleteSampleIdb(!!cfg) });
+          setAppMode(founder && tokenRef.current ? "connected" : "signed_out");
+        }
         dbRef.current = db;
         setRealProvidersDb(db);
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
@@ -990,10 +1004,10 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
         {!ready ? (
           <StatusLine message="Loading your settings…" />
         ) : sample ? (
-          <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample />
+          <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample signedIn={phase === "connected"} />
         ) : (
           <>
-            <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample={false} />
+            <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample={false} signedIn={phase === "connected"} />
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
             <AiKeyPanel
               keyMasked={keyMasked}

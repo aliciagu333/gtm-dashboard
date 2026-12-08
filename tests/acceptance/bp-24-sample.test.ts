@@ -12,6 +12,7 @@ import { runAction } from "@/lib/db/action";
 import { BackupManager } from "@/lib/backup/manager";
 import { setRealProvidersDb } from "@/lib/contracts/providers-real";
 import { DEFAULT_PRIVACY_PATH, defaultPrivacyUrl } from "@/lib/public/links";
+import { isReservedRecipient } from "@/lib/send-guard";
 
 const T0 = Date.parse("2026-12-21T15:00:00Z");
 const ownerCtx = (ws: string) => ({ role: "owner" as const, ws, actorId: null });
@@ -83,7 +84,7 @@ describe("BP-24 sample workspace (F-S1-03, D571)", () => {
     // every sample address is on a reserved test domain (DB-75)
     const emails = await sample.query<{ email: string }>("select email from people");
     expect(emails.rows.length).toBeGreaterThan(0);
-    for (const { email } of emails.rows) expect(email).toMatch(/@[a-z0-9-]+\.example$/);
+    for (const { email } of emails.rows) expect(isReservedRecipient(email), email).toBe(true);
   });
 
   it("in sample mode the wrapper refuses approve and send; other actions still work", async () => {
@@ -91,7 +92,7 @@ describe("BP-24 sample workspace (F-S1-03, D571)", () => {
     const { sample } = await twoDbs();
     const s = await seedSampleCompany(sample);
     setAppMode("sample");
-    for (const name of ["approval.approve", "approval.bulk_confirm", "approve.sequence", "send.step", "send.reply", "outbox.enqueue", "bulk_approve.confirm"]) {
+    for (const name of ["approval.approve", "approval.bulk_confirm", "approve.sequence", "send.step", "send.reply", "outbox.enqueue", "bulk_approve.confirm", "reply.send", "sequence.approve", "draft.approve"]) {
       let ran = false;
       const r = await runAction(sample, ownerCtx(s.ws), { name, idempotencyId: `bp24-${name}`, run: async () => void (ran = true) });
       expect(r, name).toMatchObject({ ok: false, code: "sample_mode" });

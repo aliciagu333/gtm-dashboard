@@ -83,9 +83,9 @@ describe("tip of the day (F-S1-14)", () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> };
     expect(pkg.scripts["tips:check"]).toBeTruthy();
     expect(readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8")).not.toMatch(/tips:check/);
-    const before = readFileSync(path.join(ROOT, "src", "lib", "tips", "library.data.ts"), "utf8");
+    const before = readFileSync(path.join(ROOT, "src", "lib", "tips", "library.data.json"), "utf8");
     execFileSync("node", ["tooling/tips/tips-gen.mjs"], { cwd: ROOT });
-    expect(readFileSync(path.join(ROOT, "src", "lib", "tips", "library.data.ts"), "utf8")).toBe(before);
+    expect(readFileSync(path.join(ROOT, "src", "lib", "tips", "library.data.json"), "utf8")).toBe(before);
   });
 });
 

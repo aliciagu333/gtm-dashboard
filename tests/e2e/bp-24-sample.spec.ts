@@ -23,7 +23,7 @@ test.describe("BP-24 sample workspace", () => {
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
     // The screen reads the sample database, which holds the demo company.
-    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.example'")).toBe(1);
+    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.test'")).toBe(1);
     for (const route of ["/", "/accounts", "/settings", "/data"]) {
       await page.goto(route);
       await waitForStorage(page);
@@ -38,7 +38,7 @@ test.describe("BP-24 sample workspace", () => {
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
     expect(await n(page, "select 1 from accounts")).toBe(realAccounts);
-    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.example'")).toBe(0);
+    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.test'")).toBe(0);
     expect(await n(page, "select 1 from audit_log")).toBe(realAudit);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
@@ -67,10 +67,13 @@ test.describe("BP-24 sample workspace", () => {
   // @ctl:SAMPLE.clear @ctl:SAMPLE.clear.confirm
   test("a signed-out visitor tries the sample, clears it, and is back at sign-in", async ({ page }) => {
     const clean = await gotoApp(page, "/", { signin: "success" });
+    // The sign-in page opens storage in the background; entering the sample reloads the page,
+    // so let that finish first or the cancelled download counts as an error (D576, D377).
+    await waitForStorage(page);
     await page.locator("[data-contract='AUTH.sample']").click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
-    expect(await n(page, "select 1 from people where email like '%@brightwell.example'")).toBe(1);
+    expect(await n(page, "select 1 from people where email like '%@brightwell.test'")).toBe(1);
     await page.locator("[data-contract='SAMPLE.clear']").click();
     await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
     await expect(page.locator("[data-contract='AUTH.google']")).toBeVisible();
@@ -78,6 +81,25 @@ test.describe("BP-24 sample workspace", () => {
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
     expect(await sampleIdbs(page)).toEqual([]);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  // @ctl:SAMPLE.open @ctl:SAMPLE.clear @ctl:SAMPLE.clear.confirm
+  test("a signed-out visitor who opens the sample from Settings is still a visitor: no workspace to go back to, no audit row", async ({ page }) => {
+    const clean = await gotoApp(page, "/settings", { signin: "success" });
+    await waitForStorage(page);
+    const realAudit = await n(page, "select 1 from audit_log");
+    await page.locator("[data-contract='SAMPLE.open']").click();
+    await waitForStorage(page);
+    await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
+    await expect(page.locator("[data-contract='SAMPLE.back']")).toHaveCount(0);
+    await page.locator("[data-contract='SAMPLE.clear']").click();
+    await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
+    await waitForStorage(page);
+    await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
+    expect(await sampleIdbs(page)).toEqual([]);
+    expect(await n(page, "select 1 from audit_log")).toBe(realAudit);
+    expect(await n(page, "select 1 from audit_log where action = 'sample.clear'")).toBe(0);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });
