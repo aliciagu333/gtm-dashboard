@@ -148,7 +148,7 @@ export async function linkedinTheyReplied(
     input: { stepId: i.stepId },
     run: async (tx) => {
       const reply = await tx.query<{ id: string }>(
-        `insert into replies (workspace_id, person_id, account_id, step_id, gmail_message_id, thread_id, from_address, received_at, source, status, intent)
+        `insert into replies (workspace_id, person_id, account_id, step_id, provider_message_id, thread_id, from_address, received_at, source, status, intent)
          values ($1, $2, $3, $4, 'linkedin-' || gen_random_uuid()::text, $8, $5, to_timestamp($6), 'founder_input', 'captured', $7)
          returning id`,
         [ctx.ws, item.personId, item.accountId, i.stepId, email ?? "linkedin", ts(i.nowMs), optOut ? "unsubscribe" : null, `linkedin-${i.stepId}`],

@@ -77,6 +77,8 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-26: the fake MSAL popup's answer, and Outlook already connected with queued sends. */
+  seedBp26?: { outlookMsal?: "ok" | "consent_required" | "admin_approval"; outlookConnected?: { queuedSends?: number } };
   /**
    * BP-19: learning fixture. last_week: a change at canary 20% (first_email_length, 3 meetings
    * from 60 accounts vs 1 from 58, Directional) and 2 proposed lessons, the Last week card shown

@@ -11,15 +11,18 @@ import type { PgClient } from "@/lib/db/client";
 import { runAction, type ActionContext, type ActionResult } from "@/lib/db/action";
 import { GMAIL_SCOPES, missingScopes } from "@/lib/auth/scopes";
 import { GMAIL_CONNECT_MESSAGES } from "./consent";
+import type { MailProvider } from "./adapter";
 
 export type CaptureStatus = "checking" | "healthy" | "bad";
 /** BP-12b: "owner" (Pause this mailbox), "health" and "kill" are the send-control pauses (migration v37 check). */
-export type PausedReason = "needs_sign_in" | "admin_blocked" | "scope_missing" | "owner" | "health" | "kill";
+export type PausedReason = "needs_sign_in" | "admin_blocked" | "scope_missing" | "owner" | "health" | "kill" | "disconnected";
 
 export interface MailboxRow {
   id: string;
   workspaceId: string;
   address: string;
+  /** gmail (default) or outlook (BP-26, D590). */
+  mailProvider: MailProvider;
   scopesGranted: string[];
   captureStatus: CaptureStatus;
   captureReason: string | null;
@@ -36,7 +39,7 @@ export interface MailboxRow {
 
 const ms = (v: unknown): number | null => (v === null || v === undefined ? null : typeof v === "string" ? Date.parse(v) : (v as { getTime(): number }).getTime());
 
-const COLS = `id, workspace_id, address, scopes_granted, capture_status, capture_reason, last_check_ok_at,
+const COLS = `id, workspace_id, address, mail_provider, scopes_granted, capture_status, capture_reason, last_check_ok_at,
   first_full_check_at, last_check_error, backoff_until, backoff_ms, paused_reason, watcher_last_run_at, daily_cap, connected_at`;
 
 function toRow(r: Record<string, unknown>): MailboxRow {
@@ -44,6 +47,7 @@ function toRow(r: Record<string, unknown>): MailboxRow {
     id: String(r.id),
     workspaceId: String(r.workspace_id),
     address: String(r.address),
+    mailProvider: r.mail_provider === "outlook" ? "outlook" : "gmail",
     scopesGranted: (r.scopes_granted as string[]) ?? [],
     captureStatus: r.capture_status as CaptureStatus,
     captureReason: (r.capture_reason as string | null) ?? null,
@@ -64,9 +68,11 @@ export async function getMailbox(db: Db | PgClient, id: string): Promise<Mailbox
   return r.rows.length ? toRow(r.rows[0]) : null;
 }
 
-/** v1 has one founder and one mailbox (GC-A7). */
-export async function getActiveMailbox(db: Db): Promise<MailboxRow | null> {
-  const r = await db.query<Record<string, unknown>>(`select ${COLS} from mailboxes order by connected_at desc limit 1`);
+/** v1 has one founder and one mailbox (GC-A7). `provider` limits it to one provider (BP-26). */
+export async function getActiveMailbox(db: Db, provider?: MailProvider): Promise<MailboxRow | null> {
+  const r = provider
+    ? await db.query<Record<string, unknown>>(`select ${COLS} from mailboxes where mail_provider = $1 order by connected_at desc limit 1`, [provider])
+    : await db.query<Record<string, unknown>>(`select ${COLS} from mailboxes order by connected_at desc limit 1`);
   return r.rows.length ? toRow(r.rows[0]) : null;
 }
 

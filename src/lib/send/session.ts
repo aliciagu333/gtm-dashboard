@@ -11,7 +11,7 @@ import { runAction, type ActionContext } from "@/lib/db/action";
 import type { GoogleToken } from "@/lib/auth/token";
 import { needsRenewal, RENEW_BEFORE_MS } from "@/lib/auth/token";
 import { canSendFrom, type Lease } from "@/lib/backup/lease";
-import type { GmailAdapter } from "@/lib/mail/gmail";
+import type { MailAdapter } from "@/lib/mail/adapter";
 import { getMailbox, pauseMailbox } from "@/lib/mail/mailbox";
 import { operatorAllows, operatorBlockMessage, type OperatorCheck } from "@/lib/ops/operator-status";
 
@@ -49,7 +49,10 @@ export interface StartSessionInput {
   deviceId: string;
   nowMs: number;
   zone: string;
-  gmail: GmailAdapter;
+  /** The founder's mailbox through the one adapter interface (Gmail or Outlook). */
+  mail?: MailAdapter;
+  /** BP-03e name for `mail`, kept for existing callers. */
+  gmail?: MailAdapter;
   mailboxId: string;
   /**
    * The operator status flag (GC-I2, BP-09b): reads public/status.json through the one shared
@@ -91,24 +94,33 @@ export async function startSendSession(db: Db, ctx: ActionContext, i: StartSessi
     return { ok: false, code: "token_expiring", message: "Click Keep sending to renew Google access." };
   }
 
-  const probe = await i.gmail.getProfile();
+  const mail = i.mail ?? i.gmail;
+  if (!mail) throw new Error("startSendSession: no mail adapter given");
+  const outlook = mail.provider === "outlook";
+  const probe = await mail.getProfile();
   if (!probe.ok) {
     if (probe.code === "needs_sign_in") {
       await pauseMailbox(db, i.mailboxId, "needs_sign_in");
-      return { ok: false, code: "needs_sign_in", message: "Google access ended. Reconnect Gmail to start sending." };
+      const message = outlook ? "Microsoft access ended. Reconnect Outlook to start sending." : "Google access ended. Reconnect Gmail to start sending.";
+      return { ok: false, code: "needs_sign_in", message };
     }
     if (probe.code === "admin_blocked") {
       await pauseMailbox(db, i.mailboxId, "admin_blocked");
-      return { ok: false, code: "admin_blocked", message: "Your Google Workspace admin blocks this app from Gmail. Ask them to trust it." };
+      const message = outlook
+        ? "Your organization's IT admin blocks this app from Outlook. Ask them to approve it."
+        : "Your Google Workspace admin blocks this app from Gmail. Ask them to trust it.";
+      return { ok: false, code: "admin_blocked", message };
     }
-    if (probe.code === "token_expired") return { ok: false, code: "token_expiring", message: "Click Keep sending to renew Google access." };
-    return { ok: false, code: "gmail_unreachable", message: "Couldn't reach Gmail. Try again in a minute." };
+    if (probe.code === "token_expired") {
+      return { ok: false, code: "token_expiring", message: outlook ? "Click Keep sending to renew Microsoft access." : "Click Keep sending to renew Google access." };
+    }
+    return { ok: false, code: "gmail_unreachable", message: outlook ? "Couldn't reach Outlook. Try again in a minute." : "Couldn't reach Gmail. Try again in a minute." };
   }
   if (probe.data.emailAddress && probe.data.emailAddress !== mailbox.address.toLowerCase()) {
     return { ok: false, code: "wrong_account", message: `Sign in with ${mailbox.address} to send from it.` };
   }
   if (mailbox.pausedReason) {
-    return { ok: false, code: "needs_sign_in", message: "Reconnect Gmail to start sending." };
+    return { ok: false, code: "needs_sign_in", message: outlook ? "Reconnect Outlook to start sending." : "Reconnect Gmail to start sending." };
   }
 
   const session: SendSession = {

@@ -1908,6 +1908,27 @@
       "tier": 2
     },
     {
+      "id": "INBOX.outlook",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "INBOX.outlook.off",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "TRACK.channel",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "KIT.ask",
       "route": "/meetings",
       "roles": [
