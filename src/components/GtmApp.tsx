@@ -88,19 +88,14 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-/** Runs `fn` once the browser is idle (after the first paint), so background work never slows it. */
-function whenIdle(fn: () => void): void {
-  const g = globalThis as { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => number };
-  if (g.requestIdleCallback) g.requestIdleCallback(fn, { timeout: 3000 });
-  else setTimeout(fn, 500);
-}
-
-/** Loads the learning code a page uses (shares chunks with the dynamic components below). */
+/**
+ * Loads the learning code before data-storage="ready" (BP-19). Only the engine modules and the
+ * Today card: preloading the Accounts or Settings panels alongside their own dynamic screen left
+ * WebKit never finishing storage opening in CI.
+ */
 async function preloadLearning(page: string): Promise<void> {
   const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config")];
   if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"));
-  if (page === "accounts") parts.push(import("./learning/LessonsPanel"), import("@/lib/app/learning-view"));
-  if (page === "settings") parts.push(import("./learning/NorthStarSettings"), import("@/lib/learning/north-star"));
   await Promise.all(parts);
 }
 
@@ -499,11 +494,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         // Test-visible outcome of opening storage and loading this page's stored data (like
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
+        // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542).
+        // Runs before data-storage="ready" (after first paint, so UI-92 holds): a test's "changes
+        // nothing" baseline then already includes this week's job. Never throws.
         await learningCode;
+        if (!cancelled) await runLearningOnOpen(db, wsSetup);
         if (!cancelled) document.body.dataset.storage = "ready";
-        // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
-        // after the page is ready so they never slow the first paint (UI-92). Never throws.
-        if (!cancelled) whenIdle(() => void runLearningOnOpen(db, wsSetup));
       } catch (e) {
         if (!cancelled) document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
