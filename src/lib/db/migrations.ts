@@ -1197,6 +1197,70 @@ create trigger people_touch before update on people for each row execute functio
 create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
 `;
 
+/**
+ * BP-23 (D560, D565): notification preferences, data-rights requests and the erasure log.
+ * erasure_log is append-only and holds only hashes (a value with "@" is refused); it is mirrored
+ * in the device keep store and an add-only Drive file so every restore replays it (DB-98).
+ */
+// BP-23 (D561, D566): a new database adopts the pepper kept by a workspace deletion, so the kept
+// suppression hashes still match after a later sign-up. Only while the database holds no hash at
+// all (no suppression row, no erasure row), only inside a transaction that set the flag, and never
+// a delete: every other change still raises.
+const PEPPER_ADOPT_V68 = `
+create or replace function _founder_pepper_frozen() returns trigger language plpgsql as $fn$
+begin
+  if tg_op = 'UPDATE'
+     and coalesce(current_setting('gtm.adopt_pepper', true), '') = 'on'
+     and not exists (select 1 from suppression_global)
+     and not exists (select 1 from erasure_log) then
+    return new;
+  end if;
+  raise exception 'the pepper is never changed or removed (D101, D169)';
+end $fn$;
+`;
+
+const NOTIFY_RIGHTS_V67 = `
+create table notif_prefs (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null unique references memberships(id) on delete restrict,
+  digest_time text not null default '08:00' check (digest_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  tz text not null check (length(btrim(tz)) between 1 and 64),
+  also_email_me boolean not null default false,
+  last_digest_due_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table dsr_requests (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_ref text not null check (length(person_ref) between 3 and 128 and position('@' in person_ref) = 0),
+  type text not null check (type in ('export','delete')),
+  logged_by text not null check (length(btrim(logged_by)) between 1 and 64),
+  status text not null default 'open' check (status in ('open','in_progress','done')),
+  due_at timestamptz not null,
+  done_at timestamptz,
+  note text check (note is null or length(note) <= 500),
+  created_at timestamptz not null default now(),
+  check ((status = 'done') = (done_at is not null))
+);
+create index dsr_requests_open on dsr_requests (workspace_id, due_at) where status <> 'done';
+
+create table erasure_log (
+  id uuid primary key default gen_random_uuid(),
+  identifier_hash text not null check (length(identifier_hash) between 3 and 128 and position('@' in identifier_hash) = 0),
+  requested_at timestamptz not null,
+  completed_at timestamptz
+);
+create unique index erasure_log_once on erasure_log (identifier_hash);
+
+create function _erasure_log_append_only() returns trigger language plpgsql as $fn$
+begin
+  raise exception 'erasure_log is append-only: % refused', tg_op using errcode = 'check_violation';
+end $fn$;
+create trigger erasure_log_append_only before update or delete on erasure_log
+  for each row execute function _erasure_log_append_only();
+`;
+
 // BP-15 (D500-D509, migration block 49-51): reply_drafts (DATA_MODEL §3d; the body versions live in
 // BP-07's message_bodies.reply_draft_id), the replies columns triage writes (intent_by, resume_on,
 // handled_at), a re-label that may add an opt-out but never remove one, the account move
@@ -2453,4 +2517,6 @@ export const MIGRATIONS: Migration[] = [
   { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
   { version: 28, name: "0028_first_value", sql: FIRST_VALUE_V28 },
   { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
+  { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
+  { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
 ];

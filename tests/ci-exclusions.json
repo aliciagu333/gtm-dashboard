@@ -532,6 +532,46 @@
     {
       "file": "tests/e2e/bp-15-replies.spec.ts",
       "provider": "BP-11"
+    },
+    {
+      "file": "tests/acceptance/bp-23-delete-workspace.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-23-erasure.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-23-export.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-100.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-97.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/bugs/DB-98.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/bugs/SEC-31.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/SEC-35.bp23.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/bugs/SEC-45.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/bugs/UI-67.test.ts",
+      "provider": "BP-09"
     }
   ],
   "quarantine": []

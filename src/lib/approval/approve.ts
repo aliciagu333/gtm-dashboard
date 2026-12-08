@@ -17,6 +17,7 @@ import { approvalMessage, approvedToast, type ApprovalCode } from "./feedback";
 import { UNUSUAL_LABELS, type UnusualReason } from "./unusual";
 import { NEEDS_REVIEW } from "../queue/copy";
 import { nowMs as clockNowMs } from "../clock";
+import { notifyIn } from "../notify/notify";
 import { ONE_DAY_MS, utcDayKey, dayStartMs, weekdayUtc } from "./time";
 
 /** Who is approving: GC-A1 needs a user (never a job or an agent), a click or key, a Google session. */
@@ -133,10 +134,12 @@ export async function writeApproval(
   );
   // One in-app notification (D410). Names only, never a message body.
   const person = f.steps.find((s) => s.personName)?.personName ?? null;
-  await tx.query("insert into notifications_outbox (workspace_id, type, channel, payload) values ($1, 'approval', 'in_app', $2::jsonb)", [
-    ctx.ws,
-    JSON.stringify({ title: `Approved: ${f.name}`, accountId: f.accountId, sequenceId: f.sequenceId, person, method: how.method, link: `/accounts/view?id=${f.accountId}` }),
-  ]);
+  await notifyIn(tx, {
+    ws: ctx.ws,
+    type: "approval",
+    realtime: false,
+    payload: { title: `Approved: ${f.name}`, accountId: f.accountId, sequenceId: f.sequenceId, person, method: how.method, link: `/accounts/view?id=${f.accountId}` },
+  });
   return { approvalId: a.rows[0].id, contentHash };
 }
 

@@ -12,6 +12,8 @@ import type { Db } from "../db/open";
 import type { SuppressionReason, SuppressionTarget, Suppressor } from "../contracts/suppression";
 import { emailHash, domainHash, normalizeEmail } from "./hash";
 import { emailDomain, normalizeDomain } from "../research/domain";
+import type { DriveTransport } from "../backup/drive";
+import { appendDriveSuppression, readPepper, suppressionRows } from "../rights/keep-store";
 
 type Querier = Pick<PgClient, "query">;
 
@@ -109,11 +111,23 @@ export interface RealSuppressor extends Suppressor {
   suppressWithOutcome(ws: string, target: SuppressionTarget, reason: SuppressionReason): Promise<SuppressOutcome>;
 }
 
-/** CT-1 Suppressor over the founder's database: one transaction per call. */
-export function createSuppressor(db: Db): RealSuppressor {
+/**
+ * CT-1 Suppressor over the founder's database: one transaction per call. With `drive` (BP-23,
+ * DB-101), every write is also added to the add-only Drive keep file (hashes only, never an
+ * address), so a restore from an older backup, or a new device, suppresses it again. The database
+ * row is the suppression: a Drive failure never undoes it, and the next open merges again.
+ */
+export function createSuppressor(db: Db, opts: { drive?: DriveTransport | null } = {}): RealSuppressor {
   const run = async (ws: string, target: SuppressionTarget, reason: SuppressionReason): Promise<SuppressOutcome> => {
     targetKeys(target); // refuse an empty target before opening a transaction
     const r = await db.writeOnce(`suppress:${globalThis.crypto.randomUUID()}`, (tx) => suppressIn(tx, ws, target, reason));
+    if (opts.drive) {
+      try {
+        await appendDriveSuppression(opts.drive, await suppressionRows(db), await readPepper(db));
+      } catch {
+        // Drive unreachable: the database already holds the opt-out; the keep file catches up on the next write.
+      }
+    }
     return r.result ?? { added: false, cancelledSteps: 0, cancelledSends: 0 };
   };
   return {
