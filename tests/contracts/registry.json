@@ -8,7 +8,8 @@
     "^SHELL\\.(signout|switcher)$"
   ],
   "tier2Patterns": [
-    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|TRACKER)\\."
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|TRACKER)\\.",
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
   ],
   "generatedFor": "BP-05b, BP-11",
   "controls": [
@@ -1008,6 +1009,108 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "TODAY.needs.cell",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "TODAY.ask.answer",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DECK.edit",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DECK.skip",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.later",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.next",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.prev",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.sequence",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.regenerate",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "SETTINGS.keys",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.edit.done",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.skip.cancel",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "QUEUE.nudge.ok",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }

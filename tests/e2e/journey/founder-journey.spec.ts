@@ -253,4 +253,21 @@ test.describe("founder journey", () => {
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["outcome.prefill", "outcome.confirm"]));
     expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
   });
+
+  test("reviews the deck on Today: the AI note shows, a skip with a reason is saved, nothing sends (BP-08)", async ({ page }) => {
+    // 9: three accounts wait for the Owner (e2e seed); the founder skips one by key with a reason.
+    const cfg = { ...founder, setup: "complete", stage: "seed", seedDeck: { drafts: 3 } } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/", cfg);
+    await waitForStorage(page);
+    const deck = page.getByRole("region", { name: /review accounts/i });
+    await expect(deck.locator("[data-item-id]")).toHaveCount(3);
+    await expect(page.getByText(/AI can be wrong on facts/)).toBeVisible();
+    await deck.focus();
+    await page.keyboard.press("s");
+    await page.getByRole("button", { name: /bad timing/i }).click();
+    await expect(deck.locator("[data-item-id]")).toHaveCount(2);
+    await expect.poll(async () => (await dbQuery<{ reason_code: string }>(page, "select reason_code from review_actions")).map((r) => r.reason_code)).toEqual(["bad_timing"]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
 });

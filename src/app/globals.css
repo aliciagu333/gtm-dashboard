@@ -1048,4 +1048,33 @@ input:not([type]) {
 .health-headline {
   margin: 0;
   font-weight: var(--weight-semibold);
+/* BP-08 review deck: plain cards, the focused one marked by a thin outline (no thick left bars). */
+.deck:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.deck-card {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  margin: var(--space-3) 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.deck-card-focused {
+  border-color: var(--ring);
+}
+
+.deck-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

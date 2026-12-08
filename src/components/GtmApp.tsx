@@ -87,6 +87,14 @@ const BookingPanel = dynamic(() => import("./booking/BookingPanels").then((m) =>
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
 const BookedButton = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookedButton), { ssr: false });
 const MeetingsScreen = dynamic(() => import("./meetings/MeetingsScreen").then((m) => m.MeetingsScreen), { ssr: false });
+// BP-08: the review deck and keyboard settings load on demand (UI-92 first-load budget).
+const KeysPanel = dynamic(() => import("./settings/KeysPanel").then((m) => m.KeysPanel), { ssr: false });
+const NeedsYou = dynamic(() => import("./today/NeedsYou").then((m) => m.NeedsYou), {
+  ssr: false,
+  loading: () => <p className="empty-status">All clear</p>,
+});
+const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
+const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -305,6 +313,23 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         if (cfg?.account && cfg.drafts) await (await import("@/lib/app/drafts-e2e")).seedDraftsForE2E(db, wsSetup, cfg);
         // BP-11: setup step, send mode, legal identity, outreach and manual-path fixtures.
         if (cfg) await (await import("@/lib/app/bp11-e2e")).seedBp11ForE2E(db, wsSetup, cfg, { page, nowMs: nowMs() });
+        if (cfg?.seedDeck) await (await import("@/lib/app/deck-e2e")).seedDeckForE2E(db, wsSetup, cfg.seedDeck);
+        if (cfg?.seedQuestion && page === "home") {
+          const { openQuestion } = await import("@/lib/jobs/questions");
+          const open = await db.query("select 1 from agent_questions where status = 'open' limit 1");
+          if (open.rows.length === 0) {
+            await openQuestion(db, {
+              ws: wsSetup,
+              question: "Is operations the right team at Deck Co?",
+              options: [
+                { id: "yes", label: "Yes" },
+                { id: "finance", label: "No, finance" },
+              ],
+              safeDefault: "skip_contact",
+              expiresAtMs: nowMs() + 86_400_000,
+            });
+          }
+        }
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -1135,6 +1160,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
               </button>
               {showWhere ? <DataLocationList /> : null}
             </section>
+            {dbRef.current ? <KeysPanel db={dbRef.current} ctx={ownerCtx()} /> : null}
             <AiKeyPanel
               keyMasked={keyMasked}
               status={keyStatus}
@@ -1504,9 +1530,15 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
               onChanged={() => void reloadMeetings()}
             />
           ) : null}
+          {dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+          {dbRef.current && wsIdRef.current ? <ReviewDeck db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
-            <p className="empty-status">All clear</p>
+            {dbRef.current && wsIdRef.current ? (
+              <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} />
+            ) : (
+              <p className="empty-status">All clear</p>
+            )}
             <p className="wrap">New replies and approvals will appear here.</p>
             <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">

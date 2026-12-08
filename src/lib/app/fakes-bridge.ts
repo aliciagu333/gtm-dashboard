@@ -95,6 +95,8 @@ export interface E2EConfig {
   testMessage?: "signed" | "unsigned";
   /** BP-11: the clipboard write rejects (UI-57). */
   clipboard?: "blocked";
+  /** BP-08: N accounts waiting for the Owner, each with a ready one-email sequence (src/lib/app/deck-e2e.ts). */
+  seedDeck?: { drafts?: number };
 }
 
 /** BP-11 e2e outreach fixture (the shapes mirror tests/support/outreach.ts). */
