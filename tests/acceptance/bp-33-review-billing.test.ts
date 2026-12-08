@@ -141,7 +141,8 @@ describe("every BP-33 control has a contract row and an e2e test (BR-2)", () => 
   // @spec: prompts/BP-33-agency-client-workspaces.md "Tier 1 controls (each needs a contract row + e2e asserting screen and database"
   it("the ten controls are registered with their roles and driven by the e2e spec", () => {
     const reg = JSON.parse(readFileSync(path.join(ROOT, "tests/contracts/registry.json"), "utf8")) as { controls: Array<{ id: string }> };
-    const spec = readFileSync(path.join(ROOT, "tests/e2e/bp-33-agency.spec.ts"), "utf8");
+    // The COMPLY e2e lives in its own file until BP-08's /drafts merges (D666); both files are BP-33's spec.
+    const spec = ["tests/e2e/bp-33-agency.spec.ts", "tests/e2e/bp-33-comply.spec.ts"].map((f) => readFileSync(path.join(ROOT, f), "utf8")).join("\n");
     for (const id of ["AGENCY.client.new", "SIGNOFF.create", "SIGNOFF.revoke", "SIGNOFF.extend", "SIGNOFF.decide", "ATTN.open", "REPORT.open", "AGENCY.hide", "COMPLY.toggle", "COMPLY.review", "BILL.statement"]) {
       expect(reg.controls.some((c) => c.id === id), id).toBe(true);
       expect(spec, id).toContain(`@ctl:${id}`);

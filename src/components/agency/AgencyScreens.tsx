@@ -321,13 +321,15 @@ export function SignoffGuest({ env }: { env: AgencyEnv | null }) {
   const [items, setItems] = useState<{ item: SignoffItem; label: string }[]>([]);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [error, setError] = useState<string | null>(null);
-  const fileId = env?.guestFileId ?? (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("f") : null);
+  const [fileId, setFileId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      if (!env?.drive || !fileId) return setState("wrong");
+      const id = env?.guestFileId ?? new URLSearchParams(window.location.search).get("f");
+      setFileId(id);
+      if (!env?.drive || !id) return setState("wrong");
       try {
-        const s = await openSignoff(env.drive, { fileId });
+        const s = await openSignoff(env.drive, { fileId: id });
         setItems(s.items);
         setChoices(Object.fromEntries(s.items.map((i) => [i.item, { verdict: null, note: "" }])));
         setState(s.expired ? "expired" : "open");
@@ -336,7 +338,7 @@ export function SignoffGuest({ env }: { env: AgencyEnv | null }) {
         setState("wrong");
       }
     })();
-  }, [env, fileId]);
+  }, [env]);
 
   const set = (item: string, c: Partial<Choice>) => setChoices((x) => ({ ...x, [item]: { ...x[item], ...c } }));
   const onSubmit = async (e: FormEvent) => {
