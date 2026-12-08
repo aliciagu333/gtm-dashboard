@@ -113,6 +113,12 @@ async function runLearningOnOpen(db: Db, ws: string): Promise<void> {
       (await import("@/lib/security/alerts")).installSecurityAlerts(db);
       alertsInstalled = true;
     }
+    // Nothing to learn from yet (no events, no change at canary size): skip without writing, so
+    // opening the app on a fresh workspace changes nothing (D542 still runs it once a week after).
+    const { provider } = await import("@/lib/contracts/providers");
+    const events = await provider("events-append").list(ws).catch(() => []);
+    const running = await db.query("select 1 from learning_canaries where workspace_id = $1 and status = 'running' limit 1", [ws]);
+    if (events.length === 0 && running.rows.length === 0) return;
     const [{ runWeeklyLearning }, { readCurrentStage }] = await Promise.all([import("@/lib/learning/weekly"), import("@/lib/stage/config")]);
     const stage = await readCurrentStage(db, ws);
     if (stage) await runWeeklyLearning(db, ws, { nowMs: nowMs(), tz: ZONE, stage });
@@ -536,12 +542,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         // Test-visible outcome of opening storage and loading this page's stored data (like
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
-        // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542).
-        // Runs before data-storage="ready" (after first paint, so UI-92 holds): a test's "changes
-        // nothing" baseline then already includes this week's job. Never throws.
         await learningCode;
-        if (!cancelled) await runLearningOnOpen(db, wsSetup);
         if (!cancelled) document.body.dataset.storage = "ready";
+        // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
+        // after the page is ready so they never slow opening (UI-92). Its code is already loaded,
+        // so leaving the page cancels no download. Never throws.
+        if (!cancelled) void runLearningOnOpen(db, wsSetup);
       } catch (e) {
         if (!cancelled) document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
