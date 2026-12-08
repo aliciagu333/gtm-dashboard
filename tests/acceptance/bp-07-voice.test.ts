@@ -127,10 +127,10 @@ describe("BP-07 voice judge plumbing (EVALS E2, AI-53)", () => {
     expect(e2Candidates()).toHaveLength(90);
     // Synthetic labels made in the test only to exercise the plumbing (real labels are Alicia's).
     const labels = Object.fromEntries(e2Candidates().map((c: { id: string; built_as: string; voice: string }) => [c.id, c.built_as === c.voice]));
-    const r = await replayE2({ cassettesDir: "tests/evals/E2/cassettes", labels });
+    const r = await replayE2({ cassettesDir: "tests/evals/E2/voice-judge/cassettes", labels });
     expect(r.liveCalls).toBe(0);
     expect(Object.keys(r.kappaByVoice).sort()).toEqual(["v-formal", "v-terse", "v-warm"]);
-    const broken = await replayE2({ cassettesDir: "tests/evals/E2/cassettes", labels, grader: "always_on_voice" });
+    const broken = await replayE2({ cassettesDir: "tests/evals/E2/voice-judge/cassettes", labels, grader: "always_on_voice" });
     expect(broken.ok).toBe(false);
   });
 });

@@ -217,18 +217,21 @@ function e3() {
 function build() {
   const files = {};
   const e2d = e2();
-  files["E2/voices.json"] = stable(e2d.voices);
-  files["E2/candidates.json"] = stable(e2d.candidates);
+  files["E2/voice-judge/voices.json"] = stable(e2d.voices);
+  files["E2/voice-judge/candidates.json"] = stable(e2d.candidates);
   const e3d = e3();
-  files["E3/proof.json"] = stable(e3d.proof);
-  files["E3/cases.json"] = stable(e3d.cases);
+  files["E3/reviewer/proof.json"] = stable(e3d.proof);
+  files["E3/reviewer/cases.json"] = stable(e3d.cases);
   // AI-53: each set ships an empty-response case and a planted broken grader that must fail the run.
-  files["E2/broken-grader.json"] = stable({ grader: "always_on_voice", empty_response_case: { id: "v-empty", text: "" } });
-  files["E3/broken-grader.json"] = stable({ grader: "always_pass", empty_response_case: { id: "e3-empty", draft: null } });
+  files["E2/voice-judge/broken-grader.json"] = stable({ grader: "always_on_voice", empty_response_case: { id: "v-empty", text: "" } });
+  files["E3/reviewer/broken-grader.json"] = stable({ grader: "always_pass", empty_response_case: { id: "e3-empty", draft: null } });
+  // D396: BP-20's runner owns tests/evals/E2|E3/{cases,manifest}.json and cassettes/, so these
+  // BP-07 sets live one folder down.
   for (const set of ["E2", "E3"]) {
-    const own = Object.keys(files).filter((f) => f.startsWith(set + "/"));
+    const dir = set === "E2" ? "E2/voice-judge" : "E3/reviewer";
+    const own = Object.keys(files).filter((f) => f.startsWith(dir + "/"));
     const caseIds = set === "E2" ? e2d.candidates.map((c) => c.id) : e3d.cases.map((c) => c.id);
-    files[`${set}/manifest.json`] = stable({
+    files[`${dir}/manifest.json`] = stable({
       set,
       version: VERSION,
       date: DATE,
@@ -239,7 +242,7 @@ function build() {
           ? { voices: e2d.voices.length, candidates: e2d.candidates.length }
           : { flawed: e3d.cases.filter((c) => c.kind === "flawed").length, good: e3d.cases.filter((c) => c.kind === "good").length },
       case_ids: caseIds,
-      hashes: Object.fromEntries(own.map((f) => [f.slice(set.length + 1), sha(files[f])])),
+      hashes: Object.fromEntries(own.map((f) => [f.slice(dir.length + 1), sha(files[f])])),
     });
   }
   return files;

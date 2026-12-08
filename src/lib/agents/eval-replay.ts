@@ -54,7 +54,8 @@ export const E3_MODE_TO_REVIEW: Record<string, string> = {
   missing_legal_content: "legal_content",
 };
 
-export const E3_DIR = "tests/evals/E3";
+// D396: BP-20's runner owns tests/evals/E3/{cases,manifest}.json; the reviewer set lives one folder down.
+export const E3_DIR = "tests/evals/E3/reviewer";
 export const E3_CASSETTES = `${E3_DIR}/cassettes`;
 
 async function readJson<T>(rel: string): Promise<T> {

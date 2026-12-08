@@ -16,7 +16,7 @@ import type { Db } from "../db/open";
 import type { ModelResult } from "../ai/types";
 import { finishRun, startRun } from "../ai/runlog";
 
-export const DAY_MS = 86_400_000;
+export const CARD_DAY_MS = 86_400_000;
 /** "6 months or newer" for a card that no criterion check dates (AGENTS §3 agent 6). */
 export const CARD_MAX_AGE_DAYS = 183;
 
