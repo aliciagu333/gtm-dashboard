@@ -1826,6 +1826,70 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "MEET.open_prep",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "KIT.section",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "OUTCOME.paste",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "OUTCOME.confirm",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "OUTCOME.noshow",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "LADDER.rung",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "VIEW.open",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "VIEW.cancel",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }
