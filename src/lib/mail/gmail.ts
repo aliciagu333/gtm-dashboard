@@ -61,6 +61,8 @@ export interface GmailMessage {
   snippet: string;
   /** Plain-text body (format "full" only). Untrusted. */
   bodyText?: string;
+  /** text/calendar parts (format "full" only, BP-16 D512). Untrusted; parsed by code, never AI. */
+  attachments?: { mimeType: string; filename?: string; data: string; attachmentId?: string }[];
 }
 
 export interface MessageRef {
@@ -130,6 +132,18 @@ function b64urlToText(data: string): string {
   const b64 = data.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((data.length + 3) % 4);
   const bin = atob(b64);
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+/** Every text/calendar part with inline data (decoded); parts Gmail stores apart are fetched later. */
+function calendarParts(payload: unknown, out: { mimeType: string; filename?: string; data?: string; attachmentId?: string }[] = []) {
+  const p = payload as { mimeType?: string; filename?: string; body?: { data?: string; attachmentId?: string }; parts?: unknown[] } | undefined;
+  if (!p) return out;
+  const isCal = /^text\/calendar\b/i.test(p.mimeType ?? "") || /^application\/ics\b/i.test(p.mimeType ?? "") || /\.ics$/i.test(p.filename ?? "");
+  if (isCal && (p.body?.data || p.body?.attachmentId)) {
+    out.push({ mimeType: "text/calendar", filename: p.filename || undefined, data: p.body?.data ? b64urlToText(p.body.data) : undefined, attachmentId: p.body?.attachmentId });
+  }
+  for (const part of p.parts ?? []) calendarParts(part, out);
+  return out;
 }
 
 /** The first text/plain part of a message payload (decoded), or "". */
@@ -267,7 +281,13 @@ export class GmailAdapter {
         headers: headerMap(x.payload),
         snippet: String(x.snippet ?? ""),
       };
-      if (format === "full") msg.bodyText = plainText(x.payload);
+      if (format === "full") {
+        msg.bodyText = plainText(x.payload);
+        const cal = calendarParts(x.payload);
+        if (cal.length) {
+          msg.attachments = cal.map((c) => ({ mimeType: c.mimeType, ...(c.filename ? { filename: c.filename } : {}), data: c.data ?? "", ...(!c.data && c.attachmentId ? { attachmentId: c.attachmentId } : {}) }));
+        }
+      }
       return msg;
     });
   }
@@ -281,6 +301,21 @@ export class GmailAdapter {
         verificationStatus: String(a.verificationStatus ?? ""),
       })),
     );
+  }
+
+  /** A message with its calendar parts filled in, fetching any part Gmail stores apart (BP-16). */
+  async getMessageWithCalendar(id: string): Promise<GmailResult<GmailMessage>> {
+    const r = await this.getMessage(id, "full");
+    if (!r.ok) return r;
+    const parts = r.data.attachments ?? [];
+    for (let i = 0; i < parts.length; i++) {
+      const aid = parts[i].attachmentId;
+      if (!aid) continue;
+      const a = await this.call("GET", `messages/${encodeURIComponent(id)}/attachments/${encodeURIComponent(aid)}`, undefined, undefined, (b) => String((b as { data?: string }).data ?? ""));
+      if (!a.ok) return a;
+      parts[i] = { mimeType: parts[i].mimeType, ...(parts[i].filename ? { filename: parts[i].filename } : {}), data: a.data ? b64urlToText(a.data) : "" };
+    }
+    return r;
   }
 
   listLabels(): Promise<GmailResult<{ id: string; name: string }[]>> {

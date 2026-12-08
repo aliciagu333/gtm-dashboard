@@ -24,6 +24,10 @@ import { getMailbox, pauseMailbox, updateMailboxHealth, type MailboxRow } from "
 import { addressOf } from "./mime";
 import { detectOptOut } from "../compliance/optout";
 import { suppressIn } from "../suppression/suppress";
+import { nowMs as clockNow } from "@/lib/clock";
+import { captureBookingEmails, finalizeCancellations, isBookingCandidate, recordUnreadableBooking } from "@/lib/booking/capture";
+import { addressFrom, domainOf } from "@/lib/booking/parse";
+import { toolForSenderDomain } from "@/lib/booking/tools";
 
 export const CHECK_INTERVAL_MS = 60_000;
 export const BACKOFF_MIN_MS = 60_000;
@@ -162,7 +166,9 @@ async function knownIds(db: Db, ws: string, ids: string[]): Promise<Set<string>>
   if (!ids.length) return new Set();
   const r = await db.query<{ id: string }>(
     `select gmail_message_id as id from sends where workspace_id = $1 and gmail_message_id = any($2::text[])
-     union select gmail_message_id from replies where workspace_id = $1 and gmail_message_id = any($2::text[])`,
+     union select gmail_message_id from replies where workspace_id = $1 and gmail_message_id = any($2::text[])
+     union select message_id from booking_emails where workspace_id = $1 and message_id = any($2::text[])
+     union select message_id from meeting_suggestions where workspace_id = $1 and message_id = any($2::text[])`,
     [ws, ids],
   );
   return new Set(r.rows.map((x) => x.id));
@@ -255,6 +261,7 @@ export async function captureMessages(
   refs: MessageRef[],
   source: "gmail_check" | "full_search" | "watcher",
   notify?: (r: CapturedReply) => void,
+  nowMs: number = clockNow(),
 ): Promise<{ ok: true; replies: CapturedReply[]; cancelled: number } | { ok: false; code: GmailErrorCode; retryAfterMs?: number; replies: CapturedReply[]; cancelled: number }> {
   const unique = [...new Map(refs.map((r) => [r.id, r])).values()];
   const known = await knownIds(db, m.workspaceId, unique.map((r) => r.id));
@@ -271,6 +278,22 @@ export async function captureMessages(
     if (msg.labelIds.includes("SENT") || msg.labelIds.includes("DRAFT")) continue;
     const from = addressOf(msg.headers.from);
     if (!from || from === m.address.toLowerCase()) continue;
+    // BP-16: booking-tool emails and calendar invitations, in this same check (no new scope).
+    if (isBookingCandidate(msg)) {
+      const full = await gmail.getMessageWithCalendar(ref.id);
+      if (!full.ok) {
+        if (full.code === "not_found") continue;
+        return { ok: false, code: full.code, retryAfterMs: full.retryAfterMs, replies, cancelled };
+      }
+      try {
+        await captureBookingEmails(db, { ws: m.workspaceId, messages: [full.data], nowMs, founderAddress: m.address });
+      } catch {
+        // A booking we cannot handle is flagged on the capture-health line; it never blocks reply capture.
+        await recordUnreadableBooking(db, m.workspaceId, full.data);
+      }
+      // Mail from the booking tool itself is never a prospect's reply; anything else still is checked.
+      if (toolForSenderDomain(domainOf(addressFrom(full.data.headers.from)))) continue;
+    }
     const sendId = await matchSend(db, m.workspaceId, msg.threadId, from);
     if (!sendId) continue; // not about our outreach: the rest of the inbox is never stored
     const full = await gmail.getMessage(ref.id, "full");
@@ -344,11 +367,13 @@ export async function runReplyCheck(db: Db, mailboxId: string, deps: ReplyCheckD
     }
   }
 
-  const cap = await captureMessages(db, m, gmail, refs, fullSearch ? "full_search" : "gmail_check", deps.notify);
+  const cap = await captureMessages(db, m, gmail, refs, fullSearch ? "full_search" : "gmail_check", deps.notify, nowMs);
   if (!cap.ok) {
     await recordFailure(db, m, cap.code, nowMs, cap.retryAfterMs);
     return fail(cap.code, fullSearch, cap.replies, cap.cancelled);
   }
   await recordSuccess(db, m, newHistoryId, nowMs);
+  // BP-16: a cancellation with no new booking within 15 minutes is a real cancellation (JOB-20).
+  await finalizeCancellations(db, m.workspaceId, nowMs);
   return { ok: true, fullSearch, replies: cap.replies, cancelledSends: cap.cancelled };
 }

@@ -20,6 +20,7 @@ import { NoticeStep } from "./NoticeStep";
 import { CompanyStep } from "./CompanyStep";
 import { CycleStep, PaceStep, StageStep } from "./SetupSteps";
 import { HealthStep, InboxStep, LegalStep, SetupTracker } from "./SendingSteps";
+import { BookingStep } from "./BookingStep";
 
 // BP-05a step 0 (with its CSV import) loads on demand, so the other steps never carry it (UI-92).
 const Step0Step = dynamic(() => import("./Step0Step").then((m) => m.Step0Step), { ssr: false });
@@ -106,6 +107,11 @@ function PaceView({ api, view }: StepViewProps) {
   );
 }
 
+/** BP-16 step 9: the booking link. Saving it (or skipping for now) finishes setup. */
+function BookingView({ api }: StepViewProps) {
+  return <BookingStep onSave={api.saveBookingLink} onSkip={() => window.location.assign("/")} onDone={() => window.location.assign("/")} />;
+}
+
 /** The test-registered step 3 (D167): e2e only, until BP-04b registers the real one. */
 function TestStep3View() {
   return (
@@ -140,6 +146,7 @@ const STEP_VIEWS: Record<string, (p: StepViewProps) => ReactNode> = {
   stage: StageView,
   cycle: CycleView,
   step0: Step0View,
+  booking: BookingView,
   pace: PaceView,
   test_step3: TestStep3View,
   inbox: InboxView,

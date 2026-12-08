@@ -93,4 +93,6 @@ export interface SetupApi {
   step0: Step0Handlers;
   /** BP-11: inbox, sending health, legal and the tracker. */
   sending: SendingSetupApi;
+  /** BP-16: the booking link (step 9). */
+  saveBookingLink(url: string): StepSave;
 }

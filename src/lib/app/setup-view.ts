@@ -26,6 +26,7 @@ import { registerSendingSteps } from "@/lib/setup/sending-steps";
 import type { DohTransport } from "@/lib/mail/dns";
 import type { GmailAdapter } from "@/lib/mail/gmail";
 import type { DomainVerdict, TestMessageLike } from "@/lib/health/domain";
+import { registerBookingStep } from "@/lib/booking/setup-step";
 import { loadStep0View } from "./step0-view";
 import { pickSalesCycle, pickTraction, savePace } from "@/lib/stage/actions";
 import { readCurrentStage } from "@/lib/stage/config";
@@ -299,6 +300,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
   registerStageSteps(registry, db);
   registerStep0(registry, db);
   registerSendingSteps(registry, db, { founderEmail });
+  registerBookingStep(registry, db);
   if (flags(cfg).fakeStep3) registerTestStep3(registry); // a no-op now: BP-04b's real step 3 holds order 30
   const ctx = ownerCtx(ws);
   const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
@@ -323,5 +325,9 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
     savePace: async (minutes, weeklyGoal) => said(await savePace(db, ctx, { minutes, weeklyGoal, idempotencyId: idem("pace") })),
     step0: step0Api(db, ws, cfg, keyStore),
     sending: sendingApi(db, ws, cfg, founderEmail, keyStore, opts.gmail ?? (() => null)),
+    saveBookingLink: async (url) => {
+      const r = await (await import("@/lib/booking/actions")).saveBookingLink(db, ctx, { url, idempotencyId: idem("booking-link") });
+      return r.ok ? null : r.message;
+    },
   };
 }

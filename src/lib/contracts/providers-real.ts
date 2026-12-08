@@ -10,6 +10,7 @@ import { provide, NotBuiltError } from "./providers";
 import type { Db } from "../db/open";
 import { createSuppressionChecker } from "../suppression/check";
 import { createSuppressor } from "../suppression/suppress";
+import { createMeetingsReader } from "../meetings/read";
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -40,5 +41,10 @@ export function registerRealProviders(): void {
       if (!db) throw new NotBuiltError("suppression-write");
       await createSuppressor(db).suppress(ws, target, reason);
     },
+  });
+  // BP-16: the meetings captured from booking emails; no database yet = no meetings.
+  provide("meetings-read", {
+    between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
+    forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
   });
 }
