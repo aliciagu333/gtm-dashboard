@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-11 tests-first (tests-ahead draft, D441): setup steps 6 (Inbox), 8 (Sending health) and
 // 9 (Legal), the setup tracker, the manual path on Today, and the region question. Every
@@ -275,7 +275,9 @@ test.describe("BP-11 accessibility", () => {
       expect(results.violations.map((v) => v.id)).toEqual([]);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       expect(overflow).toBe(false);
-      expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+      // D444: axe's own Google Fonts fetch is refused by our CSP; that is the test tool, not the app (D368).
+      const errors = withoutAxeFontFetch(clean.errors);
+      expect(errors, errors.join("\n")).toEqual([]);
     });
   }
 });

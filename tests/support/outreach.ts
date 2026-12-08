@@ -51,6 +51,9 @@ export async function wsOf(db: Db): Promise<string> {
 }
 
 export async function ownerCtx(db: Db): Promise<Ctx> {
+  // The signed-in founder (FOUNDER), as sign-in records it on this device (settings_local
+  // founder_email): the manual path's footer and mailto link use it with no mailbox connected.
+  await db.raw.query("insert into settings_local (name, value) values ('founder_email', $1::jsonb) on conflict (name) do nothing", [JSON.stringify(FOUNDER)]);
   return { role: "owner", ws: await wsOf(db), actorId: null };
 }
 

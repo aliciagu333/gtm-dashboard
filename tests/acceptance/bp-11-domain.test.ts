@@ -38,7 +38,7 @@ const zoneWith = (patch: DnsZone): DnsZone => ({ ...goodZone(), ...patch });
 
 describe("BP-11 domain verdicts from DNS fixtures (EM-51…EM-55, F-S4-07)", () => {
   it("a domain whose records pass and whose test message is signed and aligned reads \"Your email passes\"", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "plain verdicts (\"Your email passes\" / \"Needs 1 fix\")"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     const v = await evaluateDomain({ fromAddress: FROM, doh: dohFixture(goodZone()).transport, testMessage: testMessage() });
     expect(v.overall).toBe("passes");
     expect(v.headline).toBe("Your email passes");
@@ -120,7 +120,7 @@ describe("BP-11 domain verdicts from DNS fixtures (EM-51…EM-55, F-S4-07)", () 
   });
 
   it("a gmail.com sender shows N/A for every DNS check, never PASS or FAIL, and makes no DNS lookups", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Given a gmail.com sender Then DNS checks show N/A"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     const fx = dohFixture({});
     const v = await evaluateDomain({ fromAddress: "alicia.founder@gmail.com", doh: fx.transport, testMessage: null });
     expect(v.overall).toBe("na");
@@ -129,7 +129,7 @@ describe("BP-11 domain verdicts from DNS fixtures (EM-51…EM-55, F-S4-07)", () 
   });
 
   it("a DNS-over-HTTPS failure reads \"Couldn't check right now\", never a pass (network or server error)", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Given a DNS-over-HTTPS failure Then the verdict is \"Couldn't check right now\", never a pass (BR-10)"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     for (const mode of ["network", "server"] as const) {
       const v = await evaluateDomain({ fromAddress: FROM, doh: dohFixture(goodZone(), { fail: { "acme.example": mode } }).transport, testMessage: testMessage() });
       expect({ mode, overall: v.overall }).toEqual({ mode, overall: "couldnt_check" });
@@ -141,7 +141,7 @@ describe("BP-11 domain verdicts from DNS fixtures (EM-51…EM-55, F-S4-07)", () 
 
 describe("BP-11 signing confirmed from the founder's test message (GC-E3, EM-53)", () => {
   it("reads d= and s= from a DKIM-Signature header", () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "read its DKIM-Signature header (d= and s=)"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     expect(parseDkimSignature("v=1; a=rsa-sha256; d=Acme.Example; s=google; h=from:to; bh=x; b=y")).toEqual({ d: "acme.example", s: "google" });
     expect(parseDkimSignature("garbage")).toBeNull();
   });
@@ -152,7 +152,7 @@ describe("BP-11 signing confirmed from the founder's test message (GC-E3, EM-53)
     { label: "the signing selector has no published key", msg: testMessage({ dkimSignature: "v=1; d=acme.example; s=s2027; h=from; bh=x; b=y" }), reason: /key|selector/i },
   ]) {
     it(`${c.label}: DKIM is not a pass, Gmail-path sending is blocked with the plain reason, the manual path is only warned`, async () => {
-      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Given a test message with no DKIM-Signature, or one whose d= does not align with From or whose selector key is missing Then Gmail-path sending is blocked with a plain reason; the manual path shows a warning only"
+      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
       db = await openMemoryDb();
       const ctx = await ownerCtx(db);
       const r = await recheckDomain(db, ctx, { fromAddress: FROM, doh: dohFixture(goodZone()).transport, testMessage: c.msg, nowMs: T0, idempotencyId: idem("recheck") });
@@ -170,7 +170,7 @@ describe("BP-11 signing confirmed from the founder's test message (GC-E3, EM-53)
   }
 
   it("Check again stores each verdict, its plain reason, the selector and the signing time in sending_domains", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "sending_domains spf/dkim/dmarc updated"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const r = await recheckDomain(db, ctx, { fromAddress: FROM, doh: dohFixture(goodZone()).transport, testMessage: testMessage(), nowMs: T0, idempotencyId: idem("recheck") });
@@ -189,7 +189,7 @@ describe("BP-11 signing confirmed from the founder's test message (GC-E3, EM-53)
   });
 
   it("a failed lookup on Check again stores unknown (never pass) and keeps Gmail-path sending blocked", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "DNS lookup fails: \"Couldn't check right now, try again\" (never a pass)"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await recheckDomain(db, ctx, { fromAddress: FROM, doh: dohFixture(goodZone()).transport, testMessage: testMessage(), nowMs: T0, idempotencyId: idem("recheck") });
@@ -208,7 +208,7 @@ describe("BP-11 signing confirmed from the founder's test message (GC-E3, EM-53)
   });
 
   it("the steps to share name each fix in plain words and the domain", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Copyable steps"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     const v = await evaluateDomain({ fromAddress: FROM, doh: dohFixture(zoneWith({ "acme.example": { TXT: ["v=spf1 include:a ~all", "v=spf1 include:b ~all"] } })).transport, testMessage: testMessage({ dkimSignature: null }) });
     const text = shareableSteps(v, { domain: "acme.example" });
     expect(text).toContain("acme.example");
@@ -220,7 +220,7 @@ describe("BP-11 signing confirmed from the founder's test message (GC-E3, EM-53)
 
 describe("BP-11 \"Send a test to myself\" goes only to the founder (D118, D440)", () => {
   it("sends exactly one email, addressed to the signed-in founder, with an audit row", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Given \"Send a test to myself\" Then the only recipient is the signed-in founder's address"
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
     rig = await mailRig();
     const r = await sendTestToMyself(rig.db, rig.ctx, { gmail: rig.gmail, founderEmail: FOUNDER, nowMs: rig.clock.now, idempotencyId: idem("test") });
     expect(r.ok).toBe(true);

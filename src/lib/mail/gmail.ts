@@ -272,6 +272,17 @@ export class GmailAdapter {
     });
   }
 
+  /** The account's send-as addresses (users.settings.sendAs.list; gmail.readonly is enough, BP-11 GC-A8). */
+  listSendAs(): Promise<GmailResult<{ sendAsEmail: string; isPrimary: boolean; verificationStatus: string }[]>> {
+    return this.call("GET", "settings/sendAs", undefined, undefined, (b) =>
+      ((b as { sendAs?: { sendAsEmail?: string; isPrimary?: boolean; verificationStatus?: string }[] }).sendAs ?? []).map((a) => ({
+        sendAsEmail: String(a.sendAsEmail ?? ""),
+        isPrimary: a.isPrimary === true,
+        verificationStatus: String(a.verificationStatus ?? ""),
+      })),
+    );
+  }
+
   listLabels(): Promise<GmailResult<{ id: string; name: string }[]>> {
     return this.call("GET", "labels", undefined, undefined, (b) =>
       ((b as { labels?: { id?: string; name?: string }[] }).labels ?? []).map((l) => ({ id: String(l.id), name: String(l.name ?? "") })),

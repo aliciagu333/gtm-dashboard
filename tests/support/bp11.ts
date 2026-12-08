@@ -78,8 +78,8 @@ export async function seedClaim(db: Db, ws: string, quote = "Contact us for part
     [sourceId, ws, quote],
   );
   await db.raw.query(
-    `insert into evidence_claims (id, workspace_id, subject, claim_text, quote, source_id, stated_or_inferred, excerpt_found)
-     values ($1, $2, 'north.example', 'Address published for business contact', $3, $4, 'stated', true)`,
+    `insert into evidence_claims (id, workspace_id, subject, claim_text, quote, source_id, stated_or_inferred, excerpt_found, quote_start, quote_end, checked_at)
+     values ($1, $2, 'north.example', 'Address published for business contact', $3, $4, 'stated', true, 0, 10, now())`,
     [claimId, ws, quote.split(" ").slice(0, 10).join(" "), sourceId],
   );
   return claimId;

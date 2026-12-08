@@ -284,10 +284,15 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
   if (!claimed) return { result: "waiting", code: "IN_PROGRESS", message: "Sending now" };
   const sending: SendRow = { ...afterCheck, status: "sending" };
 
+  // GC-A8 (BP-11): From is the verified sending address the inbox step saved (the signed-in
+  // Gmail or an accepted alias); until one is saved, the signed-in address itself.
+  const fromRow = await db.query<{ f: string | null }>("select from_address as f from mailboxes where id = $1", [mailbox.id]);
+  const fromAddress = fromRow.rows[0]?.f?.trim() || mailbox.address;
+
   let raw: string;
   try {
     raw = buildRawMessage({
-      from: mailbox.address,
+      from: fromAddress,
       to: row.recipient,
       subject: content.rows[0].subject,
       text: content.rows[0].body_text,

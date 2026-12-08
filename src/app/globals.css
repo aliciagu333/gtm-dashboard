@@ -986,3 +986,60 @@ input:not([type]) {
   margin: var(--space-3) 0;
   list-style: none;
 }
+
+/* ---- BP-11: Today's manual path, the copied email, sending health ------------------------ */
+.manual-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.manual-item {
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.manual-item p,
+.manual-check h3 {
+  margin: 0 0 var(--space-2);
+}
+
+.manual-copy,
+.manual-reply,
+.manual-check {
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+
+.manual-copy-text {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  margin: 0;
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+}
+
+.manual-copy-text dt {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.manual-copy-text dd {
+  margin: 0 0 var(--space-2);
+}
+
+/* The copied email stays plain, selectable text with its line breaks (UI-57). */
+.manual-copy-body {
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.health-headline {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}

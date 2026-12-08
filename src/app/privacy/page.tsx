@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { PRIVACY_TEXT } from "@/lib/legal/privacy-text";
 
 // BP-09b (HELP.privacy): the plain-language privacy page, matching "Where your data lives" on /data.
-// Static: no client code, no network calls. BP-11 extends this same page for SEC-49.
+// Static: no client code, no network calls. BP-11 extends this same page for SEC-49: the
+// "Who processes your data" words come from the one shared copy in src/lib/legal/privacy-text.
 export const metadata: Metadata = { title: "Privacy · GTM dashboard" };
 
 export default function PrivacyPage() {
@@ -27,6 +29,15 @@ export default function PrivacyPage() {
             <strong>Your Google Drive</strong> keeps your backups, in a private app folder only this app can open.
           </li>
         </ul>
+      </section>
+
+      <section aria-labelledby="privacy-processors-h">
+        <h2 id="privacy-processors-h">Who processes your data</h2>
+        {PRIVACY_TEXT.split("\n\n").map((p) => (
+          <p className="wrap" key={p}>
+            {p}
+          </p>
+        ))}
       </section>
 
       <section aria-labelledby="privacy-anthropic-h">

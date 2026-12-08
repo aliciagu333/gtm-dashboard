@@ -22,6 +22,8 @@ import type { PgClient } from "@/lib/db/client";
 import type { GmailAdapter, GmailErrorCode, GmailMessage, MessageRef } from "./gmail";
 import { getMailbox, pauseMailbox, updateMailboxHealth, type MailboxRow } from "./mailbox";
 import { addressOf } from "./mime";
+import { detectOptOut } from "../compliance/optout";
+import { suppressIn } from "../suppression/suppress";
 
 export const CHECK_INTERVAL_MS = 60_000;
 export const BACKOFF_MIN_MS = 60_000;
@@ -215,6 +217,24 @@ async function storeReply(
       replyId,
       JSON.stringify({ folder, cancelled, source }),
     ]);
+    // GC-D6 / EM-71 (BP-11): opt-outs are caught here by code, never by AI, in Inbox and Spam
+    // alike, and processed in the same transaction as the reply. An auto-reply counts only when
+    // it carries the mailto link's fixed subject (a mail client's unsubscribe button).
+    const opt = detectOptOut({ subject: msg.headers.subject ?? "", body: msg.bodyText ?? msg.snippet ?? "" });
+    if (opt.optOut && (!auto.auto || opt.by === "subject")) {
+      const viaLink = opt.by === "subject";
+      const person = await tx.query<{ id: string }>(
+        "select id from people where workspace_id = $1 and lower(btrim(email)) = $2 order by created_at limit 1",
+        [m.workspaceId, from],
+      );
+      await tx.query(
+        `insert into opt_out_events (workspace_id, person_id, source, reply_id, received_at)
+         values ($1, $2, $3, $4, ${tsSql("$5")}) on conflict do nothing`,
+        [m.workspaceId, person.rows[0]?.id ?? null, viaLink ? "unsubscribe_link" : "reply", replyId, msg.internalDateMs],
+      );
+      const sup = await suppressIn(tx, m.workspaceId, { email: from }, viaLink ? "unsubscribe_link" : "reply_opt_out", { replyId, folder });
+      cancelled += sup.cancelledSends;
+    }
     return { replyId, cancelled };
   });
   if (!out.applied || !out.result) return null;
