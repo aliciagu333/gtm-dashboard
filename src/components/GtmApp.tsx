@@ -2197,7 +2197,7 @@ export function GtmApp({
               onChanged={() => void reloadMeetings()}
             />
           ) : null}
-          {firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
+          {storageReady && firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
           {storageReady && dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
           {storageReady && dbRef.current && wsIdRef.current ? (
             <ReviewDeck
