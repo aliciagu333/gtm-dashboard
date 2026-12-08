@@ -26,9 +26,8 @@ async function signInAgain(page: Page): Promise<void> {
 }
 
 test.describe("Founder-day smoke (BR-12)", () => {
-  test("a founder's day end to end, then a reload keeps everything", async ({ page, browserName }) => {
+  test("a founder's day end to end, then a reload keeps everything", async ({ page }) => {
     // @spec: prompts/BP-10-first-value.md "The founder-day smoke script (BR-12) on the fakes: sign in with Google → backup verified → setup → first value → review → approve → send to a test recipient (BP-12b completes the send leg; until then it stops at approval) → reload and confirm everything is still there"
-    test.skip(browserName === "firefox", "BP-10 runs the founder-day smoke on Chromium and WebKit");
     test.setTimeout(180_000);
     const clean = await go(page, "/");
 

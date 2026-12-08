@@ -3,7 +3,7 @@
 // founder-day smoke switched on, and the stage switch right after first value (D170).
 //
 // Module API these tests fix (BP-10):
-//   @/lib/first-value/run  FIRST_VALUE_TARGET = 3; PREVIEW_FOOTER = "added at setup"
+//   @/lib/first-value/run  FIRST_VALUE_TARGET = 3 (the placeholder footer is @/lib/compliance/footer PREVIEW_FOOTER, D433)
 //                          runFirstValue(db, ctx, { siteUrl, stage, nowMs: () => number, research: ResearchClient, sources: SourceReader,
 //                                                   model: Transport, onAccount?: (a: FirstValueAccount) => void, idempotencyId })
 //                            -> { accounts: FirstValueAccount[]; read: string[]; couldNotRead: Array<{ url; reason }>; message: string | null; budgetUsd: number }
@@ -22,7 +22,9 @@ import { ownerCtx, idem, count } from "../support/outreach";
 import { approveSequence } from "../support/seams";
 import { createFakeResearch, type ResearchWorld } from "../support/contracts/research";
 import { loadCompanies, hasFixture, loadFixture, fixtureResearch, fixtureModel, p90, FIVE_MINUTES_MS, type FakeClock } from "../first_value/harness";
-import { runFirstValue, firstValueView, FIRST_VALUE_TARGET, PREVIEW_FOOTER } from "@/lib/first-value/run";
+import { runFirstValue, firstValueView, FIRST_VALUE_TARGET } from "@/lib/first-value/run";
+// D433: the preview placeholder already exists as BP-07's PREVIEW_FOOTER (one definition, CC-09).
+import { PREVIEW_FOOTER } from "@/lib/compliance/footer";
 import { switchStage } from "@/lib/stage/actions";
 
 let db: Db | null = null;
@@ -55,7 +57,7 @@ async function runFixture(slug: string) {
 
 describe("BP-10 the 20-company benchmark on recorded fixtures (F-S1-06, D430)", () => {
   it("the benchmark set is 20 public companies across every stage, each with a recorded fixture", () => {
-    // @spec: prompts/BP-10-first-value.md "`tests/first_value/`: 20 public companies of different stages and industries (no private data), with recorded fixtures for CI"
+    // @spec: prompts/BP-10-first-value.md "`tests/first_value/`: 20 public companies of different stages and industries (no private data), recorded fixtures for CI"
     const cs = loadCompanies();
     expect(cs.length).toBe(20);
     expect(new Set(cs.map((c) => c.benchmarkStage))).toEqual(new Set(["pre_seed", "seed", "series_a_plus"]));
@@ -67,7 +69,7 @@ describe("BP-10 the 20-company benchmark on recorded fixtures (F-S1-06, D430)", 
     "p90 time to 3 ranked accounts with drafts is under 5 minutes, and 20 of 20 give 3 accounts or a plain reason; the first account arrives before the rest",
     { timeout: 300_000 },
     async () => {
-      // @spec: prompts/BP-10-first-value.md "Given each of the 20 benchmark companies When the recorded-fixture benchmark runs Then the 90th-percentile time to 3 ranked accounts with drafts is under 5 minutes"
+      // @spec: prompts/BP-10-first-value.md "Fixture benchmark, 20 companies: p90 time to 3 ranked accounts with drafts is under 5 minutes"
       const times: number[] = [];
       for (const c of loadCompanies()) {
         const r = await runFixture(c.slug);
@@ -87,7 +89,7 @@ describe("BP-10 the 20-company benchmark on recorded fixtures (F-S1-06, D430)", 
   );
 
   it("the live script prints its budget before anything else and refuses to start without the founder's own key", () => {
-    // @spec: prompts/BP-10-first-value.md "the live script prints its budget and refuses to start without the founder's key"
+    // @spec: prompts/BP-10-first-value.md "a live benchmark script that prints its hard budget first and refuses to start without the founder's own key (R37)"
     const script = path.join(ROOT, "tooling", "first-value-live.mjs");
     expect(existsSync(script)).toBe(true);
     const env = { ...process.env };
@@ -108,7 +110,7 @@ describe("BP-10 every reason is sourced (GC-F4)", () => {
     "every reason shown links to a recorded page that resolves and contains its quote, and there are at least 2 per account",
     { timeout: 300_000 },
     async () => {
-      // @spec: prompts/BP-10-first-value.md "Given every reason shown in first value Then its source URL resolves and the quote is on the page (F-S1-06, GC-F4)."
+      // @spec: prompts/BP-10-first-value.md "Every reason's source URL resolves and the quote is on the page (F-S1-06, GC-F4)."
       for (const c of loadCompanies()) {
         const r = await runFixture(c.slug);
         try {
@@ -130,11 +132,11 @@ describe("BP-10 every reason is sourced (GC-F4)", () => {
 
 describe("BP-10 preview drafts never send (F-S3-02 re-test)", () => {
   it("a first-value draft carries the placeholder footer and cannot be approved or queued", async () => {
-    // @spec: prompts/BP-10-first-value.md "Given a first-value draft When anyone tries to queue or approve it Then it is refused until the real footer exists (F-S3-02 re-test)."
+    // @spec: prompts/BP-10-first-value.md "Anyone trying to queue or approve a first-value draft is refused until the real footer exists (F-S3-02 re-test)."
     const slug = loadCompanies()[0].slug;
     const r = await runFixture(slug);
     db = r.db;
-    expect(PREVIEW_FOOTER).toBe("added at setup");
+    expect(PREVIEW_FOOTER).toContain("added at setup");
     const a = r.out.accounts[0];
     expect(a.draft.preview).toBe(true);
     expect(a.draft.footer).toContain(PREVIEW_FOOTER);
@@ -164,7 +166,7 @@ describe("BP-10 sites that can't be read (scope: slow, robots, one-page, service
   };
 
   it("a site that blocks robots: says what it could not read, and plainly why it found nothing", async () => {
-    // @spec: prompts/BP-10-first-value.md "Given a site that blocks robots or is a one-page site Then first value explains what it could and couldn't read and still shows what it found, or says plainly why it found nothing."
+    // @spec: prompts/BP-10-first-value.md "A site that blocks robots or is a one-page site: first value says what it could and could not read and still shows what it found, or says plainly why it found nothing."
     const url = "https://blocked.example.test";
     const r = await ctxRun({ searches: [], pages: [{ url, text: "", outcome: "blocked" }] }, url);
     expect(r.couldNotRead.map((x) => x.url)).toContain(url);
@@ -184,7 +186,7 @@ describe("BP-10 sites that can't be read (scope: slow, robots, one-page, service
 
 describe("BP-10 founder-day smoke is switched on (BR-12)", () => {
   it("the founder-day rung is activated by BP-10 and has a Playwright spec to run", () => {
-    // @spec: prompts/BP-10-first-value.md "Given the founder-day smoke Then it passes end to end on the production build and runs in every later `verify:full` (BR-12)."
+    // @spec: prompts/BP-10-first-value.md "The founder-day smoke passes end to end on the production build and runs in every later `verify:full`."
     const rungs = JSON.parse(readFileSync(path.join(ROOT, "tooling", "rungs.json"), "utf8")) as { rungs: Array<{ name: string; activatedBy?: string }> };
     const list = rungs.rungs;
     expect(list.find((r) => r.name === "founder-day")?.activatedBy).toBe("BP-10");
@@ -195,7 +197,7 @@ describe("BP-10 founder-day smoke is switched on (BR-12)", () => {
 
 describe("BP-10 stage switch right after first value (D170)", () => {
   it("after switching stage, every reason on screen is checked for the new stage; none is stale", async () => {
-    // @spec: prompts/BP-10-first-value.md "Given a founder who changes stage right after first value Then the shown accounts are re-ranked or re-checked for the new stage and no stale reason stays on screen (stage-switch re-check, D170)."
+    // @spec: prompts/BP-10-first-value.md "its extra Tier 2 hardening (stage-switch re-rank, slow sites, services company) moves to docs/HARDENING_BACKLOG.md and is dropped unless already passing"
     const c = loadCompanies().find((x) => x.benchmarkStage === "seed")!;
     const r = await runFixture(c.slug);
     db = r.db;

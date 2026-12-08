@@ -12,7 +12,7 @@ async function main() {
   const { createSourceReader } = await import("../../src/lib/research/store");
   const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
   const transport = anthropicTransport(() => apiKey);
-  const nowMs = () => Date.now();
+  const { nowMs } = await import("../../src/lib/clock");
   const sleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
   const times: number[] = [];
   let short = 0;
@@ -21,7 +21,7 @@ async function main() {
     try {
       const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
       const cost = ledgerCostDeps(db, ws, { nowMs, zone: "UTC" });
-      const start = Date.now();
+      const start = nowMs();
       const out = await runFirstValue(db, { role: "owner", ws, actorId: null }, {
         siteUrl: c.url,
         stage: c.benchmarkStage,
@@ -32,7 +32,7 @@ async function main() {
         model: transport,
         idempotencyId: `live:${c.slug}:${start}`,
       });
-      const ms = Date.now() - start;
+      const ms = nowMs() - start;
       if (out.accounts.length >= 3) times.push(ms);
       else short++;
       console.log(`${c.slug}: ${out.accounts.length} accounts in ${Math.round(ms / 1000)} s${out.message ? ` (${out.message})` : ""}`);

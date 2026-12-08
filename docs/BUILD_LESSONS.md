@@ -69,3 +69,4 @@
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - A tests-ahead branch names functions before the code exists; run the dup-exports rung on the merged tree first, since a tests-ahead name (BP-07 `checkSteps`) can clash with an earlier prompt's export (D392).
 - In the browser PGlite flushes to IndexedDB after every plain query: run a screen's batch of reads inside one read-only transaction, or a summary of a few accounts takes seconds (D414).
+- BP-10: a tests-ahead spec drafted before the earlier prompts landed can name controls that don't exist (founder-day typed into a button); run it once against the built app before writing code around it (D433).

@@ -28,12 +28,12 @@ import { callModelWithBudget, RunBudget } from "../cost/guarded";
 import { ledgerCostDeps } from "../research/client";
 import { createQuarantine } from "../compliance/qx";
 import { profileSite, type SiteFailure } from "../setup/profiler";
+import { PREVIEW_FOOTER } from "../compliance/footer";
 import type { ProfileFields } from "../setup/profile";
 
 export const FIRST_VALUE_TARGET = 3;
-/** The placeholder the preview shows where the real footer will go (F-S3-02). */
-export const PREVIEW_FOOTER = "added at setup";
-export const PREVIEW_FOOTER_LINE = `Footer (sender, postal address, privacy link, unsubscribe): ${PREVIEW_FOOTER}`;
+/** The placeholder the preview shows where the real footer will go: BP-07's setup placeholder (F-S3-02, D433). */
+export const PREVIEW_FOOTER_LINE = PREVIEW_FOOTER;
 /** The hard budget one first-value run may spend, shown before it starts (R37). */
 export const FIRST_VALUE_BUDGET_USD = 0.75;
 export const FIRST_VALUE_MAX_CALLS = 24;
