@@ -129,6 +129,9 @@ const DedupeQuestions = dynamic(
   () => import("./ds/DedupeQuestions").then((m) => m.DedupeQuestions),
   { ssr: false },
 );
+// BP-25: snooze/follow (account page) and research extras (Settings) load on their own (UI-92).
+const SnoozeFollow = dynamic(() => import("./research/SnoozeFollow").then((m) => m.SnoozeFollow), { ssr: false });
+const ResearchExtras = dynamic(() => import("./research/ResearchExtras").then((m) => m.ResearchExtras), { ssr: false });
 const NorthStarSettings = dynamic(
   () => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings),
   { ssr: false },
@@ -588,6 +591,7 @@ export function SettingsPage(p: SettingsPageProps) {
                 status={dedupeStatus}
                 onAnswer={onAnswerDedupe}
               />
+              {wsIdRef.current && dbRef.current ? <ResearchExtras db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
               {dbRef.current && wsIdRef.current ? (
                 <NorthStarSettings db={dbRef.current} ctx={ownerCtx()} />
               ) : null}
@@ -868,6 +872,8 @@ export function DataPage(p: DataPageProps) {
           {notice}
         </p>
       ) : null}
+      {/* BP-24 (D576): no export or delete in the sample. */}
+      {p.sample ? null : (
       <section id="your-data" aria-labelledby="your-data-h">
         <h2 id="your-data-h">Your data</h2>
         <p className="wrap">
@@ -887,6 +893,7 @@ export function DataPage(p: DataPageProps) {
           </p>
         ) : null}
       </section>
+      )}
       <p>
         <a href="/">Back to the app</a>
       </p>
@@ -1034,6 +1041,8 @@ export function MeetingsPage(p: MeetingsPageProps) {
 }
 
 export interface AccountsPageProps {
+  /** BP-25: accounts back from snooze this open. */
+  woken: string[];
   team: {
     ctx: import("@/lib/db/action").ActionContext;
     membershipId: string | null;
@@ -1136,6 +1145,14 @@ export function AccountsPage(p: AccountsPageProps) {
                 <StatusLine message="Loading your accounts…" />
               </>
             ) : (
+              <>
+              {p.woken.length ? (
+                <ul role="status" className="notice wrap" aria-label="Back from snooze">
+                  {p.woken.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              ) : null}
               <AccountsScreen
                 db={dbRef.current}
                 ws={accountsWs}
@@ -1160,6 +1177,7 @@ export function AccountsPage(p: AccountsPageProps) {
                   />
                 )}
               />
+              </>
             )
           ) : (
             <>
@@ -1200,6 +1218,9 @@ export function AccountsPage(p: AccountsPageProps) {
                   meetings={accountMeetings.lines}
                   onChanged={() => void reloadAccountMeetings()}
                 />
+              ) : null}
+              {ready && accountName && accountsWs && dbRef.current ? (
+                <SnoozeFollow db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} nowMs={nowMs} />
               ) : null}
               <p>
                 <a href="/accounts">Back to Accounts</a>

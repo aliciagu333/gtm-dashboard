@@ -35,6 +35,10 @@ test.describe("BP-24 sample workspace", () => {
       await waitForStorage(page);
       await expect(page.getByRole("region", { name: "Sample data" }), route).toBeVisible();
     }
+    // D576: the data page in the sample offers no backup, export, restore or delete.
+    await page.goto("/data");
+    await waitForStorage(page);
+    await expect(page.getByRole("button", { name: /back up|download|export|restore|delete/i })).toHaveCount(0);
     await page.goto("/accounts");
     await waitForStorage(page);
     await expect(page.getByText("Brightwell Support").first()).toBeVisible();

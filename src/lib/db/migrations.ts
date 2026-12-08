@@ -2120,6 +2120,83 @@ end
 $patch$;
 `;
 
+// v73 (BP-25, DATA_MODEL §3b, D580-D582, D586): research extras. Follows (one per account), champion
+// moves (personal data: each cites a source; never LinkedIn, which sources already refuse), the
+// free-source rate limits as settings (the database refuses a value above the published maximum:
+// Companies House 600 per 5 minutes = 120 a minute, EDGAR 10 a second = 600 a minute), founder
+// imports (users, waitlist, wins, losses), snooze-until-a-signal, top priority, and when the
+// watch-list refresher last checked an account. The disconfirming fields on account_hypotheses
+// (D583) belong with BP-06's table and land after it (D586).
+const RESEARCH_EXTRAS_V73 = `
+create table account_follows (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete cascade,
+  timing text not null check (timing in ('now', 'digest')),
+  created_at timestamptz not null default now(),
+  unique (account_id)
+);
+
+create table champion_moves (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_name text not null check (length(btrim(person_name)) between 1 and 300),
+  person_email_hash text check (person_email_hash is null or person_email_hash ~ '^[0-9a-f]{64}$'),
+  from_domain text,
+  to_domain text not null,
+  account_id uuid references accounts(id) on delete set null,
+  source_id uuid not null references sources(id) on delete restrict,
+  detected_by text not null check (detected_by in ('import', 'bounce', 'page')),
+  status text not null default 'new' check (status in ('new', 'confirmed', 'dismissed')),
+  decided_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index champion_moves_ws_status on champion_moves (workspace_id, status);
+
+create function _source_limit_max(h text) returns integer language sql immutable as $fn$
+  select case h
+    when 'api.company-information.service.gov.uk' then 120
+    when 'www.sec.gov' then 600
+    when 'sec.gov' then 600
+    when 'efts.sec.gov' then 600
+    when 'data.sec.gov' then 600
+    else 600 end
+$fn$;
+
+create table source_limits (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  host text not null check (host ~ '^[a-z0-9.-]+$'),
+  per_minute integer not null check (per_minute >= 1 and per_minute <= _source_limit_max(host)),
+  per_day integer check (per_day is null or per_day >= 1),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, host)
+);
+
+create table founder_imports (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null check (kind in ('users', 'waitlist', 'wins', 'losses')),
+  file_hash text not null,
+  rows_total integer not null default 0 check (rows_total >= 0),
+  rows_imported integer not null default 0 check (rows_imported >= 0),
+  rows_bad integer not null default 0 check (rows_bad >= 0),
+  rows_suppressed integer not null default 0 check (rows_suppressed >= 0),
+  imported_at timestamptz not null default now()
+);
+
+alter table accounts add column snooze_signal boolean not null default false;
+-- when the snooze began (a signal counts only if published after it) and when its signal fired
+alter table accounts add column snoozed_at timestamptz;
+alter table accounts add column snooze_fired timestamptz;
+alter table accounts add column top_priority_reason text check (top_priority_reason is null or top_priority_reason in ('champion_move', 'referral'));
+alter table accounts add column top_priority_at timestamptz;
+alter table accounts add column watch_checked_at timestamptz;
+-- a light row agent 1 found and nobody researched yet: a count and a paged search, not a list row
+alter table accounts add column universe_light boolean not null default false;
+create index accounts_ws_watch_checked on accounts (workspace_id, watch_checked_at nulls first) where status = 'watch';
+`;
+
 // v76 (BP-26, D590, D592, D595; DATA_MODEL §3c/§3d): sending and reply extras.
 // - tasks: one dated task per (kind, source_ref), so a re-run never doubles a task (not-now,
 //   no-show slots, out-of-office delegate, referral, re-engagement). draft_id points at the
@@ -3091,4 +3168,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
   { version: 76, name: "0076_sending_extras", sql: SENDING_EXTRAS_V76 },
   { version: 79, name: "0079_kit_pipeline_extras", sql: KIT_PIPELINE_EXTRAS_V79 },
+  { version: 73, name: "0073_research_extras", sql: RESEARCH_EXTRAS_V73 },
 ];

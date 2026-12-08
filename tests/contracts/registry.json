@@ -13,6 +13,8 @@
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|TRACKER)\\.",
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|FV)\\.",
     "^(KIT|ART|SLIP|WINLOSS|PATTERN)\\.",
+    "^ACCT\\.(snooze|unsnooze|follow|unfollow)(\\.|$)",
+    "^(EVID|GROUP|CHAMP)\\.",
     "^(WEEK|CMDK|TIP|REJECTED|DIFF|HEALTH)\\."
   ],
   "generatedFor": "BP-05b",
@@ -1981,6 +1983,20 @@
     {
       "id": "PATTERN.ack",
       "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SCALE.settings",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SCALE.settings.save",
+      "route": "/settings",
       "roles": [
         "owner"
       ]

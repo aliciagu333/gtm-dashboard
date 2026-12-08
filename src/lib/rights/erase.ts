@@ -80,6 +80,30 @@ export async function erasePersonRows(tx: Q, person: PersonRow, out?: { fileKeys
   if (name && has("evidence_claims", "claim_text", "quote")) {
     await run("delete from evidence_claims where claim_text ilike $1 or quote ilike $1", [`%${name}%`]);
   }
+  // BP-25 (D580): champion moves and founder-imported rows (sources with provenance founder_input)
+  // are personal data. Moves go first: they reference the founder row they were found in.
+  // They go before the snapshot masking below, which would hide the name and email they match on.
+  const email = person.email?.trim().toLowerCase() ?? "";
+  if (has("champion_moves", "person_name", "person_email_hash")) {
+    const hash = email ? await emailHash(tx, email) : null;
+    await run(
+      `delete from champion_moves where workspace_id = $1
+         and (($2 <> '' and lower(btrim(person_name)) = lower($2)) or ($3::text is not null and person_email_hash = $3))`,
+      [person.workspace_id, name, hash],
+    );
+  }
+  // A name shorter than 3 characters is too common to match on (it would take other people's rows).
+  const rowName = name.length >= 3 ? name : "";
+  if (has("sources", "provenance", "snapshot_text") && (rowName || email)) {
+    const founderRows = `select id from sources where workspace_id = $1 and provenance = 'founder_input'
+         and (($2 <> '' and position(lower($2) in lower(snapshot_text)) > 0)
+           or ($3 <> '' and position($3 in lower(snapshot_text)) > 0))`;
+    // Claims cite their source with on-delete-restrict: the claims on these rows go first.
+    if (has("evidence_claims", "source_id")) {
+      await run(`delete from evidence_claims where workspace_id = $1 and source_id in (${founderRows})`, [person.workspace_id, rowName, email]);
+    }
+    await run(`delete from sources where id in (${founderRows})`, [person.workspace_id, rowName, email]);
+  }
   // Stored public-page snapshots that name them (D569): masked in place, same length, so other
   // claims' quote offsets still hold; only under the erase flag (the WEB-32 freeze allows nothing else).
   if (has("sources", "snapshot_text", "workspace_id")) {
