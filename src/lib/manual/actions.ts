@@ -19,7 +19,7 @@ import { sendReadiness } from "../compliance/readiness";
 import { regionNotice, type Region } from "../compliance/region";
 import { OPT_OUT_LINE, optOutFooter, unsubscribeMailto } from "../compliance/optout";
 import { isSuppressedTarget } from "../suppression/check";
-import { reserveSlotTx } from "../send/caps";
+import { reserveManualSlotTx, reserveSlotTx } from "../send/caps";
 import { GATE_REASONS } from "../send/gate";
 import { manualCopiedSetting } from "./reminders";
 
@@ -241,10 +241,11 @@ export async function markSent(
       const step = await loadStep(tx, ctx.ws, a.stepId);
       if (step?.email && (await isSuppressedTarget(tx, { email: step.email }))) throw new ManualRefusal(MANUAL_MESSAGES.suppressed);
       const mailboxId = await manualMailbox(tx, ctx.ws, a.stepId);
-      if (mailboxId) {
-        const slot = await reserveSlotTx(tx, { mailboxId, nowMs: a.nowMs });
-        if (!slot.ok) throw new ManualRefusal(MANUAL_MESSAGES.overCap);
-      }
+      // Every email counts (GC-B2): with no mailbox it counts on the manual counter (D455).
+      const slot = mailboxId
+        ? await reserveSlotTx(tx, { mailboxId, nowMs: a.nowMs })
+        : await reserveManualSlotTx(tx, { ws: ctx.ws, founderEmail: await readFounderAddress(tx, ctx.ws), nowMs: a.nowMs });
+      if (!slot.ok) throw new ManualRefusal(MANUAL_MESSAGES.overCap);
       await tx.query("delete from settings_local where name = $1", [manualCopiedSetting(a.stepId)]);
       return { sentAtMs: a.nowMs };
     },

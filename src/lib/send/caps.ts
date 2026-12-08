@@ -173,6 +173,42 @@ export async function reserveSlotTx(tx: PgClient, a: { mailboxId: string; nowMs:
   return { ok: true, day };
 }
 
+/**
+ * A manual-path email with no connected mailbox (D455): it still counts (GC-B2). It takes a slot on
+ * a per-workspace "manual" counter capped at the ramp's start (no clean-day history without a
+ * mailbox, so the safe low cap) and on the founder's domain counter. No founder address known =
+ * refused (fail closed).
+ */
+export async function reserveManualSlotTx(tx: PgClient, a: { ws: string; founderEmail: string | null; nowMs: number }): Promise<Reservation> {
+  const domain = (a.founderEmail ?? "").trim().toLowerCase().split("@")[1] ?? "";
+  if (!domain) return refuse("domain");
+  const scopeId = `manual:${a.ws}`;
+  const day = capDay(a.nowMs, null);
+  const capRow = await tx.query<{ cap: number | null }>("select daily_cap as cap from sending_domains where domain = $1", [domain]);
+  const domainCap = Math.min(HARD_CAP, capRow.rows[0]?.cap ?? HARD_CAP);
+  await tx.query(
+    `insert into send_counters (scope, scope_id, day, count) values ('mailbox', $1, $3::date, 0), ('domain', $2, $3::date, 0)
+     on conflict (scope, scope_id, day) do nothing`,
+    [scopeId, domain, day],
+  );
+  const locked = await tx.query<{ scope: CapScope; count: number }>(
+    `select scope, count from send_counters
+      where day = $3::date and ((scope = 'mailbox' and scope_id = $1) or (scope = 'domain' and scope_id = $2))
+      order by case scope when 'mailbox' then 0 else 1 end
+      for update`,
+    [scopeId, domain, day],
+  );
+  const count = (sc: CapScope) => Number(locked.rows.find((r) => r.scope === sc)?.count ?? 0);
+  if (count("mailbox") >= RAMP.start) return refuse("mailbox");
+  if (count("domain") >= domainCap) return refuse("domain");
+  await tx.query(
+    `update send_counters set count = count + 1
+      where day = $3::date and ((scope = 'mailbox' and scope_id = $1) or (scope = 'domain' and scope_id = $2))`,
+    [scopeId, domain, day],
+  );
+  return { ok: true, day };
+}
+
 /** Reserve one email slot on the mailbox and its domain, atomically (DB-30). */
 export async function reserveSlot(db: Db, a: { mailboxId: string; nowMs: number }): Promise<Reservation> {
   const r = await db.writeOnce(idem(`send.reserve:${a.mailboxId}`), (tx) => reserveSlotTx(tx, a));
