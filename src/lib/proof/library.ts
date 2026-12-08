@@ -18,12 +18,12 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   named: "Name, logo and quote",
   logo: "Logo and quote, no name in text",
   anonymized: "Quote and number only, no name",
-  none: "Not for drafts",
+  none: "Not for emails",
 };
 const RANK: Record<string, number> = { none: 0, anonymized: 1, logo: 2, named: 3 };
 
 export const PROOF_MESSAGES = {
-  needPermission: "Pick what drafts may show for this customer.",
+  needPermission: "Pick what emails may show for this customer.",
   needMetric: "Add the outcome in a few words, for example \"cut onboarding from 3 weeks to 1\".",
   notFound: "That proof item isn't in this workspace.",
 } as const;

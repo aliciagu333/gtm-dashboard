@@ -28,7 +28,7 @@ const STAGES: Array<[string, string]> = [
 const OPEN = new Set(["discovery", "qualified", "evaluation", "proposal"]);
 const WON: Array<[string, string]> = [["clear_value", "Clear value for them"], ["price_fit", "The price fit"], ["champion", "A strong champion"], ["speed", "We moved fast"], ["other", "Other"]];
 const LOST: Array<[string, string]> = [["no_budget", "No budget"], ["no_need", "No real need"], ["bad_timing", "Bad timing"], ["chose_other", "Chose another option"], ["no_decision", "No decision"], ["not_a_fit", "Not a fit"], ["other", "Other"]];
-const PERMS: Array<[string, string]> = [["named", "Name, logo and quote"], ["logo", "Logo and quote, no name in text"], ["anonymized", "Quote and number only, no name"], ["none", "Not for drafts"]];
+const PERMS: Array<[string, string]> = [["named", "Name, logo and quote"], ["logo", "Logo and quote, no name in text"], ["anonymized", "Quote and number only, no name"], ["none", "Not for emails"]];
 const label = (s: string) => STAGES.find(([v]) => v === s)?.[1] ?? s;
 
 export function PipelineView({ db, ctx, nowMs, refreshKey }: { db: Db; ctx: ActionContext; nowMs: Clock; refreshKey: number }) {
@@ -237,7 +237,7 @@ function ProofLibrary({ db, ctx, nowMs, items, customer, onSaved }: { db: Db; ct
           <input id="proof-quote" value={quote} onChange={(e) => setQuote(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="proof-perm">What drafts may show</label>
+          <label htmlFor="proof-perm">What emails may show</label>
           <select id="proof-perm" value={perm} onChange={(e) => setPerm(e.target.value)}>
             <option value="">Pick one</option>
             {PERMS.map(([v, l]) => (
@@ -263,7 +263,7 @@ function ProofLibrary({ db, ctx, nowMs, items, customer, onSaved }: { db: Db; ct
               <PlainText>{p.customerName ?? "A customer"}</PlainText>: <PlainText>{p.outcomeMetric}</PlainText>
             </p>
             <div className="field">
-              <label htmlFor={`perm-${p.id.slice(0, 8)}`}>What drafts may show</label>
+              <label htmlFor={`perm-${p.id.slice(0, 8)}`}>What emails may show</label>
               <select id={`perm-${p.id.slice(0, 8)}`} data-contract="PROOF.permission" value={p.permission} onChange={(e) => void setPermission(p, e.target.value)}>
                 {PERMS.map(([v, l]) => (
                   <option key={v} value={v}>
