@@ -43,6 +43,9 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  *   8. a reply arrives (as BP-03e's check stores it): Today shows it under Needs you, the founder
  *      opens the reply card, reads their message and "We think they mean", and closes it with
  *      "Don't reply" (Undo offered); Settings shows "Sort replies with AI" off by default
+ * After BP-19, the weekly learning loop:
+ *   10. Today shows the Last week card (fixture learning: "last_week", a change running at canary
+ *      size); the founder presses Keep and the database holds the kept lesson and its decision
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
@@ -313,6 +316,23 @@ test.describe("founder journey", () => {
     await page.goto("/settings");
     await waitForStorage(page);
     await expect(page.getByRole("switch", { name: /sort replies with ai/i })).not.toBeChecked();
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("Last week card → Keep: the change is kept and the database records the decision (BP-19)", async ({ page }) => {
+    // 10: a change from last week is running at canary size; the founder keeps it from Today.
+    const cfg = { ...founder, setup: "complete", stage: "seed", learning: "last_week" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/", cfg);
+    await waitForStorage(page);
+    const card = page.getByRole("region", { name: /last week/i });
+    await expect(card.getByText(/did last week's change work/i)).toBeVisible();
+    await card.getByRole("button", { name: /^keep$/i }).click();
+    await expect(card.getByText(/kept/i).first()).toBeVisible();
+    const rows = await dbQuery<{ status: string }>(page, "select status from lessons where bucket = 'first_email_length'");
+    expect(rows.map((r) => r.status)).toEqual(["kept"]);
+    const decisions = await dbQuery<{ decision: string }>(page, "select decision from lesson_decisions");
+    expect(decisions.map((r) => r.decision)).toContain("keep");
+
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

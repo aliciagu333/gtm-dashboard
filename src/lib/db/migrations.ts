@@ -1197,6 +1197,104 @@ create trigger people_touch before update on people for each row execute functio
 create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
 `;
 
+// BP-19 (D540-D549): the learning loop. `lessons` holds every weekly finding and proposed change
+// (LEARNING §4) with its structured fields; the stored statement is never shown or emailed (the
+// sentence is rebuilt from the fields, LG-3). `lesson_decisions` records Keep / Undo / rollback /
+// rule-prompt choices. `learning_canaries` is the CT-W learning-canary store: at most one running
+// change per bucket (LG-4), never above 20% of sends. `learning_weeks` makes the weekly job run
+// once per week across tabs (D542). `learning_settings` holds the north-star target (F-S7-09).
+const LEARNING_V61 = `
+create table lessons (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  week text not null check (week ~ '^[0-9]{4}-W[0-9]{2}$'),
+  kind text not null check (kind in ('change','lesson','rule_prompt')),
+  statement text not null default '',
+  metric text not null check (metric ~ '^[a-z][a-z0-9_]{0,62}$'),
+  n integer not null check (n >= 0),
+  events integer not null check (events >= 0 and events <= n),
+  baseline_n integer check (baseline_n >= 0),
+  baseline_events integer check (baseline_events >= 0),
+  period_start timestamptz not null,
+  period_end timestamptz not null check (period_end > period_start),
+  verdict text not null check (verdict in ('too_early','directional','lesson')),
+  prob_better numeric check (prob_better between 0 and 1),
+  is_judgment boolean not null default false,
+  bucket text check (bucket ~ '^[a-z][a-z0-9_]{0,62}$'),
+  change jsonb check (change is null or jsonb_typeof(change) = 'object'),
+  rule_key text,
+  proposed_by text not null,
+  status text not null default 'proposed'
+    check (status in ('proposed','refused','canary','kept','undone','rolled_back','acted','dismissed')),
+  refusal_rule text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((status = 'refused') = (refusal_rule is not null)),
+  check (kind <> 'change' or bucket is not null)
+);
+create index lessons_ws_week on lessons (workspace_id, week);
+
+create table lesson_decisions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  lesson_id uuid not null references lessons(id) on delete restrict,
+  decision text not null check (decision in ('keep','undo','rollback','act','dismiss')),
+  actor_kind text not null check (actor_kind in ('user','system')),
+  actor_id text,
+  choice text,
+  reason text,
+  created_at timestamptz not null default now()
+);
+create index lesson_decisions_lesson on lesson_decisions (lesson_id);
+
+create table learning_canaries (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id text not null,
+  change_id text not null,
+  bucket text not null,
+  share numeric not null check (share > 0 and share <= 0.2),
+  approved_by text not null check (length(approved_by) > 0),
+  status text not null default 'running' check (status in ('running','kept','undone','rolled_back')),
+  reason text,
+  started_at timestamptz not null default now(),
+  ended_at timestamptz
+);
+create unique index learning_canaries_one_running on learning_canaries (workspace_id, bucket) where status = 'running';
+
+create table learning_weeks (
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  week text not null check (week ~ '^[0-9]{4}-W[0-9]{2}$'),
+  job text not null check (job in ('lessons','email')),
+  done_at timestamptz not null default now(),
+  primary key (workspace_id, week, job)
+);
+
+create table learning_settings (
+  workspace_id uuid primary key references workspaces(id) on delete restrict,
+  north_target numeric check (north_target is null or north_target > 0),
+  north_accounts integer check (north_accounts is null or north_accounts > 0),
+  updated_at timestamptz not null default now()
+);
+
+create trigger lessons_touch before update on lessons for each row execute function _set_updated_at();
+create trigger learning_settings_touch before update on learning_settings for each row execute function _set_updated_at();
+`;
+
+// BP-19 (D541): the allocator logs the arm on each sequence. BP-07 creates "sequences"
+// (version 19) and merges first (build_queue merges_after); the guard only keeps a branch
+// database without BP-07 opening.
+const SEQUENCE_ARMS_V62 = `
+do $do$
+begin
+  if to_regclass('sequences') is not null then
+    alter table sequences add column if not exists skeleton_id text;
+    alter table sequences add column if not exists arm_prob numeric check (arm_prob is null or (arm_prob > 0 and arm_prob <= 1));
+    alter table sequences add column if not exists canary boolean not null default false;
+  end if;
+end
+$do$;
+`;
+
 /**
  * BP-23 (D560, D565): notification preferences, data-rights requests and the erasure log.
  * erasure_log is append-only and holds only hashes (a value with "@" is refused); it is mirrored
@@ -2603,6 +2701,8 @@ export const MIGRATIONS: Migration[] = [
   { version: 94, name: "0094_shared_workspaces", sql: SHARED_V94 },
   { version: 97, name: "0097_agency", sql: AGENCY_V97 },
   { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
+  { version: 61, name: "0061_learning", sql: LEARNING_V61 },
+  { version: 62, name: "0062_sequence_arms", sql: SEQUENCE_ARMS_V62 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
