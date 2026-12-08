@@ -45,7 +45,7 @@ describe("BP-25 migrations: new tables and columns (D580)", () => {
     }
   });
 
-  it("adds the snooze, top-priority and none-found columns with safe defaults", async () => {
+  it("adds the snooze and top-priority columns with safe defaults", async () => {
     // @spec: docs/spec/DATA_MODEL.md "snooze_signal (bool, D582), top_priority_reason (champion_move / referral, D580) + top_priority_at"
     db = await openMemoryDb();
     const acc = await cols(db, "accounts");
@@ -53,10 +53,8 @@ describe("BP-25 migrations: new tables and columns (D580)", () => {
     for (const c of ["snoozed_until", "snooze_signal", "top_priority_reason", "top_priority_at"]) expect(byName[c], c).toBeDefined();
     expect(byName.snooze_signal.t).toBe("boolean");
     expect(String(byName.snooze_signal.dflt)).toMatch(/false/);
-    const hyp = Object.fromEntries((await cols(db, "account_hypotheses")).map((r) => [r.c, r]));
-    expect(hyp.against_none_found?.t).toBe("boolean");
-    expect(String(hyp.against_none_found?.dflt)).toMatch(/false/);
-    expect(hyp.against_none_note).toBeDefined();
+    // account_hypotheses.against_none_found / against_none_note (D583) are BP-06's table: they land
+    // with the disconfirming rule in BP-25's second part, after BP-06 and BP-09 merge (D586).
   });
 });
 
