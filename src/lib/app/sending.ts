@@ -103,6 +103,11 @@ export class SendingController {
     };
   }
 
+  /** The last operator-flag check (GC-I2), for the status strip (BP-12b); null = not read yet. */
+  operatorCheck(): OperatorCheck | null {
+    return this.operator;
+  }
+
   private async limit(mailboxId: string): Promise<{ cap: number; max: number } | null> {
     const r = await this.d.db.query<{ cap: number; clean: number }>("select daily_cap as cap, clean_days as clean from mailboxes where id = $1", [mailboxId]);
     if (!r.rows.length) return null;

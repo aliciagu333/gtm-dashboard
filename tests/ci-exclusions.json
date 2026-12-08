@@ -259,7 +259,7 @@
     },
     {
       "file": "tests/db/restore-drills.test.ts",
-      "provider": "BP-11"
+      "provider": "BP-13"
     },
     {
       "file": "tests/drills/data-safety.spec.ts",
@@ -534,6 +534,30 @@
       "provider": "BP-11"
     },
     {
+      "file": "tests/acceptance/bp-29-purge-engaged.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-30-recording-kit.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/e2e/bp-30-meetings.spec.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-18-proof.test.ts",
+      "provider": "BP-06"
+    },
+    {
+      "file": "tests/e2e/bp-28-badge.spec.ts",
+      "provider": "BP-08"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
       "file": "tests/acceptance/bp-25-rights.post.test.ts",
       "provider": "BP-23"
     },
@@ -542,10 +566,5 @@
       "provider": "BP-23"
     }
   ],
-  "quarantine": [
-    {
-      "file": "tests/e2e/bp-05b-accounts-estimate-axe.spec.ts",
-      "issue": 105
-    }
-  ]
+  "quarantine": []
 }

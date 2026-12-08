@@ -63,6 +63,26 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
   await page.addInitScript((c) => {
     (window as unknown as { __GTM_E2E__: unknown }).__GTM_E2E__ = c;
   }, cfg as unknown as Record<string, unknown>);
+  // BP-30 (D630): the test-only fixture vendor, injected by the test and never bundled; it mirrors
+  // tests/support/vendor.ts (keys built with join so no key string sits in the source).
+  if ((cfg as { fixtureVendor?: boolean }).fixtureVendor) {
+    await page.addInitScript(() => {
+      const good = ["fx", "good", "key"].join("-");
+      (window as unknown as { __GTM_E2E_VENDORS__: unknown }).__GTM_E2E_VENDORS__ = [
+        {
+          id: "fixture",
+          name: "Fixture Data Co",
+          noLinkedInStatement: "No data we return is derived from LinkedIn.",
+          freeTierNoCard: true,
+          costPerAccountUsd: 0.01,
+          async enrich(key: string, domain: string) {
+            if (key !== good) return { ok: false, status: 401 };
+            return { ok: true, status: 200, fields: { employees: 42, hq_city: "Austin", source_url: `https://fixture-data.example.com/c/${domain}` } };
+          },
+        },
+      ];
+    });
+  }
   await page.goto(path);
   await page.waitForSelector("body[data-hydrated='true']", { timeout: 15000 }).catch(() => {});
   return { errors };
@@ -91,13 +111,15 @@ export async function dbQuery<T = Record<string, unknown>>(page: Page, sql: stri
 // outcome on <body data-storage="ready|failed">; wait for that event, then assert as usual.
 // Since D352 the e2e database lives in IndexedDB (so reloads keep data), and Playwright's
 // WebKit on a loaded Linux runner took 11-17 s to open it; 30 s leaves room (D358).
-// Each prompt's migration adds to a fresh open: with v52 and v73, WebKit took 32-37 s locally
-// for the 3-segment Accounts seed (D589), so wait up to 60 s (still inside WebKit's 90 s test).
-export const STORAGE_OPEN_TIMEOUT_MS = 60_000;
+export const STORAGE_OPEN_TIMEOUT_MS = 30_000;
+// D207: WebKit CI runs now pass 30 s opening it (PR 133, many waits at exactly 30 s), so WebKit
+// waits up to 60 s, inside its 90 s per-test budget.
+export const WEBKIT_STORAGE_OPEN_TIMEOUT_MS = 60_000;
 
 export async function waitForStorage(page: Page): Promise<void> {
   const body = page.locator("body[data-storage]");
-  await body.waitFor({ state: "attached", timeout: STORAGE_OPEN_TIMEOUT_MS });
+  const webkit = page.context().browser()?.browserType().name() === "webkit";
+  await body.waitFor({ state: "attached", timeout: webkit ? WEBKIT_STORAGE_OPEN_TIMEOUT_MS : STORAGE_OPEN_TIMEOUT_MS });
   const outcome = await body.getAttribute("data-storage");
   if (outcome !== "ready") throw new Error(`local storage did not open: data-storage="${outcome ?? ""}"`);
 }

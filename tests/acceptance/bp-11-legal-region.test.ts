@@ -9,7 +9,7 @@
 //   @/lib/compliance/readiness sendReadiness(db, { ws, stepId }) -> { ok, blocks: Array<{ code, message, fixHref? }>, notice: "eu" | "uk" | null, pixel: false }
 //                                codes: legal_identity | first_touch_prefix | region_unknown | region_ca_no_proof | region_uk_sole_trader
 //   @/lib/compliance/region    regionForCountry(iso2) -> Region;  regionQuestion(name) -> "Where is {name}?";  REGION_OPTIONS
-//                              setPersonRegion(db, ctx, { personId, region, idempotencyId });  recordCaslProof(db, ctx, { personId, claimId, idempotencyId })
+//                              setRegionForPerson(db, ctx, { personId, region, idempotencyId });  recordCaslProof(db, ctx, { personId, claimId, idempotencyId })
 //   @/lib/legal/privacy-text   PRIVACY_TEXT, DATA_USE_NOTICE (rendered by the BP-09b /privacy page and the data-use notice)
 import { describe, it, expect, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
@@ -18,7 +18,7 @@ import { seedClaim } from "../support/bp11";
 import { saveLegalIdentity, legalIdentityStatus } from "@/lib/legal/identity";
 import { readSetupTracker } from "@/lib/setup/tracker";
 import { sendReadiness } from "@/lib/compliance/readiness";
-import { regionForCountry, regionQuestion, REGION_OPTIONS, setPersonRegion, recordCaslProof } from "@/lib/compliance/region";
+import { regionForCountry, regionQuestion, REGION_OPTIONS, setRegionForPerson, recordCaslProof } from "@/lib/compliance/region";
 import { PRIVACY_TEXT, DATA_USE_NOTICE } from "@/lib/legal/privacy-text";
 
 let db: Db | null = null;
@@ -189,7 +189,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
     expect(regionQuestion("Dana Reyes")).toBe("Where is Dana Reyes?");
     expect(REGION_OPTIONS.map((x) => x.label)).toEqual(["US", "UK", "EU", "Canada", "Other"]);
     const ctx = await ownerCtx(db!);
-    expect((await setPersonRegion(db!, ctx, { personId: o.people[0].id, region: "us", idempotencyId: idem("region") })).ok).toBe(true);
+    expect((await setRegionForPerson(db!, ctx, { personId: o.people[0].id, region: "us", idempotencyId: idem("region") })).ok).toBe(true);
     const p = await db!.query<{ region: string; src: string }>("select region, region_source as src from people where id = $1", [o.people[0].id]);
     expect(p.rows[0]).toEqual({ region: "us", src: "owner" });
     expect(await auditCount(db!, "region.set")).toBe(1);
@@ -201,7 +201,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
     const { o } = await readiness({ region: "unknown" });
     const ctx = await ownerCtx(db!);
     for (const region of ["unknown", "mars"]) {
-      expect((await setPersonRegion(db!, ctx, { personId: o.people[0].id, region: region as never, idempotencyId: idem("region") })).ok).toBe(false);
+      expect((await setRegionForPerson(db!, ctx, { personId: o.people[0].id, region: region as never, idempotencyId: idem("region") })).ok).toBe(false);
     }
   });
 });

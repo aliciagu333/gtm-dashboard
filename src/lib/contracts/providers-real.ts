@@ -8,16 +8,18 @@
 import type { PgClient } from "../db/client";
 import { provide, NOT_BUILT, NotBuiltError } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
-import { createSuppressor } from "../suppression/suppress";
-import { createDealsReader } from "../pipeline/deals";
-import { createMeetingsReader } from "../meetings/read";
-import { proofPolicy } from "../research/proof-policy";
 import type { Db } from "../db/open";
+import type { LearningCanary } from "./learning-canary";
+import { proofPolicy } from "../research/proof-policy";
 
 // BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
+const suppressorMod = () => import("../suppression/suppress");
+const dealsMod = () => import("../pipeline/deals");
+const meetingsMod = () => import("../meetings/read");
 const events = () => import("../learning/events");
 const legal = () => import("../compliance/legal-identity");
-import { createSendGateProvider, type GateDeps } from "../send/gate";
+import type { GateDeps } from "../send/gate";
+import type { SendGate } from "./send-gate";
 const approvalsRead = () => import("../approval/read");
 
 let registeredOnce = false;
@@ -52,6 +54,33 @@ export function registerRealProviders(): void {
   provide("suppression-check", {
     isSuppressed: async (ws, target) => (appDb ? createSuppressionChecker(appDb).isSuppressed(ws, target) : true),
   });
+  // BP-19 (LG-4, LG-5): the real canary; no database yet = the fail-closed default (nothing
+  // starts, share 0, every health check says roll back).
+  const off = NOT_BUILT["learning-canary"];
+  // Loaded on first use so the learning code stays out of every page's first-load bundle (UI-92).
+  const real = async (db: Db): Promise<LearningCanary> => (await import("../learning/canary")).createLearningCanary(db);
+  provide("learning-canary", {
+    start: (ws, change, share) => {
+      const db = writableDb();
+      return db ? real(db).then((c) => c.start(ws, change, share)) : off.start(ws, change, share);
+    },
+    share: (ws, bucket) => {
+      const db = writableDb();
+      return db ? real(db).then((c) => c.share(ws, bucket)) : off.share(ws, bucket);
+    },
+    // LG-5 thresholds (same rule as src/lib/learning/canary.ts shouldRollback; null = unknown).
+    shouldRollback: (h) =>
+      writableDb() === null
+        ? off.shouldRollback(h)
+        : (h.bounceRate !== null && h.bounceRate > 0.01) ||
+          (h.complaintRate !== null && h.complaintRate >= 0.001) ||
+          (h.ownerRejectRateDelta !== null && h.ownerRejectRateDelta >= 0.15) ||
+          (h.probWorse !== null && h.probWorse >= 0.9),
+    rollback: (ws, changeId, reason) => {
+      const db = writableDb();
+      return db ? real(db).then((c) => c.rollback(ws, changeId, reason)) : off.rollback(ws, changeId, reason);
+    },
+  });
   // BP-15: triaged replies (BP-19, BP-26); no database yet = no replies. Loaded on first use so
   // the reply modules stay out of the first-load bundle (UI-92).
   provide("reply-intents", {
@@ -77,22 +106,28 @@ export function registerRealProviders(): void {
     suppress: async (ws, target, reason) => {
       const db = writableDb();
       if (!db) throw new NotBuiltError("suppression-write");
-      await createSuppressor(db).suppress(ws, target, reason);
+      await (await suppressorMod()).createSuppressor(db).suppress(ws, target, reason);
     },
   });
   // BP-16: the meetings captured from booking emails; no database yet = no meetings.
   provide("meetings-read", {
-    between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
-    forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
+    between: async (ws, from, to) => (appDb ? (await meetingsMod()).createMeetingsReader(appDb).between(ws, from, to) : []),
+    forAccount: async (ws, accountId) => (appDb ? (await meetingsMod()).createMeetingsReader(appDb).forAccount(ws, accountId) : []),
   });
   // BP-17: the deals created when an outcome is confirmed as qualified; no database yet = no deals.
   provide("deals-read", {
-    open: async (ws) => (appDb ? createDealsReader(appDb).open(ws) : []),
-    forAccount: async (ws, accountId) => (appDb ? createDealsReader(appDb).forAccount(ws, accountId) : []),
+    open: async (ws) => (appDb ? (await dealsMod()).createDealsReader(appDb).open(ws) : []),
+    forAccount: async (ws, accountId) => (appDb ? (await dealsMod()).createDealsReader(appDb).forAccount(ws, accountId) : []),
   });
   // BP-12a (GC-A7, CC-20): the one send gate; no writable database or no gate deps = held, 0 room.
   const gateDeps = async () => (sendGateDeps ? await sendGateDeps() : null);
-  provide("send-gate", createSendGateProvider({ db: writableDb, deps: gateDeps }));
+  // The gate module loads on first use (UI-92: the home route's first-load JS stays within budget).
+  let gate: SendGate | null = null;
+  const sendGate = async (): Promise<SendGate> => (gate ??= (await import("../send/gate")).createSendGateProvider({ db: writableDb, deps: gateDeps }));
+  provide("send-gate", {
+    canSend: async (ws, item) => (await sendGate()).canSend(ws, item),
+    capLeftToday: async (ws, mailboxId) => (await sendGate()).capLeftToday(ws, mailboxId),
+  });
   // BP-09: approvals are read from the database; nothing is approved until it is open (fail closed).
   provide("approvals-read", {
     live: async (ws, subject) => (appDb ? (await approvalsRead()).createApprovalsReader(appDb).live(ws, subject) : null),

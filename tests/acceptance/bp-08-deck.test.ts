@@ -5,7 +5,7 @@ import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { seedDeck, channelHub } from "../support/queue";
 import { ownerCtx, wsOf, scriptedAgents, writerOutput, reviewerVerdict, T0 } from "../support/drafting";
-import { loadDeck, recordVerdict, SKIP_REASONS } from "@/lib/queue/deck";
+import { loadDeck, recordVerdict, DECK_SKIP_REASONS as SKIP_REASONS } from "@/lib/queue/deck";
 import { sendCapLeftToday } from "@/lib/queue/cap";
 import { saveKeySettings, getKeySettings } from "@/lib/queue/key-settings";
 import { dismissNudge, nudgeSeenUntil } from "@/lib/queue/nudge";

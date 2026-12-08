@@ -66,6 +66,8 @@ test.describe("First value (BP-10, F-S1-06)", () => {
     await waitForStorage(page);
     await expect(page.locator("[data-contract='FV.open']").first()).toBeVisible({ timeout: 30_000 });
     await page.locator("[data-contract='FV.continue']").click(); // @ctl:FV.continue
+    await page.waitForURL(/\/setup/); // a full page load: WebKit reopens the database slowly (D352)
+    await waitForStorage(page);
     // D433: the next setup step after first value is step 3 "Where you are" (SCREENS_SPEC §2); the
     // inbox and legal steps (BP-11) come later, so any of them counts as "the next setup step".
     await expect(page.getByRole("heading", { name: /where you are|inbox|email|legal/i }).first()).toBeVisible();
