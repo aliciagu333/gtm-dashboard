@@ -13,6 +13,7 @@ export type SignInCode =
   | "popup_blocked"
   | "scopes_missing"
   | "admin_blocked"
+  | "not_test_user"
   | "wrong_account"
   | "state_mismatch"
   | "token_error";
@@ -33,6 +34,8 @@ export const MESSAGES: Record<SignInCode, string> = {
   popup_blocked: "Your browser blocked the Google sign-in pop-up. Allow pop-ups for this site, then try again.",
   scopes_missing: "We need Drive access to keep your work safe. Allow it to continue, or try with sample data.",
   admin_blocked: "Your Google Workspace admin hasn't trusted this app yet. Here's a 2-minute guide to allow it.",
+  not_test_user:
+    "This app is still in Google's test phase, which allows up to 100 test users added by hand. Ask whoever runs this copy of the app to add your Google account, then try again.",
   wrong_account: "That's a different Google account than the one connected to this workspace. Sign in with {email}.",
   state_mismatch: "Sign-in couldn't be verified. Please start again.",
   token_error: "Google sign-in didn't complete. Please try again.",
@@ -65,6 +68,8 @@ export function interpretTokenResponse(resp: unknown, opts: InterpretOpts): Sign
   if (r.error) {
     const desc = String(r.error_description ?? r.error ?? "");
     if (r.error === "access_denied" && /admin|policy/i.test(desc)) return fail("admin_blocked");
+    // Unverified app in Google's testing phase: only the hand-edited test-user list may sign in (D642).
+    if (r.error === "access_denied" && /being tested|testers?\b|test users?/i.test(desc)) return fail("not_test_user");
     return fail("token_error");
   }
 
