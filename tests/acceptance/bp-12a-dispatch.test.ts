@@ -45,7 +45,7 @@ async function sendIdOf(db: Db, stepId: string): Promise<string> {
 
 describe("BP-12a canSend in front of the BP-03e outbox (GC-B6 re-test)", () => {
   it("Gmail accepts and the tab closes before saving: through the gate exactly one email exists and reconcile marks it sent", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given Gmail accepts and the tab closes before saving Then, through the gate, exactly one email exists and BP-03e's reconcile marks it sent (GC-B6 re-test)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Gmail accepts and the tab closes before saving: through the gate, exactly one email exists and BP-03e's reconcile marks it sent (GC-B6)."
     w = await gateWorld();
     w.rig.fake.failNext("messages.send", { kind: "accept_then_throw" });
     expect(await sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps())).toMatchObject({ result: "send_unknown" });
@@ -60,7 +60,7 @@ describe("BP-12a canSend in front of the BP-03e outbox (GC-B6 re-test)", () => {
   });
 
   it("a gate hold writes no sends row and takes no slot", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "any failed or UNKNOWN check keeps the item unsent with a named reason (fail closed, BR-10)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "If any check fails or is UNKNOWN, the item stays unsent and records a plain reason (fail closed, BR-10, CC-20)."
     w = await gateWorld();
     await w.rig.db.raw.query("update workspaces set paused_at = now(), paused_reason = 'owner'");
     expect(await sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps())).toEqual({ result: "held", check: "pauses", reason: GATE_REASONS.pauses });
@@ -70,7 +70,7 @@ describe("BP-12a canSend in front of the BP-03e outbox (GC-B6 re-test)", () => {
   });
 
   it("\"Send again\" on a send_unknown email is refused while canSend fails, and allowed once it passes", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "\"Send again\" on a send_unknown card is refused when canSend fails"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "\"Send again\" is refused when canSend fails"
     w = await gateWorld();
     w.rig.fake.failNext("messages.send", { kind: "throw" });
     expect(await sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps())).toMatchObject({ result: "send_unknown" });
@@ -119,7 +119,7 @@ describe("BP-12a canSend in front of the BP-03e outbox (GC-B6 re-test)", () => {
 
 describe("BP-12a races: two tabs and two devices (DB-30, DB-114)", () => {
   it("two tabs racing the same step: exactly one email", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given two tabs and two simulated devices racing for the last slot of the day Then exactly one send happens (DB-30, DB-114)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Two tabs and two simulated devices racing for the last slot: exactly one send (DB-30, DB-114)."
     w = await gateWorld();
     const [a, b] = await Promise.all([sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps()), sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps())]);
     expect([a.result, b.result].filter((x) => x === "sent").length).toBe(1);
@@ -128,7 +128,7 @@ describe("BP-12a races: two tabs and two devices (DB-30, DB-114)", () => {
   });
 
   it("two tabs racing two steps for the last slot of the day: exactly one sends, the other waits at the cap", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given two tabs and two simulated devices racing for the last slot of the day Then exactly one send happens (DB-30, DB-114)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Two tabs and two simulated devices racing for the last slot: exactly one send (DB-30, DB-114)."
     w = await gateWorld({ people: twoPeople, steps: two });
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 9);
     const rs = await Promise.all(w.o.steps.map((s) => sendStep(w!.rig.db, { stepId: s.id }, w!.deps())));
@@ -192,7 +192,7 @@ describe("BP-12a reservation property (DB-30, CC-04)", () => {
     "10,000 random workloads against the pure reservation: no mailbox, domain, ramp or 30 cap is ever exceeded, and no slot is refused while both have room",
     { timeout: 120_000 },
     () => {
-      // @spec: prompts/BP-12a-send-gate-outbox.md "The 10,000 runs go against the pure reservation function"
+      // @spec: prompts/BP-12a-send-gate-outbox.md "Run against the pure reservation function"
       fc.assert(
         fc.property(scenario, (s) => {
           let state = initial(s);
@@ -222,7 +222,7 @@ describe("BP-12a reservation property (DB-30, CC-04)", () => {
     "the same workloads against the real PGlite counters, two tabs at once, in batches of at least 500: totals match the pure model and no cap is broken",
     { timeout: 240_000 },
     async () => {
-      // @spec: prompts/BP-12a-send-gate-outbox.md "the same sequences against the real PGlite counters in batches of at least 500, with the test timeout declared in the test so it cannot flake under full-ladder load (D450)"
+      // @spec: prompts/BP-12a-send-gate-outbox.md "plus the same sequences on the real PGlite counters in batches of at least 500, with the timeout declared in the test (D450)."
       const samples = fc.sample(scenario, { numRuns: 3, seed: 1207 });
       for (const s of samples) {
         w = await gateWorld();

@@ -16,10 +16,11 @@ describe("JOB-01 retry does not rerun the send", () => {
     w = await gateWorld();
     await w.rig.db.raw.query(`
       create function _boom() returns trigger language plpgsql as $fn$ begin
-        if new.status = 'sent' then raise exception 'disk full'; end if; return new; end $fn$;
-      create trigger boom before update on sends for each row execute function _boom();`);
+        if new.status = 'sent' then raise exception 'disk full'; end if; return new; end $fn$`);
+    await w.rig.db.raw.query("create trigger boom before update on sends for each row execute function _boom()");
     await sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps()).catch(() => undefined);
-    await w.rig.db.raw.query("drop trigger boom on sends; drop function _boom();");
+    await w.rig.db.raw.query("drop trigger boom on sends");
+    await w.rig.db.raw.query("drop function _boom()");
     expect(w.rig.fake.sendCount()).toBe(1);
     for (let i = 0; i < 3; i++) await sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps()).catch(() => undefined);
     expect(w.rig.fake.sendCount()).toBe(1);

@@ -34,7 +34,7 @@ const allPass = () => Object.fromEntries(GATE_ORDER.map((c) => [c, PASS])) as Re
 
 describe("BP-12a gate order is one list in code, matching GUARDRAILS_CODE (CC-04, CC-20)", () => {
   it("GATE_ORDER is the prompt's order: operator flag first, then GUARDRAILS' kill switch … send window", () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "`canSend(item)` in the GUARDRAILS_CODE order (operator status flag via BP-09b's `src/lib/ops/operator-status.ts`, then kill switch → pauses → sending lock + send session + backup verified in 24 h → Owner identity (signed-in founder) → approval content hash → suppression → account stopped or new reply → open reply check → reply capture → legal identity and footer → email valid → region → domain authentication and health → cap → send window)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "The operator status flag (`src/lib/ops/operator-status.ts`, BP-09b) comes first, and the `sending_device` check (sending lock + send session + backup verified in 24 h, GC-A7) sits right after pauses, as in the tests-ahead gate."
     expect([...GATE_ORDER]).toEqual([
       "operator",
       "kill_switch",
@@ -113,7 +113,7 @@ describe("BP-12a every input fails closed (CC-20)", () => {
     "send_window",
   ] as const) {
     it(`"${check}" returning UNKNOWN, or throwing, keeps the item unsent with that check's reason`, async () => {
-      // @spec: prompts/BP-12a-send-gate-outbox.md "Given each canSend input returning UNKNOWN in turn Then the item stays unsent with that check's plain reason (CC-20)"
+      // @spec: prompts/BP-12a-send-gate-outbox.md "Each canSend input returning UNKNOWN in turn leaves the item unsent with that check's plain reason (CC-20)."
       const unknown = await runGate({ ...allPass(), [check]: () => ({ pass: "unknown" as const }) });
       expect(unknown).toEqual({ ok: false, check, reason: GATE_REASONS[check], unknown: true });
       const thrown = await runGate({
@@ -148,10 +148,11 @@ describe("BP-12a canSend against the database (each check: pass and fail)", () =
     const row = await w.rig.db.query<{ reason: string | null }>("select blocked_reason as reason from sequence_steps where id = $1", [w.o.steps[0].id]);
     expect(row.rows[0].reason).toBe(GATE_REASONS[expected]);
     expect(w.rig.fake.sendCount()).toBe(0);
+    return r;
   }
 
   it("the passing world passes, and stores no blocked reason", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Every email passes one `canSend()` gate"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Nothing goes out unless every rule says yes at that moment"
     w = await gateWorld();
     expect(await canSend(w.rig.db, { stepId: w.o.steps[0].id }, w.deps())).toEqual({ ok: true });
     const row = await w.rig.db.query<{ reason: string | null }>("select blocked_reason as reason from sequence_steps where id = $1", [w.o.steps[0].id]);
@@ -159,7 +160,7 @@ describe("BP-12a canSend against the database (each check: pass and fail)", () =
   });
 
   it("operator flag off fails first, with the operator's own message (GC-I2 re-test)", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given the operator status flag set to off Then canSend fails with the operator message (GC-I2 re-test)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Operator status flag off: canSend fails with the operator message (GC-I2)."
     w = await gateWorld();
     const r = await canSend(w.rig.db, { stepId: w.o.steps[0].id }, w.deps({ operator: OPERATOR_OFF(T0), backup: { lastVerifiedAtMs: null, pendingUpload: false } }));
     expect(r).toMatchObject({ ok: false, check: "operator" });
@@ -169,80 +170,81 @@ describe("BP-12a canSend against the database (each check: pass and fail)", () =
   });
 
   it("workspace kill switch, workspace pause and mailbox pause each block", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Pause and kill-switch flags are read from the primary database here"
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update workspaces set paused_at = now(), paused_reason = 'kill'")), "kill_switch");
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Pause and kill flags are read from the primary database"
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update workspaces set paused_at = now(), paused_reason = 'kill'")), "kill_switch")).toMatchObject({ ok: false });
     await w!.rig.db.close();
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update workspaces set paused_at = now(), paused_reason = 'owner'")), "pauses");
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update workspaces set paused_at = now(), paused_reason = 'owner'")), "pauses")).toMatchObject({ ok: false });
     await w!.rig.db.close();
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update mailboxes set paused_reason = 'owner'")), "pauses");
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update mailboxes set paused_reason = 'owner'")), "pauses")).toMatchObject({ ok: false });
   });
 
   it("no session, lock on another device, or a backup older than 24 h each block at the device check", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Only the device holding the sending lock (BP-01b) sends, only inside a send session (BP-03e), and only with a verified backup in the last 24 h"
-    await blockedBy(async () => ({ session: null }), "sending_device");
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Only the device holding the sending lock (BP-01b) sends, only inside a send session (BP-03e)."
+    expect(await blockedBy(async () => ({ session: null }), "sending_device")).toMatchObject({ ok: false });
     await w!.rig.db.close();
-    await blockedBy(async () => ({ lease: lease(OTHER_DEVICE, T0) }), "sending_device");
+    expect(await blockedBy(async () => ({ lease: lease(OTHER_DEVICE, T0) }), "sending_device")).toMatchObject({ ok: false });
     await w!.rig.db.close();
-    await blockedBy(async () => ({ backup: { lastVerifiedAtMs: T0 - 25 * HOUR, pendingUpload: false } }), "sending_device");
+    expect(await blockedBy(async () => ({ backup: { lastVerifiedAtMs: T0 - 25 * HOUR, pendingUpload: false } }), "sending_device")).toMatchObject({ ok: false });
   });
 
   it("a signed-in account that is not the Owner's mailbox blocks at the owner check", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Owner identity (signed-in founder)"
-    await blockedBy(async () => ({ signedInEmail: "someone.else@example.com" }), "owner");
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Owner seat and sign-off → Owner away"
+    expect(await blockedBy(async () => ({ signedInEmail: "someone.else@example.com" }), "owner")).toMatchObject({ ok: false });
   });
 
   it("a body changed after approval blocks at the approval check (content hash)", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "approval content hash"
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update message_bodies set body = body || ' P.S. one more thing' where step_id = $1", [x.o.steps[0].id])), "approval");
+    // @spec: prompts/BP-12a-send-gate-outbox.md "approval (content hash)"
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update message_bodies set body = body || ' P.S. one more thing' where step_id = $1", [x.o.steps[0].id])), "approval")).toMatchObject({ ok: false });
   });
 
   it("a suppressed recipient blocks at the suppression check", async () => {
     // @spec: prompts/BP-12a-send-gate-outbox.md "→ suppression →"
-    await blockedBy(async (x) => void (await createSuppressor(x.rig.db).suppress(x.rig.ws, { email: x.o.people[0].email }, "reply_opt_out")), "suppression");
+    expect(await blockedBy(async (x) => void (await createSuppressor(x.rig.db).suppress(x.rig.ws, { email: x.o.people[0].email }, "reply_opt_out")), "suppression")).toMatchObject({ ok: false });
   });
 
   it("a human reply from the account after approval blocks at the account check", async () => {
     // @spec: prompts/BP-12a-send-gate-outbox.md "account stopped or new reply"
-    await blockedBy(async (x) => {
+    const r = await blockedBy(async (x) => {
       await x.rig.db.raw.query(
         `insert into replies (workspace_id, person_id, account_id, gmail_message_id, thread_id, from_address, received_at, source)
          values ($1, $2, $3, 'r-1', 't-1', $4, now(), 'gmail_check')`,
         [x.rig.ws, x.o.people[0].id, x.o.accountId, x.o.people[0].email],
       );
     }, "account_stopped");
+    expect(r).toMatchObject({ ok: false });
   });
 
   it("reply capture older than 5 minutes blocks with \"Replies not checked\" (EM-31 re-test)", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "→ reply capture →"
-    await blockedBy(async (x) => ({ nowMs: x.rig.clock.now + 6 * 60_000 }), "reply_capture");
+    // @spec: prompts/BP-12a-send-gate-outbox.md "reply capture healthy"
+    expect(await blockedBy(async (x) => ({ nowMs: x.rig.clock.now + 6 * 60_000 }), "reply_capture")).toMatchObject({ ok: false });
     expect(GATE_REASONS.reply_capture).toMatch(/replies not checked/i);
   });
 
   it("missing legal identity, an invalid email, an unknown region and a failing domain each block at their check", async () => {
     // @spec: prompts/BP-12a-send-gate-outbox.md "legal identity and footer → email valid → region → domain authentication and health"
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("delete from legal_identity")), "legal_footer");
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("delete from legal_identity")), "legal_footer")).toMatchObject({ ok: false });
     await w!.rig.db.close();
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update people set email_status = 'invalid' where id = $1", [x.o.people[0].id])), "email_valid");
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update people set email_status = 'invalid' where id = $1", [x.o.people[0].id])), "email_valid")).toMatchObject({ ok: false });
     await w!.rig.db.close();
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update people set region = 'unknown' where id = $1", [x.o.people[0].id])), "region");
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update people set region = 'unknown' where id = $1", [x.o.people[0].id])), "region")).toMatchObject({ ok: false });
     await w!.rig.db.close();
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update sending_domains set dkim = 'fail' where domain = $1", [FOUNDER_DOMAIN])), "domain");
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update sending_domains set dkim = 'fail' where domain = $1", [FOUNDER_DOMAIN])), "domain")).toMatchObject({ ok: false });
   });
 
   it("a domain whose halt flag is set stops every mailbox on it at the next check (F-S4-19)", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given a domain whose halt flag is set (fixture) Then every mailbox on it stops within one cycle (F-S4-19)"
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update sending_domains set halted_at = now() where domain = $1", [FOUNDER_DOMAIN])), "domain");
+    // @spec: prompts/BP-12a-send-gate-outbox.md "A domain halt flag (fixture) stops every mailbox on it within one cycle (F-S4-19)."
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update sending_domains set halted_at = now() where domain = $1", [FOUNDER_DOMAIN])), "domain")).toMatchObject({ ok: false });
   });
 
   it("a step that is not approved (Undo before the first send) is refused (UI-43 re-test)", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "approval content hash"
-    await blockedBy(async (x) => void (await x.rig.db.raw.query("update approvals set undone_at = now()")), "approval");
+    // @spec: prompts/BP-12a-send-gate-outbox.md "approval (content hash)"
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update approvals set undone_at = now()")), "approval")).toMatchObject({ ok: false });
   });
 });
 
 describe("BP-12a \"Nothing can send yet\" (GC-A7, DB-113, DB-114)", () => {
   it("names each missing precondition: Gmail, a verified backup in 24 h, legal identity, the sending lock here", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given no verified backup in the last 24 h, or the sending lock on another device, or no legal identity When an item is due Then nothing sends and \"Nothing can send yet\" names the missing item (GC-A7, DB-113, DB-114)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "No verified backup in 24 h, or the sending lock on another device, or no legal identity: nothing sends and \"Nothing can send yet\" names the missing item (GC-A7, DB-113, DB-114)."
     db = await openMemoryDb();
     const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
     const b = await sendBlockers(db, { ws, deviceId: "laptop", lease: lease(OTHER_DEVICE, T0), backup: { lastVerifiedAtMs: null, pendingUpload: false }, nowMs: T0 });
@@ -251,7 +253,7 @@ describe("BP-12a \"Nothing can send yet\" (GC-A7, DB-113, DB-114)", () => {
   });
 
   it("with everything in place there is nothing to list", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "\"Nothing can send yet\" while any precondition is missing"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "the \"Nothing can send yet\" blocker names the missing item"
     w = await gateWorld();
     const d = w.deps();
     expect(await sendBlockers(w.rig.db, { ws: w.rig.ws, deviceId: d.deviceId, lease: d.lease, backup: d.backup, nowMs: d.nowMs })).toEqual([]);

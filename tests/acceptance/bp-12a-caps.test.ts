@@ -33,13 +33,13 @@ const people = (n: number) => Array.from({ length: n }, (_, i) => ({ email: i ==
 
 describe("BP-12a ramp (GC-B1, CC-04)", () => {
   it("starts at 10 and adds 5 every 3 clean days up to 30", () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "ramp 10 → +5 every 3 clean days → 30"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "It starts at 10 and adds 5 every 3 clean days."
     expect(RAMP).toEqual({ start: 10, step: 5, everyDays: 3, max: 30 });
     expect([0, 1, 2, 3, 5, 6, 9, 11, 12, 13, 100].map(rampCap)).toEqual([10, 10, 10, 15, 15, 20, 25, 25, 30, 30, 30]);
   });
 
   it("day 1: send #11 waits at the cap check, and nothing reaches Gmail", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given day 1 of a mailbox When send #11 is due Then it waits"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Day 1 of a mailbox: send #11 waits"
     w = await gateWorld();
     expect(await mailboxCap(w.rig.db, w.rig.mailboxId)).toBe(10);
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 10);
@@ -50,7 +50,7 @@ describe("BP-12a ramp (GC-B1, CC-04)", () => {
   });
 
   it("day 1: send #10 goes, and counts once on the mailbox and once on the domain", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "atomic mailbox and domain counters (GC-B1, GC-B3, GC-J5)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "`reserve_and_send()`: atomic mailbox and domain counters"
     w = await gateWorld();
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 9);
     await setCount(w.rig, "domain", FOUNDER_DOMAIN, TODAY, 9);
@@ -61,7 +61,7 @@ describe("BP-12a ramp (GC-B1, CC-04)", () => {
   });
 
   it("a mailbox at 30 for the day (Gmail and manual sends counted together): send #31 waits", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given a mailbox at 30 for the day (Gmail and manual sends counted together) When send #31 is due Then it waits (GC-B1, F-S4-04)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "a mailbox at 30 for the day (Gmail and manual together): #31 waits (GC-B1, F-S4-04)"
     w = await gateWorld();
     await setRamp(w.rig, 12);
     expect(await mailboxCap(w.rig.db, w.rig.mailboxId)).toBe(30);
@@ -71,14 +71,14 @@ describe("BP-12a ramp (GC-B1, CC-04)", () => {
   });
 
   it("the counters use the mailbox's own day, not UTC's", () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "no carry-over of unused cap"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "GC-J5: the daily cap carries no unused sends over"
     // 2026-12-08 05:00Z is still 2026-12-07 (21:00) in Los Angeles.
     expect(capDay(Date.parse("2026-12-08T05:00:00Z"), "America/Los_Angeles")).toBe(TODAY);
     expect(capDay(Date.parse("2026-12-08T08:00:00Z"), "America/Los_Angeles")).toBe(TOMORROW);
   });
 
   it("a health pause restarts the ramp at 10 (GC-B1, GC-B3)", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given a health pause Then the ramp restarts at 10 (GC-B1, GC-B3)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "A health pause restarts the ramp at 10 (GC-B1, GC-B3)."
     w = await gateWorld();
     await setRamp(w.rig, 12);
     await w.rig.db.raw.query("insert into health_events (workspace_id, scope, scope_id, metric, value, action) values ($1, 'domain', $2, 'complaint_rate', 0.002, 'pause')", [
@@ -91,7 +91,7 @@ describe("BP-12a ramp (GC-B1, CC-04)", () => {
 
 describe("BP-12a every email counts, LinkedIn does not (GC-B2)", () => {
   it("29 sends and 1 reply today: a follow-up that is due waits", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given 29 sends and 1 reply today When a follow-up is due Then it waits (GC-B2)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "29 sends and 1 reply today: a due follow-up waits (GC-B2)."
     w = await gateWorld();
     await setRamp(w.rig, 12);
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 29);
@@ -102,7 +102,7 @@ describe("BP-12a every email counts, LinkedIn does not (GC-B2)", () => {
   });
 
   it("a LinkedIn step never takes an email slot", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "every email counted including replies and Mark sent, LinkedIn not (GC-B2)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "GC-B2: every email counts (first touches, follow-ups, replies, manual \"Mark sent\"). LinkedIn does not."
     w = await gateWorld({ steps: [{ channel: "linkedin_connect_note", dayOffset: 0 }, { channel: "email", dayOffset: 0 }] });
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 9);
     const li = await canSend(w.rig.db, { stepId: w.o.steps[0].id }, w.deps());
@@ -113,11 +113,12 @@ describe("BP-12a every email counts, LinkedIn does not (GC-B2)", () => {
 
 describe("BP-12a manual Mark sent passes the same caps (F-S4-01, JOB-41, JOB-42)", () => {
   it("day 1 on the manual path with 10 marked sent: Mark sent on #11 is refused with \"Today's limit reached, send tomorrow\"", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given a manual-path mailbox on day 1 with 10 items marked sent When the Owner presses \"Mark sent\" on #11 Then it is refused with \"Today's limit reached, send tomorrow\" (F-S4-01, JOB-41)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Manual-path mailbox on day 1 with 10 items marked sent: \"Mark sent\" on #11 is refused with \"Today's limit reached, send tomorrow\" (F-S4-01, JOB-41)."
     w = await gateWorld({ people: people(2), steps: firstOnly(2) });
     const ctx = await ownerCtx(w.rig.db);
     expect((await chooseSendMode(w.rig.db, ctx, { mode: "manual", idempotencyId: idem("mode") })).ok).toBe(true);
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 9);
+    await setCount(w.rig, "domain", FOUNDER_DOMAIN, TODAY, 9);
     const now = w.rig.clock.now;
     expect((await copyEmail(w.rig.db, ctx, { stepId: w.o.steps[0].id, idempotencyId: idem("copy"), nowMs: now })).ok).toBe(true);
     expect((await markSent(w.rig.db, ctx, { stepId: w.o.steps[0].id, idempotencyId: idem("sent"), nowMs: now })).ok).toBe(true);
@@ -136,7 +137,7 @@ describe("BP-12a manual Mark sent passes the same caps (F-S4-01, JOB-41, JOB-42)
 
 describe("BP-12a domain counting and no rotation (GC-B3, GC-B4, GC-J5, F-S4-19)", () => {
   it("a second mailbox on the same domain starts its own ramp at 10", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given a second mailbox on the same domain on its day 1 Then its cap is 10"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "A second mailbox on the same domain on its day 1 has cap 10"
     w = await gateWorld();
     await setRamp(w.rig, 12);
     const second = await addMailbox(w.rig, "sam@example.com");
@@ -145,7 +146,7 @@ describe("BP-12a domain counting and no rotation (GC-B3, GC-B4, GC-J5, F-S4-19)"
   });
 
   it("two mailboxes on one domain at 15 each: send #31 on the domain waits", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given two mailboxes on one domain at 15 each When send #31 on the domain is due Then it waits (GC-B3, GC-J5)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "two mailboxes on one domain at 15 each: send #31 on the domain waits (GC-B3, GC-J5)."
     w = await gateWorld();
     await setRamp(w.rig, 12);
     const second = await addMailbox(w.rig, "sam@example.com", { cleanDays: 12 });
@@ -159,7 +160,7 @@ describe("BP-12a domain counting and no rotation (GC-B3, GC-B4, GC-J5, F-S4-19)"
   });
 
   it("a domain cap set lower than 30 is the domain's limit", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Domain guards (F-S4-19): counting per sending domain"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "GC-B3: volume is also counted per sending domain."
     w = await gateWorld();
     await w.rig.db.raw.query("update sending_domains set daily_cap = 5 where domain = $1", [FOUNDER_DOMAIN]);
     await setCount(w.rig, "domain", FOUNDER_DOMAIN, TODAY, 5);
@@ -167,7 +168,7 @@ describe("BP-12a domain counting and no rotation (GC-B3, GC-B4, GC-J5, F-S4-19)"
   });
 
   it("mailbox A at its cap: its item waits and is never sent from mailbox B", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given mailbox A at its cap When its item is due Then it is never sent from mailbox B (GC-B4)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "Mailbox A at its cap: its item is never sent from mailbox B (GC-B4)."
     w = await gateWorld();
     const b = await addMailbox(w.rig, "sam@example.com", { cleanDays: 12 });
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 10);
@@ -181,7 +182,7 @@ describe("BP-12a domain counting and no rotation (GC-B3, GC-B4, GC-J5, F-S4-19)"
   });
 
   it("a sequence with no mailbox pinned is held, never given one at send time", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "sequences pinned to one mailbox (GC-B4)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "GC-B4: no rotation. A sequence is pinned to one mailbox; if it is capped or paused, items wait."
     w = await gateWorld();
     await w.rig.db.raw.query("update sequences set mailbox_id = null where id = $1", [w.o.sequenceId]);
     expect(await sendStep(w.rig.db, { stepId: w.o.steps[0].id }, w.deps())).toMatchObject({ result: "held" });
@@ -189,7 +190,7 @@ describe("BP-12a domain counting and no rotation (GC-B3, GC-B4, GC-J5, F-S4-19)"
   });
 
   it("a domain pause stops every mailbox on it, like the halt flag", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "a domain halt flag stops every mailbox on it within one cycle"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "A domain halt flag stops every mailbox on it within one cycle (F-S4-19)."
     w = await gateWorld();
     const b = await addMailbox(w.rig, "sam@example.com");
     const o2 = await seedOutreach(w.rig.db, { approve: true, mailboxId: b, company: "Beta", domain: "beta.example", people: [{ email: "lee@example.com" }] });
@@ -211,7 +212,7 @@ describe("BP-12a the daily limit is lower-only (SEND.cap.lower)", () => {
   });
 
   it("above the ramp or above 30 is refused with the reason, and nothing changes", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Above the ramp or 30: refused with the reason"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "above the ramp or 30 is refused with the reason"
     w = await gateWorld();
     const ctx = await ownerCtx(w.rig.db);
     for (const cap of [11, 31, -1]) {
@@ -226,7 +227,7 @@ describe("BP-12a the daily limit is lower-only (SEND.cap.lower)", () => {
 
 describe("BP-12a carry-over of work, never of cap (F-S4-04, GC-J5)", () => {
   it("5 approved items that missed today's cap go first tomorrow, and tomorrow's queue offers 5 fewer new drafts", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "Given 5 approved items that missed today's cap Then they go first tomorrow and tomorrow's review queue offers 5 fewer new drafts; unused cap is never added to tomorrow (F-S4-04)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "5 approved items that missed today's cap go first tomorrow, and tomorrow's review queue offers 5 fewer new drafts; unused cap is never added to tomorrow (F-S4-04)."
     w = await gateWorld({ people: people(5), steps: firstOnly(5) });
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 10);
     for (const s of w.o.steps) expect(await canSend(w.rig.db, { stepId: s.id }, w.deps())).toMatchObject({ ok: false, check: "cap" });
@@ -237,7 +238,7 @@ describe("BP-12a carry-over of work, never of cap (F-S4-04, GC-J5)", () => {
   });
 
   it("unused cap is never added to tomorrow", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "no carry-over of unused cap"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "GC-J5: the daily cap carries no unused sends over"
     w = await gateWorld();
     await setCount(w.rig, "mailbox", w.rig.mailboxId, TODAY, 4);
     const tomorrow = w.rig.clock.now + 24 * HOUR;
@@ -250,7 +251,7 @@ describe("BP-12a carry-over of work, never of cap (F-S4-04, GC-J5)", () => {
   });
 
   it("a released reservation gives the slot back exactly once", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "a reservation without a send is released"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "a reservation with no send is released"
     w = await gateWorld();
     const r = await reserveSlot(w.rig.db, { mailboxId: w.rig.mailboxId, nowMs: w.rig.clock.now });
     expect(r).toEqual({ ok: true, day: TODAY });

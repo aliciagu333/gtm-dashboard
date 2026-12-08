@@ -72,7 +72,7 @@ describe("BP-12a migrations (DATA_MODEL §3c; D450)", () => {
   });
 
   it("adds the workspace pause columns; the reason is owner, health or kill", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "the pause columns `workspaces.paused_at` and `workspaces.paused_reason` (owner, health, kill"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "`workspaces.paused_at` and `paused_reason` (owner, health, kill"
     rig = await mailRig();
     expect(await columnType(rig, "workspaces", "paused_at")).toBe("timestamp with time zone");
     for (const reason of ["owner", "health", "kill"]) {
@@ -83,7 +83,7 @@ describe("BP-12a migrations (DATA_MODEL §3c; D450)", () => {
   });
 
   it("mailboxes.paused_reason keeps BP-03e's values and takes the same owner, health and kill values", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "`mailboxes.paused_reason` already exists from BP-03e and takes the same values"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "`mailboxes.paused_reason` exists from BP-03e"
     rig = await mailRig();
     for (const reason of ["needs_sign_in", "admin_blocked", "scope_missing", "owner", "health", "kill", null]) {
       await rig.db.raw.query("update mailboxes set paused_reason = $2 where id = $1", [rig.mailboxId, reason]);
@@ -93,7 +93,7 @@ describe("BP-12a migrations (DATA_MODEL §3c; D450)", () => {
   });
 
   it("adds paused_at, halted_at and daily_cap (0–30) to sending_domains", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "the paused_at, halted_at and daily_cap columns on `sending_domains`"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "`paused_at`, `halted_at`, `daily_cap` on `sending_domains`"
     rig = await mailRig();
     await seedPassingDomain(rig);
     expect(await columnType(rig, "sending_domains", "paused_at")).toBe("timestamp with time zone");
@@ -116,7 +116,7 @@ describe("BP-12a migrations (DATA_MODEL §3c; D450)", () => {
   });
 
   it("adds the gate's columns on earlier tables: sequences.mailbox_id, sequence_steps.blocked_reason, sends.domain_id and sends.reserved_at", async () => {
-    // @spec: prompts/BP-12a-send-gate-outbox.md "sequences pinned to one mailbox (GC-B4)"
+    // @spec: prompts/BP-12a-send-gate-outbox.md "GC-B4: no rotation. A sequence is pinned to one mailbox; if it is capped or paused, items wait."
     rig = await mailRig();
     expect(await columns(rig, "sequences")).toEqual(expect.arrayContaining(["mailbox_id"]));
     expect(await columns(rig, "sequence_steps")).toEqual(expect.arrayContaining(["blocked_reason"]));

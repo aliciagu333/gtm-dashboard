@@ -49,7 +49,7 @@ export const SEARCH_MAX_PAGES = 50;
 
 export type GmailResult<T> =
   | { ok: true; data: T }
-  | { ok: false; code: GmailErrorCode; message: string; status?: number; retryAfterMs?: number };
+  | { ok: false; code: GmailErrorCode; message: string; status?: number; retryAfterMs?: number; detail?: string };
 
 export interface GmailMessage {
   id: string;
@@ -107,7 +107,7 @@ export function classifyGmailError(status: number, body: unknown): GmailErrorCod
   const reasons = errorReasons(body).join(" ");
   if (/invalid_grant/i.test(reasons) || status === 401) return "needs_sign_in";
   if (/domainPolicy|admin_policy_enforced|org_internal|accessNotConfigured.*admin/i.test(reasons)) return "admin_blocked";
-  if (status === 429 || /rateLimitExceeded|userRateLimitExceeded|RESOURCE_EXHAUSTED|quotaExceeded/i.test(reasons)) return "rate_limited";
+  if (status === 429 || /rateLimitExceeded|userRateLimitExceeded|dailyLimitExceeded|RESOURCE_EXHAUSTED|quotaExceeded/i.test(reasons)) return "rate_limited";
   if (status === 403 && /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficient.*scope/i.test(reasons)) return "scope_missing";
   if (status === 404) return "not_found";
   if (status >= 500) return "server_error";
@@ -169,7 +169,10 @@ export class GmailAdapter {
     }
     if (res.status >= 200 && res.status < 300) return { ok: true, data: map(res.body) };
     const code = classifyGmailError(res.status, res.body);
-    return { ok: false, code, message: MESSAGES[code], status: res.status, ...(res.retryAfterMs ? { retryAfterMs: res.retryAfterMs } : {}) };
+    // `detail`: Gmail's own reason words (e.g. "dailyLimitExceeded", "Retry after <time>") for
+    // the send path's quota handling (EM-03, EM-17). Never shown to the founder as is.
+    const detail = errorReasons(res.body).join(" ").slice(0, 500);
+    return { ok: false, code, message: MESSAGES[code], status: res.status, ...(res.retryAfterMs ? { retryAfterMs: res.retryAfterMs } : {}), ...(detail ? { detail } : {}) };
   }
 
   /** A cheap read that proves the token still works (EM-22) and gives the current historyId. */

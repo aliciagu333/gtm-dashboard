@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-12a tests-first (tests-ahead draft, D451): Settings → Sending, the daily limit field
 // (lower only). The control asserts the screen AND the browser database (BR-2).
@@ -29,7 +29,8 @@ test.describe("Settings → Sending: daily limit (BP-12a, GC-B1)", () => {
     expect(await auditN(page, "send.cap.lower")).toBe(1);
     const axe = await new AxeBuilder({ page }).include("[data-contract='SEND.cap.lower']").analyze();
     expect(axe.violations).toEqual([]);
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+    const appErrors = withoutAxeFontFetch(clean.errors); // D368
+    expect(appErrors, appErrors.join("\n")).toEqual([]);
   });
 
   test("@ctl:SEND.cap.lower a limit above the ramp or above 30 is refused with the reason, and nothing changes", async ({ page }) => {

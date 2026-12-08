@@ -19,6 +19,9 @@ import { sendReadiness } from "../compliance/readiness";
 import { regionNotice, type Region } from "../compliance/region";
 import { OPT_OUT_LINE, optOutFooter, unsubscribeMailto } from "../compliance/optout";
 import { isSuppressedTarget } from "../suppression/check";
+import { reserveSlotTx } from "../send/caps";
+import { GATE_REASONS } from "../send/gate";
+import { manualCopiedSetting } from "./reminders";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -34,7 +37,10 @@ export const MANUAL_MESSAGES = {
   notCopied: "Copy the email and send it first, then mark it sent.",
   notSent: "Mark the email sent first, then add their reply.",
   emptyReply: "Paste their reply so we can read it",
-  suppressed: "This person asked not to be emailed. Nothing will be sent to them.",
+  /** The send gate's own words (JOB-42: manual sends pass the same suppression check). */
+  suppressed: GATE_REASONS.suppression,
+  /** F-S4-01, JOB-41: "Mark sent" counts like any email and stops at the daily limit (GC-B1, GC-B2). */
+  overCap: "Today's limit reached, send tomorrow",
   noFounder: "Sign in again so we can add your address to the footer.",
   noLegal: "Add your legal details before copying an email.",
 } as const;
@@ -165,12 +171,14 @@ export async function copyEmail(
 ): Promise<ActionResult<{ subject: string; text: string }>> {
   const step = await loadStep(db, ctx.ws, a.stepId);
   if (!step || step.channel !== "email") return refusal(new ManualRefusal(MANUAL_MESSAGES.notFound));
+  // JOB-42: suppression first, so a person who opted out is named as the reason (their steps
+  // are also cancelled by the opt-out itself).
+  if (step.email && (await isSuppressedTarget(db, { email: step.email }))) return refusal(new ManualRefusal(MANUAL_MESSAGES.suppressed));
   if (!["to_paste", "pasted", "approved"].includes(step.status)) return refusal(new ManualRefusal(MANUAL_MESSAGES.notCopyable));
   if (step.status === "approved" && !isDue(step, a.nowMs)) return refusal(new ManualRefusal(MANUAL_MESSAGES.notDue));
   if (await replyCheckOpen(db, { ws: ctx.ws, nowMs: a.nowMs })) return refusal(new ManualRefusal(MANUAL_MESSAGES.replyCheck));
   const ready = await sendReadiness(db, { ws: ctx.ws, stepId: a.stepId });
   if (!ready.ok) return { ok: false, code: "invalid", message: ready.blocks[0]?.message ?? MANUAL_MESSAGES.notCopyable };
-  if (step.email && (await isSuppressedTarget(db, { email: step.email }))) return refusal(new ManualRefusal(MANUAL_MESSAGES.suppressed));
   const li = await readLegalIdentity(db, ctx.ws);
   if (!li) return refusal(new ManualRefusal(MANUAL_MESSAGES.noLegal));
   const founder = await readFounderAddress(db, ctx.ws, a.founderEmail);
@@ -187,6 +195,11 @@ export async function copyEmail(
         [a.stepId, ctx.ws],
       );
       if (u.rows.length === 0) throw new ManualRefusal(MANUAL_MESSAGES.notCopyable);
+      // JOB-41: when it was copied, so an unconfirmed copy shows a reminder after 48 h.
+      await tx.query(
+        "insert into settings_local (name, value) values ($1, $2::jsonb) on conflict (name) do update set value = excluded.value, updated_at = now()",
+        [manualCopiedSetting(a.stepId), JSON.stringify(a.nowMs)],
+      );
       return data;
     },
   }).catch(refusal);
@@ -194,7 +207,22 @@ export async function copyEmail(
   return r.ok ? { ...r, data } : r;
 }
 
-/** MANUAL.mark_sent: pasted -> marked_sent with the time it was sent. */
+/** The mailbox a manual email counts against: the sequence's pinned one, else the workspace's first. */
+async function manualMailbox(db: Reader, ws: string, stepId: string): Promise<string | null> {
+  const r = await db.query<{ id: string | null }>(
+    `select coalesce(
+       (select s.mailbox_id from sequence_steps st join sequences s on s.id = st.sequence_id where st.id = $2 and st.workspace_id = $1),
+       (select m.id from mailboxes m where m.workspace_id = $1 order by m.created_at, m.id limit 1)) as id`,
+    [ws, stepId],
+  );
+  return r.rows[0]?.id ?? null;
+}
+
+/**
+ * MANUAL.mark_sent: pasted -> marked_sent with the time it was sent. The email takes a daily
+ * slot on its mailbox and domain in the same transaction (GC-B2); over the cap it is refused
+ * and nothing changes (F-S4-01, JOB-42). The person is re-checked against suppression.
+ */
 export async function markSent(
   db: Db,
   ctx: ActionContext,
@@ -210,6 +238,14 @@ export async function markSent(
         [a.stepId, ctx.ws, a.nowMs],
       );
       if (u.rows.length === 0) throw new ManualRefusal(MANUAL_MESSAGES.notCopied);
+      const step = await loadStep(tx, ctx.ws, a.stepId);
+      if (step?.email && (await isSuppressedTarget(tx, { email: step.email }))) throw new ManualRefusal(MANUAL_MESSAGES.suppressed);
+      const mailboxId = await manualMailbox(tx, ctx.ws, a.stepId);
+      if (mailboxId) {
+        const slot = await reserveSlotTx(tx, { mailboxId, nowMs: a.nowMs });
+        if (!slot.ok) throw new ManualRefusal(MANUAL_MESSAGES.overCap);
+      }
+      await tx.query("delete from settings_local where name = $1", [manualCopiedSetting(a.stepId)]);
       return { sentAtMs: a.nowMs };
     },
   }).catch(refusal);

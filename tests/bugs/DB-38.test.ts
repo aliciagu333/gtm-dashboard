@@ -25,7 +25,7 @@ describe("DB-38 never sent after the account stopped", () => {
       const rig = w.rig;
       const t = rig.fake.transport();
       for (let i = 0; i < 100; i++) {
-        const o = await seedOutreach(rig.db, { approve: true, mailboxId: rig.mailboxId, company: `Co ${i}`, domain: `co${i}.example`, people: [{ email: "dana@example.com" }], steps: [{ channel: "email", dayOffset: 0 }] });
+        const o = await seedOutreach(rig.db, { approve: true, mailboxId: rig.mailboxId, company: `Co ${i}`, domain: `co${i}.example`, people: [{ email: `dana${i}@co${i}.example` }], steps: [{ channel: "email", dayOffset: 0 }] });
         let gets = 0;
         const replyAt = (i % 2) + 1; // land on the 1st or 2nd Gmail read, both before the send call
         const gmail = new GmailAdapter({
@@ -33,8 +33,8 @@ describe("DB-38 never sent after the account stopped", () => {
             if (req.method === "GET" && ++gets === replyAt) {
               await rig.db.raw.query(
                 `insert into replies (workspace_id, mailbox_id, person_id, account_id, gmail_message_id, thread_id, from_address, received_at, source)
-                 values ($1, $2, $3, $4, $5, $6, 'dana@example.com', now(), 'gmail_check')`,
-                [rig.ws, rig.mailboxId, o.people[0].id, o.accountId, `race-${i}`, `race-t-${i}`],
+                 values ($1, $2, $3, $4, $5, $6, $7, now(), 'gmail_check')`,
+                [rig.ws, rig.mailboxId, o.people[0].id, o.accountId, `race-${i}`, `race-t-${i}`, o.people[0].email],
               );
             }
             return t(req);
