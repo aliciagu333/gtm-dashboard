@@ -141,7 +141,10 @@ function runPlaywright(args, tag) {
   // GitHub Actions) runs all three engines in verify:full and in the e2e matrix, and
   // main only accepts merges with all of them green, so no engine is ever skipped.
   const engines = process.env.CI ? [] : ["--project=chromium"];
+  // D659: the run's ci-exclusions reach playwright.config.ts testIgnore, as in the CI e2e shards.
+  const ignore = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /^tests\/e2e\/.+\.spec\.ts$/.test(f));
   const r = sh("pnpm", ["exec", "playwright", "test", ...args, ...engines, "--reporter=json"], {
+    PW_TEST_IGNORE: ignore.join(","),
     PLAYWRIGHT_JSON_OUTPUT_NAME: out,
     PLAYWRIGHT_JSON_OUTPUT_FILE: out,
   });
