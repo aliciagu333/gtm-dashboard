@@ -32,3 +32,9 @@ export function unfreezeClock(): void {
 export function isClockFrozen(): boolean {
   return frozenMs !== null;
 }
+
+/** An epoch-millisecond instant as an ISO 8601 UTC string (formatting only, reads no clock). */
+export function isoAt(ms: number): string {
+  // eslint-disable-next-line no-restricted-syntax -- formatting a given instant, not reading the time
+  return new Date(ms).toISOString();
+}
