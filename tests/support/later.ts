@@ -23,7 +23,17 @@ let seq = 0;
 export async function seedAccount(db: Db, o: { status?: string; domain?: string } = {}) {
   const ws = await wsOf(db);
   const domain = o.domain ?? `later-${++seq}.example.com`;
-  const id = (await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, status) values ($1, $2, $3) returning id", [ws, domain, o.status ?? "queued"])).rows[0].id;
+  const id = (await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name, status) values ($1, $2, $2, 'universe') returning id", [ws, domain])).rows[0].id;
+  // A fixture status is state setup only: written with triggers off, as seedFirstTouch does (D145, D625).
+  const status = o.status ?? "queued";
+  if (status !== "universe") {
+    await db.raw.query("set session_replication_role = replica");
+    try {
+      await db.raw.query("update accounts set status = $2 where id = $1", [id, status]);
+    } finally {
+      await db.raw.query("set session_replication_role = origin");
+    }
+  }
   return { ws, accountId: id, domain };
 }
 

@@ -1215,6 +1215,35 @@ begin
 end $fn$;
 `;
 
+// BP-29 (D620, D621, D623): saved views; notification toggles as keys on BP-23's notif_prefs (no
+// new table); and the purge clock people.first_collected_at, which nothing may move.
+const EXTRAS_V85 = `
+create table saved_views (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  owner_user_id uuid,
+  name text not null check (length(btrim(name)) between 1 and 60),
+  kind text not null check (kind in ('research','drafts')),
+  filters jsonb not null default '{}'::jsonb check (jsonb_typeof(filters) = 'object'),
+  sort jsonb not null default '{}'::jsonb check (jsonb_typeof(sort) = 'object'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, name)
+);
+
+alter table notif_prefs add column value jsonb not null default '{}'::jsonb check (jsonb_typeof(value) = 'object');
+
+create function _people_first_collected_frozen() returns trigger language plpgsql as $fn$
+begin
+  if new.first_collected_at is distinct from old.first_collected_at then
+    raise exception 'first_collected_at is set once and never moved (D623, GC-G4)' using errcode = 'check_violation';
+  end if;
+  return new;
+end $fn$;
+create trigger people_first_collected_frozen before update of first_collected_at on people
+  for each row execute function _people_first_collected_frozen();
+`;
+
 const NOTIFY_RIGHTS_V67 = `
 create table notif_prefs (
   id uuid primary key default gen_random_uuid(),
@@ -1272,4 +1301,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
   { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
+  { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
 ];

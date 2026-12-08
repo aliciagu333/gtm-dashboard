@@ -723,7 +723,9 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [],
+      "merges_after": [
+        "BP-23"
+      ],
       "why": "saved views sit on the lists BP-24 and BP-25 change",
       "wave": "P6b",
       "beta_ready": false,
