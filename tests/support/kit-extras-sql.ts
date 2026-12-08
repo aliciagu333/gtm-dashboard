@@ -155,8 +155,8 @@ export async function seedConfirmedOutcome(
 
 export async function seedDeal(db: Db, ws: string, accountId: string, o: { stage?: string; closedAtMs?: number | null; lostReason?: string | null } = {}): Promise<string> {
   const r = await db.query<{ id: string }>(
-    `insert into deals (workspace_id, account_id, stage, amount_est, close_date, close_date_changes, lost_reason, closed_at)
-     values ($1, $2, $3, 12000, $4, 0, $5, $6) returning id`,
+    `insert into deals (workspace_id, account_id, stage, amount_est, close_date, close_date_changes, lost_reason, closed_at, close_reason)
+     values ($1, $2, $3, 12000, $4, 0, $5, $6, case when $3 in ('won','lost') then coalesce($5, 'champion') end) returning id`,
     [ws, accountId, o.stage ?? "qualified", iso(T0 + 60 * DAY).slice(0, 10), o.lostReason ?? null, o.closedAtMs ? iso(o.closedAtMs) : null],
   );
   return r.rows[0].id;

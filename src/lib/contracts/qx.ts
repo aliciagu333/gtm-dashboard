@@ -20,7 +20,8 @@ export type QxInputKind = Exclude<SourceKind, "founder_input" | "crm_import"> | 
 
 /** AGENTS §1 "QX field sets (D161)": the only `field` names allowed for each input kind. */
 export const QX_FIELD_SETS: Readonly<Record<QxInputKind, readonly string[]>> = {
-  press: ["event_type", "event_date", "amount_text", "product_name", "counterparty_company"],
+  // BP-06 (agent 6, D161 follow-up): people facts on team pages and press, for the contact finder.
+  press: ["event_type", "event_date", "amount_text", "product_name", "counterparty_company", "person_name", "person_title", "person_email"],
   job_board: ["job_title", "team", "location", "posted_date", "tools_named", "problem_named"],
   filing: ["issuer_name", "filing_date", "amount_sold_text", "offering_total_text", "industry_group", "date_of_first_sale"],
   registry: ["company_name", "registry_number", "incorporation_date", "company_status", "industry_code", "registered_region"],
@@ -34,6 +35,9 @@ export const QX_FIELD_SETS: Readonly<Record<QxInputKind, readonly string[]>> = {
     "integration_named",
     "pricing_note",
     "customer_named",
+    "person_name",
+    "person_title",
+    "person_email",
   ],
   reply: ["asks_to_stop", "mentions_date", "names_referral_role", "says_out_of_office"],
   meeting_notes: ["stage_reached", "next_step", "next_step_date", "objection", "problem_with_cost", "second_stakeholder", "budget_range", "timeline", "commitment"],

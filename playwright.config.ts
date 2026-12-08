@@ -7,10 +7,11 @@ import { defineConfig, devices } from "@playwright/test";
  * gate logic is tooling/checks/e2e-gate.mjs). The e2e rung activates at BP-01b.
  */
 export default defineConfig({
-  testDir: "./tests/e2e",
+  // tests/e2e plus the BP-13b data-safety drills in tests/drills (CC-35, D482), on all three engines.
+  testDir: "./tests",
   // Only Playwright specs — the control-inventory *.test.ts under tests/e2e is a Vitest
   // rung, not a Playwright test (UI-80/UI-88).
-  testMatch: "**/*.spec.ts",
+  testMatch: ["e2e/**/*.spec.ts", "drills/**/*.spec.ts"],
   // D202: specs left out of this run (tests/ci-exclusions.json), set by tooling/ci-shards.mjs.
   testIgnore: process.env.PW_TEST_IGNORE ? process.env.PW_TEST_IGNORE.split(",") : undefined,
   fullyParallel: true,
@@ -31,7 +32,9 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    // D207: on loaded CI runners Firefox's Settings/Gmail and journey tests run close to 30 s
+    // (31.6 s seen) and then time out with no wrong behaviour; they get a 60 s per-test budget.
+    { name: "firefox", use: { ...devices["Desktop Firefox"] }, timeout: 60_000 },
     // D358: WebKit opens the IndexedDB-backed e2e database slowly (11-17 s on a loaded runner),
     // and a test that reloads opens it more than once, so it gets a longer per-test budget.
     { name: "webkit", use: { ...devices["Desktop Safari"] }, timeout: 90_000 },

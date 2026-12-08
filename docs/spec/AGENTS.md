@@ -83,16 +83,16 @@ The Batch API halves the cost of non-urgent jobs. Web search costs $10 per 1,000
 
   Code rejects the output if a quote is not on the page, a string carries a URL or markup, or a field is outside the enum.
 
-  **QX field sets (D161).** `field` must be one of the names listed for the input kind; `value` is plain text of 200 characters or fewer; `quote` follows the card rule (on the page, 14 words or fewer, AI-40 minimum). No person's name, email or phone is a QX field in BP-03c (contacts come in BP-05+ through agent 6).
+  **QX field sets (D161).** `field` must be one of the names listed for the input kind; `value` is plain text of 200 characters or fewer; `quote` follows the card rule (on the page, 14 words or fewer, AI-40 minimum). Person fields (person_name, person_title, person_email) exist only on press and web_page, for agent 6's contact finder (BP-06, D383); a phone number is never a QX field.
 
   | Input kind (source_kind) | Signal | Allowed fields |
   |---|---|---|
-  | press | news, funding, launch | event_type (funding · launch · partnership · acquisition · customer_win · leadership_change · other), event_date, amount_text, product_name, counterparty_company |
+  | press | news, funding, launch | event_type (funding · launch · partnership · acquisition · customer_win · leadership_change · other), event_date, amount_text, product_name, counterparty_company, person_name, person_title, person_email |
   | job_board | hiring | job_title, team, location, posted_date, tools_named, problem_named |
   | filing | funding (Form D) | issuer_name, filing_date, amount_sold_text, offering_total_text, industry_group, date_of_first_sale |
   | registry | company facts | company_name, registry_number, incorporation_date, company_status, industry_code, registered_region |
   | github | github | org_name, repo_name, repo_description, primary_language, release_tag, release_date, topic |
-  | web_page | launch, docs, changelog | company_name, product_name, product_category, change_title, change_date, integration_named, pricing_note, customer_named |
+  | web_page | launch, docs, changelog | company_name, product_name, product_category, change_title, change_date, integration_named, pricing_note, customer_named, person_name, person_title, person_email |
   | reply (input kind only, never a source row) | – | asks_to_stop, mentions_date, names_referral_role, says_out_of_office |
   | meeting_notes (input kind only, never a source row; BP-17, D522) | meeting notes or a pasted transcript | stage_reached, next_step, next_step_date, objection, problem_with_cost, second_stakeholder, budget_range, timeline, commitment |
 

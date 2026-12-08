@@ -58,8 +58,8 @@ async function heldStep(tx: PgClient, ws: string, accountId: string, stage: KitS
 async function decidedDeal(tx: PgClient, ws: string, accountId: string, result: "won" | "lost", closedAtMs: number): Promise<string> {
   return (
     await tx.query<{ id: string }>(
-      `insert into deals (workspace_id, account_id, stage, amount_est, lost_reason, closed_at) values ($1, $2, $3, 12000, $4, to_timestamp($5)) returning id`,
-      [ws, accountId, result, result === "lost" ? "no_budget" : null, ts(closedAtMs)],
+      `insert into deals (workspace_id, account_id, stage, amount_est, lost_reason, closed_at, close_reason) values ($1, $2, $3, 12000, $4, to_timestamp($5), $6) returning id`,
+      [ws, accountId, result, result === "lost" ? "no_budget" : null, ts(closedAtMs), result === "lost" ? "no_budget" : "champion"],
     )
   ).rows[0].id;
 }
