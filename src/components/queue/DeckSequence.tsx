@@ -60,7 +60,7 @@ export function DeckSequence({ db, ctx, accountId, editing }: { db: Db; ctx: Act
         import("@/components/drafts/agent-call"),
         import("@/lib/app/cost-view"),
       ]);
-      const e2e = typeof window !== "undefined" && !!(window as unknown as { __GTM_E2E__?: unknown }).__GTM_E2E__;
+      const e2e = !!(globalThis as unknown as { __GTM_E2E__?: unknown }).__GTM_E2E__;
       const call = await browserAgentCall(db, ctx.ws, {
         e2e,
         getKey: async () => {

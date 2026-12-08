@@ -49,8 +49,8 @@ test.describe("The deck (BP-08)", () => {
   test("UI-41 holding S acts on exactly one card", async ({ page }) => {
     await open(page, { ...signedIn, seedDeck: { drafts: 5 } });
     await deck(page).focus();
-    await page.keyboard.down("s");
-    await page.waitForTimeout(1000);
+    // Held key: every keydown after the first arrives with repeat=true, as the OS sends it.
+    for (let i = 0; i < 6; i++) await page.keyboard.down("s");
     await page.keyboard.up("s");
     await page.getByRole("button", { name: /wrong fit/i }).click();
     await expect.poll(async () => (await dbQuery(page, "select * from review_actions")).length).toBe(1);

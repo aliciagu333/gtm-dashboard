@@ -26,8 +26,8 @@ export interface ReviewDeckProps {
   nowMs: () => number;
 }
 
+/** Called only from effects (after mount), so window exists. */
 function cardFromUrl(): string | null {
-  if (typeof window === "undefined") return null;
   return new URL(window.location.href).searchParams.get("card");
 }
 
@@ -41,7 +41,12 @@ function putCardInUrl(id: string | null): void {
 export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
   const [view, setView] = useState<DeckView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [focusId, setFocusId] = useState<string | null>(cardFromUrl());
+  const [focusId, setFocusId] = useState<string | null>(null);
+  // Deck position from the URL (UI-07), read after mount so the first render matches the static HTML.
+  useEffect(() => {
+    const fromUrl = cardFromUrl();
+    if (fromUrl) setFocusId(fromUrl);
+  }, []);
   const [asking, setAsking] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
@@ -99,7 +104,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
     if (focused && focused.id !== focusId) setFocusId(focused.id);
   }, [focused, focusId]);
   useEffect(() => {
-    if (typeof window !== "undefined" && focused) putCardInUrl(focused.id);
+    if (focused) putCardInUrl(focused.id);
   }, [focused]);
 
   const move = useCallback((d: 1 | -1) => {
