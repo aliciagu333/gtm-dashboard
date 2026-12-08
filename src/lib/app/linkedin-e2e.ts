@@ -3,7 +3,7 @@
 // leave them. Account status is state setup, written with triggers off for that one statement
 // as the other e2e fixtures do (D169). Every write goes through the write path (writeOnce, BR-3):
 // the data is seeded once per browser database (a fixed idempotency id); pause, notice and
-// today's pastes are applied on every visit.
+// today's pastes are applied on a visit that asks for them.
 import type { Db } from "@/lib/db/open";
 import type { PgClient } from "@/lib/db/client";
 import { writeOnce } from "@/lib/db/write";
@@ -87,5 +87,7 @@ async function applyVisit(tx: PgClient, ws: string, seed: LinkedInSeed, nowMs: n
 export async function seedLinkedInForE2E(db: Db, ws: string, seed: LinkedInSeed, nowMs: number): Promise<void> {
   if (!(await linkedinTablesReady(db))) return;
   await writeOnce(db.raw, `e2e-linkedin-seed-${ws}`, (tx) => seedSteps(tx, ws, seed, nowMs));
-  await writeOnce(db.raw, `e2e-linkedin-visit-${crypto.randomUUID()}`, (tx) => applyVisit(tx, ws, seed, nowMs));
+  // A plain visit writes nothing.
+  const visitChanges = Boolean(seed.noticeAccepted || (seed.pastesToday ?? 0) > 0 || seed.pause !== undefined);
+  if (visitChanges) await writeOnce(db.raw, `e2e-linkedin-visit-${crypto.randomUUID()}`, (tx) => applyVisit(tx, ws, seed, nowMs));
 }
