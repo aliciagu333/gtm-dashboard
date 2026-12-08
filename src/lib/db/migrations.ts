@@ -1732,6 +1732,25 @@ end $fn$;
 create trigger message_bodies_change before insert or update of subject, body on message_bodies
   for each row execute function _message_body_change();
 
+-- A sequence replaced by a new version (regenerate with a new shape), cancelled or ended takes its
+-- live approval with it: the new version needs the Owner's approval (GC-A2, D104 Redraft).
+create function _sequence_end_voids() returns trigger language plpgsql as $fn$
+begin
+  if new.status in ('superseded','cancelled','ended') and old.status not in ('superseded','cancelled','ended') then
+    update approvals set undone_at = now(), void_reason = 'superseded: sequence ' || new.status
+     where subject_type = 'sequence' and subject_id = new.id and undone_at is null;
+    if not exists (select 1 from sequence_steps where sequence_id = new.id
+                    and status in ('sending','sent','send_unknown','pasted','marked_sent')) then
+      update accounts set status = 'awaiting_owner' where id = new.account_id and status = 'approved'
+         and not exists (select 1 from approvals ap join sequences s on s.id = ap.subject_id
+                          where ap.subject_type = 'sequence' and ap.undone_at is null and s.account_id = new.account_id);
+    end if;
+  end if;
+  return null;
+end $fn$;
+create trigger sequences_end_voids after update of status on sequences
+  for each row execute function _sequence_end_voids();
+
 create table notifications_outbox (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references workspaces(id) on delete restrict,

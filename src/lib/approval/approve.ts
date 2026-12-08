@@ -16,6 +16,8 @@ import { canApprove } from "./policy";
 import { approvalMessage, approvedToast, type ApprovalCode } from "./feedback";
 import { UNUSUAL_LABELS, type UnusualReason } from "./unusual";
 import { NEEDS_REVIEW } from "../queue/copy";
+import { nowMs as clockNowMs } from "../clock";
+import { DAY_MS, dayKey, dayStartMs, weekdayUtc } from "./time";
 
 /** Who is approving: GC-A1 needs a user (never a job or an agent), a click or key, a Google session. */
 export interface ApprovalCtx extends ActionContext {
@@ -131,16 +133,15 @@ const ZONES: Record<string, string> = { us: "America/New_York", uk: "Europe/Lond
 export const zoneForRegion = (region: string | null): string => ZONES[(region ?? "").toLowerCase()] ?? "America/New_York";
 
 function zoneOffsetMs(zone: string, atMs: number): number {
-  const p = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(atMs));
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(atMs);
   const g = (t: string) => Number(p.find((x) => x.type === t)?.value);
   return Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"), g("second")) - (atMs - (atMs % 1000));
 }
 
 /** The next weekday at 9:10 am in the recipient's zone, `dayOffset` days on. */
 export function firstSendAt(nowMs: number, zone: string, dayOffset = 0): number {
-  const local = new Date(nowMs + zoneOffsetMs(zone, nowMs));
-  let day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1 + dayOffset);
-  while (new Date(day).getUTCDay() === 0 || new Date(day).getUTCDay() === 6) day += 86_400_000;
+  let day = dayStartMs(dayKey(nowMs + zoneOffsetMs(zone, nowMs))) + (1 + dayOffset) * DAY_MS;
+  while (weekdayUtc(day) === 0 || weekdayUtc(day) === 6) day += DAY_MS;
   const wall = day + (9 * 60 + 10) * 60_000;
   const guess = wall - zoneOffsetMs(zone, wall);
   return wall - zoneOffsetMs(zone, guess);
@@ -161,7 +162,7 @@ export async function approveSequence(
   // Only the id and the version are read from the client (UI-10); any content it sends is ignored.
   const sequenceId = String(input?.sequenceId ?? "");
   const version = Number(input?.version);
-  const nowMs = typeof input?.nowMs === "number" ? input.nowMs : Date.now();
+  const nowMs = typeof input?.nowMs === "number" ? input.nowMs : clockNowMs();
   if (gateProblem(ctx)) {
     await auditDenied(db, ctx, "approval.sequence.denied", UUID.test(sequenceId) ? `sequence:${sequenceId}` : null);
     return fail("forbidden");

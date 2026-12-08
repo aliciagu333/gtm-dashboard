@@ -23,6 +23,7 @@ import { scanStrykerDisable } from "./checks/stryker-disable.mjs";
 import { scanSecrets } from "./checks/secret-scan.mjs";
 import { checkSpecTags } from "./checks/spec-tags.mjs";
 import { scanDupExports } from "./checks/dup-exports.mjs";
+import { scanSelfEmailRoutes } from "./checks/self-email-route.mjs";
 import { checkExactPins, checkSingleLockfile, checkSupplyChainPolicy } from "./checks/supply-chain.mjs";
 import { checkVerifyScriptsLock } from "./checks/verify-scripts-lock.mjs";
 import { checkClaudeMd } from "./checks/claude-md.mjs";
@@ -190,6 +191,7 @@ function runChecks(passingBps) {
   add("secret-scan", scanSecrets({ paths: [rel("src"), rel("tooling"), rel("tests")] }));
   add("spec-tags", checkSpecTags({ dir: rel("tests", "acceptance"), root: ROOT }));
   add("dup-exports", scanDupExports([rel("src", "lib")]));
+  add("self-email-route", scanSelfEmailRoutes({ root: ROOT }));
   add("exact-pins", checkExactPins(rel("package.json")));
   add("single-lockfile", checkSingleLockfile({ root: ROOT }));
   add("supply-chain-policy", checkSupplyChainPolicy(rel("pnpm-workspace.yaml")));

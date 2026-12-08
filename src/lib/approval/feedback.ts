@@ -3,9 +3,8 @@
  * for every typed failure (UI-13, UI-16). Copy follows docs/design/UI_COPY.md.
  */
 export function approvedToast(o: { personName: string; firstSendAtMs: number; zone: string }): string {
-  const d = new Date(o.firstSendAtMs);
-  const day = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: o.zone }).format(d);
-  const parts = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: o.zone }).formatToParts(d);
+  const day = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: o.zone }).format(o.firstSendAtMs);
+  const parts = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: o.zone }).formatToParts(o.firstSendAtMs);
   const hour = parts.find((p) => p.type === "hour")?.value ?? "";
   const minute = parts.find((p) => p.type === "minute")?.value ?? "";
   const ampm = (parts.find((p) => p.type === "dayPeriod")?.value ?? "").toLowerCase();

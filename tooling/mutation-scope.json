@@ -26,6 +26,7 @@
     { "glob": "src/lib/research/denylist.ts", "activatedBy": "BP-03b" },
     { "glob": "src/lib/compliance/region-gate*.ts", "activatedBy": "BP-12b" },
     { "glob": "src/lib/compliance/footer*.ts", "activatedBy": "BP-07" },
-    { "glob": "src/lib/reply/opt-out-net*.ts", "activatedBy": "BP-11" }
+    { "glob": "src/lib/reply/opt-out-net*.ts", "activatedBy": "BP-11" },
+    { "glob": "src/lib/approval/**", "activatedBy": "BP-09" }
   ]
 }

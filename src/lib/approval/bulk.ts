@@ -7,6 +7,8 @@
 import type { Db } from "../db/open";
 import type { PgClient } from "../db/client";
 import { runAction } from "../db/action";
+import { nowMs as clockNowMs } from "../clock";
+import { dayKey } from "./time";
 import { createSuppressionChecker } from "../suppression/check";
 import { loadSequenceFacts, loadBulkFacts, type SequenceFacts } from "./facts";
 import { bulkEligibility, planStarts, addDays, HOLD_LABELS, INELIGIBLE_LABELS } from "./rules";
@@ -153,10 +155,10 @@ export async function openBulkSummary(db: Db, ctx: ApprovalCtx, input: { nowMs: 
     await auditDenied(db, ctx, "approval.bulk.open.denied", null);
     return fail("forbidden");
   }
-  const nowMs = typeof input?.nowMs === "number" ? input.nowMs : Date.now();
+  const nowMs = typeof input?.nowMs === "number" ? input.nowMs : clockNowMs();
   const ev = await evaluate(db, ctx.ws, nowMs, input?.items);
   const cap = await mailboxCap(db, ctx.ws);
-  const startDay = addDays(new Date(nowMs).toISOString().slice(0, 10), 1);
+  const startDay = addDays(dayKey(nowMs), 1);
   const plan = planStarts({
     accounts: ev.eligible.map(({ f }) => ({ id: f.accountId, emailOffsets: f.steps.filter((s) => isEmail(s.channel)).map((s) => s.dayOffset) })),
     cap,
@@ -238,7 +240,7 @@ export async function confirmBulk(
     await auditDenied(db, ctx, "approval.bulk.confirm.denied", input?.batchId ? `bulk:${input.batchId}` : null);
     return fail("forbidden");
   }
-  const nowMs = typeof input?.nowMs === "number" ? input.nowMs : Date.now();
+  const nowMs = typeof input?.nowMs === "number" ? input.nowMs : clockNowMs();
   const batch = await loadBatch(db, ctx.ws, input?.batchId);
   if (!batch || batch.status !== "draft") return fail("batch_closed");
   const approved: string[] = [];
