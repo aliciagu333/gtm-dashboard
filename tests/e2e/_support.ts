@@ -89,10 +89,14 @@ export async function dbQuery<T = Record<string, unknown>>(page: Page, sql: stri
 // Since D352 the e2e database lives in IndexedDB (so reloads keep data), and Playwright's
 // WebKit on a loaded Linux runner took 11-17 s to open it; 30 s leaves room (D358).
 export const STORAGE_OPEN_TIMEOUT_MS = 30_000;
+// D207: WebKit CI runs now pass 30 s opening it (PR 133, many waits at exactly 30 s), so WebKit
+// waits up to 60 s, inside its 90 s per-test budget.
+export const WEBKIT_STORAGE_OPEN_TIMEOUT_MS = 60_000;
 
 export async function waitForStorage(page: Page): Promise<void> {
   const body = page.locator("body[data-storage]");
-  await body.waitFor({ state: "attached", timeout: STORAGE_OPEN_TIMEOUT_MS });
+  const webkit = page.context().browser()?.browserType().name() === "webkit";
+  await body.waitFor({ state: "attached", timeout: webkit ? WEBKIT_STORAGE_OPEN_TIMEOUT_MS : STORAGE_OPEN_TIMEOUT_MS });
   const outcome = await body.getAttribute("data-storage");
   if (outcome !== "ready") throw new Error(`local storage did not open: data-storage="${outcome ?? ""}"`);
 }
