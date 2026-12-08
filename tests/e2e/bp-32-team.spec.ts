@@ -124,6 +124,8 @@ test("@ctl:AUDIT.export exports a CSV that is safe for spreadsheets", async ({ p
 test("@ctl:SWITCH.ws the switcher is keyboard reachable and names the role in words", async ({ page }) => {
   const clean = await open(page, { ...signedIn, team: { as: "member", members: true, workspaces: 2 } }, "/");
   await page.keyboard.press("Control+k");
+  // BP-24's Ctrl/⌘K opens the command menu (a modal); close it before tabbing to the switcher (D579).
+  await page.keyboard.press("Escape");
   const sw = page.locator("[data-contract='SWITCH.ws']");
   await sw.focus();
   await page.keyboard.press("Enter"); // @ctl:SWITCH.ws

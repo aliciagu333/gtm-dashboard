@@ -14,6 +14,18 @@ import { ActivityLog } from "./ds/ActivityLog";
 import { TabBar } from "./ds/TabBar";
 import { NameText } from "./ds/NameText";
 import type { OpenQuestion } from "./GtmApp";
+import { CMDK_EVENT } from "@/lib/cmdk/event";
+
+// BP-24: Settings in the sample, and the app-bar Search button that opens the one ⌘K menu (D572).
+const SampleSettings = dynamic(() => import("./extras/SampleSettings").then((m) => m.SampleSettings), { ssr: false });
+
+function SearchButton() {
+  return (
+    <button type="button" className="btn" data-contract="CMDK.open" onClick={() => window.dispatchEvent(new Event(CMDK_EVENT))}>
+      Search
+    </button>
+  );
+}
 
 const WORKSPACE = "Lane";
 const ROLE_WORD = {
@@ -205,6 +217,9 @@ const SetupWizard = dynamic(
 );
 
 export interface SettingsPageProps {
+  /** BP-24: the sample company is open (D571). */
+  sample: boolean;
+  signedIn: boolean;
   icpEdit: import("@/lib/stage/validate").DefaultsEdit | null;
   setSettingsStatus: (message: string) => void;
   outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
@@ -419,7 +434,10 @@ export function SettingsPage(p: SettingsPageProps) {
       <div className="shell-body">
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
-          <StatusChip status={chip} onFix={onBackupNow} />
+          <div className="appbar-tools">
+            <SearchButton />
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </div>
         </header>
         <LaunchNotes view={launchNotes} />
         <main>
@@ -461,6 +479,8 @@ export function SettingsPage(p: SettingsPageProps) {
             )
           ) : !ready ? (
             <StatusLine message="Loading your settings…" />
+          ) : p.sample ? (
+            <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample signedIn={p.signedIn} />
           ) : laterSection && dbRef.current && wsIdRef.current ? (
             <>
               {laterSection === "data-sources" && enrichDeps ? (
@@ -482,6 +502,7 @@ export function SettingsPage(p: SettingsPageProps) {
             </>
           ) : (
             <>
+              <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample={false} signedIn={p.signedIn} />
               {p.icpEdit ? (
                 <IcpSuggestion
                   edit={p.icpEdit}
@@ -684,6 +705,8 @@ export function SettingsPage(p: SettingsPageProps) {
 }
 
 export interface DataPageProps {
+  /** BP-24: the sample company is open; backup, export and delete stay hidden (D576). */
+  sample: boolean;
   chip: import("@/lib/backup/chip").ChipStatus | null;
   onBackupNow: () => Promise<void>;
   launchNotes: import("@/components/LaunchNotes").LaunchNotesView | null;
@@ -747,6 +770,13 @@ export function DataPage(p: DataPageProps) {
         Anthropic with your key. Email goes through your Gmail. We never receive
         any of it.
       </p>
+      {p.sample ? (
+        <p className="notice wrap">
+          You&rsquo;re looking at the sample company. Sample data is never backed up, exported or sent; your own data and its
+          backups are not touched.
+        </p>
+      ) : (
+        <>
       <p>
         <StatusChip status={chip} onFix={onBackupNow} />
       </p>
@@ -835,11 +865,15 @@ export function DataPage(p: DataPageProps) {
           </>
         ) : null}
       </section>
+        </>
+      )}
       {notice ? (
         <p role="status" className="notice">
           {notice}
         </p>
       ) : null}
+      {/* BP-24 (D576): no export or delete in the sample. */}
+      {p.sample ? null : (
       <section id="your-data" aria-labelledby="your-data-h">
         <h2 id="your-data-h">Your data</h2>
         <p className="wrap">
@@ -859,6 +893,7 @@ export function DataPage(p: DataPageProps) {
           </p>
         ) : null}
       </section>
+      )}
       <p>
         <a href="/">Back to the app</a>
       </p>
@@ -1096,7 +1131,10 @@ export function AccountsPage(p: AccountsPageProps) {
       <div className="shell-body">
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
-          <StatusChip status={chip} onFix={onBackupNow} />
+          <div className="appbar-tools">
+            <SearchButton />
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </div>
         </header>
         <LaunchNotes view={launchNotes} />
         <main>

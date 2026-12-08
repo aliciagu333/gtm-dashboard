@@ -605,7 +605,7 @@
       "id": "BP-24",
       "title": "Onboarding and review extras",
       "prompt": "prompts/BP-24-onboarding-review-extras.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-23"
       ],
