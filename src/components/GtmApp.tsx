@@ -30,11 +30,8 @@ import { TabBar } from "./ds/TabBar";
 import { ActivityLog } from "./ds/ActivityLog";
 import { StatusLine } from "./ds/StatusLine";
 import { NameText } from "./ds/NameText";
-import { MoveScreen } from "./ds/MoveScreen";
-import { AiKeyPanel } from "./ds/AiKeyPanel";
-import { AgentQuestion } from "./ds/AgentQuestion";
-import { CostPanel, type CostView } from "./ds/CostPanel";
-import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
+import type { CostView } from "./ds/CostPanel";
+import type { BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore, KvBackend } from "@/lib/ai/keystore";
 import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
@@ -51,7 +48,6 @@ import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
-import { DataLocationList } from "./DataLocationList";
 import type { NotifPrefsView } from "./settings/NotificationsPanel";
 import type { EnrichDeps } from "@/lib/enrich/actions";
 import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
@@ -62,7 +58,7 @@ import type { TeamWorkspace } from "./team/TeamSwitcher";
 import type { Teammate } from "./team/OwnerPicker";
 import { TEAM_SECTIONS, type TeamSection } from "./team/sections";
 import type { AgencyEnv } from "@/lib/app/agency-e2e";
-import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
+import type { DedupeQuestion } from "./ds/DedupeQuestions";
 import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
@@ -79,6 +75,14 @@ interface OpenQuestion {
 
 // Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
 // demand and stays out of the first-load bundle (UI-92 performance budget).
+// Not on Today's first load (UI-92 home budget): loaded when their page or panel shows.
+const MoveScreen = dynamic(() => import("./ds/MoveScreen").then((m) => m.MoveScreen), { ssr: false });
+const AiKeyPanel = dynamic(() => import("./ds/AiKeyPanel").then((m) => m.AiKeyPanel), { ssr: false });
+const AgentQuestion = dynamic(() => import("./ds/AgentQuestion").then((m) => m.AgentQuestion), { ssr: false });
+const CostPanel = dynamic(() => import("./ds/CostPanel").then((m) => m.CostPanel), { ssr: false });
+const BulkEstimate = dynamic(() => import("./ds/BulkEstimate").then((m) => m.BulkEstimate), { ssr: false });
+const DedupeQuestions = dynamic(() => import("./ds/DedupeQuestions").then((m) => m.DedupeQuestions), { ssr: false });
+const DataLocationList = dynamic(() => import("./DataLocationList").then((m) => m.DataLocationList), { ssr: false });
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
 const UnconfirmedSendCard = dynamic(() => import("./ds/SendingPanel").then((m) => m.UnconfirmedSendCard), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
@@ -984,7 +988,7 @@ export function GtmApp({
     let hd: string | null;
     let emailVerified: boolean;
     if (cfg) {
-      resp = fakeSignInResponse(cfg.signin ?? "success");
+      resp = await fakeSignInResponse(cfg.signin ?? "success");
       accountEmail = cfg.email ?? "founder@example.com";
       displayName = cfg.name ?? accountEmail;
       hd = cfg.hd ?? null;
