@@ -52,13 +52,16 @@ export async function seedLinkedIn(
   const ws = await wsOf(db);
   const domain = opts.domain ?? "brightwell.example.com";
   const email = `dana@${domain}`;
+  // D495 (widened per D145, as tests/support/drafting.ts does): accounts start in universe with a
+  // name (BP-05a's guard); the wanted status is state setup, written with triggers off.
   const accountId = (
-    await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, status) values ($1, $2, $3) returning id", [
+    await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name) values ($1, $2, $3) returning id", [
       ws,
       domain,
-      opts.accountStatus ?? "approved",
+      domain.split(".")[0],
     ])
   ).rows[0].id;
+  await setAccountStatus(db, accountId, opts.accountStatus ?? "approved");
   const url = opts.linkedinUrl === undefined ? PROFILE : opts.linkedinUrl;
   const origin = opts.linkedinOrigin === undefined ? (url ? "founder_entered" : null) : opts.linkedinOrigin;
   const personId = (
@@ -81,10 +84,10 @@ export async function seedLinkedIn(
         [ws, sequenceId, personId, stepNo, offset, channel, status, T0 + offset * 86_400_000, `li-seed-${sequenceId}-${stepNo}`],
       )
     ).rows[0].id;
-    await db.query("insert into message_bodies (workspace_id, step_id, subject, body, author) values ($1, $2, $3, $4, 'writer')", [
+    await db.query("insert into message_bodies (workspace_id, step_id, subject, body, author) values ($1, $2, $3, $4, 'agent')", [
       ws,
       id,
-      channel === "email" ? "Support onboarding" : null,
+      channel === "email" ? "Support onboarding" : "", // BP-07: subject not null, '' for LinkedIn (D495)
       body,
     ]);
     return id;
@@ -92,6 +95,17 @@ export async function seedLinkedIn(
   for (let i = 0; i < (opts.liSteps ?? 1); i++) liSteps.push(await addStep("linkedin_message", opts.liStatus ?? "approved", i * 7, opts.text ?? MESSAGE));
   for (let i = 0; i < (opts.emailSteps ?? 2); i++) emailSteps.push(await addStep("email", "scheduled", 2 + i * 4, "Hi Dana,\n\nA short note.\n\nBest,\nAvery"));
   return { ws, accountId, personId, sequenceId, liSteps, emailSteps, email };
+}
+
+/** Account status as state setup (triggers off for this write only, like tests/support/accounts.ts). */
+export async function setAccountStatus(db: Db, accountId: string, status: string): Promise<void> {
+  if (status === "universe") return;
+  await db.raw.query("set session_replication_role = replica");
+  try {
+    await db.raw.query("update accounts set status = $2 where id = $1", [accountId, status]);
+  } finally {
+    await db.raw.query("set session_replication_role = origin");
+  }
 }
 
 export async function stepStatus(db: Db, stepId: string): Promise<string> {

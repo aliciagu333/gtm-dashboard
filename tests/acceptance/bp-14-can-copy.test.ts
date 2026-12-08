@@ -3,7 +3,7 @@
 // check, in that order; suppress() cancels to_paste (and pasted) steps, so the item disappears.
 import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
-import { seedLinkedIn, ownerCtx, idem, stepStatus, liActions, T0 } from "../support/linkedin";
+import { seedLinkedIn, setAccountStatus, ownerCtx, idem, stepStatus, liActions, T0 } from "../support/linkedin";
 import { canCopy, type CopyState } from "@/lib/linkedin/can-copy";
 import { linkedinToSend } from "@/lib/linkedin/list";
 import { markCopied } from "@/lib/linkedin/actions";
@@ -77,7 +77,7 @@ describe("the list at render (GC-J2)", () => {
     let items = await linkedinToSend(db, s.ws, { nowMs: T0 });
     expect(items[0].verdict.ok ? null : items[0].verdict.reason).toBe("kill_switch");
     await db.query("update workspaces set paused_at = null, paused_reason = null where id = $1", [s.ws]);
-    await db.query("update accounts set status = 'replied' where id = $1", [s.accountId]);
+    await setAccountStatus(db, s.accountId, "replied"); // state setup with triggers off (D495)
     items = await linkedinToSend(db, s.ws, { nowMs: T0 });
     expect(items.every((i: { verdict: { ok: boolean } }) => !i.verdict.ok)).toBe(true);
   });
