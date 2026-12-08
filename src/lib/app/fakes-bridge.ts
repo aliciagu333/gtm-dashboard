@@ -152,12 +152,25 @@ export interface E2EConfig {
   /** BP-13b drill 2: before opening, the newest Drive backup is re-uploaded as made on this device from an older version. */
   drillNewestBackupFromDevice?: string;
   drillNewestBackupBehindBy?: number;
+  /** BP-12b (src/lib/app/bp12b-e2e.ts): this device holds the sending lock (plus a started send
+   *  session and a verified backup), or another named device holds it (this one is read-only). */
+  sending?: "here" | { holder: string };
+  /** BP-12b: that many approved email steps scheduled through the real scheduler. */
+  scheduled?: number;
+  /** BP-12b: the workspace starts paused by the Owner or by a health stop. */
+  paused?: "owner" | "health";
+  /** BP-12b: open on the send confirmation (with Undo) of the first approved sequence. */
+  confirmation?: boolean;
+  /** BP-12b: the in-browser Drive fake is unreachable (same as driveDown). */
+  drive?: "down";
+  /** BP-12b (BP-09b): the operator flag (status.json) says sending is off. */
+  operatorStatus?: "off";
 }
 
 /** BP-11 e2e outreach fixture (the shapes mirror tests/support/outreach.ts). */
 export interface E2EOutreachSeed {
   company?: string;
-  people?: Array<{ name?: string; email?: string; region?: string }>;
+  people?: Array<{ name?: string; email?: string; region?: string; /** BP-12b: the person's IANA zone (people.time_zone). */ timeZone?: string }>;
   steps?: Array<{ status?: string; subject?: string; body?: string; dayOffset?: number }>;
   approve?: boolean;
 
