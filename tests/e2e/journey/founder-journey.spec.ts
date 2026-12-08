@@ -24,8 +24,12 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-15 (reply handling, Tier 2 screens):
+ *   7. a reply arrives (as BP-03e's check stores it): Today shows it under Needs you, the founder
+ *      opens the reply card, reads their message and "We think they mean", and closes it with
+ *      "Don't reply" (Undo offered); Settings shows "Sort replies with AI" off by default
  * Still to add, by the prompt that builds it: the account list and
- * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
+ * research runs (BP-05b), drafts (BP-07), approval (BP-09).
  */
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
 
@@ -148,6 +152,30 @@ test.describe("founder journey", () => {
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]));
 
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("a reply waits under Needs you, its card opens and closes with Don't reply (BP-15)", async ({ page }) => {
+    // 7: one reply captured for Dana at Brightwell Freight; "Sort replies with AI" is off (default).
+    const reply = { person: "Dana Reyes", company: "Brightwell Freight", email: "dana@brightwell.example.com", text: "Thanks. Can we talk Thursday?", minutesAgo: 40 };
+    const clean = await gotoApp(page, "/", { ...founder, seedReplies: [reply] } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    const needsYou = page.getByRole("region", { name: "Needs you" });
+    await needsYou.getByRole("button", { name: /review reply/i }).click();
+    await expect(needsYou.getByText(reply.text)).toBeVisible();
+    await expect(needsYou.getByText(/We think they mean/)).toBeVisible();
+    await expect(needsYou.getByText("Dana Reyes, Brightwell Freight · 40 min ago")).toBeVisible();
+    await needsYou.getByRole("button", { name: /don.t reply/i }).click();
+    await expect(needsYou.getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect(needsYou.getByText(reply.text)).toHaveCount(0);
+    const rows = await dbQuery<{ status: string }>(page, "select status from replies");
+    expect(rows).toEqual([{ status: "dont_reply" }]);
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("reply.dont");
+
+    await page.goto("/settings");
+    await waitForStorage(page);
+    await expect(page.getByRole("switch", { name: /sort replies with ai/i })).not.toBeChecked();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

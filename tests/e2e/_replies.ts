@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { gotoApp, waitForStorage, type CleanPage, type E2EConfig } from "./_support";
+import { gotoApp, waitForStorage, dbQuery, type CleanPage, type E2EConfig } from "./_support";
 
 // BP-15 e2e helpers. The app seeds these replies into the browser database only when Playwright
 // set window.__GTM_E2E__ (never in production), through the same capture path BP-03e's fake Gmail
@@ -34,13 +34,10 @@ export async function gotoReplies(page: Page, path: string, cfg: ReplyConfig): P
   return clean;
 }
 
-/** Read the browser database (the SELECT-only e2e hook BP-03e adds; same hook as its dbQuery). */
+/** Read the browser database through BP-03e's SELECT-only e2e hook (`dbQuery` in ./_support; the
+ * tests-ahead guessed a `__GTM_E2E_QUERY__` name, adapted here only, D145/D504). */
 export async function readDb<T = Record<string, unknown>>(page: Page, sql: string, params: unknown[] = []): Promise<T[]> {
-  await page.waitForFunction(() => typeof (window as unknown as { __GTM_E2E_QUERY__?: unknown }).__GTM_E2E_QUERY__ === "function", null, { timeout: 15000 });
-  return page.evaluate(
-    ([q, p]) => (window as unknown as { __GTM_E2E_QUERY__: (s: string, p: unknown[]) => Promise<unknown[]> }).__GTM_E2E_QUERY__(q as string, p as unknown[]),
-    [sql, params] as const,
-  ) as Promise<T[]>;
+  return dbQuery<T>(page, sql, params);
 }
 
 export const DANA: SeedReply = {
