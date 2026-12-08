@@ -248,7 +248,7 @@ export interface CaptureHealth {
 }
 
 /** "Last booking email recognised" plus the 14-day silence warning and unread layouts (JOB-29). */
-export async function captureHealth(db: Db, ws: string, o: { nowMs: number; linkInUse: boolean }): Promise<CaptureHealth> {
+export async function bookingCaptureHealth(db: Db, ws: string, o: { nowMs: number; linkInUse: boolean }): Promise<CaptureHealth> {
   const r = await db.query<{ last: number | null; unknown: number }>(
     `select (select (extract(epoch from max(received_at)) * 1000)::bigint from booking_emails where workspace_id = $1 and parse_status = 'ok') as last,
             (select count(*)::int from booking_emails where workspace_id = $1 and parse_status = 'unknown_format') as unknown`,

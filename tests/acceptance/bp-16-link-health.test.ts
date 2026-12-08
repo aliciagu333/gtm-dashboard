@@ -5,7 +5,7 @@ import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { T0, wsOf, approverCtx, seedSequence, count, stepStatuses } from "../support/booking-seed";
 import { bookingEmail, MIN, DAY } from "../support/booking";
-import { saveBookingLink, bookingLinkFor, meetingRequestLine, markBooked, testBookingStatus, captureHealth, BOOKING_FIX_STEPS } from "@/lib/booking/actions";
+import { saveBookingLink, bookingLinkFor, meetingRequestLine, markBooked, testBookingStatus, bookingCaptureHealth, BOOKING_FIX_STEPS } from "@/lib/booking/actions";
 import { captureBookingEmails } from "@/lib/booking/capture";
 import { meetingTimes, slotLine } from "@/lib/booking/time";
 
@@ -121,13 +121,13 @@ describe("setup test booking and capture health (JOB-26, JOB-29)", () => {
     const s = await seedSequence(db);
     await saveBookingLink(db, approverCtx(s.ws), { url: "https://cal.com/avery-founder/30min" });
     await captureBookingEmails(db, { ws: s.ws, messages: [bookingEmail({ tool: "cal_com", kind: "new", uid: "h1", startMs: T0 + DAY, invitee: "dana@acct.example.com", receivedMs: T0 })], nowMs: T0 });
-    const fresh = await captureHealth(db, s.ws, { nowMs: T0 + DAY, linkInUse: true });
+    const fresh = await bookingCaptureHealth(db, s.ws, { nowMs: T0 + DAY, linkInUse: true });
     expect(fresh.warning).toBeNull();
     expect(fresh.lastRecognisedAtMs).toBe(T0);
-    const stale = await captureHealth(db, s.ws, { nowMs: T0 + 15 * DAY, linkInUse: true });
+    const stale = await bookingCaptureHealth(db, s.ws, { nowMs: T0 + 15 * DAY, linkInUse: true });
     expect(stale.warning).toBe("Check that your booking tool emails you about new bookings");
-    expect((await captureHealth(db, s.ws, { nowMs: T0 + 15 * DAY, linkInUse: false })).warning).toBeNull();
+    expect((await bookingCaptureHealth(db, s.ws, { nowMs: T0 + 15 * DAY, linkInUse: false })).warning).toBeNull();
     await captureBookingEmails(db, { ws: s.ws, messages: [bookingEmail({ tool: "cal_com", kind: "new", uid: "h2", startMs: T0 + DAY, invitee: "x@a.example.com", receivedMs: T0 + 15 * DAY, withIcs: false, bodyText: "Your schedule changed." })], nowMs: T0 + 15 * DAY });
-    expect((await captureHealth(db, s.ws, { nowMs: T0 + 15 * DAY, linkInUse: true })).unknownFormats).toBe(1);
+    expect((await bookingCaptureHealth(db, s.ws, { nowMs: T0 + 15 * DAY, linkInUse: true })).unknownFormats).toBe(1);
   });
 });

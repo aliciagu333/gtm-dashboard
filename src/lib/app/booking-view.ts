@@ -3,7 +3,7 @@
  * src/lib/booking/actions.ts (the action wrapper); nothing here sends anything to a prospect.
  */
 import type { Db } from "@/lib/db/open";
-import { bookingUrlOf, captureHealth, type CaptureHealth } from "@/lib/booking/actions";
+import { bookingUrlOf, bookingCaptureHealth, type CaptureHealth } from "@/lib/booking/actions";
 import { meetingTimes } from "@/lib/booking/time";
 
 export interface SuggestionItem {
@@ -66,7 +66,7 @@ export interface BookingSettingsView {
 export async function loadBookingSettings(db: Db, ws: string, nowMs: number, founderZone: string): Promise<BookingSettingsView> {
   const { url, tool } = await bookingUrlOf(db, ws);
   const used = await db.query<{ n: number }>("select count(*)::int as n from sends where workspace_id = $1", [ws]);
-  const health = await captureHealth(db, ws, { nowMs, linkInUse: !!url && Number(used.rows[0].n) > 0 });
+  const health = await bookingCaptureHealth(db, ws, { nowMs, linkInUse: !!url && Number(used.rows[0].n) > 0 });
   const t = await db.query<{ ms: number | null }>("select (extract(epoch from booking_test_started_at) * 1000)::bigint as ms from workspaces where id = $1", [ws]);
   const g = await db.query<{ n: number }>("select count(*)::int as n from mailboxes where workspace_id = $1", [ws]);
   return {
