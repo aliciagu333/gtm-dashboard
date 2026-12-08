@@ -14,7 +14,7 @@
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import type { E2EConfig } from "./fakes-bridge";
-import type { SetupApi, SetupView } from "./setup-types";
+import type { HealthOutcome, LegalSaveOutcome, SendingSetupApi, SetupApi, SetupView } from "./setup-types";
 import type { ProfilerDeps } from "@/lib/setup/profiler";
 import { createSetupRegistry, registerSetupSteps } from "@/lib/setup/registry";
 import { registerTestStep3 } from "@/lib/setup/test-step";
@@ -22,6 +22,10 @@ import { registerStageSteps } from "@/lib/stage/setup-steps";
 import type { Step0Handlers } from "@/components/setup/Step0Step";
 import type { KeyStore } from "@/lib/ai/keystore";
 import { registerStep0 } from "@/lib/research/step0";
+import { registerSendingSteps } from "@/lib/setup/sending-steps";
+import type { DohTransport } from "@/lib/mail/dns";
+import type { GmailAdapter } from "@/lib/mail/gmail";
+import type { DomainVerdict, TestMessageLike } from "@/lib/health/domain";
 import { registerBookingStep } from "@/lib/booking/setup-step";
 import { loadStep0View } from "./step0-view";
 import { pickSalesCycle, pickTraction, savePace } from "@/lib/stage/actions";
@@ -151,11 +155,151 @@ function step0Api(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore 
   };
 }
 
-export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null = null): SetupApi {
+/** The founder's own DNS-over-HTTPS lookups (Google's public JSON resolver; CSP allows dns.google). */
+const realDoh: DohTransport = async (url) => {
+  const r = await fetch(url, { headers: { accept: "application/dns-json" } });
+  return { status: r.status, body: await r.json().catch(() => null) };
+};
+
+const NO_GMAIL = "Connect Gmail in Settings, then send the test from here.";
+
+/**
+ * BP-11 steps 6, 8 and 9 and the setup tracker. Under e2e the DNS answers come from the
+ * in-browser DoH fake (cfg.dns), Gmail is the in-browser fake, and the founder's test message
+ * is cfg.testMessage. In normal use DNS goes to dns.google and the test message is read back
+ * from the founder's own Gmail when this tab has Gmail access.
+ */
+function sendingApi(db: Db, ws: string, cfg: E2EConfig | null, email: () => string | null, keyStore: KeyStore | null, gmail: () => GmailAdapter | null): SendingSetupApi {
+  const ctx = ownerCtx(ws);
+  const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
+  const domainOf = (a: string | null): string | null => {
+    const d = a?.split("@")[1]?.trim().toLowerCase();
+    return d && d.includes(".") ? d : null;
+  };
+  const doh = async (): Promise<DohTransport> => {
+    if (cfg?.dns) return (await import("@/fakes/doh")).fakeDohTransport(cfg.dns, domainOf(email()) ?? "");
+    return realDoh;
+  };
+  const testMessage = async (): Promise<TestMessageLike | null> => {
+    if (cfg) {
+      if (!cfg.testMessage) return null;
+      return (await import("@/fakes/doh")).fakeTestMessage(cfg.testMessage, email() ?? "");
+    }
+    const g = gmail();
+    if (!g) return null;
+    const { TEST_SUBJECT } = await import("@/lib/health/test-mail");
+    const found = await g.search(`in:inbox subject:"${TEST_SUBJECT}" newer_than:2d`, 1);
+    if (!found.ok || found.data.length === 0) return null;
+    const m = await g.getMessage(found.data[0].id, "metadata");
+    return m.ok ? { headers: m.data.headers } : null;
+  };
+  const readMode = async () => (await import("@/lib/setup/inbox")).readSendMode(db, ws);
+  return {
+    sendMode: readMode,
+    chooseMode: async (mode) => {
+      const r = await (await import("@/lib/setup/inbox")).chooseSendMode(db, ctx, { mode, idempotencyId: idem("inbox") });
+      if (!r.ok) return r.message;
+      // The manual footer reads the founder's address from settings_local ('founder_email').
+      if (mode === "manual") await (await import("./manual-view")).rememberFounderAddress(db, email());
+      return null;
+    },
+    async health() {
+      const founderEmail = email();
+      const { isFreeGmailDomain, evaluateDomain } = await import("@/lib/health/domain");
+      const domain = domainOf(founderEmail);
+      const freeGmail = domain !== null && isFreeGmailDomain(domain);
+      let verdict = null;
+      if (freeGmail && founderEmail) {
+        verdict = await evaluateDomain({ fromAddress: founderEmail, doh: realDoh, testMessage: null });
+      } else if (domain) {
+        verdict = await storedVerdict(db, domain);
+      }
+      return { fromAddress: founderEmail, domain, sendMode: await readMode(), verdict, freeGmail };
+    },
+    async recheck(): Promise<HealthOutcome> {
+      const founderEmail = email();
+      if (!founderEmail) return { ok: false, message: "Sign in again so we know your sending address." };
+      const { recheckDomain } = await import("@/lib/health/domain");
+      const r = await recheckDomain(db, ctx, {
+        fromAddress: founderEmail,
+        doh: await doh(),
+        testMessage: await testMessage(),
+        nowMs: nowMs(),
+        idempotencyId: idem("recheck"),
+      });
+      if (!r.ok) return { ok: false, message: r.message };
+      if (!r.data) return { ok: false, message: "Couldn't check right now, try again." };
+      return { ok: true, verdict: r.data };
+    },
+    async sendTest() {
+      const founderEmail = email();
+      if (!founderEmail) return "Sign in again so we know your address.";
+      const g = gmail();
+      if (!g) return NO_GMAIL;
+      const { sendTestToMyself } = await import("@/lib/health/test-mail");
+      const r = await sendTestToMyself(db, ctx, { gmail: g, founderEmail, nowMs: nowMs(), idempotencyId: idem("testmail") });
+      return r.ok ? null : r.message;
+    },
+    shareSteps: async (verdict) => (await import("@/lib/health/domain")).shareableSteps(verdict, { domain: domainOf(email()) ?? "" }),
+    async legal() {
+      const li = await (await import("@/lib/legal/identity")).readLegalIdentity(db, ws);
+      return li;
+    },
+    async saveLegal(v): Promise<LegalSaveOutcome> {
+      const { saveLegalIdentity, LEGAL_MESSAGES } = await import("@/lib/legal/identity");
+      const r = await saveLegalIdentity(db, ctx, { ...v, idempotencyId: idem("legal") });
+      if (r.ok) return { ok: true };
+      const field = (Object.keys(LEGAL_MESSAGES) as Array<keyof typeof LEGAL_MESSAGES>).find((k) => LEGAL_MESSAGES[k] === r.message);
+      return { ok: false, field, message: r.message };
+    },
+    async tracker() {
+      const { readSetupTracker } = await import("@/lib/setup/tracker");
+      return readSetupTracker(db, { ws, nowMs: nowMs(), hasClaudeKey: keyStore ? await keyStore.has() : false });
+    },
+  };
+}
+
+/** The stored verdict for a domain (sending_domains), shaped as the step shows it; null if never checked. */
+async function storedVerdict(db: Db, domain: string): Promise<DomainVerdict | null> {
+  const { headlineFor } = await import("@/lib/health/domain");
+  type S = "pass" | "warn" | "fail" | "unknown" | "na";
+  const r = await db.query<{ spf: S; dkim: S; dmarc: S; spf_reason: string | null; dkim_reason: string | null; dmarc_reason: string | null; selector: string | null; signed: string | null }>(
+    `select spf, dkim, dmarc, spf_reason, dkim_reason, dmarc_reason, dkim_selector as selector, signing_confirmed_at::text as signed
+       from sending_domains where lower(domain) = $1 and checked_at is not null`,
+    [domain],
+  );
+  const row = r.rows[0];
+  if (!row) return null;
+  const statuses = [row.spf, row.dkim, row.dmarc];
+  const fails = statuses.filter((s) => s === "fail" || s === "unknown").length;
+  const overall = fails === 0 ? ("passes" as const) : ("needs_fix" as const);
+  return {
+    domain,
+    overall,
+    headline: headlineFor(overall, fails),
+    fixes: [],
+    spf: { status: row.spf, reason: row.spf_reason ?? "" },
+    dkim: { status: row.dkim, reason: row.dkim_reason ?? "" },
+    dmarc: { status: row.dmarc, reason: row.dmarc_reason ?? "" },
+    selector: row.selector,
+    signingConfirmed: row.signed !== null,
+  };
+}
+
+export interface SetupApiOptions {
+  /** The signed-in founder's address (the sending address checked in step 8), read when needed. */
+  founderEmail?: () => string | null;
+  /** This tab's Gmail access (null: not connected here). */
+  gmail?: () => GmailAdapter | null;
+}
+
+export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null = null, opts: SetupApiOptions = {}): SetupApi {
+  const founderEmail = (): string | null => opts.founderEmail?.() ?? null;
   const registry = createSetupRegistry();
   registerSetupSteps(registry, db);
   registerStageSteps(registry, db);
   registerStep0(registry, db);
+  registerSendingSteps(registry, db, { founderEmail });
   registerBookingStep(registry, db);
   if (flags(cfg).fakeStep3) registerTestStep3(registry); // a no-op now: BP-04b's real step 3 holds order 30
   const ctx = ownerCtx(ws);
@@ -180,6 +324,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
     pickCycle: async (cycle) => said(await pickSalesCycle(db, ctx, { cycle, idempotencyId: idem("cycle") })),
     savePace: async (minutes, weeklyGoal) => said(await savePace(db, ctx, { minutes, weeklyGoal, idempotencyId: idem("pace") })),
     step0: step0Api(db, ws, cfg, keyStore),
+    sending: sendingApi(db, ws, cfg, founderEmail, keyStore, opts.gmail ?? (() => null)),
     saveBookingLink: async (url) => {
       const r = await (await import("@/lib/booking/actions")).saveBookingLink(db, ctx, { url, idempotencyId: idem("booking-link") });
       return r.ok ? null : r.message;

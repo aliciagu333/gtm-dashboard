@@ -8,6 +8,7 @@ import { handle as fakeSignin } from "@/fakes/signin";
 import { handle as fakeAnthropic, type FakeRequest } from "@/fakes/anthropic";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { Transport } from "@/lib/ai/client";
+import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
@@ -37,6 +38,8 @@ export interface E2EConfig {
   gmailTokenMissing?: boolean;
   /** BP-03e: the connected mailbox starts paused (e.g. Google access ended). */
   gmailPaused?: "needs_sign_in" | "admin_blocked" | "scope_missing";
+  /** BP-12a: the connected mailbox's ramp position and current daily limit (with gmailConnected). */
+  mailbox?: { cleanDays: number; dailyCap: number };
   /** BP-03e: seed one send Gmail never confirmed (the Owner card). */
   seedUnknownSend?: boolean;
   /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
@@ -77,6 +80,66 @@ export interface E2EConfig {
   agency?: { as?: "admin" | "owner"; clients?: number; signoff?: "active" | "expired"; complianceReviewer?: boolean; month?: boolean };
   /** BP-33: a sign-off file shared with this address, opened as the signed-in account. */
   guest?: { sharedWith?: string };
+  /** BP-06: the account page seed (src/lib/app/account-e2e.ts): "researched" = Acme with cards,
+   *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
+   *  SEC-10 payloads in the company name, a quote and a person name. */
+  account?: "researched" | "no_contacts" | "xss";
+  /** BP-06: the DNS-over-HTTPS fake fails (network), so "Verify again" can't check. */
+  dohDown?: boolean;
+  /** BP-06: what the recorded contact-finder fake finds (Omar Diaz, or nobody). */
+  findMore?: "one" | "none";
+  /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
+  drafts?: "unverified";
+  /** BP-11: open setup at this step, with every earlier step done (src/lib/app/bp11-e2e.ts). */
+  setupAt?: "inbox" | "health" | "legal";
+  /** BP-11: the inbox choice is already made. */
+  sendMode?: "manual" | "gmail";
+  /** BP-11: a complete legal_identity row exists. */
+  legalIdentity?: boolean;
+  /** BP-11: accounts, people and sequences (steps at the given statuses; approve = approved). */
+  outreach?: E2EOutreachSeed[];
+  /** BP-11: this many manual steps were marked sent yesterday, so today's "Any replies?" check is open. */
+  manualSentYesterday?: number;
+  /** BP-11: the in-browser DNS-over-HTTPS fake's zone for the founder's domain. */
+  dns?: "pass" | "two_spf" | "doh_down";
+  /** BP-11: what the founder's test email shows (DKIM-Signature present or not). */
+  testMessage?: "signed" | "unsigned";
+  /** BP-11: the clipboard write rejects (UI-57). */
+  clipboard?: "blocked";
+  /** BP-08: N accounts waiting for the Owner, each with a ready one-email sequence (src/lib/app/deck-e2e.ts); BP-09: the first `unusual` get a CEO first touch. */
+  seedDeck?: { drafts?: number; unusual?: number };
+  /** BP-09: accounts that pass the Approve-all bar; complianceUnknown more held back when regulated. */
+  seedBulk?: { eligible?: number; complianceUnknown?: number; regulated?: boolean };
+  /** BP-09: approved accounts, then the "Keep or redraft for {stage}?" question for each. */
+  seedApproved?: { accounts?: number; stageSwitchTo?: string };
+  /** BP-09: the deck's approve call fails with this code (UI-16 / CC-31 e2e only). */
+  approveFails?: string;
+  /** BP-13b: the data-safety drill bridge (window.__GTM_DRILL__) with fakes that outlive a purge. */
+  drill?: boolean;
+  /** BP-13b drill 2: before opening, the newest Drive backup is re-uploaded as made on this device from an older version. */
+  drillNewestBackupFromDevice?: string;
+  drillNewestBackupBehindBy?: number;
+}
+
+/** BP-11 e2e outreach fixture (the shapes mirror tests/support/outreach.ts). */
+export interface E2EOutreachSeed {
+  company?: string;
+  people?: Array<{ name?: string; email?: string; region?: string }>;
+  steps?: Array<{ status?: string; subject?: string; body?: string; dayOffset?: number }>;
+  approve?: boolean;
+
+}
+
+/** BP-13b drills: run the app's clock as far ahead as the drills moved it (kept in localStorage
+ * "gtm-drill:clock" across reloads). Called before anything reads the time; drill mode only. */
+export function applyDrillClock(): void {
+  let ms = 0;
+  try {
+    ms = Number(JSON.parse(localStorage.getItem("gtm-drill:clock") ?? "0")) || 0;
+  } catch {
+    ms = 0;
+  }
+  shiftClock(ms);
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

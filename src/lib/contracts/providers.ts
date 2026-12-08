@@ -21,6 +21,7 @@ import type { DealsReader } from "./deals";
 import type { ReplyIntentReader } from "./replies";
 import type { LearningCanary } from "./learning-canary";
 import type { SuppressionChecker, Suppressor } from "./suppression";
+import type { RestoreHold } from "./restore-hold";
 
 export interface ProviderMap {
   "approvals-read": ApprovalsReader;
@@ -36,6 +37,7 @@ export interface ProviderMap {
   "learning-canary": LearningCanary;
   "suppression-check": SuppressionChecker;
   "suppression-write": Suppressor;
+  "restore-hold": RestoreHold;
 }
 export type ProviderName = keyof ProviderMap;
 
@@ -76,6 +78,8 @@ export const NOT_BUILT: { readonly [K in ProviderName]: ProviderMap[K] } = {
   },
   "suppression-check": { isSuppressed: async () => true },
   "suppression-write": { suppress: async () => notBuilt("suppression-write")() },
+  // Held until BP-13 says otherwise: a restore never re-opens sending by itself (DB-101).
+  "restore-hold": { onRestored: async () => undefined, active: async () => true, catchUp: async () => ({ cleared: false }) },
 };
 
 const registered: Partial<{ [K in ProviderName]: ProviderMap[K] }> = {};
