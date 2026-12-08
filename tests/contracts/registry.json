@@ -14,7 +14,8 @@
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|FV)\\.",
     "^(KIT|ART|SLIP|WINLOSS|PATTERN)\\.",
     "^ACCT\\.(snooze|unsnooze|follow|unfollow)(\\.|$)",
-    "^(EVID|GROUP|CHAMP)\\."
+    "^(EVID|GROUP|CHAMP)\\.",
+    "^(WEEK|CMDK|TIP|REJECTED|DIFF|HEALTH)\\."
   ],
   "generatedFor": "BP-05b",
   "controls": [
@@ -1999,6 +2000,38 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "SAMPLE.open",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SAMPLE.back",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SAMPLE.clear",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SAMPLE.clear.confirm",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
     }
   ]
 }

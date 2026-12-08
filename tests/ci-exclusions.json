@@ -600,6 +600,18 @@
     {
       "file": "tests/acceptance/bp-25-suppressed.post.test.ts",
       "provider": "BP-23"
+    },
+    {
+      "file": "tests/acceptance/bp-24-footer.post.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-24-review.post.test.ts",
+      "provider": "BP-08"
+    },
+    {
+      "file": "tests/acceptance/bp-24-diff.post.test.ts",
+      "provider": "BP-07"
     }
   ],
   "quarantine": []

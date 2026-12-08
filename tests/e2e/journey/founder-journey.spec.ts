@@ -56,6 +56,10 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  * After BP-25:
  *  11. an account is snoozed until a new signal and followed in the digest (account page), and
  *      Settings imports the founder's users as evidence; no contact is created
+ * After BP-24 (onboarding extras):
+ *  10. the guided first week saves today's task, Ctrl/⌘K finds an action and "?" lists the keys,
+ *      the founder tries the sample company, where the tip of the day names the person who
+ *      replied and can be turned off, then goes back to their own workspace
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
@@ -63,6 +67,7 @@ const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane 
 
 test.describe("founder journey", () => {
   // D579/D589: each journey test walks several screens; Firefox on a shared CI runner passed 30 s in
+  // D579: each journey test walks several screens; Firefox on a shared CI runner passed 30 s in
   // step 1 (sign in, setup, key, Gmail). WebKit already gets 90 s (D358); same for all engines.
   test.describe.configure({ timeout: 90_000 });
   test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
@@ -440,6 +445,54 @@ test.describe("founder journey", () => {
     expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from people")).toEqual(people);
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["account.snooze", "account.follow"]));
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("first week guide, command menu, shortcut sheet, sample company and tip of the day (BP-24)", async ({ page }) => {
+    const clean = await gotoApp(page, "/", founder);
+    await waitForStorage(page);
+    // 10a: the guided first week saves progress.
+    const week = page.getByRole("region", { name: /your first week/i });
+    await expect(week).toContainText("0 of 7 done");
+    await week.getByRole("button", { name: /mark as done/i }).click();
+    await expect(week).toContainText("1 of 7 done");
+    const guide = await dbQuery<{ done: number }>(page, "select jsonb_array_length(value->'done') as done from settings_local where name = 'guide'");
+    expect(Number(guide[0].done)).toBe(1);
+
+    // 10b: Ctrl+K (⌘K on a Mac) opens the command menu over the browser's own shortcut.
+    const mac = await page.evaluate(() => /Mac|iPhone|iPad/i.test(`${navigator.platform} ${navigator.userAgent}`));
+    await page.keyboard.press(mac ? "Meta+k" : "Control+k");
+    const menu = page.getByRole("dialog", { name: /find an action/i });
+    await expect(menu).toBeVisible();
+    await menu.getByLabel(/type what you want to do/i).fill("accounts");
+    await menu.getByRole("button", { name: /go to accounts/i }).click();
+    await expect(page).toHaveURL(/\/accounts$/);
+    await waitForStorage(page);
+    // "?" opens the shortcut sheet.
+    await page.locator("body").press("?");
+    await expect(page.getByRole("dialog", { name: /keyboard shortcuts/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // 10c: the sample company: Today's tip names the person who replied, and tips can be turned off.
+    await page.goto("/settings");
+    await waitForStorage(page);
+    await page.waitForLoadState("networkidle"); // a reload follows: let lazy chunks finish (D579)
+    await page.getByRole("button", { name: /try the sample company/i }).click();
+    await waitForStorage(page);
+    await page.goto("/");
+    await waitForStorage(page);
+    const tip = page.getByRole("region", { name: /tip of the day/i });
+    await expect(tip).toContainText("Dana Okafor replied.");
+    await expect(tip.getByRole("link")).toHaveAttribute("href", /^https:\/\//);
+    await tip.getByRole("button", { name: /turn off tips/i }).click();
+    await expect(page.getByText(/tips are off/i)).toBeVisible();
+    const pref = await dbQuery<{ v: boolean }>(page, "select value as v from settings_local where name = 'tips_enabled'");
+    expect(pref[0].v).toBe(false);
+    await page.waitForLoadState("networkidle"); // a reload follows: let lazy chunks finish (D579)
+    await page.getByRole("button", { name: /back to my workspace/i }).click();
+    await waitForStorage(page);
+    await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
 
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });

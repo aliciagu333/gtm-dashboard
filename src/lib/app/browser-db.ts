@@ -38,6 +38,28 @@ export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: Migra
   return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
 }
 
+/**
+ * BP-24 (D571): the sample company's own database, separate from the founder's real one. It is
+ * marked as sample, so the action wrapper refuses approve and send on it and backups, exports
+ * and the real providers refuse to take it; it is filled with the demo company on first open.
+ */
+export async function initSampleDb(opts: { e2e: boolean }): Promise<Db> {
+  forceBufferedWasm();
+  const [{ PGlite }, { sampleDbName }, { markSampleDb }, { seedSampleCompany }] = await Promise.all([
+    import("@electric-sql/pglite"),
+    import("@/lib/sample/browser"),
+    import("@/lib/sample/guard"),
+    import("@/lib/sample/workspace"),
+  ]);
+  const pg = await PGlite.create(`idb://${sampleDbName(opts.e2e)}`);
+  const client = new PgliteClient(pg);
+  markSampleDb(client);
+  const db = await openDatabase(client, {});
+  markSampleDb(db);
+  await seedSampleCompany(db);
+  return db;
+}
+
 const COUNTED = ["workspaces", "memberships", "settings_local", "audit_log", "diagnostics", "backups", "devices"];
 
 /** Restore a dump into a throwaway database and count its rows (the DB-111 test-restore). */

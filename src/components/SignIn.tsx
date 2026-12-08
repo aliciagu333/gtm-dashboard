@@ -23,6 +23,7 @@ export function SignIn({
   return (
     <section aria-labelledby="signin-heading">
       <h2 id="signin-heading">Sign in</h2>
+      <p className="wrap signin-value">Find the companies that fit, and get outreach drafts you approve before anything sends.</p>
       <p>Sign in with Google to keep your work saved and backed up to your own Google Drive.</p>
       <div className="stack">
         <button type="button" data-contract="AUTH.google" onClick={onGoogle}>
@@ -32,6 +33,10 @@ export function SignIn({
           Try with sample data
         </button>
       </div>
+      <p className="note wrap">
+        Your mail stays in your Gmail and Drive, and AI text goes only to Anthropic with your own key. Read the{" "}
+        <a href="/privacy">privacy policy</a> and <a href="/terms">terms</a>.
+      </p>
       {error && !adminGuide ? (
         <p role="alert" className="notice">
           {error}

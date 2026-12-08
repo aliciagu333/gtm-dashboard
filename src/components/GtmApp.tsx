@@ -58,6 +58,9 @@ import type { Teammate } from "./team/OwnerPicker";
 import { TEAM_SECTIONS, type TeamSection } from "./team/sections";
 import type { AgencyEnv } from "@/lib/app/agency-e2e";
 import type { DedupeQuestion } from "./ds/DedupeQuestions";
+import { sampleEntry, enterSampleSession, reloadForSample, setActiveSampleDb, takeSampleClear, type SampleEntry } from "@/lib/sample/browser";
+import { setAppMode } from "@/lib/auth/mode";
+import { CMDK_EVENT } from "@/lib/cmdk/event";
 import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
@@ -80,6 +83,12 @@ export interface OpenQuestion {
 
 // Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
 // demand and stays out of the first-load bundle (UI-92 performance budget).
+// BP-24 extras load on their own so first-load JS stays inside the 200 KB budget.
+const SampleBanner = dynamic(() => import("./extras/SampleBanner").then((m) => m.SampleBanner), { ssr: false });
+const CommandMenu = dynamic(() => import("./extras/CommandMenu").then((m) => m.CommandMenu), { ssr: false });
+const GuidePanel = dynamic(() => import("./extras/TodayExtras").then((m) => m.GuidePanel), { ssr: false });
+const TipCard = dynamic(() => import("./extras/TodayExtras").then((m) => m.TipCard), { ssr: false });
+const ReviewHelpers = dynamic(() => import("./extras/TodayExtras").then((m) => m.ReviewHelpers), { ssr: false });
 // Not on Today's first load (UI-92 home budget): loaded when their page or panel shows.
 const MoveScreen = dynamic(() => import("./ds/MoveScreen").then((m) => m.MoveScreen), { ssr: false });
 const SettingsPage = dynamic(() => import("./GtmPages").then((m) => m.SettingsPage), { ssr: false });
@@ -170,13 +179,40 @@ async function runLearningOnOpen(db: Db, ws: string): Promise<void> {
   }
 }
 
-export function GtmApp({
-  page,
-  accountId = null,
-}: {
-  page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" | "agency" | "billing" | "signoff" | "linkedin" | "replies";
-  accountId?: string | null;
-}) {
+type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" | "agency" | "billing" | "signoff" | "linkedin" | "replies";
+
+/**
+ * BP-24: every page gets the "Sample data" banner while the sample is open (D571) and the ⌘K
+ * menu and "?" sheet (D572), around the page itself.
+ */
+export function GtmApp({ page, accountId = null }: { page: PageName; accountId?: string | null }) {
+  const [entry, setEntry] = useState<SampleEntry | null>(null);
+  useEffect(() => {
+    setEntry(sampleEntry());
+  }, []);
+  return (
+    <>
+      {entry ? <SampleBanner entry={entry} /> : null}
+      <CommandMenu
+        role="owner"
+        mode={entry ? "sample" : "connected"}
+        buttonless
+      />
+      <GtmAppPage page={page} accountId={accountId} sample={entry} />
+    </>
+  );
+}
+
+/** The Search button in an app bar: opens the one command menu the wrapper mounts. */
+function SearchButton() {
+  return (
+    <button type="button" className="btn" data-contract="CMDK.open" onClick={() => window.dispatchEvent(new Event(CMDK_EVENT))}>
+      Search
+    </button>
+  );
+}
+
+function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accountId?: string | null; sample: SampleEntry | null }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -380,6 +416,9 @@ export function GtmApp({
 
     // Signing in does not need the database — render the right screen immediately so the
     // sign-in buttons (or the connected view) never wait on storage opening.
+    // BP-24 (D571): the sample opens its own database; nothing real is touched.
+    const sampleNow = sampleEntry();
+    setAppMode(sampleNow ? "sample" : "signed_out");
     if (cfg?.autoSignedIn) {
       const token: GoogleToken = {
         accessToken: "ya29.e2e",
@@ -393,10 +432,49 @@ export function GtmApp({
       sharedRef.current.set(token);
       setEmail(token.email);
       setName(cfg.name ?? token.email);
-      setPhase("connected");
+      setPhase(sampleNow ? "sample" : "connected");
+      if (!sampleNow) setAppMode("connected");
     } else {
-      setPhase("signed_out");
+      setPhase(sampleNow ? "sample" : "signed_out");
     }
+
+    // BP-24 (D571): the sample's own database. No backup manager, no real providers, no e2e
+    // seeds and no Gmail: only what each page reads to show the demo company.
+    const openSamplePage = async (c: E2EConfig | null): Promise<void> => {
+      const { initSampleDb } = await import("@/lib/app/browser-db");
+      const db = await initSampleDb({ e2e: !!c });
+      if (cancelled) {
+        await db.close();
+        return;
+      }
+      setActiveSampleDb(db);
+      dbRef.current = db;
+      if (c) (await import("@/lib/app/cost-view")).exposeTestDb(db);
+      const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+      wsIdRef.current = ws;
+      if (page === "home") {
+        const view = await (await import("@/lib/app/stage-view")).loadTodayView(db, ws, false);
+        if (cancelled) return;
+        setToday(view);
+        setPlain(view.plain);
+      } else if (page === "setup") {
+        const api = (await import("@/lib/app/setup-view")).createSetupApi(db, ws, null, null);
+        const view = await api.load();
+        if (!cancelled) setSetup({ api, view });
+      } else if (page === "accounts") {
+        const { loadAccountsInitial } = await import("@/lib/app/accounts-initial");
+        const initial = await loadAccountsInitial(db, ws, { search: window.location.search, locale: navigator.language || "en-US", failRead: false });
+        if (!cancelled) setAccountsInitial(initial);
+      } else if (page === "account") {
+        const id = new URLSearchParams(window.location.search).get("id") ?? "";
+        const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [ws, id]);
+        if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
+      }
+      if (cancelled) return;
+      if (page === "accounts" || page === "account") setAccountsWs(ws);
+      setReady(true);
+      document.body.dataset.storage = "ready";
+    };
 
     // Open the local database and wire the backup manager in the background. The storage
     // stack (PGlite + Drive backup) is a large dependency, so it is loaded on demand with
@@ -426,8 +504,30 @@ export function GtmApp({
             import("@/lib/backup/drive-transport"),
             import("@/lib/backup/manager"),
           ]);
+        if (sampleNow) {
+          await openSamplePage(cfg);
+          return;
+        }
         let db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
+        // BP-24 (D571, D576): finish a "Clear sample data" asked for on the last page, before
+        // anything opens the sample again: delete its database, and a founder gets one audit row.
+        const cleared = takeSampleClear();
+        if (cleared) {
+          const [{ createModeSwitch }, { clearSampleData }, { deleteSampleIdb }] = await Promise.all([
+            import("@/lib/auth/mode"),
+            import("@/lib/sample/workspace"),
+            import("@/lib/sample/browser"),
+          ]);
+          const founder = cleared === "founder";
+          const modes = createModeSwitch({
+            mode: founder ? "connected" : "signed_out",
+            session: founder ? { email: tokenRef.current?.email ?? "", signedInAtMs: nowMs() } : null,
+          });
+          modes.enterSample();
+          await clearSampleData({ modes, realDb: founder ? db : null, idempotencyId: `sample.clear:${nowMs()}`, dropSampleDb: () => deleteSampleIdb(!!cfg) });
+          setAppMode(founder && tokenRef.current ? "connected" : "signed_out");
+        }
         // BP-13b drills: fakes of Drive and Gmail that outlive a purged browser (test-only, never in production).
         const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
         const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
@@ -1035,7 +1135,9 @@ export function GtmApp({
 
   const onSample = useCallback(() => {
     setError(null);
-    setPhase("sample");
+    // BP-24 (D571): a visitor opens the sample in its own database; clearing it returns to sign-in.
+    enterSampleSession("visitor");
+    reloadForSample();
   }, []);
 
   const onBackupNow = useCallback(async () => {
@@ -1549,7 +1651,7 @@ export function GtmApp({
   }
 
   if (page === "settings") {
-    return <SettingsPage icpEdit={icpEdit} setSettingsStatus={setSettingsStatus} outlookApi={outlookApi} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
+    return <SettingsPage sample={!!sample} signedIn={phase === "connected"} icpEdit={icpEdit} setSettingsStatus={setSettingsStatus} outlookApi={outlookApi} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
   }
 
   if (page === "linkedin") {
@@ -1596,7 +1698,7 @@ export function GtmApp({
   }
 
   if (page === "data") {
-    return <DataPage chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} email={email} ready={ready} onDownload={onDownload} onRestoreList={onRestoreList} onDisconnect={onDisconnect} versions={versions} deviceDeleteOpen={deviceDeleteOpen} setDeviceDeleteOpen={setDeviceDeleteOpen} deleteText={deleteText} setDeleteText={setDeleteText} onDelete={onDelete} notice={notice} rights={rights} onStepUp={onStepUp} fromSetup={fromSetup} />;
+    return <DataPage sample={!!sample} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} email={email} ready={ready} onDownload={onDownload} onRestoreList={onRestoreList} onDisconnect={onDisconnect} versions={versions} deviceDeleteOpen={deviceDeleteOpen} setDeviceDeleteOpen={setDeviceDeleteOpen} deleteText={deleteText} setDeleteText={setDeleteText} onDelete={onDelete} notice={notice} rights={rights} onStepUp={onStepUp} fromSetup={fromSetup} />;
   }
 
   if (phase === "loading") {
@@ -1613,18 +1715,6 @@ export function GtmApp({
       <main>
         <h1 className="sr-only">Sign in</h1>
         <SignIn onGoogle={onGoogle} onSample={onSample} error={error} adminGuide={adminGuide} clientId={CLIENT_ID} />
-      </main>
-    );
-  }
-
-  if (phase === "sample") {
-    return (
-      <main>
-        <h1>Sample workspace</h1>
-        <p>You&rsquo;re exploring with example data. Nothing here can send. Sign in with Google when you&rsquo;re ready for real work.</p>
-        <button type="button" onClick={() => setPhase("signed_out")}>
-          Back to sign in
-        </button>
       </main>
     );
   }
@@ -1646,6 +1736,7 @@ export function GtmApp({
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
           <div className="appbar-tools">
+            <SearchButton />
             <StatusChip status={chip} onFix={onBackupNow} />
             <div className="help-wrap">
               <button
@@ -1681,10 +1772,17 @@ export function GtmApp({
             <p className="notice wrap">View-only: you can see each account&rsquo;s reasons, stage and outcomes. Draft and reply text stay private.</p>
           ) : null}
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
-          {today ? (
+          {today && !sample ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
           ) : null}
-          {today ? (
+          {ready && dbRef.current && wsIdRef.current ? (
+            <>
+              {sample ? null : <GuidePanel db={dbRef.current} ws={wsIdRef.current} />}
+              <TipCard db={dbRef.current} ws={wsIdRef.current} />
+              <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} />
+            </>
+          ) : null}
+          {today && !sample ? (
             <SendControls
               getDb={() => dbRef.current}
               getWs={() => wsIdRef.current ?? ""}

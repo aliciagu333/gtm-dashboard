@@ -41,6 +41,8 @@ export const PERMISSIONS: Record<string, Partial<Record<Role, Perm>>> = {
   export_audit: { owner: true, admin: true, member: false, viewer: false },
   // Settings / team.
   members_roles: { owner: true, admin: true, member: false, viewer: false },
+  // BP-24: Settings and setup (the Viewer sees no Settings, SCREENS_SPEC §7).
+  open_settings: { owner: true, admin: true, member: true, viewer: false },
   cost_cap: { owner: true, admin: true, member: false, viewer: false },
   // BP-27 (PERMISSIONS "Settings: slip thresholds"): Owner and Admin in the map; v1 runs Owner only (D118).
   edit_slip_thresholds: { owner: true, admin: true, member: false, viewer: false },
