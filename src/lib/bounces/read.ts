@@ -11,6 +11,7 @@ import type { GmailAdapter } from "../mail/gmail";
 import { parseBounce, classifyBounce, matchBounce } from "./classify";
 import { recordBounceIn } from "./record";
 import { runHealthCheck } from "../health/guard";
+import { notifyIn } from "@/lib/notify/notify";
 
 /** EM-46: the test DSN must arrive within 15 minutes, or bounce capture is reported bad. */
 export const BOUNCE_CAPTURE_WINDOW_MS = 15 * 60_000;
@@ -75,10 +76,7 @@ export async function readBounces(db: Db, ws: string, i: { messages: readonly Bo
         return "skipped";
       }
       // Unmatched: an ops card, never dropped. Only the code and the Gmail id are kept (no report text).
-      await tx.query(
-        "insert into notifications_outbox (workspace_id, type, channel, payload, safety) values ($1, 'bounce_unmatched', 'in_app', $2::jsonb, true)",
-        [ws, JSON.stringify({ gmailMessageId: m.id, status: parsed.status, kind: cls.kind, spam: m.labelIds.includes("SPAM") })],
-      );
+      await notifyIn(tx, { ws, type: "bounce_unmatched", payload: { title: "A bounce didn't match any email", subjectId: m.id, status: parsed.status, kind: cls.kind, spam: m.labelIds.includes("SPAM") }, realtime: false });
       await tx.query("select audit_append($1, 'system', null, 'bounce.unmatched', null, $2::jsonb)", [ws, JSON.stringify({ gmailMessageId: m.id, status: parsed.status })]);
       return "carded";
     });

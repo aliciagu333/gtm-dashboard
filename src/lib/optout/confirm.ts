@@ -7,6 +7,7 @@
  */
 import type { Db } from "../db/open";
 import { CANCELLED_ON_OPT_OUT } from "../suppression/suppress";
+import { notifyIn } from "@/lib/notify/notify";
 
 const ts = (p: string) => `to_timestamp(${p}::double precision / 1000)`;
 
@@ -68,14 +69,13 @@ export async function runOptOutConfirmation(db: Db, ws: string, nowMs: number): 
         leftovers,
         nowMs,
       ]);
-      await tx.query("insert into notifications_outbox (workspace_id, type, channel, payload, safety) values ($1, 'optout_confirm_failed', 'in_app', $2::jsonb, true)", [
+      // The body text is never stored in the outbox (D563); the title and the in-app link say enough.
+      await notifyIn(tx, {
         ws,
-        JSON.stringify({
-          title: "Sending is paused: something was still queued to a person who opted out",
-          body: "We stopped all sending in this workspace. Open Suppression to check what was left, then resume from Sending health.",
-          link: "/suppression",
-        }),
-      ]);
+        type: "optout_confirm_failed",
+        payload: { title: "Sending is paused: something was still queued to a person who opted out", link: "/settings" },
+        realtime: false,
+      });
     }
     await tx.query("select audit_append($1, 'system', null, $2, null, $3::jsonb)", [
       ws,
