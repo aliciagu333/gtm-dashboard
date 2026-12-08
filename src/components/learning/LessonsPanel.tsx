@@ -74,7 +74,7 @@ function SuggestionItem({
       <p className="wrap">{prompt.sentence}</p>
       <p className="muted">Threshold: {prompt.ourEstimate ? "our estimate" : "your setting"}</p>
       {prompt.status === "acted" ? (
-        <p role="status">{chosen ? `Noted: you chose ${chosen}.` : "Noted."}</p>
+        <p aria-live="polite">{chosen ? `Noted: you chose ${chosen}.` : "Noted."}</p>
       ) : canAct ? (
         <div className="chip">
           {choices.map((c) => (

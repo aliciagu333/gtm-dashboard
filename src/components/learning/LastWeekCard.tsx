@@ -99,7 +99,7 @@ export function LastWeekCard({
       ) : (
         <p className="wrap">No change was tried last week.</p>
       )}
-      <p className="status-line" role="status" aria-live="polite">
+      <p className="status-line" aria-live="polite">
         {status}
       </p>
 

@@ -90,7 +90,8 @@ const TICK_MS = 60_000;
 
 /** Runs `fn` once the browser is idle (after the first paint), so background work never slows it. */
 function whenIdle(fn: () => void): void {
-  if (typeof window !== "undefined" && "requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 3000 });
+  const g = globalThis as { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => number };
+  if (g.requestIdleCallback) g.requestIdleCallback(fn, { timeout: 3000 });
   else setTimeout(fn, 500);
 }
 

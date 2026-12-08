@@ -7,6 +7,7 @@
  * estimate. Fit is only ever "Meets N of 10" (UI-59). Tab, sort and filters live in the URL
  * (UI-55); the scroll position is kept per URL for Back.
  */
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
@@ -22,7 +23,9 @@ import { Button } from "@/components/ds/Button";
 import { NameText } from "@/components/ds/NameText";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
-import { LessonsList, Suggestions, loadLessonsView } from "@/components/learning/LessonsPanel";
+// BP-19: loaded on demand so lessons stay out of the Accounts first-load bundle (UI-92).
+const LessonsList = dynamic(() => import("@/components/learning/LessonsPanel").then((m) => m.LessonsList), { ssr: false });
+const Suggestions = dynamic(() => import("@/components/learning/LessonsPanel").then((m) => m.Suggestions), { ssr: false });
 import type { LessonsView } from "@/lib/app/learning-view";
 
 const PAGE = 200;
@@ -84,7 +87,7 @@ export function AccountsScreen({
   const [learning, setLearning] = useState<LessonsView | null>(null);
   const loadLearning = useCallback(async () => {
     try {
-      setLearning(await loadLessonsView(db, ws, nowMs, zone));
+      setLearning(await (await import("@/components/learning/LessonsPanel")).loadLessonsView(db, ws, nowMs, zone));
     } catch {
       setLearning(null);
     }

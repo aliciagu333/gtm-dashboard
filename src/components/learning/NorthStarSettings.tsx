@@ -48,7 +48,7 @@ export function NorthStarSettings({ db, ctx }: { db: Db; ctx: ActionContext }) {
           Save north star
         </Button>
       </p>
-      <p className="status-line" role="status" aria-live="polite">
+      <p className="status-line" aria-live="polite">
         {status}
       </p>
     </section>
