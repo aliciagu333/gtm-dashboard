@@ -27,6 +27,10 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  * After BP-16, booking (Settings → Booking):
  *   7. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
  *      with one audit row (the booking capture controls have their own Tier 1 e2e)
+ * After BP-17, meetings (Meetings page):
+ *   8. upcoming meeting: the prep kit opens with "Say this" first and sources on every fact
+ *   9. after the call: paste notes, the card prefills, confirm; the outcome is saved, a follow-up
+ *      draft waits for review and nothing is sent
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
@@ -165,6 +169,38 @@ test.describe("founder journey", () => {
     expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toContain("booking.link.save");
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("meetings: prep kit before the call, outcome card after it, follow-up draft for review (BP-17)", async ({ page }) => {
+    // 8: an upcoming meeting's prep kit.
+    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed" } } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^open prep$/i }).first().click();
+    const kit = page.getByRole("region", { name: "Prep kit" });
+    await expect(kit.getByRole("heading").first()).toHaveText("Say this", { timeout: 15_000 });
+    await kit.getByRole("button", { name: "Their pains" }).click();
+    await expect(kit.getByText(/Source:/).first()).toBeVisible();
+    expect((await dbQuery<{ n: number }>(page, "select count(*)::int as n from meeting_kits"))[0].n).toBe(1);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("meetings: after the call, notes prefill the outcome, confirm queues a follow-up draft and sends nothing (BP-17)", async ({ page }) => {
+    // 9: a meeting that has happened.
+    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed", held: true } } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^open meeting$/i }).first().click();
+    await page.getByRole("button", { name: /paste notes or transcript/i }).click();
+    await page.getByLabel(/your notes or the transcript/i).fill("Agreed a working session with the support lead next Friday.");
+    await page.getByRole("button", { name: /use these notes/i }).click();
+    await expect(page.getByLabel("Next step", { exact: true })).toHaveValue("Working session with the support lead");
+    await page.getByRole("button", { name: /^save outcome$/i }).click();
+    await expect(page.getByText(/follow-up draft, waiting for your review/i)).toBeVisible();
+    const o = await dbQuery<{ confirmed: boolean; followup_status: string }>(page, "select confirmed, followup_status from meeting_outcomes");
+    expect(o).toEqual([{ confirmed: true, followup_status: "awaiting_review" }]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["outcome.prefill", "outcome.confirm"]));
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

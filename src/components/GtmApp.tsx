@@ -34,6 +34,7 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
+import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
 import type { TodayView } from "@/lib/app/stage-view";
@@ -79,6 +80,7 @@ const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m
 const BookingPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookingPanel), { ssr: false });
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
 const BookedButton = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookedButton), { ssr: false });
+const MeetingsScreen = dynamic(() => import("./meetings/MeetingsScreen").then((m) => m.MeetingsScreen), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -90,7 +92,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -144,6 +146,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [showWhere, setShowWhere] = useState(false);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
+  const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
+  const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
   // BP-16: booking settings, Today's meetings to check, and the account's meetings.
@@ -288,7 +293,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         // The key store exists before the page is ready, so "Save and test" never silently
         // no-ops when pressed right after the page shows (D142, D341).
         // Setup needs it too: step 0's shared-facts agent uses the founder's key (BP-05a).
-        if (page === "home" || page === "settings" || page === "setup") {
+        if (page === "home" || page === "settings" || page === "setup" || page === "meetings") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
           keyStoreRef.current = keyStore;
@@ -338,6 +343,22 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             if (!cancelled) setAccountsInitial(initial);
           }
           if (!cancelled) setAccountsWs(wsSetup);
+        }
+        // Meetings (BP-17): e2e fixtures and fakes, or the agents on the founder's own key.
+        if (page === "meetings") {
+          const mv = await import("@/lib/app/meetings-view");
+          let deps: MeetingsDeps | null;
+          if (cfg) {
+            const me = await import("@/lib/app/meetings-e2e");
+            await me.seedMeetingsForE2E(db, wsSetup, cfg as never, nowMs());
+            deps = me.fakeMeetingsDeps(cfg as never);
+          } else {
+            deps = await mv.createMeetingsDeps(db, wsSetup, keyStoreRef.current, { nowMs, zone: ZONE });
+          }
+          if (!cancelled) {
+            setMeetingsDeps(deps);
+            setMeetingsWs(wsSetup);
+          }
         }
         setReady(true);
         await refreshChip();
@@ -474,8 +495,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             // BP-16: the Gmail check (replies and bookings) runs on Today too, on open and every minute.
             if (gmailTokenRef.current) await controller.tick({ opening: true }).catch(() => undefined);
             await reloadMeetingsToCheck();
+            // BP-17: the day-before digest entry and the 2-hours-before alert, while the app is open.
+            const prep = await import("@/lib/meetings/prep");
+            await prep.runPrepNotifications(db, { ws: wsIdRef.current ?? "", nowMs: nowMs(), zone: ZONE }).catch(() => undefined);
             tickTimer = setInterval(() => {
               void (async () => {
+                await prep.runPrepNotifications(db, { ws: wsIdRef.current ?? "", nowMs: nowMs(), zone: ZONE }).catch(() => undefined);
                 if (!gmailTokenRef.current) return;
                 await controller.tick();
                 await reloadMeetingsToCheck();
@@ -1083,6 +1108,47 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         <TabBar role="owner" current="settings" />
       </div>
     </div>
+    );
+  }
+
+  if (page === "meetings") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="meetings"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {!ready || !meetingsWs || !dbRef.current ? (
+              <>
+                <h1>Meetings</h1>
+                <StatusLine message="Loading your meetings…" />
+              </>
+            ) : (
+              <MeetingsScreen
+                db={dbRef.current}
+                ctx={{ role: "owner", ws: meetingsWs, actorId: null }}
+                zone={ZONE}
+                nowMs={nowMs}
+                deps={meetingsDeps}
+                initialId={new URLSearchParams(window.location.search).get("id")}
+              />
+            )}
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="meetings" />
+        </div>
+      </div>
     );
   }
 

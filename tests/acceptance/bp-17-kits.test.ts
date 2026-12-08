@@ -50,6 +50,7 @@ describe("kits by stage (F-S6-01)", () => {
     }
   }
 
+  // @spec: prompts/BP-17-meeting-kits.md "\"Say this\" ≤120 words"
   it("a 150-word Say this is retried once, then never shown over 120 words", async () => {
     db = await openMemoryDb();
     const m = await seedMeeting(db);
@@ -85,6 +86,7 @@ describe("kits by stage (F-S6-01)", () => {
     expect(PARTIAL_LABEL).toBe("partial — missing fresh news");
   });
 
+  // @spec: prompts/BP-17-meeting-kits.md "kit version logged"
   it("a rebuild is a new kit version and writes one audit row each", async () => {
     db = await openMemoryDb();
     const m = await seedMeeting(db);
@@ -110,6 +112,7 @@ describe("pre-seed (F-S6-04, F-S6-14)", () => {
     expect(LADDER_RUNGS).toEqual(["user_call", "intro", "artifact", "design_partner", "paid_pilot"]);
   });
 
+  // @spec: prompts/BP-17-meeting-kits.md "Pre-seed kit from research/AG-1-founder-market/INTERVIEW_GUIDE.md"
   it("a seed kit has neither", async () => {
     db = await openMemoryDb();
     const m = await seedMeeting(db, { stage: "seed" });
@@ -164,6 +167,7 @@ describe("prep timing (F-S6-03)", () => {
     expect(sent.filter((n) => n.link === `/meetings?id=${late.meetingId}`)).toEqual([]);
   });
 
+  // @spec: prompts/BP-17-meeting-kits.md "when the app is closed the booking tool's reminders cover it and the Meetings page says so"
   it("notifier not built yet: nothing is marked sent, and the Meetings page still lists the alert", async () => {
     db = await openMemoryDb();
     const m = await seedMeeting(db, { startsAtMs: T0 + DAY });
