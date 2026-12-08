@@ -38,7 +38,7 @@ import { isBlockedUrl } from "../research/denylist";
 import { storeClaim } from "../research/store";
 import { addPerson } from "../research/accounts";
 import { retierWith } from "../research/tiers";
-import { CARD_MAX_AGE_DAYS, DAY_MS, loggedCall } from "./bp06-cards";
+import { CARD_MAX_AGE_DAYS, CARD_DAY_MS, loggedCall } from "./bp06-cards";
 import { hasUrlOrMarkup } from "../compliance/qx-validate";
 
 z.config({ jitless: true });
@@ -147,7 +147,7 @@ async function gather(db: Db, deps: ContactFinderDeps, ws: string, accountId: st
   const queries = [`${a.domain_norm} team`, `${a.name} leadership team`, `${a.name} head of finance operations`].slice(0, MAX_SEARCHES);
   const fetched = new Set<string>();
   const candidates: Candidate[] = [];
-  const oldest = nowMs - CARD_MAX_AGE_DAYS * DAY_MS;
+  const oldest = nowMs - CARD_MAX_AGE_DAYS * CARD_DAY_MS;
   try {
     for (const q of queries) {
       const r = await deps.research.search(q);
