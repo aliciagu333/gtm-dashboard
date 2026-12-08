@@ -21,6 +21,8 @@ import { CompanyStep } from "./CompanyStep";
 import { CycleStep, PaceStep, StageStep } from "./SetupSteps";
 
 // BP-05a step 0 (with its CSV import) loads on demand, so the other steps never carry it (UI-92).
+// BP-10 first value loads on demand too.
+const FirstValue = dynamic(() => import("./FirstValue").then((m) => m.FirstValue), { ssr: false });
 const Step0Step = dynamic(() => import("./Step0Step").then((m) => m.Step0Step), { ssr: false });
 
 export interface StepViewProps {
@@ -60,6 +62,10 @@ async function thenNext(save: Promise<string | null>, onDone: () => void): Promi
   const msg = await save;
   if (msg === null) onDone();
   return msg;
+}
+
+function FirstValueView({ api, onDone }: StepViewProps) {
+  return <FirstValue api={api.firstValue} onContinue={onDone} />;
 }
 
 function StageView({ api, onDone }: StepViewProps) {
@@ -118,6 +124,7 @@ function TestStep3View() {
 const STEP_VIEWS: Record<string, (p: StepViewProps) => ReactNode> = {
   notice: NoticeView,
   company: CompanyView,
+  first_value: FirstValueView,
   stage: StageView,
   cycle: CycleView,
   step0: Step0View,

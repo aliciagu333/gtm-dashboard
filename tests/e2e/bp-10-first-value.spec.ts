@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, waitForStorage, scanAxe, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-10 tests-first (tests-ahead draft, D431): first value right after setup step 2. Accounts
 // stream in with progress in words; each card shows rank, at least 2 sourced reasons and a preview
@@ -15,7 +14,7 @@ const go = (page: Page, path: string, cfg: Cfg) => gotoApp(page, path, cfg as E2
 const base: Cfg = { autoSignedIn: true, setupAt: "first_value", firstValue: "three" };
 
 test.describe("First value (BP-10, F-S1-06)", () => {
-  test("@ctl:FV.open opening a first-value card shows its rank, reasons with sources and the preview draft", async ({ page }) => {
+  test("@ctl:FV.open opening a first-value card shows its rank, reasons with sources and the preview draft", async ({ page, browserName }) => {
     // @spec: prompts/BP-10-first-value.md "FV.open | First-value account card | Owner | Accounts arriving | Opens one | Account card with reasons, sources and the preview draft | None"
     const clean = await go(page, "/", base);
     await waitForStorage(page);
@@ -26,8 +25,9 @@ test.describe("First value (BP-10, F-S1-06)", () => {
     await expect(page.getByText(/added at setup/i).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /^(send|approve|queue)/i })).toHaveCount(0);
     await expect(page.getByText(/%/)).toHaveCount(0);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+    expect((await scanAxe(page, browserName)).violations).toEqual([]); // D664 shared helper
+    const errors = withoutAxeFontFetch(clean.errors); // D368: axe's font fetch is not an app error
+    expect(errors, errors.join("\n")).toEqual([]);
   });
 
   test("@ctl:FV.open fewer than 3 found: says how many and what was tried", async ({ page }) => {
@@ -66,6 +66,8 @@ test.describe("First value (BP-10, F-S1-06)", () => {
     await waitForStorage(page);
     await expect(page.locator("[data-contract='FV.open']").first()).toBeVisible({ timeout: 30_000 });
     await page.locator("[data-contract='FV.continue']").click(); // @ctl:FV.continue
-    await expect(page.getByRole("heading", { name: /inbox|email|legal/i }).first()).toBeVisible();
+    // D433: the next setup step after first value is step 3 "Where you are" (SCREENS_SPEC §2); the
+    // inbox and legal steps (BP-11) come later, so any of them counts as "the next setup step".
+    await expect(page.getByRole("heading", { name: /where you are|inbox|email|legal/i }).first()).toBeVisible();
   });
 });

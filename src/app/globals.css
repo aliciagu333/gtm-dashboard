@@ -1017,3 +1017,22 @@ input:not([type]) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---- First value (BP-10) ---------------------------------------------------- */
+.fv-list {
+  padding: 0;
+  margin: var(--space-3) 0;
+  list-style: none;
+}
+
+.fv-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: start;
+}
+
+.fv-body {
+  white-space: pre-line;
+}

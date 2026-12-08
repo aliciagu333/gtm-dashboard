@@ -10,6 +10,10 @@ import type { DriveTransport } from "@/lib/backup/drive";
 import type { Transport } from "@/lib/ai/client";
 
 export interface E2EConfig {
+  /** BP-10: step 2 done and first value starting (setupAt), what the first-value fakes find, and the founder-day smoke's extra seeds. */
+  setupAt?: "first_value";
+  firstValue?: "three" | "two" | "blocked";
+  founderDay?: boolean;
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
   email?: string;
   name?: string;
