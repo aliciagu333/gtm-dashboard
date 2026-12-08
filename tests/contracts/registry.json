@@ -861,6 +861,57 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "LESSON.keep",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LESSON.undo",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "RULE.prompt.act",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "NORTH.settings",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "NORTH.table",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "LESSONS.tab",
+      "route": "/accounts",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ],
+      "tier": 2
     }
   ]
 }

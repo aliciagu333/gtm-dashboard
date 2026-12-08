@@ -67,6 +67,12 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /**
+   * BP-19: learning fixture. last_week: a change at canary 20% (first_email_length, 3 meetings
+   * from 60 accounts vs 1 from 58, Directional) and 2 proposed lessons, the Last week card shown
+   * whatever the weekday; rule_prompt: the seed rule "Change segment or angle, not wording".
+   */
+  learning?: "last_week" | "rule_prompt";
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
