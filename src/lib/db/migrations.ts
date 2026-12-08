@@ -2011,6 +2011,285 @@ alter table user_settings add column shortcuts_enabled boolean not null default 
 alter table user_settings add column nudge_seen_until timestamptz;
 `;
 
+// BP-09 (D410-D419, migration block 25-27): Owner approval. approvals (DATA_MODEL §3c) are written
+// only inside the approval functions after approval_gate() checked the Owner's click and Google
+// session (GC-A1, GC-A6); a content change voids the live approval and blocks the unsent steps
+// (GC-A2); bulk_batches hold the Approve-all summary; notifications_outbox reaches only the
+// founder (D116). The account guard gains its awaiting_owner <-> approved branches.
+const APPROVALS_V25 = `
+alter table workspaces add column if not exists regulated boolean not null default false;
+-- Opening an unusual item's evidence is recorded before any verdict (DECK.evidence.open, D412).
+alter table review_actions alter column verdict drop not null;
+-- The sequence version a body edit produced, so a stale tab can show the diff (UI-51).
+alter table message_bodies add column seq_version integer;
+
+create table bulk_batches (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  status text not null default 'draft' check (status in ('draft','confirmed','cancelled')),
+  summary jsonb not null default '{}'::jsonb check (jsonb_typeof(summary) = 'object'),
+  held_back jsonb not null default '[]'::jsonb check (jsonb_typeof(held_back) = 'array'),
+  approver_id uuid,
+  confirmed_at timestamptz,
+  cancelled_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index bulk_batches_ws on bulk_batches (workspace_id, created_at);
+create trigger bulk_batches_touch before update on bulk_batches for each row execute function _set_updated_at();
+
+create table approvals (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  subject_type text not null check (subject_type in ('sequence','reply')),
+  subject_id uuid not null,
+  subject_version integer not null check (subject_version >= 1),
+  approver_id uuid,
+  method text not null check (method in ('single','bulk')),
+  bulk_batch_id uuid references bulk_batches(id) on delete restrict,
+  content_hash text not null check (content_hash ~ '^[0-9a-f]{64}$'),
+  rule_version text not null,
+  undone_at timestamptz,
+  void_reason text,
+  created_at timestamptz not null default now(),
+  -- GC-A3: a reply approval is always single, never in a batch.
+  constraint approvals_reply_single check (subject_type <> 'reply' or (method = 'single' and bulk_batch_id is null)),
+  constraint approvals_bulk_batch check ((method = 'bulk') = (bulk_batch_id is not null)),
+  constraint approvals_void_reason check (undone_at is null or void_reason is not null)
+);
+create unique index approvals_live_content on approvals (subject_type, subject_id, content_hash) where undone_at is null;
+-- One live approval per subject (DB-35: two tabs at once make exactly one).
+create unique index approvals_live_subject on approvals (subject_type, subject_id) where undone_at is null;
+create index approvals_batch on approvals (bulk_batch_id) where bulk_batch_id is not null;
+
+-- GC-A1/GC-A6: the gate every approval function calls first. Only a user (never a job or an
+-- agent), acting through a click or a key, signed in with Google, as the workspace's active Owner.
+create function approval_gate(p_ws uuid, p_actor_kind text, p_gesture text, p_signed_in boolean, p_role text) returns void
+language plpgsql as $fn$
+begin
+  if p_actor_kind is distinct from 'user' then
+    raise exception 'approval refused: % cannot approve (GC-A6)', coalesce(p_actor_kind, 'unknown');
+  end if;
+  if p_gesture is null or p_gesture not in ('click','key') then
+    raise exception 'approval refused: needs the Owner''s click (GC-A1)';
+  end if;
+  if not coalesce(p_signed_in, false) then
+    raise exception 'approval refused: the Owner must be signed in with Google in this browser (GC-A1)';
+  end if;
+  if p_role is distinct from 'owner'
+     or not exists (select 1 from memberships where workspace_id = p_ws and role = 'owner' and status = 'active') then
+    raise exception 'approval refused: only the workspace Owner approves (GC-A1)';
+  end if;
+  perform set_config('gtm.approval_gate', p_ws::text, true);
+end $fn$;
+
+create function _approvals_guard() returns trigger language plpgsql as $fn$
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'approvals are never deleted (DATA_MODEL §3c)';
+  end if;
+  if tg_op = 'INSERT' then
+    if coalesce(current_setting('gtm.approval_gate', true), '') <> new.workspace_id::text then
+      raise exception 'approvals are written only by approve_sequence/approve_bulk after the Owner gate (GC-A6)';
+    end if;
+    if new.undone_at is not null then
+      raise exception 'a new approval starts live';
+    end if;
+    return new;
+  end if;
+  -- UPDATE: the one allowed change is voiding a live approval (undone_at + reason).
+  if old.undone_at is not null or new.undone_at is null or new.void_reason is null
+     or (to_jsonb(new) - 'undone_at' - 'void_reason') <> (to_jsonb(old) - 'undone_at' - 'void_reason') then
+    raise exception 'an approval is never changed, only voided once (DATA_MODEL §3c)';
+  end if;
+  return new;
+end $fn$;
+create trigger approvals_guard before insert or update or delete on approvals
+  for each row execute function _approvals_guard();
+
+-- GC-A2 (T half): a change to a shown step's subject or body raises the sequence version, and on
+-- an approved sequence voids the approval and blocks every unsent step until the Owner approves
+-- the new version. A sequence still being written (status draft, no approval) is left alone.
+create function _message_body_change() returns trigger language plpgsql as $fn$
+declare st record; sq record; v integer; live boolean; acc uuid;
+begin
+  if new.step_id is null then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and new.subject is not distinct from old.subject and new.body is not distinct from old.body then
+    return new;
+  end if;
+  select id, sequence_id, step_no into st from sequence_steps where id = new.step_id;
+  select id, status, account_id into sq from sequences where id = st.sequence_id for update;
+  live := exists (select 1 from approvals where subject_type = 'sequence' and subject_id = sq.id and undone_at is null);
+  if sq.status = 'draft' and not live then
+    return new;
+  end if;
+  update sequences set version = version + 1 where id = sq.id returning version into v;
+  new.seq_version := v;
+  if live then
+    update approvals set undone_at = now(), void_reason = format('edit: step %s changed after approval', st.step_no)
+     where subject_type = 'sequence' and subject_id = sq.id and undone_at is null;
+    -- Every unsent step, including one in preflight or waiting to be pasted (GC-A2).
+    update sequence_steps set status = 'blocked'
+     where sequence_id = sq.id and status in ('draft','ready','approved','scheduled','preflight','to_paste');
+    update sequences set status = 'ready' where id = sq.id and status = 'approved';
+    if not exists (select 1 from sequence_steps where sequence_id = sq.id
+                    and status in ('sending','sent','send_unknown','pasted','marked_sent')) then
+      update accounts set status = 'awaiting_owner' where id = sq.account_id and status = 'approved';
+    end if;
+  end if;
+  return new;
+end $fn$;
+create trigger message_bodies_change before insert or update of subject, body on message_bodies
+  for each row execute function _message_body_change();
+
+-- A sequence replaced by a new version (regenerate with a new shape), cancelled or ended takes its
+-- live approval with it: the new version needs the Owner's approval (GC-A2, D104 Redraft).
+create function _sequence_end_voids() returns trigger language plpgsql as $fn$
+begin
+  if new.status in ('superseded','cancelled','ended') and old.status not in ('superseded','cancelled','ended') then
+    update approvals set undone_at = now(), void_reason = 'superseded: sequence ' || new.status
+     where subject_type = 'sequence' and subject_id = new.id and undone_at is null;
+    if not exists (select 1 from sequence_steps where sequence_id = new.id
+                    and status in ('sending','sent','send_unknown','pasted','marked_sent')) then
+      update accounts set status = 'awaiting_owner' where id = new.account_id and status = 'approved'
+         and not exists (select 1 from approvals ap join sequences s on s.id = ap.subject_id
+                          where ap.subject_type = 'sequence' and ap.undone_at is null and s.account_id = new.account_id);
+    end if;
+  end if;
+  return null;
+end $fn$;
+create trigger sequences_end_voids after update of status on sequences
+  for each row execute function _sequence_end_voids();
+
+create table notifications_outbox (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  type text not null check (length(btrim(type)) between 1 and 64),
+  channel text not null check (channel in ('in_app','browser','email_self')),
+  recipient text check (recipient is null or length(recipient) <= 320),
+  payload jsonb not null default '{}'::jsonb check (jsonb_typeof(payload) = 'object'),
+  safety boolean not null default false,
+  read_at timestamptz,
+  sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (channel <> 'email_self' or recipient is not null)
+);
+create index notifications_outbox_unread on notifications_outbox (workspace_id, created_at) where read_at is null;
+
+-- D116 as amended by D118: email-to-self never addresses a person in people.
+create function _notifications_outbox_guard() returns trigger language plpgsql as $fn$
+begin
+  if new.recipient is not null and exists (select 1 from people where lower(email) = lower(btrim(new.recipient))) then
+    raise exception 'a notification never goes to a person in people (D116)';
+  end if;
+  return new;
+end $fn$;
+create trigger notifications_outbox_guard before insert or update of recipient on notifications_outbox
+  for each row execute function _notifications_outbox_guard();
+
+-- BP-05a's account state machine, now with BP-09's approval branches (DATA_MODEL §4).
+create or replace function _account_transition_guard() returns trigger language plpgsql as $fn$
+declare
+  f record;
+  pre_send constant text[] := array['universe','watch','queued','awaiting_owner','approved'];
+  later text;
+begin
+  if tg_op = 'INSERT' then
+    if new.status <> 'universe' then
+      raise exception 'a new account starts in universe (DATA_MODEL §4)';
+    end if;
+    return new;
+  end if;
+  if new.status = old.status then
+    return new;
+  end if;
+  select met, required_met, required_total into f from account_fit where account_id = new.id;
+  if new.status = 'parked' then
+    if not (old.status = any(pre_send)) then
+      raise exception 'only an account before sending can be parked';
+    end if;
+    if new.disqualifier is null or btrim(new.disqualifier) = '' then
+      raise exception 'parked needs a disqualifier';
+    end if;
+    return new;
+  end if;
+  if new.status = 'suppressed' then
+    if not (
+      (new.domain_hash is not null and is_suppressed(null, new.domain_hash))
+      or (exists (select 1 from people p where p.account_id = new.id)
+          and not exists (select 1 from people p where p.account_id = new.id
+                           and (p.email_hash is null or not is_suppressed(p.email_hash, new.domain_hash))))
+    ) then
+      raise exception 'suppressed needs every contact at the account to be suppressed';
+    end if;
+    return new;
+  end if;
+  if old.status = 'universe' and new.status = 'watch' then
+    if new.disqualifier is not null or coalesce(f.met, 0) < 5 then
+      raise exception 'universe to watch needs the gates to pass and N of at least 5';
+    end if;
+    return new;
+  end if;
+  if old.status = 'watch' and new.status = 'queued' then
+    if new.disqualifier is not null or coalesce(f.met, 0) < 7 or coalesce(f.required_met, 0) < coalesce(f.required_total, 0)
+       or not step0_done(new.workspace_id) then
+      raise exception 'watch to queued needs N of at least 7, the required criteria met and step 0 done';
+    end if;
+    return new;
+  end if;
+  if old.status in ('lost','in_sequence') and new.status = 'watch' then
+    if new.domain_hash is not null and is_suppressed(null, new.domain_hash) then
+      raise exception 'a suppressed account never returns to watch (GC-C5)';
+    end if;
+    if new.ended_at is null or new.trigger_at is null or new.trigger_at < new.ended_at + interval '90 days' then
+      raise exception 'back to watch needs a new dated trigger at least 90 days after the end (GC-C5)';
+    end if;
+    return new;
+  end if;
+  if old.status = 'queued' and new.status = 'awaiting_owner' then
+    if new.disqualifier is not null or cardinality(account_review_gaps(new.id)) > 0 then
+      raise exception 'queued to awaiting_owner needs a sourced Why them and Why now and verified emails; gaps: %',
+        array_to_string(account_review_gaps(new.id), ', ');
+    end if;
+    return new;
+  end if;
+  -- BP-09 (D410, GC-A1): approved only inside the approval functions with a live Owner approval.
+  if old.status = 'awaiting_owner' and new.status = 'approved' then
+    if coalesce(current_setting('gtm.approval_gate', true), '') <> new.workspace_id::text
+       or not exists (select 1 from approvals ap join sequences s on s.id = ap.subject_id
+                       where ap.subject_type = 'sequence' and ap.undone_at is null and s.account_id = new.id
+                         and s.status not in ('ended','superseded','cancelled')) then
+      raise exception 'awaiting_owner to approved needs a live Owner approval (GC-A1, D410)';
+    end if;
+    return new;
+  end if;
+  -- Back to awaiting_owner only once the approval is gone (Undo, an edit or a regenerate voided it)
+  -- and before the first send (GC-A9).
+  if old.status = 'approved' and new.status = 'awaiting_owner' then
+    if exists (select 1 from approvals ap join sequences s on s.id = ap.subject_id
+                where ap.subject_type = 'sequence' and ap.undone_at is null and s.account_id = new.id)
+       or exists (select 1 from sequence_steps st join sequences s on s.id = st.sequence_id
+                   where s.account_id = new.id and st.status in ('sending','sent','send_unknown','pasted','marked_sent')) then
+      raise exception 'approved to awaiting_owner only by Undo before the first send, an edit or a regenerate (D410)';
+    end if;
+    return new;
+  end if;
+  later := case
+    when old.status = 'approved' and new.status = 'in_sequence' then 'BP-12b (first step sent)'
+    when old.status = 'in_sequence' and new.status = 'replied' then 'BP-15 (reply captured)'
+    when old.status in ('replied','in_sequence') and new.status = 'meeting' then 'BP-16 (meeting booked)'
+    when old.status = 'meeting' and new.status in ('opportunity','lost') then 'BP-17 (outcome confirmed)'
+    when old.status = 'opportunity' and new.status in ('won','lost') then 'BP-18 (close with a reason)'
+    else null end;
+  if later is not null then
+    raise exception 'account % to % waits for its guard in %', old.status, new.status, later;
+  end if;
+  raise exception 'account % to % is not an allowed transition (DATA_MODEL §4)', old.status, new.status;
+end $fn$;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -2032,4 +2311,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
+  { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
 ];

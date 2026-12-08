@@ -2,7 +2,8 @@
 
 /**
  * One card of the review deck (F-S3-06). Every shortcut has a visible button doing the same
- * action; buttons render disabled until the app has hydrated (UI-35). Approve is BP-09's.
+ * action; buttons render disabled until the app has hydrated (UI-35). Approve (BP-09) is enabled
+ * only when the shared policy allows it (UI-49): an unusual item waits until its evidence is opened.
  */
 import type { ReactNode } from "react";
 import { Button } from "@/components/ds/Button";
@@ -19,6 +20,15 @@ export interface DeckCardData {
   tier?: string | null;
 }
 
+export interface DeckApproval {
+  enabled: boolean;
+  reason: string | null;
+  unusual: string[];
+  evidenceOpened: boolean;
+  approving: boolean;
+  message: string | null;
+}
+
 export function DeckCard({
   card,
   focused = false,
@@ -30,6 +40,9 @@ export function DeckCard({
   onEdit,
   onReason,
   onCancelReason,
+  approval,
+  onApprove,
+  onOpenEvidence,
   onSequence,
   keyHints,
   children,
@@ -46,10 +59,14 @@ export function DeckCard({
   onEdit?: () => void;
   onReason?: (r: SkipReason) => void;
   onCancelReason?: () => void;
+  approval?: DeckApproval;
+  onApprove?: () => void;
+  onOpenEvidence?: () => void;
   onSequence?: () => void;
   children?: ReactNode;
 }) {
   const off = busy || reviewed;
+  const reasonId = `approve-why-${card.id}`;
   return (
     <article className={focused ? "deck-card deck-card-focused" : "deck-card"} data-item-id={card.id} data-version={card.version} aria-current={focused ? "true" : undefined}>
       <h3 className="deck-card-title">{card.title}</h3>
@@ -58,6 +75,24 @@ export function DeckCard({
         {card.tier ? <span> · Tier {card.tier}</span> : null}
       </p>
       <p className="status-word">{reviewed ? ALREADY_REVIEWED : card.statusWords}</p>
+      {approval && approval.unusual.length > 0 ? (
+        <div className="stack" role="group" aria-label="Check this one">
+          <p className="wrap">
+            <strong>Check this one</strong>: {approval.unusual.join("; ")}.
+          </p>
+          {!approval.evidenceOpened ? (
+            <Button contract="DECK.evidence.open" pendingUntilHydrated disabled={off} onClick={onOpenEvidence}>
+              Open the evidence
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {approval && !approval.enabled && approval.reason ? (
+        <p id={reasonId} className="wrap">
+          {approval.reason}
+        </p>
+      ) : null}
+      {approval?.message ? <p className="wrap">{approval.message}</p> : null}
       {askingReason ? (
         <div role="group" aria-label="Why skip?">
           <p>Why skip?</p>
@@ -72,6 +107,20 @@ export function DeckCard({
         </div>
       ) : (
         <div className="deck-card-actions">
+          {approval ? (
+            <Button
+              contract="DECK.approve"
+              primary
+              trustedOnly
+              pendingUntilHydrated
+              disabled={off || approval.approving}
+              ariaDisabled={!approval.enabled}
+              ariaDescribedBy={!approval.enabled && approval.reason ? reasonId : undefined}
+              onClick={onApprove}
+            >
+              {approval.approving ? "Approving…" : "Approve (A)"}
+            </Button>
+          ) : null}
           <Button contract="DECK.edit" pendingUntilHydrated disabled={off} onClick={onEdit}>
             {keyHints ? `Edit (${keyHints.edit.toUpperCase()})` : "Edit"}
           </Button>

@@ -95,8 +95,14 @@ export interface E2EConfig {
   testMessage?: "signed" | "unsigned";
   /** BP-11: the clipboard write rejects (UI-57). */
   clipboard?: "blocked";
-  /** BP-08: N accounts waiting for the Owner, each with a ready one-email sequence (src/lib/app/deck-e2e.ts). */
-  seedDeck?: { drafts?: number };
+  /** BP-08: N accounts waiting for the Owner, each with a ready one-email sequence (src/lib/app/deck-e2e.ts); BP-09: the first `unusual` get a CEO first touch. */
+  seedDeck?: { drafts?: number; unusual?: number };
+  /** BP-09: accounts that pass the Approve-all bar; complianceUnknown more held back when regulated. */
+  seedBulk?: { eligible?: number; complianceUnknown?: number; regulated?: boolean };
+  /** BP-09: approved accounts, then the "Keep or redraft for {stage}?" question for each. */
+  seedApproved?: { accounts?: number; stageSwitchTo?: string };
+  /** BP-09: the deck's approve call fails with this code (UI-16 / CC-31 e2e only). */
+  approveFails?: string;
 }
 
 /** BP-11 e2e outreach fixture (the shapes mirror tests/support/outreach.ts). */

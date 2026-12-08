@@ -7,20 +7,21 @@
 
 import type { PgClient } from "../db/client";
 import { provide, NOT_BUILT, NotBuiltError } from "./providers";
-import type { Db } from "../db/open";
 import { createSuppressionChecker } from "../suppression/check";
 import { createSuppressor } from "../suppression/suppress";
 import { createDealsReader } from "../pipeline/deals";
 import { createMeetingsReader } from "../meetings/read";
 import { proofPolicy } from "../research/proof-policy";
+import type { Db } from "../db/open";
 
 // BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
 const events = () => import("../learning/events");
 const legal = () => import("../compliance/legal-identity");
 import { createSendGateProvider, type GateDeps } from "../send/gate";
+const approvalsRead = () => import("../approval/read");
 
 let registeredOnce = false;
-let appDb: Pick<PgClient, "query"> | null = null;
+let appDb: (Pick<PgClient, "query"> & Partial<Pick<Db, "writeInfra">>) | null = null;
 
 /** The app's database when it can write (has the one write path), for suppression writes. */
 function writableDb(): Db | null {
@@ -39,7 +40,7 @@ export function setRealSendGateDeps(getter: GateDepsGetter | null): void {
 
 /** The app shell hands over its database once it is open; until then providers that read it
  * stay fail-closed (a suppression check answers "suppressed"). */
-export function setRealProvidersDb(db: Db | Pick<PgClient, "query"> | null): void {
+export function setRealProvidersDb(db: (Pick<PgClient, "query"> & Partial<Pick<Db, "writeInfra">>) | null): void {
   appDb = db;
 }
 
@@ -87,4 +88,19 @@ export function registerRealProviders(): void {
   // BP-12a (GC-A7, CC-20): the one send gate; no writable database or no gate deps = held, 0 room.
   const gateDeps = async () => (sendGateDeps ? await sendGateDeps() : null);
   provide("send-gate", createSendGateProvider({ db: writableDb, deps: gateDeps }));
+  // BP-09: approvals are read from the database; nothing is approved until it is open (fail closed).
+  provide("approvals-read", {
+    live: async (ws, subject) => (appDb ? (await approvalsRead()).createApprovalsReader(appDb).live(ws, subject) : null),
+    coversCurrentContent: async (ws, subject, hash) => (appDb ? (await approvalsRead()).createApprovalsReader(appDb).coversCurrentContent(ws, subject, hash) : false),
+  });
+  // BP-09: founder notifications go to notifications_outbox once storage is open.
+  const notifier = async () => {
+    if (!appDb?.writeInfra) throw new Error("storage is not open yet");
+    return (await import("../notify/notify")).createFounderNotifier(appDb as Db);
+  };
+  provide("notify-founder", {
+    notify: async (ws, n) => (await notifier()).notify(ws, n),
+    unread: async (ws) => (appDb?.writeInfra ? (await notifier()).unread(ws) : []),
+    markRead: async (ws, id) => (await notifier()).markRead(ws, id),
+  });
 }

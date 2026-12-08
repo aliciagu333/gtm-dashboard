@@ -52,6 +52,7 @@ test.describe("The deck (BP-08)", () => {
     // Held key: every keydown after the first arrives with repeat=true, as the OS sends it.
     for (let i = 0; i < 6; i++) await page.keyboard.down("s");
     await page.keyboard.up("s");
+    await page.keyboard.press("s", { delay: 1000 }); // held for a second
     await page.getByRole("button", { name: /wrong fit/i }).click();
     await expect.poll(async () => (await dbQuery(page, "select * from review_actions")).length).toBe(1);
     expect(await dbQuery(page, "select * from review_actions")).toHaveLength(1);

@@ -99,7 +99,8 @@ export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs:
   let reviewedIds: string[] = [];
   if (opts.keepReviewed?.length) {
     const rv = await db.query<{ id: string }>(
-      `select s.id from sequences s join review_actions ra on ra.subject_id = s.id and ra.subject_version = s.version where s.id = any($1::uuid[])`,
+      `select s.id from sequences s join review_actions ra on ra.subject_id = s.id and ra.subject_version = s.version
+        where s.id = any($1::uuid[]) and ra.verdict is not null and ra.verdict <> 'approve'`,
       [opts.keepReviewed],
     );
     reviewedIds = rv.rows.map((x) => x.id);

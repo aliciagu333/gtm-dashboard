@@ -17,6 +17,9 @@ import { progressLine } from "@/lib/queue/progress";
 import { NUDGE_TEXT } from "@/lib/queue/nudge";
 import { QUEUE_NOTE, DECK_EMPTY, DECK_DONE } from "@/lib/queue/copy";
 import { DeckCard } from "./DeckCard";
+import type { ApprovalView } from "@/lib/approval/approve";
+import { createApproveCard, type ApproveOutcome } from "@/lib/approval/card-state";
+import { deckCounter, approvalMessage } from "@/lib/approval/feedback";
 import { DeckSequence } from "./DeckSequence";
 import { Button } from "@/components/ds/Button";
 
@@ -25,11 +28,17 @@ export interface ReviewDeckProps {
   ws: string;
   ctx: ActionContext;
   nowMs: () => number;
+  /** BP-09: the Google session approving needs (GC-A1); null = not signed in. */
+  session?: { signedIn: boolean; email: string } | null;
+  /** BP-09 e2e only: the approve call fails with this code (UI-16, CC-31). */
+  approveFails?: string;
 }
 
 /** Called only from effects (after mount), so window exists. */
 function cardFromUrl(): string | null {
-  return new URL(window.location.href).searchParams.get("card");
+  // Called only after mount (effects and handlers), never during render (UI-36).
+  const loc = (globalThis as { location?: Location }).location;
+  return loc ? new URL(loc.href).searchParams.get("card") : null;
 }
 
 function putCardInUrl(id: string | null): void {
@@ -39,7 +48,7 @@ function putCardInUrl(id: string | null): void {
   window.history.replaceState(window.history.state, "", u.toString());
 }
 
-export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
+export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }: ReviewDeckProps) {
   const [view, setView] = useState<DeckView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -56,6 +65,13 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
   const [startTotal, setStartTotal] = useState<number | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
   const regionRef = useRef<HTMLElement | null>(null);
+  // BP-09: each card's approval view, the approve in flight, the toast and the approved count.
+  const [approvals, setApprovals] = useState<Record<string, ApprovalView>>({});
+  const [approving, setApproving] = useState<string | null>(null);
+  const [cardMsg, setCardMsg] = useState<Record<string, string>>({});
+  const [toast, setToast] = useState<{ text: string; sequenceId: string } | null>(null);
+  const [approvedCount, setApprovedCount] = useState(0);
+  const approveCards = useRef(new Map<string, ReturnType<typeof createApproveCard>>());
   const viewRef = useRef<DeckView | null>(null);
   viewRef.current = view;
   const focusRef = useRef<string | null>(focusId);
@@ -121,6 +137,25 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
     return [...ghosts, ...cards];
   }, [cards, seen, reviewed, focusId]);
 
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const { getApprovalView } = await import("@/lib/approval/approve");
+      const next: Record<string, ApprovalView> = {};
+      for (const c of cards) {
+        try {
+          next[c.id] = await getApprovalView(db, ws, c.id, { role: ctx.role });
+        } catch {
+          // gone since the deck read; the next notice drops it
+        }
+      }
+      if (live) setApprovals(next);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [cards, db, ws, ctx.role]);
+
   const focused = shown.find((c) => c.id === focusId) ?? cards[0] ?? null;
   useEffect(() => {
     if (focused && focused.id !== focusId) setFocusId(focused.id);
@@ -143,6 +178,75 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
     setFocusId(next?.id ?? null);
     requestAnimationFrame(() => (document.querySelector(`[data-item-id='${next?.id ?? ""}'] h3`) as HTMLElement | null)?.focus());
   }, []);
+
+  const approve = useCallback(
+    async (card: { id: string; version: number }, gesture: "click" | "key") => {
+      let view: ApprovalView | undefined = approvals[card.id];
+      if (!view) {
+        // A key pressed before the card's approval view loaded: read it now rather than refuse.
+        const { getApprovalView } = await import("@/lib/approval/approve");
+        view = await getApprovalView(db, ws, card.id, { role: ctx.role }).catch(() => undefined);
+      }
+      if (!view?.approveEnabled) {
+        setCardMsg((m) => ({ ...m, [card.id]: view?.disabledReason ?? approvalMessage("not_ready") }));
+        return;
+      }
+      let ac = approveCards.current.get(`${card.id}:${card.version}`);
+      if (!ac) {
+        ac = createApproveCard({
+          approve: async (): Promise<ApproveOutcome> => {
+            if (approveFails) return { ok: false, code: approveFails, message: approvalMessage(approveFails) };
+            const { approveSequence } = await import("@/lib/approval/approve");
+            return approveSequence(db, { ...ctx, actorKind: "user", gesture, session }, { sequenceId: card.id, version: card.version, nowMs: nowMs() });
+          },
+          onChange: (st) => {
+            setApproving(st.status === "approving" ? card.id : null);
+            if (st.status === "pending" && st.message) setCardMsg((m) => ({ ...m, [card.id]: st.message! }));
+            if (st.status === "approved") {
+              // Only the worker's typed ok result reaches here (UI-16): the toast names day, time and person.
+              setToast({ text: (st.message ?? "Approved.").replace(/\s*Undo$/, ""), sequenceId: card.id });
+              setApprovedCount((n) => n + 1);
+              afterVerdict(card.id);
+            }
+          },
+        });
+        approveCards.current.set(`${card.id}:${card.version}`, ac);
+      }
+      await ac.press();
+      // A refused or failed press can be tried again (a new card state next time).
+      if (ac.state.status === "pending") approveCards.current.delete(`${card.id}:${card.version}`);
+    },
+    [approvals, approveFails, db, ws, ctx, session, nowMs, afterVerdict],
+  );
+
+  const undo = useCallback(
+    async (sequenceId: string) => {
+      const { undoApproval } = await import("@/lib/approval/approve");
+      const r = await undoApproval(db, { ...ctx, actorKind: "user", gesture: "click", session }, { sequenceId, nowMs: nowMs() });
+      setToast(null);
+      if (r.ok) {
+        setApprovedCount((n) => Math.max(0, n - 1));
+        setStatus("Back to Needs review.");
+        setFocusId(sequenceId);
+      } else setStatus(r.message);
+    },
+    [db, ctx, session, nowMs],
+  );
+
+  const openEvidence = useCallback(
+    async (card: { id: string }) => {
+      const { markEvidenceOpened, getApprovalView } = await import("@/lib/approval/approve");
+      const r = await markEvidenceOpened(db, ctx, { sequenceId: card.id });
+      if (!r.ok) {
+        setCardMsg((m) => ({ ...m, [card.id]: r.message }));
+        return;
+      }
+      const v = await getApprovalView(db, ws, card.id, { role: ctx.role });
+      setApprovals((a) => ({ ...a, [card.id]: v }));
+    },
+    [db, ws, ctx],
+  );
+
 
   const verdict = useCallback(
     async (card: { id: string; version: number }, v: "skip" | "later", reason?: SkipReason) => {
@@ -176,9 +280,9 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
         setOpened(card.id);
         return;
       }
-      // approve is BP-09's: the key does nothing until then.
+      if (a === "approve") return approve(card, "key");
     },
-    [move, verdict],
+    [move, verdict, approve],
   );
 
   const handler = useMemo(
@@ -206,14 +310,30 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
       tabIndex={0}
       ref={regionRef}
       className="deck"
-      onKeyDown={(e) => handler(e.nativeEvent as unknown as Parameters<typeof handler>[0])}
+      onKeyDown={(e) => {
+        // Only the person's own key presses act (A approves); a script-dispatched key is ignored (GC-A1).
+        if (!e.nativeEvent.isTrusted) return;
+        handler(e.nativeEvent as unknown as Parameters<typeof handler>[0]);
+      }}
     >
       <h2>Review</h2>
       <p className="note wrap" role="note">
         {QUEUE_NOTE}
       </p>
-      {total > 0 ? <p role="status">{progressLine(Math.min(view.reviewedToday, total), total)}</p> : null}
-      {status ? <p role="status">{status}</p> : null}
+      {total > 0 ? <p aria-live="polite">{progressLine(Math.min(view.reviewedToday, total), total)}</p> : null}
+      {approvedCount > 0 && total > 0 ? (
+        <p aria-live="polite">{deckCounter({ position: Math.min(total, total - cards.length + 1), total, approved: approvedCount })}</p>
+      ) : null}
+      {toast ? (
+        <div role="status" className="toast">
+          <span className="toast-message wrap">{toast.text}</span>{" "}
+          <Button contract="DECK.undo" onClick={() => void undo(toast.sequenceId)}>
+            Undo
+          </Button>
+        </div>
+      ) : status ? (
+        <p role="status">{status}</p>
+      ) : null}
       {nudge ? (
         <div className="note wrap" role="note">
           <p>{NUDGE_TEXT}</p>
@@ -251,6 +371,20 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
             onSequence={() => setOpened((o) => (o === c.id ? null : c.id))}
             onReason={(r) => void verdict(c, "skip", r)}
             onCancelReason={() => setAsking(null)}
+            approval={
+              approvals[c.id]
+                ? {
+                    enabled: approvals[c.id].approveEnabled,
+                    reason: approvals[c.id].disabledReason,
+                    unusual: approvals[c.id].unusualLabels,
+                    evidenceOpened: approvals[c.id].evidenceOpened,
+                    approving: approving === c.id,
+                    message: cardMsg[c.id] ?? null,
+                  }
+                : undefined
+            }
+            onApprove={() => void approve(c, "click")}
+            onOpenEvidence={() => void openEvidence(c)}
           >
             {opened === c.id && c.accountId ? <DeckSequence db={db} ctx={ctx} accountId={c.accountId} editing={editing === c.id} /> : null}
           </DeckCard>

@@ -1111,6 +1111,70 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "DECK.approve",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "DECK.undo",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "DECK.evidence.open",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BULK.open",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BULK.confirm",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BULK.cancel",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "STAGE.keep_redraft",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "NOTIFY.read",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }
