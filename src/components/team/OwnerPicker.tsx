@@ -7,7 +7,6 @@
 import { useState } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
-import { reassignAccounts } from "@/lib/shared/ownership";
 
 export interface Teammate {
   userId: string;
@@ -20,6 +19,7 @@ export function OwnerPicker({ db, ctx, accountId, current, teammates, onChanged 
   const listId = `owner-list-${accountId}`;
   const pick = async (t: Teammate) => {
     setOpen(false);
+    const { reassignAccounts } = await import("@/lib/shared/ownership");
     const r = await reassignAccounts(db, ctx, { accountIds: [accountId], toUserId: t.userId });
     if (!r.ok) setError(r.message);
     else {

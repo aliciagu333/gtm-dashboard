@@ -52,7 +52,7 @@ import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import type { ActionContext } from "@/lib/db/action";
 import type { TeamWorkspace } from "./team/TeamSwitcher";
 import type { Teammate } from "./team/OwnerPicker";
-import { TEAM_SECTIONS, type TeamSection } from "./team/TeamSettings";
+import { TEAM_SECTIONS, type TeamSection } from "./team/sections";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.

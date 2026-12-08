@@ -31,8 +31,8 @@ import { exportAuditCsv } from "@/lib/audit/export";
 import type { SharingLevel } from "@/lib/shared/sharing";
 import { Button } from "../ds/Button";
 
-export type TeamSection = "people" | "workspace" | "away" | "sharing" | "audit";
-export const TEAM_SECTIONS: readonly TeamSection[] = ["people", "workspace", "away", "sharing", "audit"];
+import type { TeamSection } from "./sections";
+export { TEAM_SECTIONS, type TeamSection } from "./sections";
 
 export interface TeamSettingsProps {
   db: Db;
