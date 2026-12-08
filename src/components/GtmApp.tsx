@@ -19,6 +19,7 @@ import type { BackupManager } from "@/lib/backup/manager";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
+import type { DefaultsEdit } from "@/lib/stage/validate";
 import { readE2EConfig, applyDrillClock } from "@/lib/app/e2e-config";
 import type { E2EConfig } from "@/lib/app/fakes-bridge";
 import type { LaunchNotesView } from "./LaunchNotes";
@@ -249,6 +250,18 @@ export function GtmApp({
   const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
+  // BP-27 WINLOSS.icp: the rubric editor opens with the suggested change filled in (?icp=…).
+  const [icpEdit, setIcpEdit] = useState<DefaultsEdit | null>(null);
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("icp");
+    if (!raw) return;
+    try {
+      const e = JSON.parse(raw) as DefaultsEdit;
+      if (e && typeof e === "object" && e.kind === "criterion") setIcpEdit(e);
+    } catch {
+      // not a suggestion: the editor opens as usual
+    }
+  }, []);
   // BP-31: the company sign-in rule and the data-location list on Settings.
   const [signinDomain, setSigninDomain] = useState<string | null>(null);
   const [showWhere, setShowWhere] = useState(false);
@@ -781,6 +794,7 @@ export function GtmApp({
           if (cfg) {
             const me = await import("@/lib/app/meetings-e2e");
             await me.seedMeetingsForE2E(db, wsSetup, cfg as never, nowMs());
+            if (cfg.seedBp27) await (await import("@/lib/app/kit-extras-e2e")).seedBp27ForE2E(db, wsSetup, cfg.seedBp27, nowMs(), ZONE);
             deps = me.fakeMeetingsDeps(cfg as never);
           } else {
             deps = await mv.createMeetingsDeps(db, wsSetup, keyStoreRef.current, { nowMs, zone: ZONE });
@@ -1535,7 +1549,7 @@ export function GtmApp({
   }
 
   if (page === "settings") {
-    return <SettingsPage outlookApi={outlookApi} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
+    return <SettingsPage icpEdit={icpEdit} setSettingsStatus={setSettingsStatus} outlookApi={outlookApi} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
   }
 
   if (page === "linkedin") {

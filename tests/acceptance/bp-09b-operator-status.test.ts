@@ -93,7 +93,7 @@ describe("BP-09b operator status helper (GC-I2)", () => {
     let responded = false;
     const sandbox = {
       self: {
-        location: { origin: "https://gtm-dashboard.pages.dev" },
+        location: { origin: "https://gtm-dashboard-df4.pages.dev" },
         addEventListener: (t: string, fn: (e: unknown) => void) => (listeners[t] = fn),
         skipWaiting: () => Promise.resolve(),
         clients: { claim: () => Promise.resolve() },
@@ -110,7 +110,7 @@ describe("BP-09b operator status helper (GC-I2)", () => {
     };
     vm.runInNewContext(src, sandbox);
     listeners.fetch({
-      request: { method: "GET", url: "https://gtm-dashboard.pages.dev/status.json", cache: "no-store" },
+      request: { method: "GET", url: "https://gtm-dashboard-df4.pages.dev/status.json", cache: "no-store" },
       respondWith: () => {
         responded = true;
       },

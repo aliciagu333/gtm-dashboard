@@ -2458,6 +2458,108 @@ end
 $patch$;
 `;
 
+// BP-27 (D600, D601, D607): kit-stage keys on meeting_kits, the founder's pick of the next
+// meeting's kit stage, the decision time on deals, the enterprise/regulated flag, and the five
+// tables of the kit and pipeline extras (objection log, win/loss records, ask-the-kit questions,
+// stage-pattern flags, stage artifacts). No column holds a score (DATA_MODEL §1).
+const KIT_PIPELINE_EXTRAS_V79 = `
+alter table meeting_kits drop constraint meeting_kits_stage_check;
+alter table meeting_kits drop constraint meeting_kits_kind_check;
+alter table meeting_kits add constraint meeting_kits_stage_check check (stage in
+  ('discovery','demo','technical_security','pilot','proposal','negotiation','procurement_legal','close','handoff'));
+alter table meeting_kits alter column kind drop not null;
+alter table meeting_kits add constraint meeting_kits_kind_check check (kind is null or kind = stage);
+alter table meeting_kits alter column company_stage drop not null;
+create function _bp27_kit_kind() returns trigger language plpgsql as $fn$
+begin
+  new.kind := coalesce(new.kind, new.stage);
+  return new;
+end $fn$;
+create trigger meeting_kits_kind before insert on meeting_kits for each row execute function _bp27_kit_kind();
+
+alter table meetings add column kit_stage text check (kit_stage is null or kit_stage in
+  ('discovery','demo','technical_security','pilot','proposal','negotiation','procurement_legal','close','handoff'));
+
+alter table workspaces add column if not exists regulated boolean not null default false;
+
+-- The decision time (D605): set when a deal is won or lost; old decided deals take their last update.
+alter table deals add column if not exists closed_at timestamptz;
+update deals set closed_at = updated_at where stage in ('won','lost') and closed_at is null;
+create function _bp27_deal_closed_at() returns trigger language plpgsql as $fn$
+begin
+  if new.stage in ('won','lost') and new.closed_at is null then new.closed_at := now(); end if;
+  if new.stage not in ('won','lost') then new.closed_at := null; end if;
+  return new;
+end $fn$;
+create trigger deals_closed_at before insert or update of stage on deals for each row execute function _bp27_deal_closed_at();
+
+create table objections (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid references accounts(id) on delete restrict,
+  deal_id uuid references deals(id) on delete restrict,
+  meeting_outcome_id uuid references meeting_outcomes(id) on delete restrict,
+  text text not null check (length(btrim(text)) between 1 and 500),
+  source text not null check (source in ('meeting_outcome','winloss')),
+  confirmed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index objections_once on objections (workspace_id, deal_id, source, lower(btrim(text))) where deal_id is not null;
+create index objections_ws on objections (workspace_id, created_at);
+
+create table winloss_records (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  deal_id uuid not null unique references deals(id) on delete restrict,
+  status text not null default 'pending' check (status in ('pending','answered','confirmed','skipped')),
+  answers jsonb not null default '{}'::jsonb check (jsonb_typeof(answers) = 'object'),
+  due_at timestamptz not null,
+  answered_at timestamptz,
+  confirmed_at timestamptz,
+  skipped_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table kit_questions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kit_id uuid not null references meeting_kits(id) on delete restrict,
+  question text not null check (length(btrim(question)) between 1 and 500),
+  answer text,
+  claim_ids uuid[] not null default '{}',
+  unanswerable boolean not null default false,
+  run_id uuid not null references agent_runs(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  check (unanswerable or cardinality(claim_ids) > 0)
+);
+create index kit_questions_kit on kit_questions (workspace_id, kit_id, created_at);
+
+create table stage_pattern_flags (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  pattern jsonb not null check (jsonb_typeof(pattern) = 'array'),
+  deal_ids uuid[] not null,
+  pattern_key text,
+  status text not null default 'shown' check (status in ('shown','acted','dismissed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index stage_pattern_flags_once on stage_pattern_flags (workspace_id, pattern_key) where pattern_key is not null;
+
+create table kit_artifacts (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete restrict,
+  kind text not null check (kind in ('mutual_action_plan','ai_perception','consent_script','lookalikes')),
+  body text not null default '' check (length(body) <= 20000),
+  data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (meeting_id, kind)
+);
+`;
+
 const SEND_GATE_V34 = `
 -- BP-12a (D450, D451): send counters, health events, pause flags, domain guards, the gate's columns.
 create table send_counters (
@@ -3065,5 +3167,6 @@ export const MIGRATIONS: Migration[] = [
   { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
   { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
   { version: 76, name: "0076_sending_extras", sql: SENDING_EXTRAS_V76 },
+  { version: 79, name: "0079_kit_pipeline_extras", sql: KIT_PIPELINE_EXTRAS_V79 },
   { version: 73, name: "0073_research_extras", sql: RESEARCH_EXTRAS_V73 },
 ];

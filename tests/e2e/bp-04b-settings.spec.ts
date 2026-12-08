@@ -124,7 +124,11 @@ test.describe("Settings -> Basics -> default editors (BP-04b)", () => {
     await expect(locked.getByRole("textbox")).toHaveCount(0);
     await expect(locked.getByRole("spinbutton")).toHaveCount(0);
     await expect(locked.getByRole("checkbox")).toHaveCount(0);
-    await expect(page.getByLabel(/no dated next step|no meeting for|close date moved/i)).toHaveCount(0);
+    // Not in this editor: BP-27 edits the slip thresholds only in its own Settings → Pipeline section (D168 (3), D609).
+    const slip = /no dated next step|no meeting for|close date moved/i;
+    await expect(page.getByRole("region", { name: /pipeline/i })).toBeVisible();
+    const inPipeline = await page.getByRole("region", { name: /pipeline/i }).getByLabel(slip).count();
+    await expect(page.getByLabel(slip)).toHaveCount(inPipeline);
     expect(errors, errors.join("\n")).toEqual([]);
   });
 

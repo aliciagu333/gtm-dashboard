@@ -4,7 +4,7 @@
  *
  * DB-75 (BP-09b): with no server database, this is what keeps seed and sample data out of
  * real use. The staging site (gtm-dashboard-staging.pages.dev) and the production site
- * (gtm-dashboard.pages.dev) are not local, so seeding refuses both; seed addresses are
+ * (gtm-dashboard-df4.pages.dev) are not local, so seeding refuses both; seed addresses are
  * reserved test domains, which the send guard refuses on every deployed site.
  */
 export class SeedEnvError extends Error {
