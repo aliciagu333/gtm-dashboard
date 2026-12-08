@@ -30,7 +30,7 @@ import { z } from "zod";
 import type { Db } from "../db/open";
 import type { CompanyStage } from "../contracts/stage-config";
 import { readCurrentStage } from "../stage/config";
-import { retierWith, FRESH_REGULATION_DAYS, FRESH_TRIGGER_DAYS } from "../research/tiers";
+import { retierWith, FRESH_REGULATION_DAYS, FRESH_TRIGGER_MAX_DAYS } from "../research/tiers";
 import { loggedCall, usableCards, wordCount, type UsableCard } from "./bp06-cards";
 import { hasUrlOrMarkup } from "../compliance/qx-validate";
 
@@ -152,7 +152,7 @@ export async function runWhyWriter(db: Db, deps: WhyWriterDeps, args: { ws: stri
     if (!hit.some((c) => extra(c!))) return null;
     return hit[0]!.cardId;
   };
-  const inWindow = (c: UsableCard) => c.ageDays <= (c.regulation ? FRESH_REGULATION_DAYS : FRESH_TRIGGER_DAYS);
+  const inWindow = (c: UsableCard) => c.ageDays <= (c.regulation ? FRESH_REGULATION_DAYS : FRESH_TRIGGER_MAX_DAYS);
 
   const gaps: string[] = [];
   const themClaim = sourced(out.why_them?.card_ids);

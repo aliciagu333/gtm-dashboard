@@ -17,7 +17,7 @@ import { approvalMessage, approvedToast, type ApprovalCode } from "./feedback";
 import { UNUSUAL_LABELS, type UnusualReason } from "./unusual";
 import { NEEDS_REVIEW } from "../queue/copy";
 import { nowMs as clockNowMs } from "../clock";
-import { DAY_MS, dayKey, dayStartMs, weekdayUtc } from "./time";
+import { ONE_DAY_MS, utcDayKey, dayStartMs, weekdayUtc } from "./time";
 
 /** Who is approving: GC-A1 needs a user (never a job or an agent), a click or key, a Google session. */
 export interface ApprovalCtx extends ActionContext {
@@ -140,8 +140,8 @@ function zoneOffsetMs(zone: string, atMs: number): number {
 
 /** The next weekday at 9:10 am in the recipient's zone, `dayOffset` days on. */
 export function firstSendAt(nowMs: number, zone: string, dayOffset = 0): number {
-  let day = dayStartMs(dayKey(nowMs + zoneOffsetMs(zone, nowMs))) + (1 + dayOffset) * DAY_MS;
-  while (weekdayUtc(day) === 0 || weekdayUtc(day) === 6) day += DAY_MS;
+  let day = dayStartMs(utcDayKey(nowMs + zoneOffsetMs(zone, nowMs))) + (1 + dayOffset) * ONE_DAY_MS;
+  while (weekdayUtc(day) === 0 || weekdayUtc(day) === 6) day += ONE_DAY_MS;
   const wall = day + (9 * 60 + 10) * 60_000;
   const guess = wall - zoneOffsetMs(zone, wall);
   return wall - zoneOffsetMs(zone, guess);

@@ -2,9 +2,11 @@
  * BP-09 bulk approve rules (GC-A4, GC-A5, F-S3-17, F-S2-20). Pure: eligibility and hold-backs for
  * one account, and start dates that keep every day's sends under the mailbox cap.
  */
-import { dayKey, dayStartMs } from "./time";
+import { utcDayKey, dayStartMs } from "./time";
+import { FRESH_TRIGGER_MAX_DAYS, FRESH_REGULATION_DAYS } from "../research/tiers";
 
-export const FRESH_TRIGGER_DAYS = { default: 30, regulated: 90 } as const;
+// The same windows the tiering uses (BP-05a), one source.
+export const FRESH_TRIGGER_DAYS = { default: FRESH_TRIGGER_MAX_DAYS, regulated: FRESH_REGULATION_DAYS } as const;
 export const BULK_MIN_MET = 7;
 
 export const HOLD_LABELS = {
@@ -69,7 +71,7 @@ export function bulkEligibility(f: BulkFacts): Eligibility {
 }
 
 const DAY = 86_400_000;
-export const addDays = (day: string, n: number): string => dayKey(dayStartMs(day) + n * DAY);
+export const addDays = (day: string, n: number): string => utcDayKey(dayStartMs(day) + n * DAY);
 
 export interface StartPlan {
   starts: Record<string, string>;

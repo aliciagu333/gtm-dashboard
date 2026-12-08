@@ -27,6 +27,7 @@ describe("UI-04 the deck refreshes after an approval", () => {
     await expect.poll(() => views.at(-1)).toBe(3);
     await approveSequence(db, approverCtx(seqs[0].ws), { sequenceId: seqs[0].sequenceId, version: 1, nowMs: T0 });
     await expect.poll(() => views.at(-1)).toBe(2);
+    expect(views.at(-1)).toBe(2);
     stop();
   });
 });

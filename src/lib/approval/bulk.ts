@@ -8,7 +8,7 @@ import type { Db } from "../db/open";
 import type { PgClient } from "../db/client";
 import { runAction } from "../db/action";
 import { nowMs as clockNowMs } from "../clock";
-import { dayKey } from "./time";
+import { utcDayKey } from "./time";
 import { createSuppressionChecker } from "../suppression/check";
 import { loadSequenceFacts, loadBulkFacts, readTx, type SequenceFacts } from "./facts";
 import { bulkEligibility, planStarts, addDays, HOLD_LABELS, INELIGIBLE_LABELS } from "./rules";
@@ -165,7 +165,7 @@ export async function openBulkSummary(db: Db, ctx: ApprovalCtx, input: { nowMs: 
     cap: await mailboxCap(q, ctx.ws),
     used: await plannedPerDay(q, ctx.ws),
   }));
-  const startDay = addDays(dayKey(nowMs), 1);
+  const startDay = addDays(utcDayKey(nowMs), 1);
   const plan = planStarts({
     accounts: ev.eligible.map(({ f }) => ({ id: f.accountId, emailOffsets: f.steps.filter((s) => isEmail(s.channel)).map((s) => s.dayOffset) })),
     cap,
