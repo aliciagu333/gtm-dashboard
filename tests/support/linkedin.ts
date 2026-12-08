@@ -62,7 +62,9 @@ export async function seedLinkedIn(
     ])
   ).rows[0].id;
   await setAccountStatus(db, accountId, opts.accountStatus ?? "approved");
-  const url = opts.linkedinUrl === undefined ? PROFILE : opts.linkedinUrl;
+  // D495: people_ws_linkedin is unique per workspace, so a second seeded person gets their own profile.
+  const ownProfile = `https://www.linkedin.com/in/${(opts.name ?? "Dana Reyes").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${domain.split(".")[0]}/`;
+  const url = opts.linkedinUrl === undefined ? (domain === "brightwell.example.com" ? PROFILE : ownProfile) : opts.linkedinUrl;
   const origin = opts.linkedinOrigin === undefined ? (url ? "founder_entered" : null) : opts.linkedinOrigin;
   const personId = (
     await db.query<{ id: string }>(
@@ -71,7 +73,7 @@ export async function seedLinkedIn(
     )
   ).rows[0].id;
   const sequenceId = (
-    await db.query<{ id: string }>("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'live') returning id", [ws, accountId])
+    await db.query<{ id: string }>("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'active') returning id", [ws, accountId])
   ).rows[0].id;
   const liSteps: string[] = [];
   const emailSteps: string[] = [];

@@ -56,7 +56,7 @@ begin
    limit 1;
   select coalesce(array_agg(m[1]), array[]::text[]) into vals from regexp_matches(coalesce(d, ''), '''([a-z_]+)''', 'g') as m;
   if not ('founder_input' = any(vals)) then
-    vals := vals || 'founder_input';
+    vals := vals || 'founder_input'::text;
   end if;
   execute (select 'alter table replies drop constraint ' || quote_ident(c.conname) from pg_constraint c
             where c.conrelid = 'replies'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) ~ '\\msource\\M' limit 1);
