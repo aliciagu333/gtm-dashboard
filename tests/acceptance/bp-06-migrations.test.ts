@@ -120,7 +120,7 @@ describe("BP-06 migrations (D380)", () => {
     for (const c of ["email_status", "email_verified_via", "email_checked_at", "email_confirmed_by", "region"]) expect(cols).toContain(c);
     const s = await researchedAccount(db, "seed");
     const p = await personOn(db, s.ctx, s.accountId, { name: "Jane Lee", email: "jane@acme.example" });
-    for (const v of ["unverified", "valid", "invalid", "founder_confirmed"]) await db.raw.query("update people set email_status = $2 where id = $1", [p, v]);
+    for (const v of ["unverified", "valid", "founder_confirmed", "invalid"] /* D472: invalid last, it is forever (GC-C3, BP-13) */) await db.raw.query("update people set email_status = $2 where id = $1", [p, v]);
     await expect(db.raw.query("update people set email_status = 'risky' where id = $1", [p])).rejects.toThrow();
     for (const v of ["published_source", "gmail_history", "founder"]) await db.raw.query("update people set email_verified_via = $2 where id = $1", [p, v]);
     await expect(db.raw.query("update people set email_verified_via = 'guess' where id = $1", [p])).rejects.toThrow();

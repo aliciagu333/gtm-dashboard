@@ -18,9 +18,9 @@ import { composeManualEmail } from "../../src/lib/manual/actions";
 
 // D463: BP-07 makes a step ready only when its body carries the full footer (GC-F1), so a seeded
 // body carries it too whenever the workspace has a legal identity (as the drafting path leaves it).
-async function withFooter(db: Db, ws: string, body: string): Promise<string> {
+async function withFooter(db: Db, ws: string, body: string, region: Region = "unknown"): Promise<string> {
   const li = await readLegalIdentity(db, ws);
-  return li ? composeManualEmail(body, li, FOUNDER, "unknown") : body;
+  return li ? composeManualEmail(body, li, FOUNDER, region) : body;
 }
 
 export const T0 = Date.parse("2026-12-07T17:00:00.000Z"); // Monday 09:00 in Los Angeles
@@ -156,6 +156,7 @@ async function seedRows(db: Db, o: OutreachSeed, ws: string): Promise<Outreach> 
     ...(o.hqTimeZone !== undefined ? { hq_time_zone: o.hqTimeZone } : {}),
   });
   const people: Outreach["people"] = [];
+  const regions: Region[] = [];
   for (const [i, p] of (o.people?.length ? o.people : [{}]).entries()) {
     const id = globalThis.crypto.randomUUID();
     const name = p.name ?? (i === 0 ? "Dana Reyes" : "Person " + String(i + 1));
@@ -172,6 +173,7 @@ async function seedRows(db: Db, o: OutreachSeed, ws: string): Promise<Outreach> 
       ...(p.timeZone !== undefined ? { time_zone: p.timeZone } : {}),
     });
     people.push({ id, email, name });
+    regions.push(p.region ?? "us");
   }
   const sequenceId = globalThis.crypto.randomUUID();
   await insertRow(db, "sequences", {
@@ -202,7 +204,7 @@ async function seedRows(db: Db, o: OutreachSeed, ws: string): Promise<Outreach> 
       workspace_id: ws,
       step_id: id,
       subject: s.subject ?? DEFAULT_STEPS[0].subject,
-      body: await withFooter(db, ws, s.body ?? DEFAULT_STEPS[Math.min(i, 2)].body ?? ""),
+      body: await withFooter(db, ws, s.body ?? DEFAULT_STEPS[Math.min(i, 2)].body ?? "", regions[s.person ?? 0]),
       author: "agent",
     });
     steps.push({ id, stepNo: i + 1, channel });

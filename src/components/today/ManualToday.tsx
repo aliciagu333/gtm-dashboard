@@ -10,10 +10,13 @@
  * - "They replied" takes the pasted reply (an empty paste is refused with its reason) and the
  *   account's follow-ups stop.
  * - While yesterday's "Any replies to these?" is unanswered, Copy is disabled with the reason.
+ * - BP-13 (MANUAL.check, GC-D7): "Did anyone reply or ask you to stop?" for each item sent by
+ *   hand, shown first; "No" closes it, "Yes, paste it" captures their reply (a stop request
+ *   opts them out at once). Copy waits until every question is answered.
  * - "Where is {name}?" asks the Owner (US / UK / EU / Canada / Other); the AI never guesses.
  */
 import { useId, useRef, useState } from "react";
-import type { ManualApi, ManualItem, ManualView } from "@/lib/app/manual-view";
+import type { ManualApi, ManualItem, ManualView, ReplyCheckItem } from "@/lib/app/manual-view";
 import { CopyEmailPanel, type CopyState } from "../manual/CopyEmailPanel";
 import { FieldError } from "../ds/FieldError";
 
@@ -37,6 +40,7 @@ export function ManualToday({ api, initial }: { api: ManualApi; initial: ManualV
       {view.regions.map((q) => (
         <RegionQuestion key={q.personId} api={api} personId={q.personId} name={q.name} onDone={reload} onMessage={setStatus} />
       ))}
+      {view.manual && view.replyChecks.length > 0 ? <ReplyItemsCheck api={api} items={view.replyChecks} onDone={reload} onMessage={setStatus} /> : null}
       {view.manual && (view.items.length > 0 || view.checkOpen) ? (
         <section className="card manual" aria-labelledby="manual-h">
           <h2 id="manual-h">Copy and send</h2>
@@ -48,7 +52,7 @@ export function ManualToday({ api, initial }: { api: ManualApi; initial: ManualV
               ))}
             </ul>
           ) : null}
-          {view.checkOpen ? <ReplyCheck api={api} items={view.checkItems} onDone={reload} onMessage={setStatus} /> : null}
+          {view.checkOpen && (view.checkItems.length > 0 || view.replyChecks.length === 0) ? <ReplyCheck api={api} items={view.checkItems} onDone={reload} onMessage={setStatus} /> : null}
         </section>
       ) : null}
       {status ? <p className="wrap">{status}</p> : null}
@@ -315,5 +319,111 @@ function ReplyCheck({
         </button>
       </div>
     </div>
+  );
+}
+
+/** BP-13 (MANUAL.check): one question per item sent by hand; an answered item leaves at once. */
+function ReplyItemsCheck({
+  api,
+  items,
+  onDone,
+  onMessage,
+}: {
+  api: ManualApi;
+  items: ReplyCheckItem[];
+  onDone: () => Promise<void>;
+  onMessage: (m: string) => void;
+}) {
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const open = items.filter((i) => !answered.has(i.checkId));
+  if (open.length === 0) return null;
+  const answer = async (checkId: string, a: "none_yet" | "replied", text?: string): Promise<string | null> => {
+    // Leaves the list as soon as it is pressed; comes back with the reason if the answer fails.
+    setAnswered((s) => new Set(s).add(checkId));
+    const r = await api.answerItem(checkId, a, text);
+    if (!r.ok) {
+      setAnswered((s) => {
+        const n = new Set(s);
+        n.delete(checkId);
+        return n;
+      });
+      onMessage(r.message);
+      return r.message;
+    }
+    if (r.data.optedOut) onMessage(`${r.data.name} asked to stop and is opted out. They won't be contacted again.`);
+    else if (a === "replied") onMessage(`Saved ${r.data.name}'s reply. Their follow-ups are stopped.`);
+    await onDone();
+    return null;
+  };
+  return (
+    <section className="card manual" aria-labelledby="manual-reply-check-h">
+      <h2 id="manual-reply-check-h">Did anyone reply or ask you to stop?</h2>
+      <p className="note wrap">Check your inbox for each email you sent yourself. Copy waits until you answer.</p>
+      <ul className="manual-list">
+        {open.map((i) => (
+          <ReplyItem key={i.checkId} item={i} onAnswer={answer} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReplyItem({ item, onAnswer }: { item: ReplyCheckItem; onAnswer: (checkId: string, a: "none_yet" | "replied", text?: string) => Promise<string | null> }) {
+  const id = useId();
+  const [pasting, setPasting] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const busy = useRef(false);
+  const boxId = `${id}-reply`;
+  const send = async (a: "none_yet" | "replied") => {
+    if (busy.current) return;
+    if (a === "replied" && !text.trim()) {
+      setError("Paste their reply so we can read it");
+      return;
+    }
+    busy.current = true;
+    try {
+      setError(await onAnswer(item.checkId, a, a === "replied" ? text : undefined));
+    } finally {
+      busy.current = false;
+    }
+  };
+  return (
+    <li className="manual-item" data-contract="MANUAL.check">
+      <p className="manual-who wrap">
+        <strong>{item.personName}</strong>
+        {item.company ? ` at ${item.company}` : ""}
+      </p>
+      {item.subject ? <p className="wrap">{item.subject}</p> : null}
+      <div className="action-row">
+        <button type="button" className="btn" data-contract="MANUAL.replied" onClick={() => void send("none_yet")}>
+          No
+        </button>
+        <button type="button" className="btn" data-contract="MANUAL.replied" aria-expanded={pasting} aria-controls={`${boxId}-panel`} onClick={() => setPasting((o) => !o)}>
+          Yes, paste it
+        </button>
+      </div>
+      <div id={`${boxId}-panel`} className="setup-field" hidden={!pasting}>
+        <label htmlFor={boxId}>Their reply</label>
+        <textarea
+          id={boxId}
+          className="text-area"
+          rows={4}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${boxId}-error` : undefined}
+        />
+        {error ? <FieldError fieldId={boxId} message={error} /> : null}
+        <div className="action-row">
+          <button type="button" className="btn btn-primary" data-contract="MANUAL.replied" onClick={() => void send("replied")}>
+            Save reply
+          </button>
+        </div>
+      </div>
+    </li>
   );
 }

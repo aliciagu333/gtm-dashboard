@@ -2032,6 +2032,54 @@
         "owner"
       ],
       "tier": 1
+    },
+    {
+      "id": "SUPP.add",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SUPP.import",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SUPP.export",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "MANUAL.check",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "HEALTH.resume",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOUNCE.suggest",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
     }
   ]
 }

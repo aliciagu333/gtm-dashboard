@@ -4,7 +4,7 @@
  * The worker calls canSend(item) no more than 60 s before every Gmail call. It runs the checks in
  * GATE_ORDER (the contract list, src/lib/contracts/send-gate.ts): the operator status flag first
  * (BP-09b), then kill switch → pauses → sending device (sending lock + send session + verified
- * backup in 24 h, GC-A7) → Owner → approval (content hash) → suppression → account stopped or new
+ * backup in 24 h, GC-A7) → restore hold (BP-13, DB-101) → Owner → approval (content hash) → suppression → account stopped or new
  * reply → open reply check → reply capture → legal identity and footer → email valid → region →
  * domain authentication and health → cap → send window.
  *
@@ -44,6 +44,7 @@ export const GATE_REASONS: Record<GateCheck, string> = {
   kill_switch: "Sending paused: the stop switch is on.",
   pauses: "Sending is paused for this workspace or mailbox.",
   sending_device: "Sending waits for a verified backup, the sending lock on this device and a started send session.",
+  restore_hold: "Checking for replies since your backup. Sending resumes when done.",
   owner: "Sending waits for the Owner signed in with this email's mailbox.",
   approval: "This email changed or isn't approved. Review it again.",
   suppression: "This person asked not to be contacted.",
@@ -254,7 +255,7 @@ async function hasCapRoom(db: Db, c: StepContext, nowMs: number): Promise<boolea
   return Number(rolling.rows[0].n) < mbCap;
 }
 
-/** Builds the 16 readers for one step. Each reads only what it needs, once. */
+/** Builds the 17 readers for one step. Each reads only what it needs, once. */
 export function gateChecks(db: Db, stepId: string, deps: GateDeps, expectedWs?: string): GateChecks {
   const ctx = once(() => loadStep(db, stepId, expectedWs));
   const readiness = once(async (): Promise<Readiness> => sendReadiness(db, { ws: (await ctx()).ws, stepId }));
@@ -286,6 +287,14 @@ export function gateChecks(db: Db, stepId: string, deps: GateDeps, expectedWs?: 
       if (!sessionAllows(session, token, { nowMs, zone }).ok) return fail();
       if (backupSendBlocked(backup, nowMs).blocked) return fail();
       return PASS;
+    },
+
+    restore_hold: async () => {
+      // BP-13 (DB-101): set by every restore, cleared only when the Gmail search since the
+      // backup's time and the Drive suppression merge have both finished. Read directly from
+      // settings_local (src/lib/suppression/restore-hold.ts writes it; no import, no cycle).
+      const r = await db.query<{ n: number }>("select count(*)::int as n from settings_local where name = 'restore_hold'");
+      return ok(Number(r.rows[0]?.n ?? 0) === 0);
     },
 
     owner: async () => {

@@ -39,9 +39,18 @@ export interface ManualView {
   checkReason: string;
   /** Emails marked sent before today that the open check asks about. */
   checkItems: ManualItem[];
+  /** BP-13 (MANUAL.check): one open "Did anyone reply or ask you to stop?" question per item sent by hand. */
+  replyChecks: ReplyCheckItem[];
   sentToday: number;
   cap: number;
   regions: RegionQuestion[];
+}
+
+export interface ReplyCheckItem {
+  checkId: string;
+  personName: string;
+  company: string;
+  subject: string;
 }
 
 export type Outcome<T> = { ok: true; data: T } | { ok: false; message: string };
@@ -54,6 +63,8 @@ export interface ManualApi {
   markSent(stepId: string): Promise<Outcome<{ sentAtMs: number }>>;
   replied(stepId: string, text: string): Promise<Outcome<null>>;
   answerCheck(): Promise<Outcome<null>>;
+  /** BP-13 (MANUAL.check): "No", or "Yes, paste it" with their reply; optedOut when the reply suppressed them. */
+  answerItem(checkId: string, answer: "none_yet" | "replied", text?: string): Promise<Outcome<{ optedOut: boolean; name: string }>>;
   setRegion(personId: string, region: "us" | "uk" | "eu" | "ca" | "other"): Promise<Outcome<null>>;
 }
 
@@ -94,7 +105,7 @@ async function tableExists(db: Db, name: string): Promise<boolean> {
 }
 
 async function readView(db: Db, ws: string, now: number): Promise<ManualView> {
-  const empty: ManualView = { manual: false, items: [], checkOpen: false, checkReason: "", checkItems: [], sentToday: 0, cap: DEFAULT_CAP, regions: [] };
+  const empty: ManualView = { manual: false, items: [], checkOpen: false, checkReason: "", checkItems: [], replyChecks: [], sentToday: 0, cap: DEFAULT_CAP, regions: [] };
   // BP-07's sequence tables arrive with that prompt; until then there is nothing to show.
   if (!(await tableExists(db, "sequence_steps"))) return empty;
   const [{ readSendMode }, manual] = await Promise.all([import("@/lib/setup/inbox"), import("@/lib/manual/actions")]);
@@ -122,6 +133,21 @@ async function readView(db: Db, ws: string, now: number): Promise<ManualView> {
   const isToday = (i: ManualItem) => i.status !== "marked_sent" || i.sentAtMs === null || i.sentAtMs >= dayStart;
   const items = rows.filter(isToday);
   const checkItems = checkOpen ? rows.filter((i) => !isToday(i) && i.replyText === null) : [];
+  const replyChecks = (
+    await db.query<{ id: string; person_name: string | null; company: string | null; subject: string | null }>(
+      `select rc.id, p.name as person_name, a.name as company, mb.subject
+         from reply_checks rc
+         join sequence_steps st on rc.history_id = $2 || st.id::text
+         join sequences s on s.id = st.sequence_id
+         join accounts a on a.id = s.account_id
+         left join people p on p.id = st.person_id
+         left join lateral (select subject from message_bodies m where m.step_id = st.id
+                            order by m.version desc, m.created_at desc limit 1) mb on true
+        where rc.workspace_id = $1 and rc.kind = 'manual' and rc.answered_at is null
+        order by st.sent_at, rc.id`,
+      [ws, manual.MANUAL_ITEM_PREFIX],
+    )
+  ).rows.map((r) => ({ checkId: r.id, personName: r.person_name ?? "Someone", company: r.company ?? "", subject: r.subject ?? "" }));
   const capRow = await db.query<{ cap: number | null }>("select min(daily_cap)::int as cap from mailboxes where workspace_id = $1", [ws]);
   const regions = (
     await db.query<{ id: string; name: string }>(
@@ -139,6 +165,7 @@ async function readView(db: Db, ws: string, now: number): Promise<ManualView> {
     checkOpen,
     checkReason: manual.MANUAL_MESSAGES.replyCheck,
     checkItems,
+    replyChecks,
     sentToday: rows.filter((i) => i.status === "marked_sent" && i.sentAtMs !== null && i.sentAtMs >= dayStart).length,
     cap: Number(capRow.rows[0]?.cap ?? DEFAULT_CAP),
     regions,
@@ -206,6 +233,21 @@ export async function loadManualToday(
     answerCheck: async () => {
       const r = await manual.answerReplyCheck(db, ctx, { answer: "none_yet", idempotencyId: idem("check"), nowMs: nowMs() });
       return r.ok ? { ok: true, data: null } : { ok: false, message: r.message };
+    },
+    answerItem: async (checkId, answer, text) => {
+      const who = await db.query<{ name: string | null; email: string | null }>(
+        `select p.name, p.email from reply_checks rc join sequence_steps st on rc.history_id = $2 || st.id::text
+           left join people p on p.id = st.person_id where rc.id = $1`,
+        [checkId, manual.MANUAL_ITEM_PREFIX],
+      );
+      const r =
+        answer === "replied"
+          ? await manual.answerReplyCheck(db, ctx, { checkId, answer, text: text ?? "", idempotencyId: idem("check"), nowMs: nowMs() })
+          : await manual.answerReplyCheck(db, ctx, { checkId, answer, idempotencyId: idem("check"), nowMs: nowMs() });
+      if (!r.ok) return { ok: false, message: r.message };
+      const email = who.rows[0]?.email ?? null;
+      const optedOut = answer === "replied" && !!email && (await (await import("@/lib/suppression/check")).isSuppressedTarget(db, { email }));
+      return { ok: true, data: { optedOut, name: who.rows[0]?.name ?? "This person" } };
     },
     setRegion: async (personId, region) => {
       const r = await (await import("@/lib/compliance/region")).setRegionForPerson(db, ctx, { personId, region, idempotencyId: idem("region") });

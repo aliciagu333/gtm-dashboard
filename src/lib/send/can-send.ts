@@ -25,3 +25,27 @@ export {
   type SendBlocker,
   type SendBlockerKey,
 } from "./gate";
+
+import type { GateDecision } from "@/lib/contracts/send-gate";
+
+/**
+ * D472 (UI-13): the action-style answer later prompts and the UI read: a stable code per check and
+ * the plain words the UI shows. Checks without their own code use the check id.
+ */
+export const CAN_SEND_CODES: Readonly<Record<string, string>> = {
+  suppression: "suppressed",
+  legal_footer: "footer_missing",
+  email_valid: "invalid_email",
+  restore_hold: "restore_hold",
+};
+export const CAN_SEND_MESSAGES: Readonly<Record<string, string>> = {
+  suppressed: "Recipient opted out",
+  restore_hold: "Checking for replies since your backup — sending resumes when done",
+};
+export type CodedGateResult = { ok: true } | { ok: false; code: string; reason: string; check: string; unknown: boolean };
+
+export function withCode(r: GateDecision): CodedGateResult {
+  if (r.ok) return { ok: true };
+  const code = CAN_SEND_CODES[r.check] ?? r.check;
+  return { ok: false, code, reason: CAN_SEND_MESSAGES[code] ?? r.reason, check: r.check, unknown: r.unknown };
+}

@@ -152,6 +152,8 @@ export interface E2EConfig {
   seedApproved?: { accounts?: number; stageSwitchTo?: string };
   /** BP-09: the deck's approve call fails with this code (UI-16 / CC-31 e2e only). */
   approveFails?: string;
+  /** BP-13: manual daily check, health pause, hard bounce and opt-out fixtures (src/lib/app/bp13-e2e.ts). */
+  seedBp13?: import("./bp13-e2e").Bp13Seed;
   /** BP-13b: the data-safety drill bridge (window.__GTM_DRILL__) with fakes that outlive a purge. */
   drill?: boolean;
   /** BP-13b drill 2: before opening, the newest Drive backup is re-uploaded as made on this device from an older version. */

@@ -240,6 +240,14 @@ export async function undoApproval(db: Db, ctx: ApprovalCtx, input: { sequenceId
 /** GC-A9: Undo only before the first send; the steps go back to ready ("Needs review"). */
 export async function undoInTx(tx: PgClient, f: SequenceFacts, reason: string): Promise<void> {
   if (f.steps.some((s) => SENT.has(s.status))) throw new Refusal("already_sent");
+  // D472 (UI-43): an email handed to the outbox counts as sent even before the scheduler marks
+  // its step (queued, sending, sent or send_unknown can never be recalled).
+  const handed = await tx.query<{ n: number }>(
+    `select count(*)::int as n from sends x join sequence_steps st on st.id = x.step_id
+      where st.sequence_id = $1 and x.status in ('queued','sending','sent','send_unknown')`,
+    [f.sequenceId],
+  );
+  if (Number(handed.rows[0]?.n ?? 0) > 0) throw new Refusal("already_sent");
   await tx.query("update approvals set undone_at = now(), void_reason = $2 where subject_type = 'sequence' and subject_id = $1 and undone_at is null", [f.sequenceId, reason]);
   await tx.query("update sequence_steps set status = 'ready' where sequence_id = $1 and status in ('approved','scheduled','blocked','preflight','to_paste')", [f.sequenceId]);
   await tx.query("update sequences set status = 'ready' where id = $1 and status = 'approved'", [f.sequenceId]);

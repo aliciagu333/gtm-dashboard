@@ -144,6 +144,18 @@ const SendingPanel = dynamic(
   () => import("./ds/SendingPanel").then((m) => m.SendingPanel),
   { ssr: false },
 );
+const SuppressionPanel = dynamic(
+  () => import("./settings/SuppressionPanel").then((m) => m.SuppressionPanel),
+  { ssr: false },
+);
+const HealthResumePanel = dynamic(
+  () => import("./settings/HealthResumePanel").then((m) => m.HealthResumePanel),
+  { ssr: false },
+);
+const BouncePanel = dynamic(
+  () => import("./accounts/BouncePanel").then((m) => m.BouncePanel),
+  { ssr: false },
+);
 const LinkedInSettings = dynamic(
   () => import("./linkedin/LinkedInSettings").then((m) => m.LinkedInSettings),
   { ssr: false },
@@ -217,6 +229,8 @@ const SetupWizard = dynamic(
 );
 
 export interface SettingsPageProps {
+  /** BP-13: the Drive transport the Do-not-contact list appends to (the add-only suppression file). */
+  driveRef?: { current: import("@/lib/backup/drive").DriveTransport | null };
   /** BP-24: the sample company is open (D571). */
   sample: boolean;
   signedIn: boolean;
@@ -626,7 +640,20 @@ export function SettingsPage(p: SettingsPageProps) {
               />
               {p.outlookApi ? <OutlookSettings api={p.outlookApi} /> : null}
               {accountsWs && dbRef.current ? (
-                <LinkedInSettings db={dbRef.current} ws={accountsWs} />
+                <>
+                  <LinkedInSettings db={dbRef.current} ws={accountsWs} />
+                  {/* BP-13: Sending health (a paused mailbox's resume checklist) and Do-not-contact. */}
+                  <HealthResumePanel
+                    db={dbRef.current}
+                    ctx={{ role: "owner", ws: accountsWs, actorId: null }}
+                    nowMs={nowMs}
+                  />
+                  <SuppressionPanel
+                    db={dbRef.current}
+                    ctx={{ role: "owner", ws: accountsWs, actorId: null }}
+                    getDrive={() => p.driveRef?.current ?? null}
+                  />
+                </>
               ) : null}
               {bookingView && dbRef.current ? (
                 <BookingPanel
@@ -1228,6 +1255,13 @@ export function AccountsPage(p: AccountsPageProps) {
             </>
           )}
           {showActivity ? <ActivityLog entries={[]} /> : null}
+          {/* BP-13: hard bounces and "Use {name} instead" (BOUNCE.suggest). */}
+          {page === "accounts" && ready && accountsWs && dbRef.current ? (
+            <BouncePanel
+              db={dbRef.current}
+              ctx={{ role: "owner", ws: accountsWs, actorId: null }}
+            />
+          ) : null}
         </main>
         <TabBar role="owner" current="accounts" />
       </div>

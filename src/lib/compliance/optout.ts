@@ -5,6 +5,7 @@
  * click unsubscribe" line. No https link, no List-Unsubscribe-Post (Gmail's one-click rule is for
  * bulk senders). Detection is plain code: no AI, no network.
  */
+import { optOutNet as codeNet } from "../optout/net";
 
 /** The fixed subject of the mailto unsubscribe link. */
 export const UNSUBSCRIBE_SUBJECT = "unsubscribe";
@@ -77,7 +78,9 @@ function hasKeyword(text: string): boolean {
   if (!text.trim()) return false;
   if (saysStop(text)) return true;
   if (/\bremove\s+me\b/i.test(text)) return true;
-  return /\bunsubscribe\b/i.test(text);
+  if (/\bunsubscribe\b/i.test(text)) return true;
+  // BP-13 (EM-45): the wider opt-out net ("take me off", "don't contact me", "opt out"...).
+  return codeNet(text).optOut;
 }
 
 /** Code-only opt-out detection for one reply (Inbox or Spam alike). */
@@ -88,3 +91,7 @@ export function detectOptOut(msg: { subject?: string | null; body?: string | nul
   if (hasKeyword(ownWords(msg.body ?? "")) || hasKeyword(bareSubject)) return { optOut: true, by: "keyword" };
   return { optOut: false, by: null };
 }
+
+/** BP-13 (EM-45, D472): the code keyword net every reply passes before any AI triage, at its home
+ * in src/lib/optout/net.ts; re-exported here beside the other opt-out pieces. */
+export { optOutNet, type NetResult } from "../optout/net";
