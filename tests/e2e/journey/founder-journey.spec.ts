@@ -24,6 +24,8 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ *   7. BP-14: an approved LinkedIn step on Today, copy and open, the founder presses Send, Mark sent;
+ *      in founder-journey-linkedin.spec.ts until BP-07 merges (needsProvider), then folded in (D499)
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */

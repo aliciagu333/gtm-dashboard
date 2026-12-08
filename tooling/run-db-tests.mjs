@@ -6,9 +6,16 @@ import { walk } from "./checks/_util.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { excludedFiles, readExclusions, excludeMode } from "./ci-exclusions.mjs";
+import { passingBpsFromBuildLog } from "./checks/bug-presence.mjs";
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const files = walk(path.join(root, "tests", "db"), { exts: [".test.mjs", ".test.ts"] });
+// D202/D499: tests/ci-exclusions.json applies to this rung too (a db test that needs an unmerged
+// provider's tables runs on main once that provider is passing; a quarantined flake is left out).
+const skip = new Set(excludedFiles({ exclusions: readExclusions(root), mode: excludeMode(), passingBps: passingBpsFromBuildLog(root), root }));
+const files = walk(path.join(root, "tests", "db"), { exts: [".test.mjs", ".test.ts"] }).filter(
+  (f) => !skip.has(path.relative(root, f).split(path.sep).join("/")),
+);
 mkdirSync(path.join(root, ".verify"), { recursive: true });
 const write = (o) => writeFileSync(path.join(root, ".verify", "db.json"), JSON.stringify(o, null, 2));
 
