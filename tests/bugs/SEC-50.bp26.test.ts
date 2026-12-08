@@ -15,7 +15,8 @@ describe("SEC-50 (BP-26): the two Microsoft hosts, and only those, are allowed",
   it("no wildcard and no new frame or script source for sign-in", () => {
     const d = cspDirectives();
     for (const k of Object.keys(d)) expect(d[k].join(" ")).not.toContain("*");
-    expect(d["frame-src"]).toEqual(["'none'"]);
+    // D597: BP-32 (D652) frames Google's picker; BP-26's popup sign-in adds no frame of its own.
+    expect(d["frame-src"].join(" ")).not.toMatch(/microsoft|msauth|msftauth/);
     expect(d["script-src"].join(" ")).not.toMatch(/microsoft/);
   });
 });

@@ -80,7 +80,7 @@ export async function markCopied(
 
 /** LI.mark_sent (human only): to_paste or pasted → marked_sent, logged. BP-12b's guard moves a
  * first-touch account approved → in_sequence once (D169). */
-export async function markSent(db: Db, ctx: ActionContext, i: { stepId: string; idempotencyId: string; nowMs: number }): Promise<LiResult> {
+export async function linkedinMarkSent(db: Db, ctx: ActionContext, i: { stepId: string; idempotencyId: string; nowMs: number }): Promise<LiResult> {
   if (ctx.role !== "owner") return { ok: false, code: "forbidden", message: "Only the workspace Owner can do that." };
   const item = await linkedinItem(db, ctx.ws, i.stepId);
   if (!item) return notFound;
@@ -126,7 +126,7 @@ const UNSENT = ["draft", "ready", "approved", "scheduled", "preflight", "blocked
  * reply_bodies) that stops every unsent step of the account at once. It passes the same STOP
  * keyword net as email (EM-45, code only, no model call) first: an opt-out also suppresses the
  * person for good (GC-D1). */
-export async function theyReplied(
+export async function linkedinTheyReplied(
   db: Db,
   ctx: ActionContext,
   i: { stepId: string; text: string; idempotencyId: string; nowMs: number },

@@ -238,7 +238,7 @@ describe("BP-12a canSend against the database (each check: pass and fail)", () =
 
   it("a step that is not approved (Undo before the first send) is refused (UI-43 re-test)", async () => {
     // @spec: prompts/BP-12a-send-gate-outbox.md "approval (content hash)"
-    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update approvals set undone_at = now()")), "approval")).toMatchObject({ ok: false });
+    expect(await blockedBy(async (x) => void (await x.rig.db.raw.query("update approvals set undone_at = now(), void_reason = 'undo' where undone_at is null")), "approval")).toMatchObject({ ok: false });
   });
 });
 

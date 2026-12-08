@@ -6,7 +6,7 @@
 import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { seedLinkedIn, ownerCtx, idem, stepStatus, accountStatus, liActions, auditCount, T0 } from "../support/linkedin";
-import { markCopied, markSent, theyReplied } from "@/lib/linkedin/actions";
+import { markCopied, linkedinMarkSent as markSent, linkedinTheyReplied as theyReplied } from "@/lib/linkedin/actions";
 import { linkedinToSend } from "@/lib/linkedin/list";
 import { createSuppressionChecker } from "@/lib/suppression/check";
 import { detectOptOut } from "../support/bp14-upstream"; // BP-11 by path until it merges (D494)

@@ -1,3 +1,4 @@
+import { SCHEDULER_V37 } from "./sql/scheduler-v37";
 import { SHARED_V94 } from "./sql/shared-v94";
 import { AGENCY_V97 } from "./sql/agency-v97";
 /**
@@ -1195,6 +1196,197 @@ create trigger step0_inputs_touch before update on step0_inputs for each row exe
 create trigger accounts_touch before update on accounts for each row execute function _set_updated_at();
 create trigger people_touch before update on people for each row execute function _set_updated_at();
 create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
+`;
+
+// BP-19 (D540-D549): the learning loop. `lessons` holds every weekly finding and proposed change
+// (LEARNING §4) with its structured fields; the stored statement is never shown or emailed (the
+// sentence is rebuilt from the fields, LG-3). `lesson_decisions` records Keep / Undo / rollback /
+// rule-prompt choices. `learning_canaries` is the CT-W learning-canary store: at most one running
+// change per bucket (LG-4), never above 20% of sends. `learning_weeks` makes the weekly job run
+// once per week across tabs (D542). `learning_settings` holds the north-star target (F-S7-09).
+const LEARNING_V61 = `
+create table lessons (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  week text not null check (week ~ '^[0-9]{4}-W[0-9]{2}$'),
+  kind text not null check (kind in ('change','lesson','rule_prompt')),
+  statement text not null default '',
+  metric text not null check (metric ~ '^[a-z][a-z0-9_]{0,62}$'),
+  n integer not null check (n >= 0),
+  events integer not null check (events >= 0 and events <= n),
+  baseline_n integer check (baseline_n >= 0),
+  baseline_events integer check (baseline_events >= 0),
+  period_start timestamptz not null,
+  period_end timestamptz not null check (period_end > period_start),
+  verdict text not null check (verdict in ('too_early','directional','lesson')),
+  prob_better numeric check (prob_better between 0 and 1),
+  is_judgment boolean not null default false,
+  bucket text check (bucket ~ '^[a-z][a-z0-9_]{0,62}$'),
+  change jsonb check (change is null or jsonb_typeof(change) = 'object'),
+  rule_key text,
+  proposed_by text not null,
+  status text not null default 'proposed'
+    check (status in ('proposed','refused','canary','kept','undone','rolled_back','acted','dismissed')),
+  refusal_rule text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((status = 'refused') = (refusal_rule is not null)),
+  check (kind <> 'change' or bucket is not null)
+);
+create index lessons_ws_week on lessons (workspace_id, week);
+
+create table lesson_decisions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  lesson_id uuid not null references lessons(id) on delete restrict,
+  decision text not null check (decision in ('keep','undo','rollback','act','dismiss')),
+  actor_kind text not null check (actor_kind in ('user','system')),
+  actor_id text,
+  choice text,
+  reason text,
+  created_at timestamptz not null default now()
+);
+create index lesson_decisions_lesson on lesson_decisions (lesson_id);
+
+create table learning_canaries (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id text not null,
+  change_id text not null,
+  bucket text not null,
+  share numeric not null check (share > 0 and share <= 0.2),
+  approved_by text not null check (length(approved_by) > 0),
+  status text not null default 'running' check (status in ('running','kept','undone','rolled_back')),
+  reason text,
+  started_at timestamptz not null default now(),
+  ended_at timestamptz
+);
+create unique index learning_canaries_one_running on learning_canaries (workspace_id, bucket) where status = 'running';
+
+create table learning_weeks (
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  week text not null check (week ~ '^[0-9]{4}-W[0-9]{2}$'),
+  job text not null check (job in ('lessons','email')),
+  done_at timestamptz not null default now(),
+  primary key (workspace_id, week, job)
+);
+
+create table learning_settings (
+  workspace_id uuid primary key references workspaces(id) on delete restrict,
+  north_target numeric check (north_target is null or north_target > 0),
+  north_accounts integer check (north_accounts is null or north_accounts > 0),
+  updated_at timestamptz not null default now()
+);
+
+create trigger lessons_touch before update on lessons for each row execute function _set_updated_at();
+create trigger learning_settings_touch before update on learning_settings for each row execute function _set_updated_at();
+`;
+
+// BP-19 (D541): the allocator logs the arm on each sequence. BP-07 creates "sequences"
+// (version 19) and merges first (build_queue merges_after); the guard only keeps a branch
+// database without BP-07 opening.
+const SEQUENCE_ARMS_V62 = `
+do $do$
+begin
+  if to_regclass('sequences') is not null then
+    alter table sequences add column if not exists skeleton_id text;
+    alter table sequences add column if not exists arm_prob numeric check (arm_prob is null or (arm_prob > 0 and arm_prob <= 1));
+    alter table sequences add column if not exists canary boolean not null default false;
+  end if;
+end
+$do$;
+`;
+
+/**
+ * BP-23 (D560, D565): notification preferences, data-rights requests and the erasure log.
+ * erasure_log is append-only and holds only hashes (a value with "@" is refused); it is mirrored
+ * in the device keep store and an add-only Drive file so every restore replays it (DB-98).
+ */
+// BP-23 (D561, D566): a new database adopts the pepper kept by a workspace deletion, so the kept
+// suppression hashes still match after a later sign-up. Only while the database holds no hash at
+// all (no suppression row, no erasure row), only inside a transaction that set the flag, and never
+// a delete: every other change still raises.
+const PEPPER_ADOPT_V68 = `
+create or replace function _founder_pepper_frozen() returns trigger language plpgsql as $fn$
+begin
+  if tg_op = 'UPDATE'
+     and coalesce(current_setting('gtm.adopt_pepper', true), '') = 'on'
+     and not exists (select 1 from suppression_global)
+     and not exists (select 1 from erasure_log) then
+    return new;
+  end if;
+  raise exception 'the pepper is never changed or removed (D101, D169)';
+end $fn$;
+`;
+
+// BP-29 (D620, D621, D623): saved views; notification toggles as keys on BP-23's notif_prefs (no
+// new table); and the purge clock people.first_collected_at, which nothing may move.
+const EXTRAS_V85 = `
+create table saved_views (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  owner_user_id uuid,
+  name text not null check (length(btrim(name)) between 1 and 60),
+  kind text not null check (kind in ('research','drafts')),
+  filters jsonb not null default '{}'::jsonb check (jsonb_typeof(filters) = 'object'),
+  sort jsonb not null default '{}'::jsonb check (jsonb_typeof(sort) = 'object'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, name)
+);
+
+alter table notif_prefs add column value jsonb not null default '{}'::jsonb check (jsonb_typeof(value) = 'object');
+
+create function _people_first_collected_frozen() returns trigger language plpgsql as $fn$
+begin
+  if new.first_collected_at is distinct from old.first_collected_at then
+    raise exception 'first_collected_at is set once and never moved (D623, GC-G4)' using errcode = 'check_violation';
+  end if;
+  return new;
+end $fn$;
+create trigger people_first_collected_frozen before update of first_collected_at on people
+  for each row execute function _people_first_collected_frozen();
+`;
+
+const NOTIFY_RIGHTS_V67 = `
+create table notif_prefs (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null unique references memberships(id) on delete restrict,
+  digest_time text not null default '08:00' check (digest_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  tz text not null check (length(btrim(tz)) between 1 and 64),
+  also_email_me boolean not null default false,
+  last_digest_due_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table dsr_requests (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_ref text not null check (length(person_ref) between 3 and 128 and position('@' in person_ref) = 0),
+  type text not null check (type in ('export','delete')),
+  logged_by text not null check (length(btrim(logged_by)) between 1 and 64),
+  status text not null default 'open' check (status in ('open','in_progress','done')),
+  due_at timestamptz not null,
+  done_at timestamptz,
+  note text check (note is null or length(note) <= 500),
+  created_at timestamptz not null default now(),
+  check ((status = 'done') = (done_at is not null))
+);
+create index dsr_requests_open on dsr_requests (workspace_id, due_at) where status <> 'done';
+
+create table erasure_log (
+  id uuid primary key default gen_random_uuid(),
+  identifier_hash text not null check (length(identifier_hash) between 3 and 128 and position('@' in identifier_hash) = 0),
+  requested_at timestamptz not null,
+  completed_at timestamptz
+);
+create unique index erasure_log_once on erasure_log (identifier_hash);
+
+create function _erasure_log_append_only() returns trigger language plpgsql as $fn$
+begin
+  raise exception 'erasure_log is append-only: % refused', tg_op using errcode = 'check_violation';
+end $fn$;
+create trigger erasure_log_append_only before update or delete on erasure_log
+  for each row execute function _erasure_log_append_only();
 `;
 
 // BP-15 (D500-D509, migration block 49-51): reply_drafts (DATA_MODEL §3d; the body versions live in
@@ -2574,6 +2766,167 @@ update backups set status = case when verified_at is null then 'failed' else 've
 alter table backups alter column status set default 'pending';
 `;
 
+const LATER_DATA_V88 = `
+alter table sources drop constraint if exists sources_provenance_check;
+alter table sources add constraint sources_provenance_check
+  check (provenance in ('user', 'search', 'qx_followable', 'founder_input') or provenance ~ '^vendor:[a-z0-9_-]{1,40}$');
+
+create table enrichment_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  vendor_id text not null check (vendor_id ~ '^[a-z0-9_-]{1,40}$'),
+  kind text not null default 'company' check (kind in ('company')),
+  outcome text not null check (outcome in ('ok', 'key_rejected', 'failed')),
+  ran_at timestamptz not null default now(),
+  unique (account_id, vendor_id, kind)
+);
+
+alter table workspaces add column recording_enabled boolean not null default false;
+
+create table call_consents (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  confirmed_at timestamptz not null,
+  script_version integer not null check (script_version >= 1),
+  unique (meeting_id)
+);
+
+create table meeting_recordings (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  kind text not null check (kind in ('transcript', 'media')),
+  name text not null check (length(btrim(name)) between 1 and 200),
+  size bigint not null check (size >= 0 and size <= 524288000),
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  file_key text not null unique,
+  stored_at timestamptz not null,
+  consent_id uuid not null references call_consents(id) on delete cascade,
+  check (kind <> 'transcript' or size <= 2097152)
+);
+create index meeting_recordings_meeting on meeting_recordings (meeting_id);
+
+create table rehearsal_sessions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete cascade,
+  meeting_id uuid references meetings(id) on delete cascade,
+  kit_version integer not null check (kit_version >= 0),
+  started_at timestamptz not null,
+  finished_at timestamptz
+);
+
+create table rehearsal_turns (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references rehearsal_sessions(id) on delete cascade,
+  speaker text not null check (speaker in ('founder', 'buyer')),
+  text text not null check (length(text) <= 4000),
+  kit_item_id text,
+  created_at timestamptz not null default now()
+);
+create index rehearsal_turns_session on rehearsal_turns (session_id, created_at);
+`;
+
+// v58 (BP-18, D530, DATA_MODEL §3d/§4): the pipeline board reads `deals` (BP-17). A closed deal keeps
+// its reason (won or lost); the board's indexes; and the D169 guard for opportunity -> won / lost
+// (a closed deal with a reason) patched into the live guard function in place.
+const PIPELINE_V58 = `
+alter table deals add column close_reason text;
+alter table deals add column closed_at timestamptz;
+update deals set close_reason = lost_reason where stage = 'lost' and close_reason is null;
+alter table deals add constraint deals_closed_has_reason check (stage not in ('won','lost') or coalesce(close_reason, lost_reason) is not null);
+create index deals_ws_activity on deals (workspace_id, last_activity_at);
+
+do $patch$
+declare
+  src text;
+  marker constant text := 'when old.status = ''opportunity'' and new.status in (''won'',''lost'') then ''BP-18 (close with a reason)''';
+  guard constant text := '  if old.status = ''opportunity'' and new.status in (''won'',''lost'') then
+    if new.status_reason is null or not exists (select 1 from deals d where d.account_id = new.id and d.stage = new.status and coalesce(d.close_reason, d.lost_reason) is not null) then
+      raise exception ''opportunity to % needs a closed deal with a reason (D169)'', new.status;
+    end if;
+    return new;
+  end if;
+  later := case';
+begin
+  src := pg_get_functiondef('_account_transition_guard'::regproc);
+  if position(marker in src) = 0 then
+    raise exception 'BP-18 guard patch: the waits-for-BP-18 line is missing from _account_transition_guard';
+  end if;
+  src := replace(src, marker, 'when false then null');
+  src := replace(src, '  later := case', guard);
+  execute src;
+end
+$patch$;
+`;
+
+// BP-28 (D610, D612, D613, D615, D616): improvement proposals and the append-only config
+// changelog. agent_configs gains the versioned config parts DATA_MODEL §3e lists but BP-04b did
+// not create (prompts, query templates, research order, skeletons, kit template); a new version
+// is always a new row, never an edit.
+const PROPOSALS_V82 = `
+alter table agent_configs add column if not exists prompts jsonb not null default '{}'::jsonb;
+alter table agent_configs add column if not exists query_templates jsonb not null default '{}'::jsonb;
+alter table agent_configs add column if not exists research_order jsonb not null default '[]'::jsonb;
+alter table agent_configs add column if not exists skeletons jsonb not null default '{}'::jsonb;
+alter table agent_configs add column if not exists kit_template jsonb not null default '{}'::jsonb;
+
+create table proposals (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  bucket text not null check (bucket in ('features','processes','research_methods','audits','front_back_end')),
+  cycle text not null check (cycle ~ '^[0-9]{4}-W[0-9]{2}$'),
+  title text not null default '' check (length(title) <= 200),
+  diff jsonb not null check (jsonb_typeof(diff) = 'array'),
+  evidence_refs jsonb not null default '[]'::jsonb check (jsonb_typeof(evidence_refs) = 'array'),
+  status text not null default 'proposed'
+    check (status in ('proposed','approved','declined','canary','kept','rolled_back','expired')),
+  config_key text check (config_key is null or config_key ~ '^[a-z][a-z0-9_]{0,40}$'),
+  stage text check (stage is null or stage in ('pre_seed','seed','series_a_plus')),
+  from_version integer check (from_version is null or from_version >= 1),
+  to_version integer check (to_version is null or to_version >= 2),
+  regression_run_id text,
+  proposed_by text not null default 'agent:improver',
+  proposed_at timestamptz not null default now(),
+  decided_by text,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (workspace_id, bucket, cycle),
+  -- D612: features and front/back-end proposals are ideas: no config key, never applied.
+  check ((bucket in ('features','front_back_end')) = (config_key is null)),
+  check (config_key is not null or status in ('proposed','declined','expired'))
+);
+-- D613: at most one active canary per config key.
+create unique index proposals_one_canary on proposals (workspace_id, config_key) where status = 'canary';
+create index proposals_ws_status on proposals (workspace_id, status);
+
+create table config_changelog (
+  id uuid primary key default gen_random_uuid(),
+  seq bigserial not null,
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text check (stage is null or stage in ('pre_seed','seed','series_a_plus')),
+  version integer not null check (version >= 1),
+  config_key text not null,
+  kind text not null default 'apply' check (kind in ('apply','rollback','keep','undo')),
+  proposal_id uuid references proposals(id) on delete restrict,
+  lesson_id uuid,
+  reason text not null check (length(reason) between 1 and 300),
+  at timestamptz not null default now(),
+  -- D615: each row names exactly one of a proposal or a lesson.
+  check (num_nonnulls(proposal_id, lesson_id) = 1)
+);
+create index config_changelog_ws on config_changelog (workspace_id, seq desc);
+
+create or replace function _config_changelog_append_only() returns trigger language plpgsql as $$
+begin
+  raise exception '% is append-only', tg_table_name using errcode = 'check_violation';
+end $$;
+create trigger config_changelog_append_only before update or delete on config_changelog
+  for each row execute function _config_changelog_append_only();
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -2587,6 +2940,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: "0010_setup_profile", sql: SETUP_PROFILE_V10 },
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
+  { version: 37, name: "0037_scheduler", sql: SCHEDULER_V37 },
   { version: 46, name: "0046_linkedin_helper", sql: LINKEDIN_V46 },
   { version: 49, name: "0049_replies", sql: REPLIES_V49 },
   { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },
@@ -2596,11 +2950,19 @@ export const MIGRATIONS: Migration[] = [
   { version: 94, name: "0094_shared_workspaces", sql: SHARED_V94 },
   { version: 97, name: "0097_agency", sql: AGENCY_V97 },
   { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
+  { version: 61, name: "0061_learning", sql: LEARNING_V61 },
+  { version: 62, name: "0062_sequence_arms", sql: SEQUENCE_ARMS_V62 },
+  { version: 82, name: "0082_proposals", sql: PROPOSALS_V82 },
+  { version: 58, name: "0058_pipeline", sql: PIPELINE_V58 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
   { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
   { version: 28, name: "0028_first_value", sql: FIRST_VALUE_V28 },
   { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
+  { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
+  { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
+  { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
+  { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
   { version: 76, name: "0076_sending_extras", sql: SENDING_EXTRAS_V76 },
 ];

@@ -1513,6 +1513,321 @@
       "tier": 2
     },
     {
+      "id": "NOTIF.digest.time",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.export",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.delete_ws",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DSR.log",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DSR.complete",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "VIEW.save",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "BULK.triage",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "NOTIF.toggle",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ENRICH.key",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ENRICH.run",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.setting",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.consent",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.upload",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REHEARSE.start",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LESSON.keep",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LESSON.undo",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "RULE.prompt.act",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "NORTH.settings",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "NORTH.table",
+      "route": "/",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "LESSONS.tab",
+      "route": "/accounts",
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PIPE.move",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PIPE.filter.stage",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PIPE.close",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "SLIP.action",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PROOF.save",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PROOF.permission",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "SEND.pause.workspace",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.resume.workspace",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.pause.mailbox",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.pause.crossdevice",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.undo",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.next.view",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "KILL.operator",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "PROPOSAL.approve",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "PROPOSAL.decline",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "PROPOSAL.diff",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PROPOSAL.queued",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PROPOSAL.idea",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "CHANGELOG.open",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BADGE.open",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "VARIANT.open",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
       "id": "INBOX.outlook",
       "route": "/setup",
       "roles": [

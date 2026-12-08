@@ -70,7 +70,7 @@ test("mailboxes: daily cap stays within 0–30 and an address is connected once"
   const db = await openMemoryDb();
   try {
     const { ws, mb } = await seed(db);
-    await assert.rejects(() => db.raw.query("update mailboxes set daily_cap = 31 where id = $1", [mb]), /check|violates/i);
+    await assert.rejects(() => db.raw.query("update mailboxes set daily_cap = 31 where id = $1", [mb]), /check|violates|above the ramp/i);
     await assert.rejects(
       () => db.raw.query("insert into mailboxes (workspace_id, address, scopes_granted) values ($1, 'FOUNDER@example.com', array['a'])", [ws]),
       /duplicate|unique/i,

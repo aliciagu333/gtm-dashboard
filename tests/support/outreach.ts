@@ -13,6 +13,15 @@
 // reason. Imports src by RELATIVE path (tsx under tests/db has no `@/` alias).
 import { openMemoryDb, type Db } from "./db";
 import { approveSequence } from "./seams";
+import { readLegalIdentity } from "../../src/lib/legal/identity";
+import { composeManualEmail } from "../../src/lib/manual/actions";
+
+// D463: BP-07 makes a step ready only when its body carries the full footer (GC-F1), so a seeded
+// body carries it too whenever the workspace has a legal identity (as the drafting path leaves it).
+async function withFooter(db: Db, ws: string, body: string): Promise<string> {
+  const li = await readLegalIdentity(db, ws);
+  return li ? composeManualEmail(body, li, FOUNDER, "unknown") : body;
+}
 
 export const T0 = Date.parse("2026-12-07T17:00:00.000Z"); // Monday 09:00 in Los Angeles
 export const FOUNDER = "founder@example.com";
@@ -193,12 +202,18 @@ async function seedRows(db: Db, o: OutreachSeed, ws: string): Promise<Outreach> 
       workspace_id: ws,
       step_id: id,
       subject: s.subject ?? DEFAULT_STEPS[0].subject,
-      body: s.body ?? DEFAULT_STEPS[Math.min(i, 2)].body,
+      body: await withFooter(db, ws, s.body ?? DEFAULT_STEPS[Math.min(i, 2)].body ?? ""),
       author: "agent",
     });
     steps.push({ id, stepNo: i + 1, channel });
   }
   if (o.approve) {
+    // D463: BP-09 asks the Owner to open the evidence of an unusual sequence before approving;
+    // the seed records that the founder opened it (review_actions.opened_evidence), as the deck does.
+    await db.raw.query(
+      "insert into review_actions (workspace_id, subject_type, subject_id, subject_version, verdict, opened_evidence) values ($1, 'step', $2, 1, 'approve', true) on conflict (subject_id, subject_version) do nothing",
+      [ws, sequenceId],
+    );
     await db.raw.query("set session_replication_role = origin");
     const r = await approveSequence(db, { role: "owner", ws, actorId: null }, { sequenceId, version: 1, idempotencyId: idem("approve") });
     if (!r.ok) throw new Error("seedOutreach: approveSequence failed: " + JSON.stringify(r));

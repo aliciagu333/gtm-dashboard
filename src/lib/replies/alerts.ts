@@ -7,8 +7,8 @@
 import type { Db } from "../db/open";
 import type { PgClient } from "../db/client";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
-import { hasTable, toMs } from "./store";
-import { isoOf } from "./cards";
+import { hasTable, replyToMs as toMs } from "./store";
+import { replyIsoOf as isoOf } from "./cards";
 
 type Q = Pick<PgClient, "query">;
 

@@ -43,6 +43,12 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  *   8. a reply arrives (as BP-03e's check stores it): Today shows it under Needs you, the founder
  *      opens the reply card, reads their message and "We think they mean", and closes it with
  *      "Don't reply" (Undo offered); Settings shows "Sort replies with AI" off by default
+ * After BP-19, the weekly learning loop:
+ *   10. Today shows the Last week card (fixture learning: "last_week", a change running at canary
+ *      size); the founder presses Keep and the database holds the kept lesson and its decision
+ * After BP-18, pipeline (Meetings → Pipeline):
+ *  10. a qualified outcome opens a deal; the founder closes it as won with a reason, and the deal and
+ *      the account move together (the proof library step joins once BP-06's proof_items is on main)
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
@@ -314,5 +320,50 @@ test.describe("founder journey", () => {
     await waitForStorage(page);
     await expect(page.getByRole("switch", { name: /sort replies with ai/i })).not.toBeChecked();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("Last week card → Keep: the change is kept and the database records the decision (BP-19)", async ({ page }) => {
+    // 10: a change from last week is running at canary size; the founder keeps it from Today.
+    const cfg = { ...founder, setup: "complete", stage: "seed", learning: "last_week" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/", cfg);
+    await waitForStorage(page);
+    const card = page.getByRole("region", { name: /last week/i });
+    await expect(card.getByText(/did last week's change work/i)).toBeVisible();
+    await card.getByRole("button", { name: /^keep$/i }).click();
+    await expect(card.getByText(/kept/i).first()).toBeVisible();
+    const rows = await dbQuery<{ status: string }>(page, "select status from lessons where bucket = 'first_email_length'");
+    expect(rows.map((r) => r.status)).toEqual(["kept"]);
+    const decisions = await dbQuery<{ decision: string }>(page, "select decision from lesson_decisions");
+    expect(decisions.map((r) => r.decision)).toContain("keep");
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("pipeline: a qualified meeting opens a deal; closing it as won needs a reason (BP-18)", async ({ page, browserName }) => {
+    // 10: confirm a qualified outcome, then close the deal from the Pipeline view.
+    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed", held: true } } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^open meeting$/i }).first().click();
+    await page.getByRole("button", { name: /paste notes or transcript/i }).click();
+    await page.getByLabel(/your notes or the transcript/i).fill("Agreed a working session with the support lead next Friday.");
+    await page.getByRole("button", { name: /use these notes/i }).click();
+    await expect(page.getByLabel("Next step", { exact: true })).toHaveValue("Working session with the support lead");
+    await page.getByRole("checkbox", { name: /^qualified/i }).check();
+    await page.getByRole("button", { name: /^save outcome$/i }).click();
+    await expect(page.getByText(/follow-up draft, waiting for your review/i)).toBeVisible();
+    await page.getByRole("button", { name: /^pipeline$/i }).click();
+    const deal = page.getByRole("listitem", { name: /^deal: /i }).first();
+    await expect(deal).toBeVisible();
+    await deal.getByRole("button", { name: /^close as won$/i }).click();
+    await deal.getByRole("button", { name: /^save as won$/i }).click();
+    await expect(deal.getByRole("alert")).toBeVisible();
+    expect(await dbQuery<{ stage: string }>(page, "select stage from deals")).toEqual([{ stage: "qualified" }]);
+    await deal.getByLabel(/why did you win/i).selectOption("champion");
+    expect((await scanAxe(page, browserName)).violations.map((v) => v.id)).toEqual([]);
+    await deal.getByRole("button", { name: /^save as won$/i }).click();
+    await expect.poll(() => dbQuery<{ stage: string; close_reason: string }>(page, "select stage, close_reason from deals")).toEqual([{ stage: "won", close_reason: "champion" }]);
+    expect(await dbQuery<{ status: string }>(page, "select status from accounts")).toEqual([{ status: "won" }]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
   });
 });

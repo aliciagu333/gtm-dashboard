@@ -17,6 +17,7 @@ import { requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
+import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
@@ -34,7 +35,7 @@ import { AiKeyPanel } from "./ds/AiKeyPanel";
 import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
-import type { KeyStore } from "@/lib/ai/keystore";
+import type { KeyStore, KvBackend } from "@/lib/ai/keystore";
 import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
@@ -51,6 +52,12 @@ import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
+import { NotificationsPanel, type NotifPrefsView } from "./settings/NotificationsPanel";
+import { NotificationTogglesPanel } from "./settings/NotificationTogglesPanel";
+import type { EnrichDeps } from "@/lib/enrich/actions";
+import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
+import { RightsPanel } from "./data/RightsPanel";
+import type { RightsApi } from "@/lib/app/rights-view";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import type { ActionContext } from "@/lib/db/action";
 import type { TeamWorkspace } from "./team/TeamSwitcher";
@@ -83,15 +90,22 @@ const LinkedInScreen = dynamic(() => import("./linkedin/LinkedInScreen").then((m
 const LinkedInCell = dynamic(() => import("./linkedin/LinkedInCell").then((m) => m.LinkedInCell), { ssr: false });
 const LinkedInSettings = dynamic(() => import("./linkedin/LinkedInSettings").then((m) => m.LinkedInSettings), { ssr: false });
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
+// BP-19: the Last week card (Today) and Settings -> North star load on demand (UI-92).
+const LastWeekCard = dynamic(() => import("./learning/LastWeekCard").then((m) => m.LastWeekCard), { ssr: false });
+const NorthStarSettings = dynamic(() => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+// BP-12b send controls load on demand (UI-92).
+const SendControls = dynamic(() => import("./send/SendControls").then((m) => m.SendControls), { ssr: false });
 const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) => m.AccountScreen), { ssr: false });
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
 const SetupExtras = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.SetupExtras), { ssr: false });
 const OutlookSettings = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.OutlookSettings), { ssr: false });
+const DataSourcesPanel = dynamic(() => import("./later/LaterPanels").then((m) => m.DataSourcesPanel), { ssr: false });
+const RecordingSettingPanel = dynamic(() => import("./later/LaterPanels").then((m) => m.RecordingSettingPanel), { ssr: false });
 const TeamSettings = dynamic(() => import("./team/TeamSettings").then((m) => m.TeamSettings), { ssr: false });
 const ApproverStep = dynamic(() => import("./team/ApproverStep").then((m) => m.ApproverStep), { ssr: false });
 const AgencyHome = dynamic(() => import("./agency/AgencyScreens").then((m) => m.AgencyHome), { ssr: false });
@@ -137,6 +151,40 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
+/**
+ * Loads the learning code before data-storage="ready" (BP-19). Only the engine modules and the
+ * Today card: preloading the Accounts or Settings panels alongside their own dynamic screen left
+ * WebKit never finishing storage opening in CI.
+ */
+async function preloadLearning(page: string): Promise<void> {
+  const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config")];
+  if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"));
+  await Promise.all(parts);
+}
+
+let alertsInstalled = false;
+
+/** Once per open: the SEC-35 alerts hook and the weekly learning job (keyed by week). */
+async function runLearningOnOpen(db: Db, ws: string): Promise<void> {
+  try {
+    if (!alertsInstalled) {
+      (await import("@/lib/security/alerts")).installSecurityAlerts(db);
+      alertsInstalled = true;
+    }
+    // Nothing to learn from yet (no events, no change at canary size): skip without writing, so
+    // opening the app on a fresh workspace changes nothing (D542 still runs it once a week after).
+    const { provider } = await import("@/lib/contracts/providers");
+    const events = await provider("events-append").list(ws).catch(() => []);
+    const running = await db.query("select 1 from learning_canaries where workspace_id = $1 and status = 'running' limit 1", [ws]);
+    if (events.length === 0 && running.rows.length === 0) return;
+    const [{ runWeeklyLearning }, { readCurrentStage }] = await Promise.all([import("@/lib/learning/weekly"), import("@/lib/stage/config")]);
+    const stage = await readCurrentStage(db, ws);
+    if (stage) await runWeeklyLearning(db, ws, { nowMs: nowMs(), tz: ZONE, stage });
+  } catch {
+    // The weekly job runs again at the next open; the app never waits on it.
+  }
+}
+
 export function GtmApp({
   page,
   accountId = null,
@@ -155,6 +203,16 @@ export function GtmApp({
   const [launchNotes, setLaunchNotes] = useState<LaunchNotesView | null>(null);
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
+  const [deviceDeleteOpen, setDeviceDeleteOpen] = useState(false);
+  // BP-23: Your data (export, workspace delete, per-person requests) and Settings -> Notifications.
+  const [rights, setRights] = useState<RightsApi | null>(null);
+  const [notif, setNotif] = useState<NotifPrefsView | null>(null);
+  const [typePrefs, setTypePrefs] = useState<TypePrefs | null>(null);
+  const [purgeLine, setPurgeLine] = useState<string | null>(null);
+  // BP-30: data vendors (none in production) with keys in the local key store, and the Settings section shown alone.
+  const [enrichDeps, setEnrichDeps] = useState<EnrichDeps | null>(null);
+  const [laterSection, setLaterSection] = useState<"data-sources" | "meetings" | null>(null);
+  const [wsDeleted, setWsDeleted] = useState(false);
   const [ready, setReady] = useState(false);
   const [replyCount, setReplyCount] = useState(0);
   const [showActivity, setShowActivity] = useState(false);
@@ -210,6 +268,14 @@ export function GtmApp({
   // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
   const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
   const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
+  // BP-18 (UI-06): the pipeline re-reads after each reply and booking check (every TICK_MS while open).
+  const [meetingsRefresh, setMeetingsRefresh] = useState(0);
+  const [dealsAttention, setDealsAttention] = useState<Array<{ dealId: string; company: string; stage: string; reason: string; link: string }>>([]);
+  useEffect(() => {
+    if (page !== "meetings") return;
+    const t = setInterval(() => setMeetingsRefresh((n) => n + 1), TICK_MS);
+    return () => clearInterval(t);
+  }, [page]);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
   // BP-14: the LinkedIn helper's bridge to the optional paste extension, and the Today cell count.
@@ -250,7 +316,11 @@ export function GtmApp({
   const tokenRef = useRef<GoogleToken | null>(null);
   // BP-31: who Google says is signed in (email, verified, Workspace domain), for the domain rule.
   const identityRef = useRef<GoogleIdentity | null>(null);
+  // BP-23 (SEC-45): when "Sign in with Google" was last clicked in this tab; memory only.
+  const signedInAtRef = useRef<number | null>(null);
   const sharedRef = useRef<SharedToken | null>(null);
+  const keepRef = useRef<KvBackend | null>(null);
+  const driveRef = useRef<DriveTransport | null>(null);
   const keyStoreRef = useRef<KeyStore | null>(null);
   const wsIdRef = useRef<string | null>(null);
   const sendingRef = useRef<SendingController | null>(null);
@@ -308,6 +378,7 @@ export function GtmApp({
       };
       tokenRef.current = token;
       identityRef.current = { email: token.email, email_verified: cfg.emailVerified ?? true, hd: cfg.hd ?? null };
+      if (cfg.signInAgeMin !== undefined) signedInAtRef.current = nowMs() - cfg.signInAgeMin * 60_000;
       sharedRef.current.set(token);
       setEmail(token.email);
       setName(cfg.name ?? token.email);
@@ -334,6 +405,9 @@ export function GtmApp({
             return;
           }
         }
+        // BP-19: fetch the learning code this page will use alongside storage opening and finish it
+        // before data-storage="ready", so leaving the page never cancels a half-loaded chunk.
+        const learningCode = preloadLearning(page).catch(() => undefined);
         const [{ initBrowserDb, restoreAndCount }, { DriveBackupStore }, { googleDriveTransport }, { BackupManager: BackupManagerCls }] =
           await Promise.all([
             import("@/lib/app/browser-db"),
@@ -343,6 +417,11 @@ export function GtmApp({
           ]);
         let db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
+        // BP-13b drills: fakes of Drive and Gmail that outlive a purged browser (test-only, never in production).
+        const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
+        const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
+        if (drillMod && cfg?.drillNewestBackupFromDevice) await drillMod.stageOlderBackupFrom(cfg.drillNewestBackupFromDevice);
+        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown }) : googleDriveTransport(() => tokenRef.current);
         dbRef.current = db;
         setRealProvidersDb(db);
         // BP-31 (D644): the sign-in mirror follows the database (so a restored backup keeps the rule).
@@ -352,11 +431,7 @@ export function GtmApp({
           domainMod.writeMirror(restriction);
           if (!cancelled) setSigninDomain(restriction);
         }
-        // BP-13b drills: fakes of Drive and Gmail that outlive a purged browser (test-only, never in production).
-        const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
-        const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
-        if (drillMod && cfg?.drillNewestBackupFromDevice) await drillMod.stageOlderBackupFrom(cfg.drillNewestBackupFromDevice);
-        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
+        driveRef.current = transport;
         const store = new DriveBackupStore({
           transport,
           getToken: () => (fakes?.googleDisabled() ? null : tokenRef.current),
@@ -397,6 +472,19 @@ export function GtmApp({
             }, 3000);
           }
         }
+        // BP-23 runs after any restore above, so a restored database replays erasures too.
+        // BP-23 (DB-98, DB-101, D561): merge the keep store and Drive's keep files and replay every
+        // erasure before any screen reads people.
+        {
+          const [{ applyKeepOnOpen }, { memoryBackend }, { keepIdbBackend }] = await Promise.all([
+            import("@/lib/rights/keep-store"),
+            import("@/lib/ai/keystore"),
+            import("@/lib/rights/keep-idb"),
+          ]);
+          keepRef.current = cfg ? memoryBackend() : keepIdbBackend();
+          if (!db.readOnly) await applyKeepOnOpen(db, { keep: keepRef.current, drive: transport });
+          if (cancelled) return;
+        }
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         if (drillMod && fakes) {
           const wsD = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
@@ -426,6 +514,25 @@ export function GtmApp({
         // on demand (UI-92); done before data-storage="ready" so a test never sees a half state.
         const wsSetup = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
         wsIdRef.current = wsSetup;
+        // BP-29 (F-S9-08, D623): the 12-month retention purge, leader tab only, after overdue work
+        // is re-evaluated (inside the purge), before any screen reads people.
+        if (!db.readOnly) {
+          const [{ runRetentionPurge, keepAfterPurge }, { verifiedBackup }] = await Promise.all([import("@/lib/retention/purge"), import("@/lib/app/rights-view")]);
+          const zone = cfg?.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+          const at = nowMs();
+          const purge = await runRetentionPurge(db, { ws: wsSetup, nowMs: at, zone });
+          if (purge.removed > 0) {
+            const manager = managerRef.current;
+            void keepAfterPurge(db, {
+              ws: wsSetup,
+              nowMs: at,
+              keep: keepRef.current!,
+              drive: transport,
+              backup: manager ? verifiedBackup(db, () => manager.backupNow()) : null,
+            });
+          }
+          if (cancelled) return;
+        }
         const setupMod = await import("@/lib/app/setup-view");
         const sv = await import("@/lib/app/stage-view");
         if (cfg) await setupMod.seedSetupForE2E(db, wsSetup, cfg);
@@ -468,6 +575,11 @@ export function GtmApp({
         if (cfg?.seedBp26 && (page === "setup" || page === "settings")) {
           await (await import("@/lib/app/outlook-view")).seedBp26ForE2E(db, wsSetup, cfg.seedBp26, { nowMs, founderEmail: cfg.email ?? "founder@example.com" });
         }
+        // BP-19: learning fixtures (e2e only); the weekly job runs once storage is ready (below).
+        if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
+        // BP-28: proposals, an applied change and variant counts (e2e only).
+        if (cfg?.seedBp28) await (await import("@/lib/app/learning-extras")).seedLearningExtrasForE2E(db, wsSetup, cfg.seedBp28);
+        if (cfg?.rights === "seeded") await (await import("@/lib/app/rights-e2e")).seedRightsForE2E(db, wsSetup, transport);
         // BP-06: the account page seed (e2e only; real actions for the account and its people).
         if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
         // BP-07: Acme's draft sequence (e2e only; the real store).
@@ -583,6 +695,67 @@ export function GtmApp({
             if (!cancelled) setAccountsInitial(initial);
           }
           if (!cancelled) setAccountsWs(wsSetup);
+        }
+        // BP-23: Your data page and Settings -> Notifications.
+        if (page === "data") {
+          const { createRightsApi } = await import("@/lib/app/rights-view");
+          const api = createRightsApi({
+            db,
+            ws: wsSetup,
+            drive: transport,
+            keep: keepRef.current!,
+            signedInAtMs: () => signedInAtRef.current,
+            backupNow: async () => (managerRef.current ? managerRef.current.backupNow() : { ok: false }),
+            closeOtherTabs: async () => {
+              const ch = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("gtm-workspace");
+              ch?.postMessage({ type: "workspace_deleted" });
+              ch?.close();
+            },
+            dropDatabase: async () => {
+              const { dropIndexedDb } = await import("@/lib/rights/keep-idb");
+              await (db.raw as { close?: () => Promise<void> }).close?.();
+              dbRef.current = null;
+              await dropIndexedDb(cfg ? "/pglite/gtm-dashboard-e2e" : "/pglite/gtm-dashboard");
+            },
+            signOut: async () => {
+              tokenRef.current = null;
+              signedInAtRef.current = null;
+              setWsDeleted(true);
+              setEmail(null);
+              setName(null);
+              setPhase("signed_out");
+            },
+            save: (fileName, blob) => {
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = fileName;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            },
+          });
+          if (!cancelled) setRights(api);
+        }
+        if (page === "settings") {
+          const [{ readNotifPrefs, defaultNotifPrefs, readPrefs }, { nextDigestAt }] = await Promise.all([import("@/lib/notify/prefs"), import("@/lib/notify/digest")]);
+          const tz = cfg?.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+          const saved = await readNotifPrefs(db, wsSetup);
+          const p = saved ? { ...saved, tz } : defaultNotifPrefs(tz);
+          const types = await readPrefs(db, { ws: wsSetup });
+          const { lastPurge } = await import("@/lib/retention/purge");
+          const lp = await lastPurge(db, { ws: wsSetup });
+          if (!cancelled) setPurgeLine(purgeText(lp, tz));
+          if (!cancelled) {
+            setNotif({ ...p, nextLabel: digestLabel(nextDigestAt(p, nowMs()), p.tz) });
+            setTypePrefs(livePause(types, nowMs()));
+          }
+        }
+        if (cfg?.seedAccounts) await (await import("@/lib/app/later-e2e")).seedLaterForE2E(db, wsSetup, cfg);
+        if (page === "settings" || page === "accounts") {
+          const [{ appVendors }, { idbBackend }] = await Promise.all([import("@/lib/app/vendors-e2e"), import("@/lib/ai/keystore")]);
+          if (!cancelled) setEnrichDeps({ vendors: appVendors(APP_ENV, !!cfg), keyBackend: idbBackend() });
+          const sec = new URLSearchParams(window.location.search).get("section");
+          if (!cancelled) setLaterSection(sec === "data-sources" || sec === "meetings" ? sec : null);
         }
         // BP-14: e2e LinkedIn fixture (BP-07 tables only), then the extension bridge.
         if (page === "linkedin" || page === "home" || page === "settings") {
@@ -743,6 +916,9 @@ export function GtmApp({
           const reloadMeetingsToCheck = async () => {
             const m = await bv.loadMeetingsToCheck(db, wsIdRef.current ?? "", ZONE);
             if (!cancelled) setMeetingsToCheck(m);
+            // BP-18: Today's "Deals that need attention" (stalled only, at most 3), after each check.
+            const deals = await (await import("@/lib/pipeline/board")).dealsNeedingAttention(db, wsIdRef.current ?? "", nowMs());
+            if (!cancelled) setDealsAttention(deals);
           };
           // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
           setRealSendGateDeps(() => controller.gateDeps());
@@ -791,7 +967,12 @@ export function GtmApp({
         // Test-visible outcome of opening storage and loading this page's stored data (like
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
+        await learningCode;
         if (!cancelled) document.body.dataset.storage = "ready";
+        // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
+        // after the page is ready so they never slow opening (UI-92). Its code is already loaded,
+        // so leaving the page cancels no download. Never throws.
+        if (!cancelled) void runLearningOnOpen(db, wsSetup);
       } catch (e) {
         if (!cancelled) document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
@@ -842,6 +1023,7 @@ export function GtmApp({
       {
         openDatabase: async () => {
           identityRef.current = identity;
+          signedInAtRef.current = nowMs();
           await connect(r.token, displayName);
         },
         readDrive: async () => {},
@@ -908,6 +1090,26 @@ export function GtmApp({
     setNotice("Google disconnected. Your local data is kept.");
   }, []);
 
+  // BP-23 (SEC-45): a fresh "Sign in with Google" click before export, deletion or a request.
+  const onStepUp = useCallback(async (): Promise<boolean> => {
+    const before = signedInAtRef.current;
+    await onGoogle();
+    return signedInAtRef.current !== null && signedInAtRef.current !== before;
+  }, [onGoogle]);
+
+  const onSaveNotif = useCallback(
+    async (p: { digestTime: string; alsoEmailMe: boolean }) => {
+      const db = dbRef.current;
+      const ws = wsIdRef.current;
+      if (!db || !ws || !notif) return { ok: false, message: "Your workspace is still opening. Try again in a moment." };
+      const [{ saveNotifPrefs }, { nextDigestAt }] = await Promise.all([import("@/lib/notify/prefs"), import("@/lib/notify/digest")]);
+      const prefs = { digestTime: p.digestTime, tz: notif.tz, alsoEmailMe: p.alsoEmailMe };
+      const r = await saveNotifPrefs(db, { role: "owner", ws }, { ...prefs, idempotencyId: `notif.prefs:${nowMs()}` });
+      if (!r.ok) return { ok: false, message: r.message };
+      return { ok: true, message: "Saved.", nextLabel: digestLabel(nextDigestAt(prefs, nowMs()), prefs.tz) };
+    },
+    [notif],
+  );
   // BP-33: a new client workspace on this device hands the Owner seat to the founder (pending).
   const onAgencySeatChanged = useCallback(async () => {
     const db = dbRef.current;
@@ -915,6 +1117,17 @@ export function GtmApp({
     if (!db || !ws) return;
     const seat = await (await import("@/lib/shared/team")).ownerSeatContext(db, ws);
     setTeam((t) => ({ ...seat, sharingReady: t?.sharingReady ?? false }));
+  }, []);
+
+  const onSaveTypes = useCallback(async (input: { types?: Partial<Record<NotifType, boolean>>; pauseRealtime?: boolean }) => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return { ok: false as const, message: "Your workspace is still opening. Try again in a moment." };
+    const { savePrefs } = await import("@/lib/notify/prefs");
+    const now = nowMs();
+    const r = await savePrefs(db, { role: "owner", ws }, { ...input, nowMs: now });
+    if (!r.ok) return { ok: false as const, message: r.message };
+    return { ok: true as const, prefs: livePause(r.data as TypePrefs, now) };
   }, []);
 
   const onSignOut = useCallback(() => {
@@ -1378,10 +1591,22 @@ export function GtmApp({
           )
         ) : !ready ? (
           <StatusLine message="Loading your settings…" />
+        ) : laterSection && dbRef.current && wsIdRef.current ? (
+          <>
+            {laterSection === "data-sources" && enrichDeps ? (
+              <DataSourcesPanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} deps={enrichDeps} />
+            ) : null}
+            {laterSection === "meetings" ? <RecordingSettingPanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} /> : null}
+            <p>
+              <a href="/settings">All settings</a>
+            </p>
+          </>
         ) : (
           <>
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
             <SignInPanel domain={signinDomain} onSet={onSetDomain} />
+            {notif ? <NotificationsPanel prefs={notif} onSave={onSaveNotif} /> : null}
+            {notif && typePrefs ? <NotificationTogglesPanel prefs={typePrefs} pauseLabel={(ms) => digestLabel(ms, notif.tz)} onSave={onSaveTypes} /> : null}
             <section aria-labelledby="where-h">
               <h2 id="where-h">Your data</h2>
               <button
@@ -1394,6 +1619,18 @@ export function GtmApp({
                 Where your data lives
               </button>
               {showWhere ? <DataLocationList /> : null}
+              {purgeLine ? <p className="wrap">{purgeLine}</p> : null}
+            </section>
+            <section aria-labelledby="later-links-h">
+              <h2 id="later-links-h">More data and meetings</h2>
+              <ul className="plain-list">
+                <li>
+                  <a href="/settings?section=data-sources">Data sources</a>
+                </li>
+                <li>
+                  <a href="/settings?section=meetings">Call recordings</a>
+                </li>
+              </ul>
             </section>
             {dbRef.current ? <KeysPanel db={dbRef.current} ctx={ownerCtx()} /> : null}
             <AiKeyPanel
@@ -1410,6 +1647,7 @@ export function GtmApp({
             {dbRef.current && wsIdRef.current ? <AiSortingSetting db={dbRef.current} ws={wsIdRef.current} /> : null}
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
+            {dbRef.current && wsIdRef.current ? <NorthStarSettings db={dbRef.current} ctx={ownerCtx()} /> : null}
             <CostPanel
               view={costView}
               value={capInput}
@@ -1556,6 +1794,8 @@ export function GtmApp({
                 nowMs={nowMs}
                 deps={meetingsDeps}
                 initialId={new URLSearchParams(window.location.search).get("id")}
+                initialView={new URLSearchParams(window.location.search).get("view")}
+                refreshKey={meetingsRefresh}
               />
             )}
             {showActivity ? <ActivityLog entries={[]} /> : null}
@@ -1599,6 +1839,7 @@ export function GtmApp({
                   zone={ZONE}
                   nowMs={nowMs}
                   initial={accountsInitial}
+                  enrich={enrichDeps}
                   team={team && (team.ctx.role === "owner" || team.ctx.role === "admin") ? { ctx: team.ctx, teammates } : null}
                   headExtra={(onStatus) => (
                     <BulkApprove db={dbRef.current!} ws={accountsWs} ctx={ownerCtx()} nowMs={nowMs} session={email ? { signedIn: true, email } : null} onStatus={onStatus} />
@@ -1756,6 +1997,18 @@ export function GtmApp({
     );
   }
 
+  if (page === "data" && wsDeleted) {
+    return (
+      <main>
+        <h1 className="sr-only">Sign in</h1>
+        <p role="status" className="notice wrap">
+          Deleted — only the do-not-email list was kept, so nobody who opted out is ever contacted again.
+        </p>
+        <SignIn onGoogle={onGoogle} onSample={onSample} error={error} adminGuide={adminGuide} clientId={CLIENT_ID} />
+      </main>
+    );
+  }
+
   if (page === "data") {
     return (
       <main>
@@ -1795,13 +2048,20 @@ export function GtmApp({
             {versions.length === 0 ? <p>No verified backups yet.</p> : <ul>{versions.map((v) => <li key={v.backupId}>{v.backupId}</li>)}</ul>}
           </section>
         ) : null}
-        <section aria-labelledby="delete-heading">
+        <section>
           <h2 id="delete-heading">Delete everything on this device</h2>
-          <label htmlFor="delete-confirm">Type DELETE to confirm</label>
-          <input id="delete-confirm" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} />
-          <button type="button" data-contract="DATA.delete_device" onClick={onDelete} disabled={deleteText !== "DELETE"}>
+          <button type="button" data-contract="DATA.delete_device" aria-expanded={deviceDeleteOpen} onClick={() => setDeviceDeleteOpen((v) => !v)}>
             Delete everything on this device
           </button>
+          {deviceDeleteOpen ? (
+            <>
+              <label htmlFor="delete-confirm">Type DELETE to confirm</label>
+              <input id="delete-confirm" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} />
+              <button type="button" onClick={onDelete} disabled={deleteText !== "DELETE"}>
+                Confirm: remove it from this device
+              </button>
+            </>
+          ) : null}
         </section>
         {notice ? (
           <p role="status" className="notice">
@@ -1814,16 +2074,11 @@ export function GtmApp({
             Everything you add lives in this browser and in your Google Drive. Anthropic processes AI requests made with your
             own key. Google holds your Gmail and your Drive backup. We, the makers of this app, receive nothing.
           </p>
-          <h3>Export</h3>
           <p className="wrap">
-            &ldquo;Download a backup file&rdquo; above gives you a full copy of your data to keep. An export as plain spreadsheets
-            comes in a later version.
+            Export everything as spreadsheets, delete this whole workspace, or handle one person&rsquo;s request to see or delete
+            their data.
           </p>
-          <h3>Delete</h3>
-          <p className="wrap">
-            &ldquo;Delete everything on this device&rdquo; above removes your data from this browser. Copies in your Google Drive
-            stay until you remove them there. Deleting one person&rsquo;s data comes with the people list.
-          </p>
+          <RightsPanel api={rights} onStepUp={onStepUp} />
           {fromSetup ? (
             <p>
               <a href="/setup">Back to setup</a>
@@ -1922,6 +2177,17 @@ export function GtmApp({
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
           ) : null}
+          {today ? (
+            <SendControls
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current ?? ""}
+              nowMs={nowMs}
+              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
+              deviceId={DEVICE_ID}
+              getDrive={() => driveRef.current}
+              getSession={() => (email ? { signedIn: true, email } : null)}
+            />
+          ) : null}
           {sending?.unconfirmed.map((u) => (
             <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
           ))}
@@ -1953,6 +2219,21 @@ export function GtmApp({
           ) : null}
           {dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           {dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
+          {dealsAttention.length ? (
+            <section aria-labelledby="deals-attention-h">
+              <h2 id="deals-attention-h">Deals that need attention</h2>
+              <ul className="plain-list">
+                {dealsAttention.map((d) => (
+                  <li key={d.dealId} className="wrap">
+                    <NameText text={d.company} /> · {d.stage} · {d.reason}{" "}
+                    <a href={d.link} data-contract="SLIP.action">
+                      Suggest next step
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
             {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
@@ -1985,6 +2266,16 @@ export function GtmApp({
               redactNames={[name, email].filter((v): v is string => !!v)}
             />
           </section>
+          {ready && dbRef.current && wsIdRef.current ? (
+            <LastWeekCard
+              db={dbRef.current}
+              ws={wsIdRef.current}
+              role="owner"
+              nowMs={nowMs}
+              zone={ZONE}
+              force={cfgRef.current?.learning === "last_week"}
+            />
+          ) : null}
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {notice ? <StatusLine message={notice} /> : null}
         </main>
@@ -1992,4 +2283,24 @@ export function GtmApp({
       </div>
     </div>
   );
+}
+
+/** "Tue, Dec 8 at 7:15 AM" in the founder's zone (BP-23 digest). */
+/** "Your data": the last 12-month clean-up and how many people it removed. */
+function purgeText(lp: { atMs: number; removed: number } | null, tz: string): string {
+  const rule = "People with no reply, meeting or open deal are removed 12 months after they were first collected.";
+  if (!lp) return rule;
+  const n = lp.removed;
+  return `${rule} Last clean-up: ${digestLabel(lp.atMs, tz)}, ${n} ${n === 1 ? "person" : "people"} removed.`;
+}
+
+/** A pause that has already ended shows as not paused. */
+function livePause(p: TypePrefs, now: number): TypePrefs {
+  return p.pauseRealtimeUntilMs !== null && p.pauseRealtimeUntilMs <= now ? { ...p, pauseRealtimeUntilMs: null } : p;
+}
+
+function digestLabel(ms: number, tz: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    .format(ms)
+    .replace(/, (\d{1,2}:\d{2})/, " at $1");
 }

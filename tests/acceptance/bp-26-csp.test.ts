@@ -49,7 +49,8 @@ describe("BP-26 CSP and allowlists (D591, SEC-50 re-test)", () => {
   it("the popup flow needs no frame-src change: frame-src stays none, and Trusted Types stay on", () => {
     // @spec: prompts/BP-26-sending-reply-extras.md "MSAL.js, authorization code with PKCE, popup"
     const d = cspDirectives();
-    expect(d["frame-src"]).toEqual(["'none'"]);
+    // D597: BP-32 (D652) frames Google's picker; BP-26's popup sign-in adds no frame of its own.
+    expect(d["frame-src"].join(" ")).not.toMatch(/microsoft|msauth|msftauth/);
     expect(d["require-trusted-types-for"]).toEqual(["'script'"]);
     expect(d["script-src"].join(" ")).not.toMatch(/microsoft|msauth|msftauth/);
   });

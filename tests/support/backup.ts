@@ -19,6 +19,7 @@ export interface MemoryDrive {
 /** An in-memory appDataFolder. `files.get` returns the stored bytes under `data`. */
 export function memoryDrive(opts: MemoryDriveOptions = {}): MemoryDrive {
   const files = new Map<string, Uint8Array>();
+  const names = new Map<string, string>();
   let seq = 0;
   const transport: DriveTransport = (req: Record<string, unknown>) => {
     const op = req.op as string;
@@ -28,6 +29,7 @@ export function memoryDrive(opts: MemoryDriveOptions = {}): MemoryDrive {
       }
       const id = `drv_${++seq}`;
       files.set(id, req.bytes as Uint8Array);
+      names.set(id, typeof req.name === "string" ? req.name : `${id}.enc`);
       return { id, name: req.name, parents: ["appDataFolder"] };
     }
     if (op === "files.get") {
@@ -43,7 +45,7 @@ export function memoryDrive(opts: MemoryDriveOptions = {}): MemoryDrive {
       return { data: out };
     }
     if (op === "files.list") {
-      return { files: [...files.keys()].map((id) => ({ id, name: `${id}.enc` })), incompleteSearch: false };
+      return { files: [...files.keys()].map((id) => ({ id, name: names.get(id) ?? `${id}.enc` })), incompleteSearch: false };
     }
     if (op === "files.delete") {
       files.delete(req.fileId as string);
