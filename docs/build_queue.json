@@ -441,7 +441,7 @@
       "id": "BP-14",
       "title": "LinkedIn helper (copy and open; optional fill extension)",
       "prompt": "prompts/BP-14-linkedin-helper.md",
-      "status": "passing",
+      "status": "todo",
       "depends_on": [
         "BP-13b"
       ],
