@@ -40,28 +40,25 @@ export async function seedPersonEverywhere(db: Db): Promise<Everywhere> {
   await db.query("update people set email = $2 where id = $1", [s.personId, ERASE.email]);
   await db.query("update message_bodies set body = body || $2 where step_id = any($1::uuid[])", [s.stepIds, `\n\nHi ${ERASE.name.split(" ")[0]}, ${ERASE.marker}`]);
   const src = (
-    await db.query<{ id: string }>("insert into sources (workspace_id, url, host, fetched_at, outcome, provenance) values ($1, $2, $3, now(), 'ok', 'search') returning id", [
-      s.ws,
-      `https://${ERASE.domain}/team`,
-      ERASE.domain,
-    ])
+    await db.query<{ id: string }>("insert into sources (workspace_id, url, host, fetched_at, outcome, provenance, snapshot_text, content_hash) values ($1, $2, $3, now(), 'ok', 'search', $4, 'seed-erase') returning id",
+      [s.ws, `https://${ERASE.domain}/team`, ERASE.domain, "Team page snapshot."],
+    )
   ).rows[0].id;
   await db.query(
     "insert into evidence_claims (workspace_id, subject, field, claim_text, quote, source_id, stated_or_inferred) values ($1, $2, 'person_name', $3, $4, $5, 'stated')",
     [s.ws, ERASE.domain, `${ERASE.name} leads customer success`, `${ERASE.name}, VP Customer Success, joined in March to lead onboarding`, src],
   );
   const replyId = (
-    await db.query<{ id: string }>("insert into replies (workspace_id, person_id, step_id, intent, status) values ($1, $2, $3, 'interested', 'open') returning id", [
-      s.ws,
-      s.personId,
-      s.stepIds[0],
-    ])
+    await db.query<{ id: string }>(`insert into replies (workspace_id, person_id, account_id, step_id, gmail_message_id, thread_id, from_address, received_at, intent, status)
+       values ($1, $2, $3, $4, 'g-erase-1', 't-erase-1', $5, now(), 'interested', 'needs_owner') returning id`,
+      [s.ws, s.personId, s.accountId, s.stepIds[0], ERASE.email],
+    )
   ).rows[0].id;
-  await db.query("insert into reply_bodies (workspace_id, reply_id, body) values ($1, $2, $3)", [s.ws, replyId, `Thanks — ${ERASE.name} here, ${ERASE.marker}`]);
+  await db.query("insert into reply_bodies (workspace_id, reply_id, body_text) values ($1, $2, $3)", [s.ws, replyId, `Thanks — ${ERASE.name} here, ${ERASE.marker}`]);
   const meetingId = (
     await db.query<{ id: string }>(
-      "insert into meetings (workspace_id, account_id, people, starts_at, booking_source, external_id, status) values ($1, $2, $3::jsonb, now() + interval '2 days', 'calendar', 'ext-erase-1', 'booked') returning id",
-      [s.ws, s.accountId, JSON.stringify([s.personId])],
+      "insert into meetings (workspace_id, account_id, people, starts_at, booking_source, external_id, status) values ($1, $2, $3::uuid[], now() + interval '2 days', 'manual', 'ext-erase-1', 'booked') returning id",
+      [s.ws, s.accountId, [s.personId]],
     )
   ).rows[0].id;
   await db.query("insert into meeting_kits (workspace_id, meeting_id, stage, kind, company_stage, kit_version, content) values ($1, $2, 'discovery', 'discovery', 'seed', 1, $3::jsonb)", [
@@ -75,7 +72,7 @@ export async function seedPersonEverywhere(db: Db): Promise<Everywhere> {
       [s.ws, JSON.stringify([s.personId])],
     )
   ).rows[0].id;
-  await db.query("insert into events (workspace_id, type, account_id, person_id, actor_kind, payload, at) values ($1, 'reply_captured', $2, $3, 'job', '{}'::jsonb, now())", [
+  await db.query("insert into events (workspace_id, type, account_id, person_id, actor_kind, payload, source) values ($1, 'reply', $2, $3, 'system', '{}'::jsonb, 'seed')", [
     s.ws,
     s.accountId,
     s.personId,
@@ -128,6 +125,7 @@ export function namedDrive(): NamedDrive {
   const calls: string[] = [];
   let seq = 0;
   let served = 0;
+  let armed: number | null = null;
   const d: NamedDrive = {
     files,
     calls,
@@ -146,6 +144,12 @@ export function namedDrive(): NamedDrive {
     transport: (req: Record<string, unknown>) => {
       const op = req.op as string;
       calls.push(op);
+      // failAfter counts from when it was set, as documented (earlier writes, such as a
+      // suppression keep-file update, do not use up its budget).
+      if (d.failAfter !== armed) {
+        armed = d.failAfter;
+        served = 0;
+      }
       served++;
       if (d.failWith) return { error: { code: d.failWith.code, message: "fail" } };
       if (d.failAfter !== null && served >= d.failAfter) return { error: { code: 503, message: "backend error" } };
