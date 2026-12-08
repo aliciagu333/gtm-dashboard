@@ -120,9 +120,10 @@ async function readRaw(db: Db, ws: string, segmentId: string | null | undefined)
         where a.workspace_id = $1
           and ($2::uuid is null or a.segment_id = $2::uuid)
           and a.status <> 'suppressed'
-          -- BP-25 (D588): light universe rows (found by agent 1, never researched: no criterion
-          -- checks) are a count and a paged search, not list rows, so 50,000 of them keep UI-92.
-          and not (a.status = 'universe' and not exists (select 1 from criterion_checks c where c.account_id = a.id))
+          -- BP-25 (D588): light rows agent 1 found and nobody researched yet are a count and a
+          -- paged search, not list rows, so 50,000 of them keep UI-92.
+          and not (a.universe_light and a.status = 'universe'
+                   and not exists (select 1 from criterion_checks c where c.account_id = a.id))
      ),
      latest as (
        select distinct on (k.account_id, c.position)

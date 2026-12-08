@@ -95,8 +95,8 @@ async function addBatch(tx: PgClient, ws: string, rows: UniverseCandidate[], now
       if (twin) break;
     }
     await tx.query(
-      `insert into accounts (workspace_id, domain_norm, domain_hash, name, registry_ids, tier)
-       values ($1, $2, $3, $4, $5::jsonb, 'D')`,
+      `insert into accounts (workspace_id, domain_norm, domain_hash, name, registry_ids, tier, universe_light)
+       values ($1, $2, $3, $4, $5::jsonb, 'D', true)`,
       [ws, domain, await domainHash(tx, domain), name, JSON.stringify(ids.map(([, v]) => v.trim()))],
     );
     out.added++;
@@ -151,7 +151,7 @@ export async function runUniverseBuilder(db: Db, deps: UniverseDeps, opts: { ws:
 }
 
 export async function universeCount(db: Db, ws: string): Promise<number> {
-  const r = await db.query<{ n: number }>("select count(*)::int as n from accounts where workspace_id = $1 and status = 'universe'", [ws]);
+  const r = await db.query<{ n: number }>("select count(*)::int as n from accounts where workspace_id = $1 and status = 'universe' and universe_light", [ws]);
   return r.rows[0].n;
 }
 
@@ -169,7 +169,7 @@ export async function searchUniverse(
   const page = Number.isInteger(opts.page) && opts.page >= 1 ? opts.page : 1;
   const q = opts.query?.trim().toLowerCase() ?? "";
   const like = q ? `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
-  const where = `workspace_id = $1 and status = 'universe' and ($2::text is null or domain_norm like $2 or lower(name) like $2)`;
+  const where = `workspace_id = $1 and status = 'universe' and universe_light and ($2::text is null or domain_norm like $2 or lower(name) like $2)`;
   const total = await db.query<{ n: number }>(`select count(*)::int as n from accounts where ${where}`, [ws, like]);
   const rows = await db.query<{ id: string; domain_norm: string; name: string }>(
     `select id, domain_norm, name from accounts where ${where} order by domain_norm limit $3 offset $4`,

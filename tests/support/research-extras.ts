@@ -34,9 +34,9 @@ export async function seedUniverse(db: Db, ws: string, n: number, prefix = "u", 
   await db.raw.query("set session_replication_role = replica");
   try {
     await db.raw.query(
-      `insert into accounts (workspace_id, domain_norm, name, status, tier, registry_ids)
+      `insert into accounts (workspace_id, domain_norm, name, status, tier, registry_ids, universe_light)
        select $1, $3 || '-' || g || '.universe.example', 'Universe Co ' || g, $4, case when $4 = 'universe' then 'D' else 'B' end,
-              jsonb_build_object('ch_number', $3 || lpad(g::text, 8, '0'))
+              jsonb_build_object('ch_number', $3 || lpad(g::text, 8, '0')), $4 = 'universe'
          from generate_series(1, $2::int) as g`,
       [ws, n, prefix, status],
     );

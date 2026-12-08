@@ -1265,6 +1265,8 @@ alter table accounts add column snooze_fired timestamptz;
 alter table accounts add column top_priority_reason text check (top_priority_reason is null or top_priority_reason in ('champion_move', 'referral'));
 alter table accounts add column top_priority_at timestamptz;
 alter table accounts add column watch_checked_at timestamptz;
+-- a light row agent 1 found and nobody researched yet: a count and a paged search, not a list row
+alter table accounts add column universe_light boolean not null default false;
 create index accounts_ws_watch_checked on accounts (workspace_id, watch_checked_at nulls first) where status = 'watch';
 `;
 
