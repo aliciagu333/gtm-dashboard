@@ -6,7 +6,7 @@ static files only, no Functions, Workers or paid add-ons, no card anywhere (R37,
 | Site | Address | Cloudflare Pages project | Google sign-in client |
 |---|---|---|---|
 | Staging (test) | https://gtm-dashboard-staging.pages.dev | `gtm-dashboard-staging` | staging client (repository variable `STAGING_GOOGLE_OAUTH_CLIENT_ID`) |
-| Production | https://gtm-dashboard.pages.dev | `gtm-dashboard` | production client (`PRODUCTION_IDENTITY` in `src/lib/env.ts` and repository variable `PRODUCTION_GOOGLE_OAUTH_CLIENT_ID`) |
+| Production | https://gtm-dashboard-df4.pages.dev | `gtm-dashboard` | production client (`PRODUCTION_IDENTITY` in `src/lib/env.ts` and repository variable `PRODUCTION_GOOGLE_OAUTH_CLIENT_ID`) |
 
 Staging can only email Alicia's test addresses (`tooling/test-recipients.json`). Staging pages
 carry `X-Robots-Tag: noindex`, so search engines don't list them.
@@ -21,7 +21,7 @@ carry `X-Robots-Tag: noindex`, so search engines don't list them.
    `PRODUCTION_GOOGLE_OAUTH_CLIENT_ID`. The production one must also be the value of
    `PRODUCTION_IDENTITY.googleOAuthClientId` in `src/lib/env.ts` (a one-line PR); if the two differ,
    the deploy stops with "does not use the production Google OAuth client id".
-5. Google Cloud console: the production client lists `https://gtm-dashboard.pages.dev` as its
+5. Google Cloud console: the production client lists `https://gtm-dashboard-df4.pages.dev` as its
    JavaScript origin, the staging client lists the staging address, and the consent screen is
    **In production** (not Testing; Testing sign-ins end after 7 days).
 

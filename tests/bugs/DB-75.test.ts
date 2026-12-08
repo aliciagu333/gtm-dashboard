@@ -14,7 +14,7 @@ const RESERVED = /@([a-z0-9-]+\.)*(example\.(com|org|net)|test|invalid|localhost
 
 describe("DB-75 seed data stays out of real use", () => {
   it("seeding refuses the staging and production sites", () => {
-    expect(() => assertSeedEnvLocal("https://gtm-dashboard.pages.dev")).toThrow();
+    expect(() => assertSeedEnvLocal("https://gtm-dashboard-df4.pages.dev")).toThrow();
     expect(() => assertSeedEnvLocal("https://gtm-dashboard-staging.pages.dev")).toThrow();
     expect(() => assertSeedEnvLocal("http://localhost:3000")).not.toThrow();
   });

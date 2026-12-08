@@ -29,7 +29,7 @@ export type EnvConfig = z.infer<typeof envConfigSchema>;
  * The OAuth client id is a public identifier (not a secret).
  */
 export const PRODUCTION_IDENTITY = {
-  siteOrigin: "https://gtm-dashboard.pages.dev",
+  siteOrigin: "https://gtm-dashboard-df4.pages.dev",
   googleOAuthClientId: "PRODUCTION_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com",
 } as const;
 
