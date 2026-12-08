@@ -275,7 +275,7 @@ async function applyOutcome(db: Db, row: Candidate, out: StepSendResult, nowMs: 
     case "already_sent":
       await sysWrite(db, (tx) => tx.query(
         `update sequence_steps set status = 'sent', blocked_reason = null, sent_at = coalesce(sent_at, ${ts("$2")}),
-                provider_message_id = coalesce(provider_message_id, (select x.gmail_message_id from sends x where x.step_id = $1 and x.status = 'sent' limit 1))
+                provider_message_id = coalesce(provider_message_id, (select x.provider_message_id from sends x where x.step_id = $1 and x.status = 'sent' limit 1))
           where id = $1 and status in ('scheduled','preflight','sending')`,
         [row.step_id, nowMs],
       ));
