@@ -930,6 +930,153 @@
         "viewer"
       ],
       "tier": 2
+    },
+    {
+      "id": "VIEW.save",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "BULK.triage",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "NOTIF.toggle",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ENRICH.key",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ENRICH.run",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.setting",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.consent",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.upload",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REHEARSE.start",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "AGENCY.client.new",
+      "route": "/agency",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "id": "SIGNOFF.create",
+      "route": "/settings",
+      "roles": [
+        "owner",
+        "admin"
+      ]
+    },
+    {
+      "id": "SIGNOFF.revoke",
+      "route": "/settings",
+      "roles": [
+        "owner",
+        "admin"
+      ]
+    },
+    {
+      "id": "SIGNOFF.extend",
+      "route": "/settings",
+      "roles": [
+        "owner",
+        "admin"
+      ]
+    },
+    {
+      "id": "SIGNOFF.decide",
+      "route": "/signoff",
+      "roles": [
+        "signoff_guest"
+      ]
+    },
+    {
+      "id": "ATTN.open",
+      "route": "/agency",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "id": "REPORT.open",
+      "route": "/agency",
+      "roles": [
+        "owner",
+        "admin"
+      ]
+    },
+    {
+      "id": "AGENCY.hide",
+      "route": "/settings",
+      "roles": [
+        "owner",
+        "admin"
+      ]
+    },
+    {
+      "id": "COMPLY.toggle",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "COMPLY.review",
+      "route": "/drafts",
+      "roles": [
+        "admin",
+        "member"
+      ]
+    },
+    {
+      "id": "BILL.statement",
+      "route": "/agency",
+      "roles": [
+        "owner",
+        "admin"
+      ]
     }
   ]
 }
