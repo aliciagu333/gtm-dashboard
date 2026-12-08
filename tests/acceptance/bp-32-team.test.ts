@@ -1,7 +1,7 @@
 // BP-32 acceptance (one device's database and pure builders): pending Owner seat and invites
-// (F-S1-02, DB-80, DB-81, UI-91), proposals (F-S3-11, F-S8-17), Viewer data (F-S8-18, F-S8-05),
+// (F-S1-02, DB-80, DB-81, UI-91), Viewer data (F-S8-18, F-S8-05),
 // Owner away (F-S8-15a), reassignment (F-S8-07b), coaching notes and sharing levels (F-S8-12, F-S8-14),
-// audit CSV (F-S8-06).
+// audit CSV (F-S8-06). Proposals (they need BP-07's sequences) are in bp-32-proposals.test.ts (D657).
 //
 // Seams (D654):
 //   @/lib/shared/setup      chooseApprover(db, ctx, { choice: "me" } | { choice: "someone_else", email, nowMs }); ownerSeat(db, ws);
@@ -19,7 +19,6 @@ import { openMemoryDb, type Db } from "../support/db";
 import { T0, DAY, count, ownerCtx, wsOf, seedAccount } from "../support/later";
 import { chooseApprover, ownerSeat, sendBlockedByOwnerSeat, activatePendingOwner } from "@/lib/shared/setup";
 import { inviteMember, acceptInvite, INVITE_TTL_MS } from "@/lib/shared/invites";
-import { proposeForApproval, listWaiting, getProposal, returnProposal, nudge, heldFromBulk } from "@/lib/shared/proposals";
 import { setAway, ownerAwayState } from "@/lib/shared/away";
 import { buildViewerView } from "@/lib/shared/view-file";
 import { applySharingLevel, opRecipients } from "@/lib/shared/sharing";
@@ -36,9 +35,6 @@ afterEach(async () => {
 const memberCtx = (ws: string, userId: string) => ownerCtx(ws, { role: "member", actorId: userId });
 async function addMember(d: Db, ws: string, role: string) {
   return (await d.query<{ id: string; user_id: string }>("insert into memberships (workspace_id, user_id, role, status) values ($1, gen_random_uuid(), $2, 'active') returning id, user_id", [ws, role])).rows[0];
-}
-async function seedSequence(d: Db, ws: string, accountId: string) {
-  return (await d.query<{ id: string }>("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'ready') returning id", [ws, accountId])).rows[0].id;
 }
 
 describe("Who approves sends? (F-S1-02, UI-91, DB-81)", () => {
@@ -79,32 +75,6 @@ describe("invites (DB-80, DB-65)", () => {
     const again = await inviteMember(db, ownerCtx(ws), { email: "a@x.example", role: "member", driveCreatedTimeMs: created });
     expect(again).toMatchObject({ ok: false });
     expect(await inviteMember(db, ownerCtx(ws, { role: "admin" }), { email: "boss@x.example", role: "owner", driveCreatedTimeMs: created })).toMatchObject({ ok: false });
-  });
-});
-
-describe("proposals (F-S3-11, F-S8-17)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a Member's proposal Then it shows waiting or returned state with age, the Owner sees \"Prepared by {name}\" with a diff, and it is held from bulk (F-S3-11, F-S8-17)."
-  it("waiting with age, Prepared by with a diff, one nudge a day, returned with the note, held from bulk", async () => {
-    db = await openMemoryDb();
-    const ws = await wsOf(db);
-    const m = await addMember(db, ws, "member");
-    const a = await seedAccount(db, { status: "awaiting_owner" });
-    await db.query("update accounts set owner_user_id = $2 where id = $1", [a.accountId, m.user_id]);
-    const seq = await seedSequence(db, ws, a.accountId);
-    const r = await proposeForApproval(db, memberCtx(ws, m.user_id), { sequenceId: seq, before: "Hi Dana, quick idea.", after: "Hi Dana, a quick idea about ramp time.", nowMs: T0 });
-    expect(r.ok).toBe(true);
-    const waiting = await listWaiting(db, { ws, nowMs: T0 + 2 * DAY });
-    expect(waiting).toEqual([expect.objectContaining({ sequenceId: seq, state: "waiting", ageMs: 2 * DAY })]);
-    const p = await getProposal(db, { sequenceId: seq });
-    expect(p.preparedByLabel).toMatch(/^Prepared by /);
-    expect(p.diff).toMatch(/about ramp time/);
-    expect(await heldFromBulk(db, seq)).toBe(true);
-    expect((await nudge(db, memberCtx(ws, m.user_id), { sequenceId: seq, nowMs: T0 + DAY })).ok).toBe(true);
-    expect((await nudge(db, memberCtx(ws, m.user_id), { sequenceId: seq, nowMs: T0 + DAY + 3_600_000 })).ok).toBe(false);
-    expect((await returnProposal(db, ownerCtx(ws), { sequenceId: seq, note: "Lead with the hiring news", nowMs: T0 + 3 * DAY })).ok).toBe(true);
-    expect((await listWaiting(db, { ws, nowMs: T0 + 3 * DAY }))[0]).toMatchObject({ state: "returned", ownerNote: "Lead with the hiring news" });
-    const other = await addMember(db, ws, "member");
-    expect((await proposeForApproval(db, memberCtx(ws, other.user_id), { sequenceId: seq, before: "", after: "x", nowMs: T0 })).ok).toBe(false);
   });
 });
 
