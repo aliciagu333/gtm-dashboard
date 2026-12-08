@@ -329,6 +329,7 @@ async function applyOutcome(db: Db, row: Candidate, out: StepSendResult, nowMs: 
           return;
         case "operator":
         case "sending_device":
+        case "restore_hold":
         case "reply_capture":
           return; // waits: nothing is changed, the next tick tries again
         default:

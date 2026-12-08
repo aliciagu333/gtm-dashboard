@@ -109,7 +109,7 @@ describe("BP-13 complaint thresholds from spam-like replies (GC-E2, D470)", () =
     const d = (db = await openMemoryDb());
     const ws = await wsOf(d);
     const a = await seedMailbox(d, { address: "avery@lane-labs.example" });
-    const b = (await d.query<{ id: string }>("insert into mailboxes (address, provider, daily_cap, clean_days) values ('sam@lane-labs.example', 'gmail', 25, 9) returning id")).rows[0].id;
+    const b = (await seedMailbox(d, { address: "sam@lane-labs.example", cleanDays: 9, dailyCap: 25 })).mailboxId; // D472: no `provider` column; seeded with the real mailbox columns
     const other = await seedMailbox(d, { address: "avery@other-labs.example" });
     await applyHealthAction(d, ws, { mailboxId: a.mailboxId, action: "halt_domain", metric: "complaint", nowMs: T0 });
     const rows = await d.query<{ id: string; paused_reason: string | null }>("select id, paused_reason from mailboxes");

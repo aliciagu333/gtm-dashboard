@@ -191,7 +191,7 @@ export async function canSend(db: Db, i: { stepId: string; nowMs: number }): Pro
     deviceId: DEVICE,
     lease: lease(DEVICE, i.nowMs),
     session: session(i.nowMs),
-    token: ready.token,
+    token: { ...ready.token, expiresAtMs: i.nowMs + HOUR }, // sign-in is not what these tests check: valid at nowMs
     backup: { lastVerifiedAtMs: i.nowMs - HOUR, pendingUpload: false },
     zone: "UTC",
     signedInEmail: FOUNDER,

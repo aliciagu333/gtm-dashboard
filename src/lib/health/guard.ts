@@ -77,9 +77,9 @@ export async function applyHealthAction(
       await tx.query("update mailboxes set paused_reason = 'health', clean_days = 0, daily_cap = least(daily_cap, 10) where id = $1", [i.mailboxId]);
       await writeEvent(tx, ws, { scope: "mailbox", scopeId: i.mailboxId, metric: i.metric, action: "pause", value: i.value ?? null, nowMs: i.nowMs });
     } else {
-      const d = await tx.query<{ domain: string }>("select lower(split_part(address, '@', 2)) as domain from mailboxes where id = $1", [i.mailboxId]);
+      const d = await tx.query<{ domain: string }>("select lower(split_part(coalesce(from_address, address), '@', 2)) as domain from mailboxes where id = $1", [i.mailboxId]);
       const domain = d.rows[0]?.domain ?? "";
-      await tx.query("update mailboxes set paused_reason = 'health', clean_days = 0, daily_cap = least(daily_cap, 10) where lower(split_part(address, '@', 2)) = $1", [domain]);
+      await tx.query("update mailboxes set paused_reason = 'health', clean_days = 0, daily_cap = least(daily_cap, 10) where lower(split_part(coalesce(from_address, address), '@', 2)) = $1", [domain]);
       const sd = await tx.query<{ id: string }>(`update sending_domains set halted_at = coalesce(halted_at, ${ts("$2")}) where lower(domain) = $1 returning id`, [domain, i.nowMs]);
       await writeEvent(tx, ws, { scope: "domain", scopeId: sd.rows[0]?.id ?? domain, metric: i.metric, action: "halt", value: i.value ?? null, nowMs: i.nowMs });
     }
@@ -89,7 +89,8 @@ export async function applyHealthAction(
 
 export interface HealthCheckResult {
   bounce: BounceAction;
-  complaint: ComplaintDecision["action"];
+  /** The decision with its rate (null = unknown, never 0%) and its source: the app's spam-like proxy (EM-50/51). */
+  complaint: ComplaintDecision;
   optOut: "none" | "alert";
 }
 
@@ -118,7 +119,7 @@ export async function runHealthCheck(db: Db, ws: string, i: { mailboxId: string;
       await writeEvent(tx, ws, { scope: "mailbox", scopeId: i.mailboxId, metric: "opt_out", action: "alert", value: (100 * c.optOuts30d) / Math.max(1, c.sends30d), nowMs: i.nowMs });
     });
   }
-  return { bounce, complaint: complaint.action, optOut };
+  return { bounce, complaint, optOut };
 }
 
 /** What the Owner confirms before a health pause lifts (GC-E3). */
@@ -147,10 +148,10 @@ export async function resumeAfterHealth(db: Db, actor: HealthActor, i: { mailbox
     idempotencyId: `health.resume:${i.mailboxId}:${nowMs}`,
     subject: i.mailboxId,
     run: async (tx) => {
-      const d = await tx.query<{ domain: string }>("select lower(split_part(address, '@', 2)) as domain from mailboxes where id = $1", [i.mailboxId]);
+      const d = await tx.query<{ domain: string }>("select lower(split_part(coalesce(from_address, address), '@', 2)) as domain from mailboxes where id = $1", [i.mailboxId]);
       await tx.query("update mailboxes set paused_reason = null, clean_days = 0, daily_cap = least(daily_cap, 10) where id = $1 and paused_reason = 'health'", [i.mailboxId]);
       // A halted domain is lifted with its last paused mailbox.
-      const still = await tx.query<{ n: number }>("select count(*)::int as n from mailboxes where paused_reason = 'health' and lower(split_part(address, '@', 2)) = $1", [d.rows[0]?.domain ?? ""]);
+      const still = await tx.query<{ n: number }>("select count(*)::int as n from mailboxes where paused_reason = 'health' and lower(split_part(coalesce(from_address, address), '@', 2)) = $1", [d.rows[0]?.domain ?? ""]);
       if (Number(still.rows[0].n) === 0) await tx.query("update sending_domains set halted_at = null where lower(domain) = $1", [d.rows[0]?.domain ?? ""]);
       await writeEvent(tx, actor.ws, { scope: "mailbox", scopeId: i.mailboxId, metric: "health", action: "resume", value: null, nowMs });
       return { mailboxId: i.mailboxId };

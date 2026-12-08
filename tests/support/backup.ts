@@ -44,6 +44,13 @@ export function memoryDrive(opts: MemoryDriveOptions = {}): MemoryDrive {
       }
       return { data: out };
     }
+    if (op === "files.update") {
+      // Drive's files.update replaces a file's content in place (BP-13's add-only suppression file).
+      const id = req.fileId as string;
+      if (!files.has(id)) return { error: { code: 404, message: "not found" } };
+      files.set(id, req.bytes as Uint8Array);
+      return { id, name: names.get(id) };
+    }
     if (op === "files.list") {
       return { files: [...files.keys()].map((id) => ({ id, name: names.get(id) ?? `${id}.enc` })), incompleteSearch: false };
     }

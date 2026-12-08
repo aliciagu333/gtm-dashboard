@@ -21,8 +21,8 @@ describe("CC-20 the gate fails closed", () => {
     });
   }
 
-  it("the check list is exhaustive: 16 checks, each with a plain reason", () => {
-    expect(GATE_ORDER.length).toBe(16);
+  it("the check list is exhaustive: 17 checks (16 + BP-13 restore_hold, D472), each with a plain reason", () => {
+    expect(GATE_ORDER.length).toBe(17);
     for (const c of GATE_ORDER) expect(GATE_REASONS[c].length).toBeGreaterThan(0);
   });
 

@@ -53,7 +53,7 @@ test("settings_local can hold restore_hold (D470); suppression_global has no wor
 test("suppression_global refuses DELETE, UPDATE and TRUNCATE for every role (GC-D4, DB-25)", async () => {
   const db = await openMemoryDb();
   try {
-    await db.query("insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values ('e-hash-1', 'd-hash-1', 'reply_opt_out', now())");
+    await db.query("insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values (repeat('e', 64), repeat('d', 64), 'reply_opt_out', now())");
     await assert.rejects(db.query("delete from suppression_global"));
     await assert.rejects(db.query("update suppression_global set reason = 'import'"));
     await assert.rejects(db.query("truncate suppression_global"));

@@ -88,3 +88,7 @@ export function detectOptOut(msg: { subject?: string | null; body?: string | nul
   if (hasKeyword(ownWords(msg.body ?? "")) || hasKeyword(bareSubject)) return { optOut: true, by: "keyword" };
   return { optOut: false, by: null };
 }
+
+/** BP-13 (EM-45, D472): the code keyword net every reply passes before any AI triage, at its home
+ * in src/lib/optout/net.ts; re-exported here beside the other opt-out pieces. */
+export { optOutNet, type NetResult } from "../optout/net";

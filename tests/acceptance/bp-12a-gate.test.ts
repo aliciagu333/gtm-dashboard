@@ -40,6 +40,7 @@ describe("BP-12a gate order is one list in code, matching GUARDRAILS_CODE (CC-04
       "kill_switch",
       "pauses",
       "sending_device",
+      "restore_hold", // D472: BP-13's post-restore hold (DB-101) sits after the device check
       "owner",
       "approval",
       "suppression",

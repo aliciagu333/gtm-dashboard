@@ -258,10 +258,6 @@
       "provider": "BP-11"
     },
     {
-      "file": "tests/db/restore-drills.test.ts",
-      "provider": "BP-13"
-    },
-    {
       "file": "tests/drills/data-safety.spec.ts",
       "provider": "BP-11"
     },
@@ -294,24 +290,12 @@
       "provider": "BP-12a"
     },
     {
-      "file": "tests/bugs/DB-110.drills.test.ts",
-      "provider": "BP-13"
-    },
-    {
       "file": "tests/bugs/SEC-48.drills.test.ts",
       "provider": "BP-12a"
     },
     {
-      "file": "tests/bugs/SEC-48.drills.test.ts",
-      "provider": "BP-13"
-    },
-    {
       "file": "tests/db/restore-drills.test.ts",
       "provider": "BP-12a"
-    },
-    {
-      "file": "tests/db/restore-drills.test.ts",
-      "provider": "BP-13"
     },
     {
       "file": "tests/drills/data-safety.spec.ts",
@@ -344,10 +328,6 @@
     {
       "file": "tests/acceptance/bp-14-can-copy.test.ts",
       "provider": "BP-12a"
-    },
-    {
-      "file": "tests/acceptance/bp-14-can-copy.test.ts",
-      "provider": "BP-13"
     },
     {
       "file": "tests/acceptance/bp-14-mark-sent-replies.test.ts",

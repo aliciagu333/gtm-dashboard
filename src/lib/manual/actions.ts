@@ -22,6 +22,7 @@ import { isSuppressedTarget } from "../suppression/check";
 import { reserveManualSlotTx, reserveSlotTx } from "../send/caps";
 import { GATE_REASONS } from "../send/gate";
 import { manualCopiedSetting } from "./reminders";
+import { handleReplyText } from "../optout/inbound";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,6 +38,7 @@ export const MANUAL_MESSAGES = {
   notCopied: "Copy the email and send it first, then mark it sent.",
   notSent: "Mark the email sent first, then add their reply.",
   emptyReply: "Paste their reply so we can read it",
+  checkNotFound: "This question was already answered.",
   /** The send gate's own words (JOB-42: manual sends pass the same suppression check). */
   suppressed: GATE_REASONS.suppression,
   /** F-S4-01, JOB-41: "Mark sent" counts like any email and stops at the daily limit (GC-B1, GC-B2). */
@@ -144,23 +146,87 @@ async function answeredAtMs(db: Reader, ws: string): Promise<number | null> {
 const startOfUtcDay = (ms: number) => Math.floor(ms / DAY_MS) * DAY_MS;
 
 /**
- * "Any replies to these?" is open when an email marked sent before today has not been covered by
- * an answer yet and its person has not replied since (GC-D7).
+ * BP-13 (GC-D7): one "Did anyone reply or ask you to stop?" question per item sent by hand, kept
+ * as a reply_checks row of kind 'manual'. reply_checks has no step column, so the item's step id
+ * is kept in history_id (unused by manual checks) as "step:<id>".
+ */
+export const MANUAL_ITEM_PREFIX = "step:";
+export const manualItemRef = (stepId: string) => `${MANUAL_ITEM_PREFIX}${stepId}`;
+
+/**
+ * The legacy daily question (BP-11): an email marked sent before today, not covered by an answer
+ * and with no per-item question of its own, whose person has not replied since.
+ */
+const LEGACY_OPEN_SQL = `
+  select 1 from sequence_steps st
+   where st.workspace_id = $1 and st.status = 'marked_sent' and st.sent_at is not null
+     and st.sent_at < to_timestamp($2 / 1000.0)
+     and ($3::float8 is null or st.sent_at > to_timestamp($3::float8 / 1000.0))
+     and not exists (select 1 from reply_checks rc where rc.workspace_id = st.workspace_id and rc.kind = 'manual'
+                       and rc.history_id = '${MANUAL_ITEM_PREFIX}' || st.id::text)
+     and not exists (select 1 from replies r where r.workspace_id = st.workspace_id and r.person_id = st.person_id
+                       and r.received_at >= st.sent_at)`;
+
+/**
+ * "Any replies to these?" is open while a per-item question is unanswered, or an email marked
+ * sent before today has not been covered by an answer yet and its person has not replied since (GC-D7).
  */
 export async function replyCheckOpen(db: Reader, a: { ws: string; nowMs: number }): Promise<boolean> {
   const answered = await answeredAtMs(db, a.ws);
   const r = await db.query<{ open: boolean }>(
-    `select exists(
-       select 1 from sequence_steps st
-        where st.workspace_id = $1 and st.status = 'marked_sent' and st.sent_at is not null
-          and st.sent_at < to_timestamp($2 / 1000.0)
-          and ($3::float8 is null or st.sent_at > to_timestamp($3::float8 / 1000.0))
-          and not exists (select 1 from replies r where r.workspace_id = st.workspace_id and r.person_id = st.person_id
-                            and r.received_at >= st.sent_at)
-     ) as open`,
+    `select exists(select 1 from reply_checks rc where rc.workspace_id = $1 and rc.kind = 'manual' and rc.answered_at is null)
+         or exists(${LEGACY_OPEN_SQL}) as open`,
     [a.ws, startOfUtcDay(a.nowMs), answered],
   );
   return r.rows[0]?.open === true;
+}
+
+/** GC-D7: all sends to the account wait while a question about one of its items is unanswered. */
+async function accountCheckOpen(db: Reader, ws: string, accountId: string): Promise<boolean> {
+  const r = await db.query<{ open: boolean }>(
+    `select exists(
+       select 1 from reply_checks rc
+         join sequence_steps st on rc.history_id = '${MANUAL_ITEM_PREFIX}' || st.id::text
+         join sequences s on s.id = st.sequence_id
+        where rc.workspace_id = $1 and rc.kind = 'manual' and rc.answered_at is null and s.account_id = $2) as open`,
+    [ws, accountId],
+  );
+  return r.rows[0]?.open === true;
+}
+
+async function legacyCheckOpen(db: Reader, ws: string, nowMs: number): Promise<boolean> {
+  const r = await db.query<{ open: boolean }>(`select exists(${LEGACY_OPEN_SQL}) as open`, [ws, startOfUtcDay(nowMs), await answeredAtMs(db, ws)]);
+  return r.rows[0]?.open === true;
+}
+
+/**
+ * The daily job's part (GC-D7): one open question per email marked sent by hand that has not been
+ * asked about (nor covered by a whole-day answer, nor already replied to). Returns how many opened.
+ */
+export async function openManualReplyChecks(db: Db, a: { ws: string; nowMs: number }): Promise<number> {
+  const answered = await answeredAtMs(db, a.ws);
+  const r = await db.writeOnce(`manual.reply_checks:${a.ws}:${globalThis.crypto.randomUUID()}`, async (tx) => {
+    const ins = await tx.query<{ id: string }>(
+      `insert into reply_checks (workspace_id, kind, history_id, checked_at)
+       select st.workspace_id, 'manual', '${MANUAL_ITEM_PREFIX}' || st.id::text, to_timestamp($2 / 1000.0)
+         from sequence_steps st
+        where st.workspace_id = $1 and st.status = 'marked_sent' and st.sent_at is not null
+          and st.sent_at <= to_timestamp($2 / 1000.0)
+          and ($3::float8 is null or st.sent_at > to_timestamp($3::float8 / 1000.0))
+          and not exists (select 1 from reply_checks rc where rc.workspace_id = st.workspace_id and rc.kind = 'manual'
+                            and rc.history_id = '${MANUAL_ITEM_PREFIX}' || st.id::text)
+          and not exists (select 1 from replies r where r.workspace_id = st.workspace_id and r.person_id = st.person_id
+                            and r.received_at >= st.sent_at)
+        order by st.sent_at, st.id
+       returning id`,
+      [a.ws, a.nowMs, answered],
+    );
+    if (ins.rows.length > 0) {
+      await tx.query("select audit_append($1, 'system', null, 'manual.reply_check_open', null, $2::jsonb)", [a.ws, JSON.stringify({ opened: ins.rows.length })]);
+    }
+    return ins.rows.length;
+  });
+  return r.result ?? 0;
 }
 
 /** MANUAL.copy: the email text to paste; moves to_paste (or approved and due) -> pasted. */
@@ -176,7 +242,9 @@ export async function copyEmail(
   if (step.email && (await isSuppressedTarget(db, { email: step.email }))) return refusal(new ManualRefusal(MANUAL_MESSAGES.suppressed));
   if (!["to_paste", "pasted", "approved"].includes(step.status)) return refusal(new ManualRefusal(MANUAL_MESSAGES.notCopyable));
   if (step.status === "approved" && !isDue(step, a.nowMs)) return refusal(new ManualRefusal(MANUAL_MESSAGES.notDue));
-  if (await replyCheckOpen(db, { ws: ctx.ws, nowMs: a.nowMs })) return refusal(new ManualRefusal(MANUAL_MESSAGES.replyCheck));
+  if ((await accountCheckOpen(db, ctx.ws, step.account_id)) || (await legacyCheckOpen(db, ctx.ws, a.nowMs))) {
+    return refusal(new ManualRefusal(MANUAL_MESSAGES.replyCheck));
+  }
   const ready = await sendReadiness(db, { ws: ctx.ws, stepId: a.stepId });
   if (!ready.ok) return { ok: false, code: "invalid", message: ready.blocks[0]?.message ?? MANUAL_MESSAGES.notCopyable };
   const li = await readLegalIdentity(db, ctx.ws);
@@ -258,7 +326,7 @@ export async function theyReplied(
   ctx: ActionContext,
   a: { stepId: string; text: string; idempotencyId: string; nowMs: number },
 ): Promise<ActionResult<{ replyId: string }>> {
-  return runAction(db, ctx, {
+  const r = await runAction(db, ctx, {
     name: "manual.replied",
     idempotencyId: a.idempotencyId,
     subject: a.stepId,
@@ -268,44 +336,103 @@ export async function theyReplied(
       const step = await loadStep(tx, ctx.ws, a.stepId);
       if (!step || !["marked_sent", "pasted"].includes(step.status)) throw new ManualRefusal(MANUAL_MESSAGES.notSent);
       const replyId = globalThis.crypto.randomUUID();
-      await tx.query(
-        `insert into replies (id, workspace_id, person_id, account_id, step_id, gmail_message_id, thread_id, from_address, received_at, source)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, to_timestamp($9 / 1000.0), 'manual')`,
-        [replyId, ctx.ws, step.person_id, step.account_id, step.id, `manual:${replyId}`, `manual:${step.sequence_id}`, step.email ?? "unknown", a.nowMs],
-      );
-      await tx.query("insert into reply_bodies (reply_id, workspace_id, body_text) values ($1, $2, $3)", [replyId, ctx.ws, a.text.trim()]);
-      // The reply trigger stops the account too; this keeps the rule explicit here (F-S4-01).
-      await tx.query(
-        `update sequence_steps st set status = 'cancelled', cancel_reason = 'reply'
-          where st.workspace_id = $1
-            and st.status in ('draft','ready','approved','scheduled','preflight','blocked','to_paste','pasted')
-            and st.sequence_id in (select s.id from sequences s where s.account_id = $2)`,
-        [ctx.ws, step.account_id],
-      );
+      await storeManualReply(tx, ctx.ws, step, replyId, a.text.trim(), a.nowMs);
       return { replyId };
     },
   }).catch(refusal);
+  // Every pasted reply passes the opt-out keyword net (GC-D1, EM-45); idempotent per person and time.
+  const personId = r.ok && r.data ? (await loadStep(db, ctx.ws, a.stepId))?.person_id : null;
+  if (r.ok && r.data && personId) {
+    await handleReplyText(db, ctx.ws, { personId, channel: "email", text: a.text, receivedAtMs: a.nowMs, replyId: r.data.replyId });
+  }
+  return r;
 }
 
-/** The daily "Any replies to these?" answer: "None yet" closes the check for everything sent so far. */
-export async function answerReplyCheck(
-  db: Db,
-  ctx: ActionContext,
-  a: { answer: "none_yet"; idempotencyId: string; nowMs: number },
-): Promise<ActionResult<{ answeredAtMs: number }>> {
-  return runAction(db, ctx, {
+export type ReplyCheckAnswer =
+  /** BP-11: "None yet" for the whole day's question (also closes every open per-item question). */
+  | { checkId?: undefined; answer: "none_yet"; text?: undefined; idempotencyId: string; nowMs: number }
+  /** BP-13 (MANUAL.check): one item, "No" or "Yes, paste it" with their reply. */
+  | { checkId: string; answer: "none_yet" | "replied"; text?: string; idempotencyId: string; nowMs: number };
+
+function validAnswer(i: unknown): true | string {
+  const a = i as ReplyCheckAnswer;
+  if (!a || (a.answer !== "none_yet" && a.answer !== "replied")) return "Pick an answer.";
+  if (a.answer === "replied") {
+    if (typeof a.checkId !== "string" || !a.checkId) return "Pick an answer.";
+    if (typeof a.text !== "string" || a.text.trim().length === 0) return MANUAL_MESSAGES.emptyReply;
+  }
+  return true;
+}
+
+/**
+ * MANUAL.check: answer "Did anyone reply or ask you to stop?". "No" closes the item; "Yes, paste
+ * it" stores their reply (source manual, body kept apart, untrusted), stops the account's unsent
+ * steps, closes the item, and runs the reply through the opt-out keyword net (EM-45) so a stop
+ * request suppresses the person at once. Owner only; every answer is one audit row.
+ */
+export async function answerReplyCheck(db: Db, ctx: ActionContext, a: ReplyCheckAnswer): Promise<ActionResult<{ answeredAtMs: number; replyId?: string }>> {
+  let netInput: { personId: string; replyId: string } | null = null;
+  const r = await runAction(db, ctx, {
     name: "manual.reply_check",
     idempotencyId: a.idempotencyId,
+    subject: a.checkId,
     input: a,
-    validate: (i) => ((i as typeof a).answer === "none_yet" ? true : "Pick an answer."),
+    validate: validAnswer,
     run: async (tx) => {
-      await tx.query(
-        "insert into settings_local (name, value) values ($1, $2::jsonb) on conflict (name) do update set value = excluded.value, updated_at = now()",
-        [replyCheckSetting(ctx.ws), JSON.stringify(a.nowMs)],
+      if (!a.checkId) {
+        await tx.query(
+          "insert into settings_local (name, value) values ($1, $2::jsonb) on conflict (name) do update set value = excluded.value, updated_at = now()",
+          [replyCheckSetting(ctx.ws), JSON.stringify(a.nowMs)],
+        );
+        await tx.query(
+          "update reply_checks set answer = 'none_yet', answered_at = to_timestamp($2 / 1000.0) where workspace_id = $1 and kind = 'manual' and answered_at is null",
+          [ctx.ws, a.nowMs],
+        );
+        return { answeredAtMs: a.nowMs };
+      }
+      const c = await tx.query<{ ref: string | null }>(
+        "select history_id as ref from reply_checks where id = $1 and workspace_id = $2 and kind = 'manual' and answered_at is null for update",
+        [a.checkId, ctx.ws],
       );
-      return { answeredAtMs: a.nowMs };
+      if (!c.rows[0]) throw new ManualRefusal(MANUAL_MESSAGES.checkNotFound);
+      let replyId: string | undefined;
+      if (a.answer === "replied") {
+        const ref = c.rows[0].ref ?? "";
+        const step = ref.startsWith(MANUAL_ITEM_PREFIX) ? await loadStep(tx, ctx.ws, ref.slice(MANUAL_ITEM_PREFIX.length)) : null;
+        if (!step || !step.person_id) throw new ManualRefusal(MANUAL_MESSAGES.notFound);
+        replyId = globalThis.crypto.randomUUID();
+        await storeManualReply(tx, ctx.ws, step, replyId, (a.text ?? "").trim(), a.nowMs);
+        netInput = { personId: step.person_id, replyId };
+      }
+      await tx.query("update reply_checks set answer = $2, answered_at = to_timestamp($3 / 1000.0) where id = $1", [a.checkId, a.answer, a.nowMs]);
+      return replyId ? { answeredAtMs: a.nowMs, replyId } : { answeredAtMs: a.nowMs };
     },
-  });
+  }).catch(refusal);
+  // The opt-out net runs on every pasted reply (idempotent per person and time, so a retry after
+  // a crash between the two writes still applies it).
+  const net = netInput as { personId: string; replyId: string } | null;
+  if (r.ok && net && a.text) {
+    await handleReplyText(db, ctx.ws, { personId: net.personId, channel: "email", text: a.text, receivedAtMs: a.nowMs, replyId: net.replyId });
+  }
+  return r;
+}
+
+/** A pasted reply: the replies row (source manual), its body apart, and the account's unsent steps stopped. */
+async function storeManualReply(tx: PgClient, ws: string, step: StepInfo, replyId: string, text: string, nowMs: number): Promise<void> {
+  await tx.query(
+    `insert into replies (id, workspace_id, person_id, account_id, step_id, gmail_message_id, thread_id, from_address, received_at, source)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, to_timestamp($9 / 1000.0), 'manual')`,
+    [replyId, ws, step.person_id, step.account_id, step.id, `manual:${replyId}`, `manual:${step.sequence_id}`, step.email ?? "unknown", nowMs],
+  );
+  await tx.query("insert into reply_bodies (reply_id, workspace_id, body_text) values ($1, $2, $3)", [replyId, ws, text]);
+  // The reply trigger stops the account too; this keeps the rule explicit here (F-S4-01).
+  await tx.query(
+    `update sequence_steps st set status = 'cancelled', cancel_reason = 'reply'
+      where st.workspace_id = $1
+        and st.status in ('draft','ready','approved','scheduled','preflight','blocked','to_paste','pasted')
+        and st.sequence_id in (select s.id from sequences s where s.account_id = $2)`,
+    [ws, step.account_id],
+  );
 }
 
 /** Manual mode only: approved email steps that are due become to_paste. Returns how many moved. */
