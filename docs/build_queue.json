@@ -479,7 +479,7 @@
       "id": "BP-16",
       "title": "Booking link + booking capture from confirmation emails",
       "prompt": "prompts/BP-16-booking.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-15"
       ],
@@ -499,7 +499,7 @@
       "id": "BP-17",
       "title": "Meeting kits (discovery, demo), prep timing, after-call card, commitment ladder",
       "prompt": "prompts/BP-17-meeting-kits.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-16"
       ],
@@ -507,9 +507,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-16"
-      ],
+      "merges_after": [],
       "why": "kits on BP-16's meetings; parallel with BP-15",
       "wave": "P6a",
       "beta_ready": true,
@@ -735,7 +733,6 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-16",
         "BP-17"
       ],
       "why": "consent script from BP-27; enrichment as BP-25 evidence",
@@ -750,7 +747,7 @@
       "id": "BP-31",
       "title": "Later: company sign-in and data location, Google verification of our app",
       "prompt": "prompts/BP-31-later-signin-data-location-verification.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-30"
       ],

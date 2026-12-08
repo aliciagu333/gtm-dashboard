@@ -13,6 +13,10 @@ export interface E2EConfig {
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
   email?: string;
   name?: string;
+  /** BP-31: the fake userinfo `hd` (Workspace domain) for the signed-in account; absent = personal account. */
+  hd?: string;
+  /** BP-31: the fake userinfo `email_verified` (default true). */
+  emailVerified?: boolean;
   autoSignedIn?: boolean;
   driveQuota?: boolean;
   /** Force the guided "we moved" screen for the DB-115 e2e (never set in normal use). */

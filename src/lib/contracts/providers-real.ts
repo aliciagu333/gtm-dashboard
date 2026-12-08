@@ -8,6 +8,7 @@
 import type { PgClient } from "../db/client";
 import { provide, NOT_BUILT } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
+import { createMeetingsReader } from "../meetings/read";
 import { proofPolicy } from "../research/proof-policy";
 
 // BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
@@ -45,5 +46,9 @@ export function registerRealProviders(): void {
   provide("legal-identity-read", {
     current: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).current(ws) : null),
     missing: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).missing(ws) : NOT_BUILT["legal-identity-read"].missing(ws)),
+  // BP-16: the meetings captured from booking emails; no database yet = no meetings.
+  provide("meetings-read", {
+    between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
+    forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
   });
 }
