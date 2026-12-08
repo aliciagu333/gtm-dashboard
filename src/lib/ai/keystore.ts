@@ -63,9 +63,12 @@ interface Ciphertext {
 
 export class KeyStore {
   private readonly backend: KvBackend;
+  /** The stored ciphertext's slot: the Anthropic key, or `vendor:<id>` for a data vendor's key (BP-30, D630). */
+  private readonly slot: string;
 
-  constructor(opts: { backend: KvBackend }) {
+  constructor(opts: { backend: KvBackend; name?: string }) {
     this.backend = opts.backend;
+    this.slot = opts.name ? `${CIPHER_KEY}:${opts.name}` : CIPHER_KEY;
   }
 
   private subtle(): SubtleCrypto {
@@ -85,11 +88,11 @@ export class KeyStore {
     const key = await this.wrappingKey();
     const iv = (globalThis.crypto as Crypto).getRandomValues(new Uint8Array(12));
     const ct = await this.subtle().encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(raw));
-    await this.backend.set(CIPHER_KEY, { iv: Array.from(iv), ct: Array.from(new Uint8Array(ct)) } satisfies Ciphertext);
+    await this.backend.set(this.slot, { iv: Array.from(iv), ct: Array.from(new Uint8Array(ct)) } satisfies Ciphertext);
   }
 
   async get(): Promise<string | null> {
-    const stored = (await this.backend.get(CIPHER_KEY)) as Ciphertext | null;
+    const stored = (await this.backend.get(this.slot)) as Ciphertext | null;
     const key = (await this.backend.get(WRAP_KEY)) as CryptoKey | null;
     if (!stored || !key) return null;
     const pt = await this.subtle().decrypt({ name: "AES-GCM", iv: new Uint8Array(stored.iv) }, key, new Uint8Array(stored.ct));
@@ -97,12 +100,13 @@ export class KeyStore {
   }
 
   async has(): Promise<boolean> {
-    return (await this.backend.get(CIPHER_KEY)) != null;
+    return (await this.backend.get(this.slot)) != null;
   }
 
   async remove(): Promise<void> {
-    await this.backend.del(CIPHER_KEY);
-    await this.backend.del(WRAP_KEY);
+    await this.backend.del(this.slot);
+    // The wrapping key is shared by every slot; only the Anthropic key's removal drops it.
+    if (this.slot === CIPHER_KEY) await this.backend.del(WRAP_KEY);
   }
 }
 

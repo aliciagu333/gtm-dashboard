@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy 3D printing hardware growing this year",
+   "hits": [
+    {
+     "url": "https://maple-healthcare-formlabs.example/news",
+     "title": "Maple Healthcare",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-travel-formlabs.example/news",
+     "title": "Harbor Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-accounting-formlabs.example/news",
+     "title": "Bluefin Accounting",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy 3D printing hardware hiring",
+   "hits": [
+    {
+     "url": "https://bluefin-accounting-formlabs.example/news",
+     "title": "Bluefin Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-logistics-formlabs.example/news",
+     "title": "Quarry Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy 3D printing hardware less manual work with 3D printing hardware",
+   "hits": [
+    {
+     "url": "https://maple-education-formlabs.example/news",
+     "title": "Maple Education",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://formlabs.com",
+   "text": "Formlabs builds 3D printing hardware for growing companies of every size today. Our customers are teams that buy 3D printing hardware who want less manual work with 3D printing hardware every week. Teams choose Formlabs because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-healthcare-formlabs.example/news",
+   "text": "Maple Healthcare serves healthcare companies across North America from three regional offices. This spring Maple Healthcare opened a new support team in Denver to handle growth. Maple Healthcare now works with Formlabs style tools for its healthcare customers every day. Customers like Acme healthcare use Maple Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-travel-formlabs.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://bluefin-accounting-formlabs.example/news",
+   "text": "Bluefin Accounting serves accounting companies across North America from three regional offices. This spring Bluefin Accounting opened a new support team in Denver to handle growth. Bluefin Accounting now works with Formlabs style tools for its accounting customers every day. Customers like Acme accounting use Bluefin Accounting for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-logistics-formlabs.example/news",
+   "text": "Quarry Logistics serves logistics companies across North America from three regional offices. This spring Quarry Logistics opened a new support team in Denver to handle growth. Quarry Logistics now works with Formlabs style tools for its logistics customers every day. Customers like Acme logistics use Quarry Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-education-formlabs.example/news",
+   "text": "Maple Education serves education companies across North America from three regional offices. This spring Maple Education opened a new support team in Denver to handle growth. Maple Education now works with Formlabs style tools for its education customers every day. Customers like Acme education use Maple Education for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://formlabs.com": 3144,
+  "search:teams that buy 3D printing hardware growing this year": 4716,
+  "search:teams that buy 3D printing hardware hiring": 5240,
+  "search:teams that buy 3D printing hardware less manual work with 3D printing hardware": 5764,
+  "https://maple-healthcare-formlabs.example/news": 2358,
+  "https://harbor-travel-formlabs.example/news": 2358,
+  "https://bluefin-accounting-formlabs.example/news": 2358,
+  "https://quarry-logistics-formlabs.example/news": 2358,
+  "https://maple-education-formlabs.example/news": 2358
+ }
+}

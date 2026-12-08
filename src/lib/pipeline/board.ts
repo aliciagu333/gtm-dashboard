@@ -20,7 +20,7 @@ import { SLIP_DEFAULTS } from "../stage/seed";
 
 export const OPEN_STAGES = ["discovery", "qualified", "evaluation", "proposal"] as const;
 export type OpenStage = (typeof OPEN_STAGES)[number];
-export const STAGE_LABELS: Readonly<Record<string, string>> = {
+export const DEAL_STAGE_LABELS: Readonly<Record<string, string>> = {
   discovery: "Discovery",
   qualified: "Qualified",
   evaluation: "Evaluation",
@@ -153,7 +153,7 @@ export async function dealsNeedingAttention(db: Db, ws: string, nowMs: number): 
   return b.deals
     .filter((d) => d.flags.length > 0)
     .slice(0, 3)
-    .map((d) => ({ dealId: d.dealId, company: d.company, stage: STAGE_LABELS[d.stage] ?? d.stage, reason: d.flags[0].text, link: `/meetings?view=pipeline&id=${d.dealId}` }));
+    .map((d) => ({ dealId: d.dealId, company: d.company, stage: DEAL_STAGE_LABELS[d.stage] ?? d.stage, reason: d.flags[0].text, link: `/meetings?view=pipeline&id=${d.dealId}` }));
 }
 
 async function learn(ws: string, type: "lost" | "won" | "qualified", accountId: string, data: Record<string, string | number | boolean | null>, nowMs: number): Promise<void> {
