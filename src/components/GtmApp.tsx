@@ -95,6 +95,15 @@ function whenIdle(fn: () => void): void {
   else setTimeout(fn, 500);
 }
 
+/** Loads the learning code a page uses (shares chunks with the dynamic components below). */
+async function preloadLearning(page: string): Promise<void> {
+  const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config")];
+  if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"));
+  if (page === "accounts") parts.push(import("./learning/LessonsPanel"), import("@/lib/app/learning-view"));
+  if (page === "settings") parts.push(import("./learning/NorthStarSettings"), import("@/lib/learning/north-star"));
+  await Promise.all(parts);
+}
+
 let alertsInstalled = false;
 
 /** Once per open: the SEC-35 alerts hook and the weekly learning job (keyed by week). */
@@ -266,6 +275,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             return;
           }
         }
+        // BP-19: fetch the learning code this page will use alongside storage opening and finish it
+        // before data-storage="ready", so leaving the page never cancels a half-loaded chunk.
+        const learningCode = preloadLearning(page).catch(() => undefined);
         const [{ initBrowserDb, restoreAndCount }, { DriveBackupStore }, { googleDriveTransport }, { BackupManager: BackupManagerCls }] =
           await Promise.all([
             import("@/lib/app/browser-db"),
@@ -487,6 +499,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         // Test-visible outcome of opening storage and loading this page's stored data (like
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
+        await learningCode;
         if (!cancelled) document.body.dataset.storage = "ready";
         // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
         // after the page is ready so they never slow the first paint (UI-92). Never throws.
