@@ -83,7 +83,8 @@ test("@ctl:AWAY.set away dates show a banner and pause sequences; end before sta
   await away.getByLabel(/from/i).fill("2027-01-10");
   await away.getByLabel(/until/i).fill("2027-01-05");
   await away.getByRole("button", { name: /save/i }).click(); // @ctl:AWAY.set
-  await expect(page.getByRole("alert")).toBeVisible();
+  // D658: Next.js always renders an empty role="alert" route announcer, so the alert is the non-empty one.
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toBeVisible();
   await away.getByLabel(/until/i).fill("2027-01-15");
   await away.getByRole("button", { name: /save/i }).click();
   await expect.poll(() => n(page, "select 1 from owner_away")).toBe(1);

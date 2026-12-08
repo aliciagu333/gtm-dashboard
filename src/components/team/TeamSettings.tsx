@@ -216,7 +216,8 @@ export function TeamSettings({ db, ctx, myMembershipId, section, nowMs, sharingR
                     <td>
                       {isOwner ? (
                         ROLE_WORDS.owner
-                      ) : editable ? (
+                      ) : null}
+                      {!isOwner && editable ? (
                         <select
                           aria-label={`Role for ${m.label}`}
                           data-contract="PEOPLE.role"
@@ -225,11 +226,10 @@ export function TeamSettings({ db, ctx, myMembershipId, section, nowMs, sharingR
                         >
                           <option value="admin">Admin</option>
                           <option value="member">Member</option>
-                          <option value="viewer">Viewer</option>
+                          <option value="viewer">Read-only</option>
                         </select>
-                      ) : (
-                        ROLE_WORDS[m.role]
-                      )}
+                      ) : null}
+                      {isOwner ? null : <span className="label">{ROLE_WORDS[m.role]}</span>}
                     </td>
                     <td>{m.status === "pending" ? "Pending" : "Active"}</td>
                     <td>

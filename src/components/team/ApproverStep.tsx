@@ -30,7 +30,11 @@ export function ApproverStep({ db, ctx, nowMs, onDone }: { db: Db; ctx: ActionCo
       return;
     }
     if (choice === "me") onDone();
-    else setInvited(email.trim().toLowerCase());
+    else {
+      setInvited(email.trim().toLowerCase());
+      // A history entry, so Back stays on this page and a reload shows the saved seat (UI-91).
+      window.history.pushState(null, "", "/setup?step=approver");
+    }
   };
 
   return (
