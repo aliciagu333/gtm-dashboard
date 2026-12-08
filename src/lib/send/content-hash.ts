@@ -4,7 +4,7 @@
  * subject, a body or a recipient after approval makes them differ, so the step is held.
  *
  * Input shape is BP-09's `sequenceContentHash` parts ({ steps: [{ stepNo, channel, to, subject,
- * body }] }, hex SHA-256). When BP-09 merges, its `storedSequenceHash` (src/lib/approval/hash.ts)
+ * body }] }, hex SHA-256). When BP-09 merges, its `sendStoredSequenceHash` (src/lib/approval/hash.ts)
  * is the one definition and this file delegates to it, so approval and gate never disagree.
  * Imports are relative (tsx under tests/db has no `@/` alias).
  */
@@ -42,7 +42,7 @@ export async function hashSequenceParts(parts: SequenceHashParts): Promise<strin
 }
 
 /** The parts as stored now (latest body version per step), or null when the sequence is missing. */
-export async function storedSequenceParts(db: Reader, sequenceId: string): Promise<SequenceHashParts | null> {
+export async function sendStoredSequenceParts(db: Reader, sequenceId: string): Promise<SequenceHashParts | null> {
   const seq = await db.query<{ id: string }>("select id from sequences where id = $1", [sequenceId]);
   if (seq.rows.length === 0) return null;
   const r = await db.query<{
@@ -77,7 +77,7 @@ export async function storedSequenceParts(db: Reader, sequenceId: string): Promi
 }
 
 /** The hash of the sequence's stored content now, or null when it can't be read. */
-export async function storedSequenceHash(db: Reader, sequenceId: string): Promise<string | null> {
-  const parts = await storedSequenceParts(db, sequenceId);
+export async function sendStoredSequenceHash(db: Reader, sequenceId: string): Promise<string | null> {
+  const parts = await sendStoredSequenceParts(db, sequenceId);
   return parts ? hashSequenceParts(parts) : null;
 }

@@ -30,7 +30,7 @@ import { composeManualEmail } from "@/lib/manual/actions";
 import type { Region } from "@/lib/compliance/region";
 import { canSend, GATE_REASONS, type GateCheck } from "./gate";
 import { reserveSlot, releaseSlotTx, capDay } from "./caps";
-import { storedSequenceHash } from "./content-hash";
+import { sendStoredSequenceHash } from "./content-hash";
 import { queueSend, processSend, decideUnknown, getSend, type SendOutcome, type SendStatus, type WorkerDeps, type RateLimitInfo } from "./outbox";
 
 /** What sendStep and decideUnknownSend take from the running app: the gate's inputs plus the worker's. */
@@ -89,7 +89,7 @@ async function loadStep(db: Pick<PgClient, "query">, stepId: string): Promise<St
 
 /** approval content hash + step number: the same on every pass, never random (JOB-04, JOB-05). */
 async function sendKeyOf(db: Db, step: StepRow): Promise<string> {
-  const hash = step.approved_hash ?? (await storedSequenceHash(db, step.sequence_id)) ?? "none";
+  const hash = step.approved_hash ?? (await sendStoredSequenceHash(db, step.sequence_id)) ?? "none";
   return `step:${step.id}:${hash.slice(0, 32)}:${step.step_no}`;
 }
 

@@ -43,7 +43,7 @@ describe("BP-13b weekly drill, three-engine suite and runbook", () => {
     expect(testRecipients).toContain(report.emails[0].to);
   });
 
-  // @spec: prompts/BP-13b-data-safety-drills.md "no email to any person in `people`, and no AI call, so no spend"
+  // @spec: prompts/BP-13b-data-safety-drills.md "no email to anyone in `people`, no AI call"
   it("the weekly drill script refuses any recipient but the founder's own test address and never imports the AI client", async () => {
     await expect(runWeeklyDrill({ mode: "dry_run", testAddress: "dana@example.com" })).rejects.toThrow();
     const scriptDir = path.join(root, "scripts", "drills");
@@ -74,7 +74,7 @@ describe("BP-13b weekly drill, three-engine suite and runbook", () => {
     expect(read("tooling/verify.mjs")).toMatch(/e2e:\s*\["playwright test"\]/);
   });
 
-  // @spec: prompts/BP-13b-data-safety-drills.md "Runbook entries for each drill's real-world equivalent."
+  // @spec: prompts/BP-13b-data-safety-drills.md "runbook steps listed"
   it("the runbook has an entry for each drill's real-world equivalent", () => {
     const runbook = read("docs/ops/RUNBOOK.md");
     const entries: Array<[string, RegExp]> = [

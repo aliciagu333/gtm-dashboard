@@ -534,10 +534,5 @@
       "provider": "BP-11"
     }
   ],
-  "quarantine": [
-    {
-      "file": "tests/e2e/bp-05b-accounts-estimate-axe.spec.ts",
-      "issue": 105
-    }
-  ]
+  "quarantine": []
 }

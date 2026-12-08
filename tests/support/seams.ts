@@ -20,7 +20,7 @@ interface ApprovalModule {
 }
 import { isProvided, provider, setProviderForTest } from "../../src/lib/contracts/providers";
 import type { ApprovalsReader, LiveApproval } from "../../src/lib/contracts/approvals";
-import { storedSequenceHash } from "../../src/lib/send/content-hash";
+import { sendStoredSequenceHash } from "../../src/lib/send/content-hash";
 const APPROVAL_MODULE = "../../src/lib/approval/approve";
 // BP-09's ApprovalCtx also names the gesture and the Google session (GC-A1, D412): the seam is the Owner's own click, signed in.
 const asOwnerClick = (ctx: ApprovalCtx): ApprovalCtx => ({ ...ctx, actorKind: "user", gesture: "click", session: { signedIn: true, email: "founder@example.com" } }) as ApprovalCtx;
@@ -45,7 +45,7 @@ export async function undoApproval(...a: Parameters<ApprovalModule["undoApproval
 // follows), and served by a test reader. Any later edit of subject, body, recipient or version
 // no longer matches, so the gate's approval check is exercised for real. When BP-09 merges,
 // register its real reader for the test database instead (setRealProvidersDb + registerRealProviders).
-type Reader = Parameters<typeof storedSequenceHash>[0];
+type Reader = Parameters<typeof sendStoredSequenceHash>[0];
 const testApprovals = new Map<string, LiveApproval>();
 const testReader: ApprovalsReader = {
   async live(ws, subject) {
@@ -57,7 +57,7 @@ const testReader: ApprovalsReader = {
 };
 async function recordTestApproval(db: Reader, ws: string, sequenceId: string, version: number): Promise<void> {
   if (isProvided("approvals-read") && provider("approvals-read") !== testReader) return;
-  const hash = await storedSequenceHash(db, sequenceId);
+  const hash = await sendStoredSequenceHash(db, sequenceId);
   if (!hash) return;
   testApprovals.set(`${ws}|${sequenceId}`, {
     approvalId: `ap_test_${sequenceId}`,

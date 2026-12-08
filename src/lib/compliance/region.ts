@@ -69,7 +69,7 @@ export function regionNotice(region: Region): string | null {
 }
 
 /** REGION.ask: the Owner's answer to "Where is {name}?" (never "unknown", never made up). */
-export async function setPersonRegion(
+export async function setRegionForPerson(
   db: Db,
   ctx: ActionContext,
   a: { personId: string; region: KnownRegion; idempotencyId: string },

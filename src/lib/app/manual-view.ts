@@ -2,7 +2,7 @@
  * Today's manual path and region questions (client-only, BP-11; F-S4-01, F-S4-09, GC-D7, GC-F3).
  * Loaded with import() after the browser database opens, so the storage code stays out of the
  * first-load bundle (UI-92). Every change goes through BP-11's actions (the action wrapper):
- * copyEmail, markSent, theyReplied, answerReplyCheck and setPersonRegion.
+ * copyEmail, markSent, theyReplied, answerReplyCheck and setRegionForPerson.
  *
  * What Today shows: emails to copy (to_paste / pasted), emails marked sent today with
  * "They replied", the daily "Any replies to these?" check for earlier ones, today's count
@@ -208,7 +208,7 @@ export async function loadManualToday(
       return r.ok ? { ok: true, data: null } : { ok: false, message: r.message };
     },
     setRegion: async (personId, region) => {
-      const r = await (await import("@/lib/compliance/region")).setPersonRegion(db, ctx, { personId, region, idempotencyId: idem("region") });
+      const r = await (await import("@/lib/compliance/region")).setRegionForPerson(db, ctx, { personId, region, idempotencyId: idem("region") });
       return r.ok ? { ok: true, data: null } : { ok: false, message: r.message };
     },
   };
