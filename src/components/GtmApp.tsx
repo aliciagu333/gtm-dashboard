@@ -19,8 +19,8 @@ import type { BackupManager } from "@/lib/backup/manager";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
-import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
-import { registerRealProviders, setRealProvidersDb, setRealSendGateDeps } from "@/lib/contracts/providers-real";
+import { readE2EConfig, applyDrillClock } from "@/lib/app/e2e-config";
+import type { E2EConfig } from "@/lib/app/fakes-bridge";
 import type { LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
@@ -61,7 +61,13 @@ import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
-registerRealProviders();
+// Loaded when the app starts, not in the first-load bundle (UI-92, D211): every provider read
+// before it registers gets the fail-closed default, and none is read before the database opens.
+const providersReal = () =>
+  import("@/lib/contracts/providers-real").then((m) => {
+    m.registerRealProviders();
+    return m;
+  });
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -338,6 +344,8 @@ export function GtmApp({
       setTeamSection(TEAM_SECTIONS.includes(sec as TeamSection) ? (sec as TeamSection) : null);
     }
     setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
+    // Register the real providers as the app starts (their code loads alongside storage opening).
+    void providersReal().catch(() => undefined);
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
     if (cfg?.drill) applyDrillClock();
@@ -405,9 +413,9 @@ export function GtmApp({
         const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
         const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
         if (drillMod && cfg?.drillNewestBackupFromDevice) await drillMod.stageOlderBackupFrom(cfg.drillNewestBackupFromDevice);
-        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown || cfg.drive === "down" }) : googleDriveTransport(() => tokenRef.current);
+        const transport = fakes ? fakes.drive : cfg ? (await import("@/lib/app/fakes-bridge")).fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown || cfg.drive === "down" }) : googleDriveTransport(() => tokenRef.current);
         dbRef.current = db;
-        setRealProvidersDb(db);
+        (await providersReal()).setRealProvidersDb(db);
         // BP-31 (D644): the sign-in mirror follows the database (so a restored backup keeps the rule).
         {
           const [{ buildBackupHeader }, domainMod] = await Promise.all([import("@/lib/backup/header"), import("@/lib/auth/domain")]);
@@ -444,7 +452,7 @@ export function GtmApp({
           if (cancelled) return;
           db = out.db;
           dbRef.current = db;
-          setRealProvidersDb(db);
+          (await providersReal()).setRealProvidersDb(db);
           setLaunchNotes(out.notes);
           if (out.result.recovery === "pending") {
             // Keep trying the post-restore check; the hold line goes when it finishes.
@@ -873,7 +881,7 @@ export function GtmApp({
             if (!cancelled) setDealsAttention(deals);
           };
           // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
-          setRealSendGateDeps(() => controller.gateDeps());
+          (await providersReal()).setRealSendGateDeps(() => controller.gateDeps());
           const first = await controller.state();
           setSending(first);
           if (first.limit) setLimitInput(String(first.limit.cap));
@@ -951,7 +959,7 @@ export function GtmApp({
     let hd: string | null;
     let emailVerified: boolean;
     if (cfg) {
-      resp = await fakeSignInResponse(cfg.signin ?? "success");
+      resp = await (await import("@/lib/app/fakes-bridge")).fakeSignInResponse(cfg.signin ?? "success");
       accountEmail = cfg.email ?? "founder@example.com";
       displayName = cfg.name ?? accountEmail;
       hd = cfg.hd ?? null;
