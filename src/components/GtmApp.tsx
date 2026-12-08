@@ -59,6 +59,7 @@ import type { AgencyEnv } from "@/lib/app/agency-e2e";
 import type { DedupeQuestion } from "./ds/DedupeQuestions";
 import { sampleEntry, enterSampleSession, reloadForSample, setActiveSampleDb, takeSampleClear, type SampleEntry } from "@/lib/sample/browser";
 import { setAppMode } from "@/lib/auth/mode";
+import { CMDK_EVENT } from "@/lib/cmdk/event";
 import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
