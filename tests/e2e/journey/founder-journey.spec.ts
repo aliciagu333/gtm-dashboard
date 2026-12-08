@@ -157,6 +157,9 @@ test.describe("founder journey", () => {
     expect(drafts.map((d) => d.status)).toEqual(["draft", "draft", "draft"]);
     expect(await dbQuery(page, "select 1 from sends")).toHaveLength(0);
     await page.locator("[data-contract='FV.continue']").click();
+    // Continue setup loads /setup; WebKit takes 11-17 s to reopen the IndexedDB database (D352).
+    await page.waitForURL(/\/setup/);
+    await waitForStorage(page);
     await expect(page.getByRole("heading", { name: /where you are/i })).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
