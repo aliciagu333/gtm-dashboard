@@ -64,6 +64,18 @@ test.describe("Approve on the deck (BP-09)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("GC-A1 a script-dispatched click or A key approves nothing (D415)", async ({ page }) => {
+    await open(page, { ...signedIn, seedDeck: { drafts: 2 } });
+    await expect(page.locator("[data-contract='DECK.approve']").first()).toBeEnabled();
+    await page.evaluate(() => {
+      (document.querySelector("[data-contract='DECK.approve']") as HTMLButtonElement).click();
+      const region = document.querySelector("[data-item-id]")?.closest("section, [role='region']") ?? document.body;
+      region.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    });
+    await expect(cards(page)).toHaveCount(2);
+    expect(await dbQuery(page, "select * from approvals")).toEqual([]);
+  });
+
   test("UI-16 / CC-31 a failed approve shows the reason and leaves the card in the deck", async ({ page }) => {
     await open(page, { ...signedIn, seedDeck: { drafts: 1 }, approveFails: "stale_version" });
     await page.locator("[data-contract='DECK.approve']").first().click();

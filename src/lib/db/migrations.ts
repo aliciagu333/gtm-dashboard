@@ -1724,8 +1724,9 @@ begin
   if live then
     update approvals set undone_at = now(), void_reason = format('edit: step %s changed after approval', st.step_no)
      where subject_type = 'sequence' and subject_id = sq.id and undone_at is null;
+    -- Every unsent step, including one in preflight or waiting to be pasted (GC-A2).
     update sequence_steps set status = 'blocked'
-     where sequence_id = sq.id and status in ('draft','ready','approved','scheduled');
+     where sequence_id = sq.id and status in ('draft','ready','approved','scheduled','preflight','to_paste');
     update sequences set status = 'ready' where id = sq.id and status = 'approved';
     if not exists (select 1 from sequence_steps where sequence_id = sq.id
                     and status in ('sending','sent','send_unknown','pasted','marked_sent')) then

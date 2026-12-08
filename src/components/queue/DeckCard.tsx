@@ -108,6 +108,7 @@ export function DeckCard({
             <Button
               contract="DECK.approve"
               primary
+              trustedOnly
               pendingUntilHydrated
               disabled={off || approval.approving}
               ariaDisabled={!approval.enabled}

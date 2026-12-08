@@ -105,7 +105,15 @@ export async function writeApproval(
      values ($1, 'sequence', $2, $3, $4, $5, $6, $7, $8) returning id`,
     [ctx.ws, f.sequenceId, f.version, ctx.actorId ?? null, how.method, how.batchId, contentHash, RULE_VERSION],
   );
-  await tx.query("update sequence_steps set status = 'approved' where sequence_id = $1 and status in ('ready','blocked')", [f.sequenceId]);
+  // A step blocked by an edit passes through ready first, so the footer guard (GC-F1) checks the
+  // edited body before it can be approved again; a missing footer refuses the approval.
+  try {
+    await tx.query("update sequence_steps set status = 'ready' where sequence_id = $1 and status = 'blocked'", [f.sequenceId]);
+  } catch (e) {
+    if (e instanceof Error && /GC-F1/.test(e.message)) throw new Refusal("footer_missing");
+    throw e;
+  }
+  await tx.query("update sequence_steps set status = 'approved' where sequence_id = $1 and status = 'ready'", [f.sequenceId]);
   await tx.query("update sequences set status = 'approved', content_hash = $2 where id = $1", [f.sequenceId, contentHash]);
   if (f.accountStatus === "awaiting_owner") await tx.query("update accounts set status = 'approved' where id = $1", [f.accountId]);
   // The verdict for learning (one per card version, BP-08's table) and the append-only event.
@@ -226,7 +234,7 @@ export async function undoApproval(db: Db, ctx: ApprovalCtx, input: { sequenceId
 export async function undoInTx(tx: PgClient, f: SequenceFacts, reason: string): Promise<void> {
   if (f.steps.some((s) => SENT.has(s.status))) throw new Refusal("already_sent");
   await tx.query("update approvals set undone_at = now(), void_reason = $2 where subject_type = 'sequence' and subject_id = $1 and undone_at is null", [f.sequenceId, reason]);
-  await tx.query("update sequence_steps set status = 'ready' where sequence_id = $1 and status in ('approved','scheduled','blocked')", [f.sequenceId]);
+  await tx.query("update sequence_steps set status = 'ready' where sequence_id = $1 and status in ('approved','scheduled','blocked','preflight','to_paste')", [f.sequenceId]);
   await tx.query("update sequences set status = 'ready' where id = $1 and status = 'approved'", [f.sequenceId]);
   if (f.accountStatus === "approved") await tx.query("update accounts set status = 'awaiting_owner' where id = $1", [f.accountId]);
   // The card returns to Needs review: the approve verdict is cleared (opened_evidence stays).

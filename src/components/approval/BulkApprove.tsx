@@ -99,7 +99,7 @@ export function BulkApprove({
   return (
     <>
       {available ? (
-        <Button contract="BULK.open" buttonRef={openerRef} onClick={() => void onOpen()} pendingUntilHydrated>
+        <Button contract="BULK.open" trustedOnly buttonRef={openerRef} onClick={() => void onOpen()} pendingUntilHydrated>
           Approve all
         </Button>
       ) : null}
@@ -146,7 +146,7 @@ export function BulkApprove({
               </>
             ) : null}
             <div className="deck-card-actions">
-              <Button contract="BULK.confirm" primary disabled={busy || summary.eligible.length === 0} onClick={() => void onConfirm()}>
+              <Button contract="BULK.confirm" primary trustedOnly disabled={busy || summary.eligible.length === 0} onClick={() => void onConfirm()}>
                 {`Approve ${summary.eligible.length}`}
               </Button>
               <Button contract="BULK.cancel" onClick={() => void onCancel()}>

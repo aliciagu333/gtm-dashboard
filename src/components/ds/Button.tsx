@@ -21,6 +21,7 @@ export function Button({
   ariaDescribedBy,
   buttonRef,
   disabled: disabledProp,
+  trustedOnly,
 }: {
   contract: string;
   children?: ReactNode;
@@ -35,6 +36,8 @@ export function Button({
   ariaDescribedBy?: string;
   buttonRef?: React.Ref<HTMLButtonElement>;
   disabled?: boolean;
+  /** Only a real press by the person acts; a script-dispatched click is ignored (BP-09 approvals, GC-A1). */
+  trustedOnly?: boolean;
 }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -44,7 +47,7 @@ export function Button({
       type="button"
       className={primary ? "btn btn-primary" : "btn"}
       data-contract={contract}
-      onClick={ariaDisabled ? undefined : onClick}
+      onClick={ariaDisabled || !onClick ? undefined : (e) => (trustedOnly && !e.isTrusted ? undefined : onClick())}
       disabled={disabled}
       aria-disabled={ariaDisabled ? "true" : undefined}
       aria-describedby={ariaDescribedBy}

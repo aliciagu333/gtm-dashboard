@@ -24,6 +24,7 @@ export const APPROVAL_MESSAGES = {
   already_sent: "Already sent – can't undo",
   not_approved: "Nothing to undo.",
   not_ready: "Some steps still need their checks before you can approve.",
+  footer_missing: "An edited email is missing its footer (sender, postal address, privacy link, unsubscribe). Fix it, then approve.",
   email_invalid: "A recipient's email isn't verified.",
   not_found: "That item no longer exists.",
   batch_closed: "This summary is closed. Open Approve all again.",

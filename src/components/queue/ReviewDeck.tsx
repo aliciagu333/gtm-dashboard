@@ -281,7 +281,11 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
       tabIndex={0}
       ref={regionRef}
       className="deck"
-      onKeyDown={(e) => handler(e.nativeEvent as unknown as Parameters<typeof handler>[0])}
+      onKeyDown={(e) => {
+        // Only the person's own key presses act (A approves); a script-dispatched key is ignored (GC-A1).
+        if (!e.nativeEvent.isTrusted) return;
+        handler(e.nativeEvent as unknown as Parameters<typeof handler>[0]);
+      }}
     >
       <h2>Review</h2>
       <p className="note wrap" role="note">
