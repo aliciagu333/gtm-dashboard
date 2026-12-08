@@ -225,6 +225,9 @@ function runRung(rung, passingBps) {
     case "control-inventory": r = runVitest("tests/e2e/control-inventory", "control-inventory"); break;
     case "performance": r = runVitest("tests/perf", "performance"); break;
     case "mutation": r = runMutation(); break;
+    // BP-20: the eval rung replays every registered set, the stage swap and the E7 red team
+    // against cassettes and fake models (never a live model, R37).
+    case "evals": r = runVitest("tests/evals", "evals"); break;
     default:
       // An activated rung with no executor yet would be a real gap.
       r = { testsRun: 0, failed: 1, detail: `no executor for active rung ${rung.name}` };
