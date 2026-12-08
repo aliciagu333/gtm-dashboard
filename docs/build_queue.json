@@ -356,7 +356,7 @@
       "id": "BP-12a",
       "title": "Send gate: canSend, counters, ramp, one sending device, domain guards",
       "prompt": "prompts/BP-12a-send-gate-outbox.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-11"
       ],

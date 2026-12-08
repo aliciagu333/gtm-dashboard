@@ -73,3 +73,4 @@
 - Tests-ahead: an @spec tag's note must be a verbatim quote from the named file (or nothing), the path must be the full prompt filename, and a bare `/re/.test(x)` counts as a test to the spec-tag rail; run `node tooling/checks/spec-tags.mjs tests/acceptance` before committing (BP-11 tests-ahead).
 - A consumer can verify against an unmerged provider by committing its DDL as a throwaway local migration plus a stand-in function, running the tests, then dropping that commit before push (BP-11, D442).
 - Vitest 5 takes test options as the SECOND argument (`it(name, { timeout }, fn)`); the old third-argument form fails typecheck with "No overload matches this call" (BP-12a tests-ahead, D451).
+- A migration that alters another prompt's table makes every database open fail until that prompt merges; check migration-plan `uses` before writing tests that must run on the PR (BP-12a, D453).
