@@ -2,7 +2,7 @@
 // Google account; opening changes nothing; a decision counts only if the guest wrote it, before expiry,
 // in the strict schema; sign-off never approves a send and nothing is approved on silence.
 //
-// Seams (D664), @/lib/agency/signoff:
+// Seams (D665), @/lib/agency/signoff:
 //   createSignoffShare(drive, db, ctx, { guestEmail, items, nowMs }) -> { ok, data: { fileId, expiresAtMs, shareId } };
 //   openSignoff(drive, { fileId }) -> { items, expired }  (read only)
 //   submitDecisions(drive, { fileId, decisions })          (the guest's button)

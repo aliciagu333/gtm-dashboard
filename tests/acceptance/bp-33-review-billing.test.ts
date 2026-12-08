@@ -1,7 +1,7 @@
 // BP-33 acceptance: per-client weekly reports (F-S8-10), hidden reply categories (F-S5-09, D662),
 // compliance review (F-S8-09, D117, D662) and agency billing (F-S9-07, D663).
 //
-// Seams (D664):
+// Seams (D665):
 //   @/lib/agency/report      buildClientReport(snapshot, { hiddenCategories }) -> { workspaceId, text, replies };
 //                            setHiddenCategories(db, ctx, { categories }); UNHIDEABLE
 //   @/lib/shared/merge       compliance ops: workspace.require_compliance, compliance.claims_ok, compliance.needs_change, member.set_flag

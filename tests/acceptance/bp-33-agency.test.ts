@@ -2,7 +2,7 @@
 // (F-S8-03), pending Owner and sign-off gates (F-S8-04, GC-A7), the cross-client counts list
 // (F-S8-16) and one workspace database at a time.
 //
-// Seams (D664):
+// Seams (D665):
 //   @/lib/agency/org        createAgency(drive, { name, ownerDevice }) -> { folderId };
 //                           createClientWorkspace(drive, { agency, clientName, founderEmail, nowMs }) -> { folderId, attentionFileId, clientId };
 //                           writeAttention(drive, { folderId, counts }); loadAttention(drive, { agencyFolderId }) -> rows;
