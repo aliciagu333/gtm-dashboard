@@ -9,6 +9,7 @@ import type { Db } from "./open";
 import type { PgClient } from "./client";
 import { isQuotaExceededError } from "./client";
 import { writeOnce, QUOTA_MESSAGE } from "./write";
+import { publishChanges, tablesWritten } from "./changes";
 
 export type Role = "owner" | "admin" | "member" | "viewer";
 export type ActionCode = "forbidden" | "invalid" | "version_conflict" | "read_only" | "quota_exceeded";
@@ -84,8 +85,22 @@ export async function runAction<T>(db: Db, ctx: ActionContext, spec: ActionSpec<
 
   if (db.readOnly) return { ok: false, code: "read_only", message: MESSAGES.read_only };
 
+  const written = new Set<string>();
   try {
-    const r = await writeOnce(db.raw, spec.idempotencyId, async (tx) => {
+    const r = await writeOnce(db.raw, spec.idempotencyId, async (raw) => {
+      // D400: note the tables this action writes, for the change notice after commit.
+      const tx: PgClient = {
+        query: <R = Record<string, unknown>>(sql: string, params?: unknown[]) => {
+          for (const t of tablesWritten(sql)) written.add(t);
+          return raw.query<R>(sql, params);
+        },
+        exec: (sql: string) => {
+          for (const t of tablesWritten(sql)) written.add(t);
+          return raw.exec(sql);
+        },
+        transaction: (fn) => raw.transaction(fn),
+        close: () => raw.close(),
+      };
       if (spec.expectVersion) {
         const col = spec.expectVersion.column ?? "version";
         const cur = await tx.query<{ v: number }>(
@@ -108,6 +123,12 @@ export async function runAction<T>(db: Db, ctx: ActionContext, spec: ActionSpec<
       ]);
       return data;
     });
+    // D400: one notice per committed write (tables + ids, never bodies); a replay wrote nothing.
+    if (r.applied) {
+      written.delete("audit_log");
+      written.delete("idempotency_keys");
+      publishChanges({ tables: [...written], ids: spec.subject ? [spec.subject] : [] });
+    }
     return { ok: true, applied: r.applied, data: r.result };
   } catch (e) {
     if (e instanceof VersionConflictError) return { ok: false, code: "version_conflict", message: MESSAGES.version_conflict };

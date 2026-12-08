@@ -3,10 +3,15 @@
  * Message-ID (fixed when the outbox row is created, so a resend or a Sent search always uses the
  * same one) and an `X-GTM-Id` header the optional Reply watcher reads to find our threads (D164).
  * Header values are refused if they contain line breaks (header injection, e.g. a hidden Bcc).
+ * Every message also carries Reply-To equal to From (EM-15) and the opt-out header
+ * `List-Unsubscribe: <mailto:{from}?subject=unsubscribe>` (GC-D6 §0, EM-43): a mailto only,
+ * never an https link and never List-Unsubscribe-Post.
  */
+import { listUnsubscribeHeader } from "../compliance/optout";
+
 export class MailHeaderError extends Error {
-  constructor(field: string) {
-    super(`mail header "${field}" contains a line break`);
+  constructor(field: string, problem = "contains a line break") {
+    super(`mail header "${field}" ${problem}`);
     this.name = "MailHeaderError";
   }
 }
@@ -84,12 +89,17 @@ export interface RawMessageInput {
 export function buildRawMessage(m: RawMessageInput): string {
   const lines = [
     `From: ${clean("from", m.from)}`,
+    `Reply-To: ${m.from}`,
     `To: ${clean("to", m.to)}`,
     `Subject: ${encodeWord(clean("subject", m.subject))}`,
     `Date: ${rfc5322Date(m.dateMs)}`,
     `Message-ID: ${clean("messageId", m.messageId)}`,
     `X-GTM-Id: ${clean("gtmId", m.gtmId)}`,
   ];
+  // No sender address = no working opt-out: refuse to build the message (GC-D6).
+  const fromAddress = addressOf(m.from);
+  if (!fromAddress) throw new MailHeaderError("from", "has no email address");
+  lines.push(`List-Unsubscribe: ${clean("listUnsubscribe", listUnsubscribeHeader(fromAddress))}`);
   if (m.inReplyTo) {
     lines.push(`In-Reply-To: ${clean("inReplyTo", m.inReplyTo)}`, `References: ${m.inReplyTo}`);
   }
