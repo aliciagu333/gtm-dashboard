@@ -71,3 +71,4 @@
 - "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - Bundled web workers load chunks with importScripts, which the page's Trusted Types rule blocks: ship the database worker as plain ES modules (tooling/copy-db-worker.mjs); and PGlite's worker protocol flushes to IndexedDB per wire message, so measure query time (not just page load) after any worker change (D206).
+- Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).
