@@ -72,3 +72,4 @@
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - A tests-ahead branch names functions before the code exists; run the dup-exports rung on the merged tree first, since a tests-ahead name (BP-07 `checkSteps`) can clash with an earlier prompt's export (D392).
 - Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).
+- A fake model that cites "the first source" must parse the source refs it was given, not the first bracket in the JSON-encoded request (D522).

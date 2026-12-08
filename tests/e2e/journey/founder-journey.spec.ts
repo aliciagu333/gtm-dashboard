@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS } from "../_support";
+import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, withoutAxeFontFetch } from "../_support";
 
 /**
  * The founder journey (two-tier testing, D197, docs/TESTING_TIERS.md).
@@ -33,6 +33,10 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS } from "../_s
  * After BP-07:
  *   9. drafts appear: the account's draft sequence shows its first email with its subject,
  *      sourced and Unverified facts, and the database holds the sequence and its steps
+ * After BP-17, meetings (Meetings page):
+ *   8. upcoming meeting: the prep kit opens with "Say this" first and sources on every fact
+ *   9. after the call: paste notes, the card prefills, confirm; the outcome is saved, a follow-up
+ *      draft waits for review and nothing is sent
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
@@ -213,5 +217,40 @@ test.describe("founder journey", () => {
     );
     expect(steps[0].n).toBeGreaterThanOrEqual(3);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+  test("meetings: prep kit before the call, outcome card after it, follow-up draft for review (BP-17)", async ({ page }) => {
+    // 8: an upcoming meeting's prep kit.
+    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed" } } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^open prep$/i }).first().click();
+    const kit = page.getByRole("region", { name: "Prep kit" });
+    await expect(kit.getByRole("heading").first()).toHaveText("Say this", { timeout: 15_000 });
+    await kit.getByRole("button", { name: "Their pains" }).click();
+    await expect(kit.locator("#kit-pains").getByText(/Source:/)).toBeVisible();
+    expect((await dbQuery<{ n: number }>(page, "select count(*)::int as n from meeting_kits"))[0].n).toBe(1);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("meetings: after the call, notes prefill the outcome, confirm queues a follow-up draft and sends nothing (BP-17)", async ({ page, browserName }) => {
+    // 9: a meeting that has happened.
+    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed", held: true } } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^open meeting$/i }).first().click();
+    await page.getByRole("button", { name: /paste notes or transcript/i }).click();
+    await page.getByLabel(/your notes or the transcript/i).fill("Agreed a working session with the support lead next Friday.");
+    await page.getByRole("button", { name: /use these notes/i }).click();
+    await expect(page.getByLabel("Next step", { exact: true })).toHaveValue("Working session with the support lead");
+    // Design checks (Tier 2): axe clean, and no sideways scroll at 320 px.
+    expect((await scanAxe(page, browserName)).violations.map((v) => v.id)).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("button", { name: /^save outcome$/i }).click();
+    await expect(page.getByText(/follow-up draft, waiting for your review/i)).toBeVisible();
+    const o = await dbQuery<{ confirmed: boolean; followup_status: string }>(page, "select confirmed, followup_status from meeting_outcomes");
+    expect(o).toEqual([{ confirmed: true, followup_status: "awaiting_review" }]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["outcome.prefill", "outcome.confirm"]));
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
   });
 });

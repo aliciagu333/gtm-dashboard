@@ -986,3 +986,11 @@ input:not([type]) {
   margin: var(--space-3) 0;
   list-style: none;
 }
+
+/* ---- BP-17: Meetings page ---------- */
+.meetings-draft {
+  white-space: pre-wrap;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
