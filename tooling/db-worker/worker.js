@@ -5,6 +5,7 @@
 // tooling/copy-db-worker.mjs and loaded as a same-origin module worker. It is plain ES modules
 // with no importScripts, so the page's Trusted Types rule (SEC-11) and CSP worker-src 'self'
 // stay as they are.
+import "./quiet.js"; // first: it must wrap console.error before PGlite captures it
 import { PGlite } from "./index.js";
 import { worker } from "./worker/index.js";
 import { flushOnlyAfterWrites } from "./flush.js";
