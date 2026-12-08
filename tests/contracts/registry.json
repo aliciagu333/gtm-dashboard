@@ -727,6 +727,41 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "NOTIF.digest.time",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.export",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.delete_ws",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DSR.log",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DSR.complete",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }
