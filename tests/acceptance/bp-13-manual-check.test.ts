@@ -62,7 +62,7 @@ describe("BP-13 manual path daily check (GC-D7)", () => {
     expect((await openChecks(d)).rows.length).toBe(3);
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "Manual path daily check (GC-D7): \"Did anyone reply or ask you to stop?\" per item, blocking all sends to that account until answered"
+  // @spec: prompts/BP-13-optout-suppression-health.md "\"Did anyone reply or ask you to stop?\" per item blocks all sends to that account until answered;"
   it("answering 'No' per item keeps Copy blocked until the last one; then Copy works and every answer is audited", async () => {
     const { d, p, ctx, copyStep } = await threeManualSends();
     const checks = (await openChecks(d)).rows;

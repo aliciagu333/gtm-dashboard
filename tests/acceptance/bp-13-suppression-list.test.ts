@@ -43,7 +43,7 @@ describe("BP-13 suppression list (F-S4-06)", () => {
     expect(await count(d, "select 1 from suppression_global")).toBe(1);
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "Suppression list screen (F-S4-06): person, email, domain; import (CSV) and export (safe CSV); the do-not-contact list alongside the opt-out list."
+  // @spec: prompts/BP-13-optout-suppression-health.md "Suppression screen: person, email, domain; CSV import (preview, accepted/rejected with reasons) and export (cells starting = + - @ neutralized); do-not-contact list beside the opt-out list."
   it("lists person, email and domain entries, with do-not-contact rows alongside opt-outs", async () => {
     const d = (db = await openMemoryDb());
     const p = await seedPerson(d);
@@ -71,7 +71,7 @@ describe("BP-13 suppression list (F-S4-06)", () => {
     for (const r of pv.rejected as Array<{ reason: string }>) expect(r.reason.length).toBeGreaterThan(0);
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "Gate: formula cells neutralized."
+  // @spec: prompts/BP-13-optout-suppression-health.md "formulas stored as text |"
   it("confirming the import adds the accepted rows only", async () => {
     const d = (db = await openMemoryDb());
     const p = await seedPerson(d);

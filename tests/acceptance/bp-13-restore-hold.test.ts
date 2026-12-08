@@ -42,7 +42,7 @@ async function backupThenOptOuts() {
 }
 
 describe("BP-13 opt-outs survive a restore (DB-101 re-test, DB-37)", () => {
-  // @spec: prompts/BP-13-optout-suppression-health.md "Given a restore (any restore) Then `restore_hold` is set and can_send() refuses until the Gmail search and the Drive suppression merge have finished (DB-101)."
+  // @spec: prompts/BP-13-optout-suppression-health.md "Given a restore (any restore) Then `restore_hold` is set and can_send() refuses until the Gmail search and the Drive merge have finished (DB-101)."
   it("after a restore the hold is set and canSend refuses with restore_hold", async () => {
     const { b, s } = await backupThenOptOuts();
     expect(await restoreHoldActive(b)).toBe(true);
@@ -56,7 +56,7 @@ describe("BP-13 opt-outs survive a restore (DB-101 re-test, DB-37)", () => {
     }
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "Given an opt-out made after the newest Drive backup When that backup is restored Then sending stays blocked until a Gmail search for replies since the backup's time (a search, not history ids, which may have expired) has finished and re-applied the opt-out, and manual suppressions are merged from the Drive suppression file (DB-101 re-test)."
+  // @spec: prompts/BP-13-optout-suppression-health.md "Given an opt-out made after the newest Drive backup When that backup is restored Then sending stays blocked until a Gmail search since the backup's time has finished and re-applied the opt-out, and manual suppressions are merged from the Drive file (DB-101)."
   it("the catch-up searches Gmail since the backup time, re-applies the STOP, merges the manual entry, then clears the hold", async () => {
     const { b, drive, s, manual } = await backupThenOptOuts();
     const asked: number[] = [];
@@ -79,7 +79,7 @@ describe("BP-13 opt-outs survive a restore (DB-101 re-test, DB-37)", () => {
     if (!r.ok) expect(r.code).toBe("suppressed");
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "cleared only when the Gmail search since the backup's time has finished and the Drive suppression file is merged"
+  // @spec: prompts/BP-13-optout-suppression-health.md "it clears only when the Gmail search since the backup's time has finished (a search, not history ids) and the Drive file is merged (DB-101)."
   it("the hold stays if the Gmail search fails, or if the Drive file cannot be read", async () => {
     const { b, drive, s } = await backupThenOptOuts();
     await expect(
@@ -93,7 +93,7 @@ describe("BP-13 opt-outs survive a restore (DB-101 re-test, DB-37)", () => {
 });
 
 describe("BP-13 the Drive suppression file is add-only and holds hashes only", () => {
-  // @spec: prompts/BP-13-optout-suppression-health.md "every suppression (from replies, the mailto link, the manual path, LinkedIn \"They replied\" or typed in) is also appended at once to a small add-only suppression file in Drive's appDataFolder"
+  // @spec: prompts/BP-13-optout-suppression-health.md "Every suppression is also appended at once to an add-only suppression file in Drive's appDataFolder, merged into the database on every restore and open."
   it("each suppress() appends one entry at once; entries carry hashes, never the raw address", async () => {
     const d = track(await openMemoryDb());
     const drive = memoryDrive();
@@ -112,7 +112,7 @@ describe("BP-13 the Drive suppression file is add-only and holds hashes only", (
     }
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "merged into the database on every restore and every open"
+  // @spec: prompts/BP-13-optout-suppression-health.md "Every suppression is also appended at once to an add-only suppression file in Drive's appDataFolder, merged into the database on every restore and open."
   it("merging is idempotent: merging twice on open adds nothing the second time", async () => {
     const d = track(await openMemoryDb());
     const drive = memoryDrive();

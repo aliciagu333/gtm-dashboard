@@ -54,7 +54,7 @@ describe("BP-13 opt-out by reply cancels everything (GC-D1, F-S4-05)", () => {
     expect(await count(d, "select 1 from audit_log where action like 'suppress%'")).toBeGreaterThan(0);
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "cancellation of queued, scheduled, preflight, to_paste and pasted items"
+  // @spec: prompts/BP-13-optout-suppression-health.md "cancels queued, scheduled, preflight, to_paste and pasted items;"
   it("suppress() cancels scheduled, preflight, to_paste, pasted and held steps, in every channel", async () => {
     const d = await open();
     const p = await seedPerson(d);
@@ -213,7 +213,7 @@ describe("BP-13 wrong person goes on the do-not-contact list (GC-C4)", () => {
     expect(await count(d, "select 1 from sequence_steps where person_id = $1 and status in ('scheduled','approved','preflight')", [p.personId])).toBe(0);
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "when the ask-for-owner reply goes out or after 48 h, whichever is first"
+  // @spec: prompts/BP-13-optout-suppression-health.md "the contact goes on the workspace do-not-contact list (separate from opt-outs) when the ask-for-owner reply goes out or after 48 h, whichever first (reply itself is BP-15)."
   it("with no ask-for-owner reply, the contact is added after 48 h, not before", async () => {
     const d = await open();
     const p = await seedPerson(d);
@@ -227,7 +227,7 @@ describe("BP-13 wrong person goes on the do-not-contact list (GC-C4)", () => {
     expect(await count(d, "select 1 from workspace_dnc")).toBe(1);
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "a wrong-person reply on a shared domain"
+  // @spec: prompts/BP-13-optout-suppression-health.md "Given a wrong-person reply When the ask-for-owner reply is sent, or 48 h pass Then the contact is on the do-not-contact list and no further step to them is scheduled (GC-C4)."
   it("a wrong person on a shared domain blocks only that contact, not their colleague or the domain", async () => {
     const d = await open();
     const p = await seedPerson(d, { email: "jo@shared.example" });

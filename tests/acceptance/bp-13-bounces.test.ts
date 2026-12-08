@@ -74,7 +74,7 @@ describe("BP-13 hard bounce: invalid forever, steps stop, another contact sugges
     expect(await suggestOtherContact(d, ws, p.personId)).toBeNull();
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "a bounce for a message sent from another device"
+  // @spec: prompts/BP-13-optout-suppression-health.md "matched to the send"
   it("a bounce for a send made on another device (row arrived through the backup) still matches by our Message-ID", async () => {
     const d = (db = await openMemoryDb());
     const ws = await wsOf(d);
@@ -87,7 +87,7 @@ describe("BP-13 hard bounce: invalid forever, steps stop, another contact sugges
 });
 
 describe("BP-13 bounces are read at each reply check from Inbox and Spam (F-S4-16)", () => {
-  // @spec: prompts/BP-13-optout-suppression-health.md "bounce messages read from Inbox and Spam through the Gmail adapter at each reply check, matched to the send"
+  // @spec: prompts/BP-13-optout-suppression-health.md "read from Inbox and Spam through the Gmail adapter at each reply check, matched to the send, hard/soft classified (a 200 is not \"delivered\");"
   it("the bounce search covers mailer-daemon and postmaster in Inbox and Spam, after the given time", () => {
     const q = bounceSearchQuery(T0);
     expect(q).toMatch(/mailer-daemon/i);

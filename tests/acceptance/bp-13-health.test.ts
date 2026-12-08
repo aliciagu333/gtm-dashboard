@@ -88,7 +88,7 @@ describe("BP-13 complaint thresholds from spam-like replies (GC-E2, D470)", () =
     expect(optOutAction({ sends: 30, optOuts: 1 })).toBe("none");
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "Given 500 sends in 30 days and 1 spam-like reply (0.2%) Then the mailbox pauses; Given 300 sends and 1 spam-like reply (0.33%) Then every mailbox on that domain halts; Given 1,100 sends and 1 spam-like reply (0.09%) Then nothing pauses (GC-E2)."
+  // @spec: prompts/BP-13-optout-suppression-health.md "Given 500 sends in 30 days and 1 spam-like reply (0.2%) Then the mailbox pauses; Given 300 sends and 1 (0.33%) Then every mailbox on that domain halts; Given 1,100 sends and 1 (0.09%) Then nothing pauses (GC-E2)."
   it("with ≥100 sends in 30 days: 0.2% pauses, 0.33% halts the domain, 0.09% does nothing", () => {
     expect(complaintAction({ sends30d: 500, spamLike30d: 1, spamLike7d: 0 }).action).toBe("pause_mailbox");
     expect(complaintAction({ sends30d: 300, spamLike30d: 1, spamLike7d: 0 }).action).toBe("halt_domain");
@@ -97,14 +97,14 @@ describe("BP-13 complaint thresholds from spam-like replies (GC-E2, D470)", () =
     expect(complaintAction({ sends30d: 1000, spamLike30d: 3, spamLike7d: 0 }).action).toBe("halt_domain"); // exactly 0.3%
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "the opt-out-rate alert (>5% over 100 sends) never pauses"
+  // @spec: prompts/BP-13-optout-suppression-health.md "opt-out rate >5% over 100 sends alerts only."
   it("opt-out rate above 5% over 100 sends alerts only; exactly 5% or under 100 sends does nothing", () => {
     expect(optOutAction({ sends: 100, optOuts: 6 })).toBe("alert");
     expect(optOutAction({ sends: 100, optOuts: 5 })).toBe("none");
     expect(optOutAction({ sends: 99, optOuts: 20 })).toBe("none");
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "≥0.3% halt every mailbox on that sending domain (halt is lifted only by the Owner after the checklist)"
+  // @spec: prompts/BP-13-optout-suppression-health.md "with ≥100 sends in 30 days spam-like ≥0.1% pauses the mailbox and ≥0.3% halts every mailbox on that domain (lifted only by the Owner after the checklist);"
   it("a domain halt pauses every mailbox on that domain and sets halted_at; a mailbox on another domain is untouched", async () => {
     const d = (db = await openMemoryDb());
     const ws = await wsOf(d);
@@ -153,7 +153,7 @@ describe("BP-13 only the Owner resumes, after the checklist; ramp restarts (F-S4
     expect(await pausedReason(d, mailboxId)).toBe("health");
   });
 
-  // @spec: prompts/BP-13-optout-suppression-health.md "Owner-only resume after a checklist; ramp restart."
+  // @spec: prompts/BP-13-optout-suppression-health.md "Owner-only resume after a checklist, ramp restart."
   it("the Owner's resume after the checklist lifts the pause and restarts the ramp at 10; health_events and audit rows", async () => {
     const { d, ws, mailboxId } = await paused();
     const audit0 = await count(d, "select 1 from audit_log");
