@@ -8,7 +8,6 @@
 import type { FakeRequest } from "@/fakes/anthropic";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { Transport } from "@/lib/ai/client";
-import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
   /** BP-10: step 2 done and first value starting (setupAt), what the first-value fakes find, and the founder-day smoke's extra seeds. */
@@ -176,24 +175,8 @@ export interface E2EOutreachSeed {
 
 }
 
-/** BP-13b drills: run the app's clock as far ahead as the drills moved it (kept in localStorage
- * "gtm-drill:clock" across reloads). Called before anything reads the time; drill mode only. */
-export function applyDrillClock(): void {
-  let ms = 0;
-  try {
-    ms = Number(JSON.parse(localStorage.getItem("gtm-drill:clock") ?? "0")) || 0;
-  } catch {
-    ms = 0;
-  }
-  shiftClock(ms);
-}
-
-export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
-  if (typeof window === "undefined") return null;
-  if (appEnv === "production") return null;
-  const c = (window as unknown as { __GTM_E2E__?: unknown }).__GTM_E2E__;
-  return c && typeof c === "object" ? (c as E2EConfig) : null;
-}
+// The reader and the drills' clock live in ./e2e-config (first load); re-exported for older callers.
+export { applyDrillClock, readE2EConfig } from "./e2e-config";
 
 export async function fakeSignInResponse(scenario?: string): Promise<unknown> {
   const { handle } = await import("@/fakes/signin");

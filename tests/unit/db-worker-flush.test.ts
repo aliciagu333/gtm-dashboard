@@ -11,6 +11,17 @@ const msg = (type: string, len = 4) => {
   return b;
 };
 
+const enc = new TextEncoder();
+/** A Parse ("P": unnamed statement, then the query text) or simple Query ("Q") message. */
+const withSql = (type: "P" | "Q", sql: string) => {
+  const body = enc.encode((type === "P" ? "\0" : "") + sql + "\0" + (type === "P" ? "\0\0" : ""));
+  const b = new Uint8Array(5 + body.length);
+  b[0] = type.charCodeAt(0);
+  new DataView(b.buffer).setUint32(1, 4 + body.length);
+  b.set(body, 5);
+  return b;
+};
+
 function fake() {
   const log: string[] = [];
   const pg = {
@@ -77,5 +88,28 @@ describe("worker flush rule", () => {
     const one = new Uint8Array([...msg("B"), ...msg("E"), ...msg("S")]);
     await w.execProtocol(one);
     expect(log).toEqual(["exec", "sync"]);
+  });
+
+  it("a plain read never flushes (D210), whether parsed in the same call or an earlier one", async () => {
+    const { w, log } = fake();
+    await w.execProtocol(withSql("P", "select v from t where id = $1"));
+    await w.execProtocol(msg("B"));
+    await w.execProtocol(msg("E"));
+    await w.execProtocol(msg("S"));
+    await w.syncToFs();
+    await w.execProtocol(withSql("Q", "  SHOW server_version"));
+    await w.execProtocol(withSql("Q", "explain select 1"));
+    expect(log).not.toContain("sync");
+  });
+
+  it("a write after a read flushes: the statement text decides, not the previous call", async () => {
+    const { w, log } = fake();
+    await w.execProtocol(withSql("Q", "select 1"));
+    await w.execProtocol(withSql("P", "update t set v = $1"));
+    await w.execProtocol(msg("E"));
+    await w.execProtocol(msg("S"));
+    expect(log.filter((x) => x === "sync")).toHaveLength(1);
+    await w.execProtocol(withSql("Q", "with x as (select 1) insert into t select * from x"));
+    expect(log.filter((x) => x === "sync")).toHaveLength(2);
   });
 });
