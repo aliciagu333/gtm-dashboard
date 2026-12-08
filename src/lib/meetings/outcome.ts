@@ -1,6 +1,6 @@
 /**
  * The after-call outcome card (F-S6-06, SCREENS_SPEC §5): agent 17 prefills it from the founder's
- * notes or a pasted transcript, read through the quarantine (QX kind meeting_notes, D523), and
+ * notes or a pasted transcript, read through the quarantine (QX kind meeting_notes, D522), and
  * one step confirms it. Rules:
  * - The pasted text is untrusted: only QX facts (field, short value, verbatim quote) reach agent 17.
  *   The raw text stays on this device in meeting_outcomes.notes (DB-22).
@@ -352,7 +352,7 @@ export async function confirmOutcome(
   });
   if (result.ok && result.applied && m) {
     // Learning reads only confirmed outcomes (F-S6-06). Until BP-06's event log is on main the
-    // provider is not built: the confirmed row itself is the record BP-19 reads (D523).
+    // provider is not built: the confirmed row itself is the record BP-19 reads (D522).
     const type: EventType = f.qualified ? "qualified" : closeReason ? "lost" : "meeting";
     const events: Array<{ type: EventType; data: Record<string, string | number | boolean | null> }> = [
       { type, data: { meeting_outcome: true, stage_reached: f.stageReached ?? null, close_reason: closeReason, kit_version: null } },

@@ -505,7 +505,7 @@
       "id": "BP-17",
       "title": "Meeting kits (discovery, demo), prep timing, after-call card, commitment ladder",
       "prompt": "prompts/BP-17-meeting-kits.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-16"
       ],
@@ -525,7 +525,7 @@
       "id": "BP-18",
       "title": "Pipeline board, slip flag, proof library",
       "prompt": "prompts/BP-18-pipeline-proof.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-17"
       ],
@@ -534,8 +534,7 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-06",
-        "BP-17"
+        "BP-06"
       ],
       "why": "deals from BP-17",
       "wave": "P6a",
@@ -680,9 +679,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-17"
-      ],
+      "merges_after": [],
       "wave": "P6b",
       "beta_ready": false,
       "post_merge_needs": [
@@ -742,9 +739,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-17"
-      ],
+      "merges_after": [],
       "why": "consent script from BP-27; enrichment as BP-25 evidence",
       "wave": "P6c",
       "beta_ready": false,

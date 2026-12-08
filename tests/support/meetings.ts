@@ -1,4 +1,4 @@
-// BP-17 test helpers (D523): a meeting on an account that reached `meeting` the BP-16 way
+// BP-17 test helpers (D522): a meeting on an account that reached `meeting` the BP-16 way
 // ("Booked" on an account in sequence), sourced evidence for kit citations, a scripted model for
 // agent 11 (meeting_kit) and agent 17 (outcome_prefill), and a QX that reads meeting notes.
 import type { Db } from "./db";

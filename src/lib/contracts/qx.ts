@@ -15,7 +15,7 @@ export type SourceKind =
   | "founder_input"
   | "crm_import";
 
-/** What QX reads: every untrusted source kind, plus a reply and meeting notes (input kinds only, never a source row; meeting_notes BP-17, D523). */
+/** What QX reads: every untrusted source kind, plus a reply and meeting notes (input kinds only, never a source row; meeting_notes BP-17, D522). */
 export type QxInputKind = Exclude<SourceKind, "founder_input" | "crm_import"> | "reply" | "meeting_notes";
 
 /** AGENTS §1 "QX field sets (D161)": the only `field` names allowed for each input kind. */

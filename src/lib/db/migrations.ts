@@ -1338,7 +1338,7 @@ end
 $patch$;
 `;
 
-// v55 (BP-17, D523, DATA_MODEL §3d/§4): meeting kits (agent 11), the after-call outcome card and
+// v55 (BP-17, D522, DATA_MODEL §3d/§4): meeting kits (agent 11), the after-call outcome card and
 // deals. A confirmed outcome needs a next step with its date or a close reason; a re-sync never
 // overwrites a confirmed or founder-edited field (code, outcome.ts). The account guard for
 // meeting -> opportunity / lost (D169, D520) is patched into the live guard function in place.

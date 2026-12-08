@@ -60,7 +60,7 @@ export function fakeMeetingsDeps(cfg: MeetingsE2EConfig): MeetingsDeps {
   const model = async (req: CallModelRequest): Promise<ModelResult> => {
     const content = JSON.stringify(req.messages);
     if (req.schemaName === "meeting_kit") {
-      const ref = /\[([^\]]+)\]/.exec(content)?.[1];
+      const ref = /\[([0-9a-f][0-9a-f-]{35}|news\d+)\]/.exec(content)?.[1];
       const c = (text: string) => (ref ? [{ text, refs: [ref] }] : []);
       return result(
         JSON.stringify({

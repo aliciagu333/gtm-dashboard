@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage } from "../_support";
+import { gotoApp, dbQuery, waitForStorage, scanAxe, withoutAxeFontFetch } from "../_support";
 
 /**
  * The founder journey (two-tier testing, D197, docs/TESTING_TIERS.md).
@@ -180,12 +180,12 @@ test.describe("founder journey", () => {
     const kit = page.getByRole("region", { name: "Prep kit" });
     await expect(kit.getByRole("heading").first()).toHaveText("Say this", { timeout: 15_000 });
     await kit.getByRole("button", { name: "Their pains" }).click();
-    await expect(kit.getByText(/Source:/).first()).toBeVisible();
+    await expect(kit.locator("#kit-pains").getByText(/Source:/)).toBeVisible();
     expect((await dbQuery<{ n: number }>(page, "select count(*)::int as n from meeting_kits"))[0].n).toBe(1);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("meetings: after the call, notes prefill the outcome, confirm queues a follow-up draft and sends nothing (BP-17)", async ({ page }) => {
+  test("meetings: after the call, notes prefill the outcome, confirm queues a follow-up draft and sends nothing (BP-17)", async ({ page, browserName }) => {
     // 9: a meeting that has happened.
     const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed", held: true } } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);
@@ -194,6 +194,10 @@ test.describe("founder journey", () => {
     await page.getByLabel(/your notes or the transcript/i).fill("Agreed a working session with the support lead next Friday.");
     await page.getByRole("button", { name: /use these notes/i }).click();
     await expect(page.getByLabel("Next step", { exact: true })).toHaveValue("Working session with the support lead");
+    // Design checks (Tier 2): axe clean, and no sideways scroll at 320 px.
+    expect((await scanAxe(page, browserName)).violations.map((v) => v.id)).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("button", { name: /^save outcome$/i }).click();
     await expect(page.getByText(/follow-up draft, waiting for your review/i)).toBeVisible();
     const o = await dbQuery<{ confirmed: boolean; followup_status: string }>(page, "select confirmed, followup_status from meeting_outcomes");
@@ -201,6 +205,6 @@ test.describe("founder journey", () => {
     expect(await dbQuery(page, "select * from sends")).toEqual([]);
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["outcome.prefill", "outcome.confirm"]));
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
   });
 });
