@@ -197,6 +197,13 @@
       ]
     },
     {
+      "id": "DATA.compare",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "SETUP.back",
       "route": "/setup",
       "roles": [
@@ -1898,6 +1905,27 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "INBOX.outlook",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "INBOX.outlook.off",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "TRACK.channel",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
     },
     {
       "id": "SAMPLE.open",

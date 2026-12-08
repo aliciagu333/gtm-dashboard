@@ -73,7 +73,7 @@ function ProposalItem({ p, db, ctx, nowMs, onChanged }: { p: ProposalCard; db: D
   const approve = async () => {
     setBusy(true);
     const [{ approveProposal }, { runnerFor }] = await Promise.all([import("@/lib/proposals/store"), import("@/lib/app/learning-extras")]);
-    const r = await approveProposal(db, ctx, { proposalId: p.id, nowMs: nowMs(), idempotencyId: idem("proposal.approve") }, { regression: runnerFor(p.title) });
+    const r = await approveProposal(db, ctx, { proposalId: p.id, nowMs: nowMs(), idempotencyId: idem("proposal.approve") }, { regression: runnerFor(p.title, { db, ws: ctx.ws, nowMs }) });
     setNote(r.ok ? "" : r.message);
     await onChanged();
     setBusy(false);

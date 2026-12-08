@@ -96,6 +96,7 @@ async function seedOneOutreach(db: PgClient, ws: string, o: E2EOutreachSeed, ind
       email: (p.email ?? (i === 0 ? "dana@example.com" : `person${i + 1}@example.com`)).toLowerCase(),
       email_status: "valid",
       region: p.region ?? "us",
+      ...(p.timeZone ? { time_zone: p.timeZone } : {}),
     });
     people.push(id);
   }

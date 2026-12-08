@@ -4,11 +4,10 @@
  * (never set in normal use). This keeps the step-2 human sign-in check real while e2e stays
  * deterministic and offline. Honoured only outside a production build (defense in depth).
  */
-import { handle as fakeSignin } from "@/fakes/signin";
-import { handle as fakeAnthropic, type FakeRequest } from "@/fakes/anthropic";
+// The fakes load only when a test asks for them, so they stay out of every page's first load (UI-92).
+import type { FakeRequest } from "@/fakes/anthropic";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { Transport } from "@/lib/ai/client";
-import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
   /** BP-10: step 2 done and first value starting (setupAt), what the first-value fakes find, and the founder-day smoke's extra seeds. */
@@ -74,6 +73,8 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-26: the fake MSAL popup's answer, and Outlook already connected with queued sends. */
+  seedBp26?: { outlookMsal?: "ok" | "consent_required" | "admin_approval"; outlookConnected?: { queuedSends?: number } };
   /**
    * BP-19: learning fixture. last_week: a change at canary 20% (first_email_length, 3 meetings
    * from 60 accounts vs 1 from 58, Directional) and 2 proposed lessons, the Last week card shown
@@ -152,38 +153,36 @@ export interface E2EConfig {
   /** BP-13b drill 2: before opening, the newest Drive backup is re-uploaded as made on this device from an older version. */
   drillNewestBackupFromDevice?: string;
   drillNewestBackupBehindBy?: number;
+  /** BP-12b (src/lib/app/bp12b-e2e.ts): this device holds the sending lock (plus a started send
+   *  session and a verified backup), or another named device holds it (this one is read-only). */
+  sending?: "here" | { holder: string };
+  /** BP-12b: that many approved email steps scheduled through the real scheduler. */
+  scheduled?: number;
+  /** BP-12b: the workspace starts paused by the Owner or by a health stop. */
+  paused?: "owner" | "health";
+  /** BP-12b: open on the send confirmation (with Undo) of the first approved sequence. */
+  confirmation?: boolean;
+  /** BP-12b: the in-browser Drive fake is unreachable (same as driveDown). */
+  drive?: "down";
+  /** BP-12b (BP-09b): the operator flag (status.json) says sending is off. */
+  operatorStatus?: "off";
 }
 
 /** BP-11 e2e outreach fixture (the shapes mirror tests/support/outreach.ts). */
 export interface E2EOutreachSeed {
   company?: string;
-  people?: Array<{ name?: string; email?: string; region?: string }>;
+  people?: Array<{ name?: string; email?: string; region?: string; /** BP-12b: the person's IANA zone (people.time_zone). */ timeZone?: string }>;
   steps?: Array<{ status?: string; subject?: string; body?: string; dayOffset?: number }>;
   approve?: boolean;
 
 }
 
-/** BP-13b drills: run the app's clock as far ahead as the drills moved it (kept in localStorage
- * "gtm-drill:clock" across reloads). Called before anything reads the time; drill mode only. */
-export function applyDrillClock(): void {
-  let ms = 0;
-  try {
-    ms = Number(JSON.parse(localStorage.getItem("gtm-drill:clock") ?? "0")) || 0;
-  } catch {
-    ms = 0;
-  }
-  shiftClock(ms);
-}
+// The reader and the drills' clock live in ./e2e-config (first load); re-exported for older callers.
+export { applyDrillClock, readE2EConfig } from "./e2e-config";
 
-export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
-  if (typeof window === "undefined") return null;
-  if (appEnv === "production") return null;
-  const c = (window as unknown as { __GTM_E2E__?: unknown }).__GTM_E2E__;
-  return c && typeof c === "object" ? (c as E2EConfig) : null;
-}
-
-export function fakeSignInResponse(scenario?: string): unknown {
-  return fakeSignin({ op: "requestAccessToken", scenario });
+export async function fakeSignInResponse(scenario?: string): Promise<unknown> {
+  const { handle } = await import("@/fakes/signin");
+  return handle({ op: "requestAccessToken", scenario });
 }
 
 /** An in-browser Drive appDataFolder that stores the real backup bytes for round-trip tests. */
@@ -225,7 +224,8 @@ export function fakeDriveTransport(opts: { quota?: boolean; down?: boolean } = {
 /** An in-browser Anthropic transport for e2e: no network, no real key (uses the recorded fake). */
 export function fakeAnthropicTransport(): Transport {
   return async ({ body }) => {
-    const resp = fakeAnthropic(body as FakeRequest) as Record<string, unknown>;
+    const { handle } = await import("@/fakes/anthropic");
+    const resp = handle(body as FakeRequest) as Record<string, unknown>;
     const status = typeof resp.http_status === "number" ? resp.http_status : 200;
     return { status, headers: {}, body: resp };
   };
