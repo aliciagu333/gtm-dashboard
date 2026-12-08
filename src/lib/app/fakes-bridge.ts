@@ -80,6 +80,8 @@ export interface E2EConfig {
    * whatever the weekday; rule_prompt: the seed rule "Change segment or angle, not wording".
    */
   learning?: "last_week" | "rule_prompt";
+  /** BP-28: proposals (with the fake regression outcome), an applied change and variant counts (src/lib/app/learning-extras.ts). */
+  seedBp28?: import("./learning-extras").Bp28Seed;
   /** BP-30 also uses seedAccounts (below): plain accounts for the Enrich button. */
   /** BP-30: tests/e2e/_support.ts injects the test-only fixture vendor (D630). */
   fixtureVendor?: boolean;

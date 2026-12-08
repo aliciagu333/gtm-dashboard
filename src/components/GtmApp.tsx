@@ -567,6 +567,8 @@ export function GtmApp({
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
         // BP-19: learning fixtures (e2e only); the weekly job runs once storage is ready (below).
         if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
+        // BP-28: proposals, an applied change and variant counts (e2e only).
+        if (cfg?.seedBp28) await (await import("@/lib/app/learning-extras")).seedLearningExtrasForE2E(db, wsSetup, cfg.seedBp28);
         if (cfg?.rights === "seeded") await (await import("@/lib/app/rights-e2e")).seedRightsForE2E(db, wsSetup, transport);
         // BP-06: the account page seed (e2e only; real actions for the account and its people).
         if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);

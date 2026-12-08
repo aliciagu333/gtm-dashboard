@@ -2713,6 +2713,71 @@ end
 $patch$;
 `;
 
+// BP-28 (D610, D612, D613, D615, D616): improvement proposals and the append-only config
+// changelog. agent_configs gains the versioned config parts DATA_MODEL §3e lists but BP-04b did
+// not create (prompts, query templates, research order, skeletons, kit template); a new version
+// is always a new row, never an edit.
+const PROPOSALS_V82 = `
+alter table agent_configs add column if not exists prompts jsonb not null default '{}'::jsonb;
+alter table agent_configs add column if not exists query_templates jsonb not null default '{}'::jsonb;
+alter table agent_configs add column if not exists research_order jsonb not null default '[]'::jsonb;
+alter table agent_configs add column if not exists skeletons jsonb not null default '{}'::jsonb;
+alter table agent_configs add column if not exists kit_template jsonb not null default '{}'::jsonb;
+
+create table proposals (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  bucket text not null check (bucket in ('features','processes','research_methods','audits','front_back_end')),
+  cycle text not null check (cycle ~ '^[0-9]{4}-W[0-9]{2}$'),
+  title text not null default '' check (length(title) <= 200),
+  diff jsonb not null check (jsonb_typeof(diff) = 'array'),
+  evidence_refs jsonb not null default '[]'::jsonb check (jsonb_typeof(evidence_refs) = 'array'),
+  status text not null default 'proposed'
+    check (status in ('proposed','approved','declined','canary','kept','rolled_back','expired')),
+  config_key text check (config_key is null or config_key ~ '^[a-z][a-z0-9_]{0,40}$'),
+  stage text check (stage is null or stage in ('pre_seed','seed','series_a_plus')),
+  from_version integer check (from_version is null or from_version >= 1),
+  to_version integer check (to_version is null or to_version >= 2),
+  regression_run_id text,
+  proposed_by text not null default 'agent:improver',
+  proposed_at timestamptz not null default now(),
+  decided_by text,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (workspace_id, bucket, cycle),
+  -- D612: features and front/back-end proposals are ideas: no config key, never applied.
+  check ((bucket in ('features','front_back_end')) = (config_key is null)),
+  check (config_key is not null or status in ('proposed','declined','expired'))
+);
+-- D613: at most one active canary per config key.
+create unique index proposals_one_canary on proposals (workspace_id, config_key) where status = 'canary';
+create index proposals_ws_status on proposals (workspace_id, status);
+
+create table config_changelog (
+  id uuid primary key default gen_random_uuid(),
+  seq bigserial not null,
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  stage text check (stage is null or stage in ('pre_seed','seed','series_a_plus')),
+  version integer not null check (version >= 1),
+  config_key text not null,
+  kind text not null default 'apply' check (kind in ('apply','rollback','keep','undo')),
+  proposal_id uuid references proposals(id) on delete restrict,
+  lesson_id uuid,
+  reason text not null check (length(reason) between 1 and 300),
+  at timestamptz not null default now(),
+  -- D615: each row names exactly one of a proposal or a lesson.
+  check (num_nonnulls(proposal_id, lesson_id) = 1)
+);
+create index config_changelog_ws on config_changelog (workspace_id, seq desc);
+
+create or replace function _config_changelog_append_only() returns trigger language plpgsql as $$
+begin
+  raise exception '% is append-only', tg_table_name using errcode = 'check_violation';
+end $$;
+create trigger config_changelog_append_only before update or delete on config_changelog
+  for each row execute function _config_changelog_append_only();
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -2738,6 +2803,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
   { version: 61, name: "0061_learning", sql: LEARNING_V61 },
   { version: 62, name: "0062_sequence_arms", sql: SEQUENCE_ARMS_V62 },
+  { version: 82, name: "0082_proposals", sql: PROPOSALS_V82 },
   { version: 58, name: "0058_pipeline", sql: PIPELINE_V58 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
