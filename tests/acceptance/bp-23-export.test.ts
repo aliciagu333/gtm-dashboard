@@ -52,7 +52,17 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
     if (!blob.ok) return;
     const zip2 = readZip(new Uint8Array(await blob.blob.arrayBuffer()));
     expect([...zip2.keys()].sort()).toEqual(names);
-    for (const n of names) expect(zip2.get(n), n).toBe(zip.get(n));
+    // The first export raises its own in-app notice (SEC-35, D568), so the second export holds one
+    // more notification row; every other file is byte-for-byte the same.
+    const NOTICE = "notifications_outbox.csv";
+    for (const n of names.filter((x) => x !== NOTICE && x !== "workspace.json")) expect(zip2.get(n), n).toBe(zip.get(n));
+    const tablesOf = (z: Map<string, string>) => {
+      const t = (JSON.parse(z.get("workspace.json")!) as { tables: Record<string, unknown[]> }).tables;
+      return { ...t, notifications_outbox: (t.notifications_outbox ?? []).length };
+    };
+    const one = tablesOf(zip);
+    expect(tablesOf(zip2)).toEqual({ ...one, notifications_outbox: (one.notifications_outbox as number) + 1 });
+    if (names.includes(NOTICE)) expect(zip2.get(NOTICE)!.split("\n").length).toBe(zip.get(NOTICE)!.split("\n").length + 1);
   });
 
   it("every exported cell is safe in Google Sheets; the JSON keeps the raw value", async () => {
@@ -60,7 +70,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
     for (const [i, v] of DANGEROUS.entries()) {
-      await db.query("insert into accounts (workspace_id, domain_norm, status, name) values ($1, $2, 'queued', $3)", [s.ws, `danger-${i}.example.com`, v]);
+      await db.query("insert into accounts (workspace_id, domain_norm, status, name) values ($1, $2, 'universe', $3)", [s.ws, `danger-${i}.example.com`, v]);
     }
     const { zip } = await streamExport(db, s.ws);
     const csv = zip.get("accounts.csv")!;
@@ -77,7 +87,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
     const other = (await db.query<{ id: string }>("insert into workspaces (name) values ('Other') returning id")).rows[0].id;
-    await db.query("insert into accounts (workspace_id, domain_norm, status) values ($1, 'canary-ws2.example.com', 'queued')", [other]);
+    await db.query("insert into accounts (workspace_id, domain_norm, status, name) values ($1, 'canary-ws2.example.com', 'universe', 'Canary')", [other]);
     const fakeKey = ["sk", "ant", "api03", "x".repeat(24)].join("-");
     await db.query("insert into settings_local (name, value) values ('planted_secret', $1::jsonb)", [JSON.stringify({ key: fakeKey, token: "ya29.PLANTED-TOKEN" })]);
     const { zip } = await streamExport(db, s.ws);

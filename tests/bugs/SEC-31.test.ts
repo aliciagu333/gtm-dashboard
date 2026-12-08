@@ -52,7 +52,7 @@ describe("SEC-31 the export escapes and round-trips every dangerous prefix", () 
     // @spec: docs/spec/BUG_PREVENTION.md SEC-31 "G cells with each dangerous prefix; W export; T the output cells start with `'` and round-trip import restores the original value."
     db = await openMemoryDb();
     const s = await seedSequence(db);
-    for (const [i, v] of PREFIXED.entries()) await db.query("insert into accounts (workspace_id, domain_norm, status, name) values ($1, $2, 'queued', $3)", [s.ws, `p-${i}.example.com`, v]);
+    for (const [i, v] of PREFIXED.entries()) await db.query("insert into accounts (workspace_id, domain_norm, status, name) values ($1, $2, 'universe', $3)", [s.ws, `p-${i}.example.com`, v]);
     const sink = memorySink();
     await exportWorkspace(db, { ws: s.ws, signIn: FRESH, mode: "stream", sink });
     const rows = readCsv(readZip(sink.bytes()).get("accounts.csv")!);
