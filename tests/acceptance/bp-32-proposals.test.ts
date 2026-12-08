@@ -24,7 +24,7 @@ async function seedSequence(d: Db, ws: string, accountId: string) {
 }
 
 describe("proposals (F-S3-11, F-S8-17)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a Member's proposal Then it shows waiting or returned state with age, the Owner sees \"Prepared by {name}\" with a diff, and it is held from bulk (F-S3-11, F-S8-17)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a Member's proposal Then it shows waiting or returned with age, the Owner sees \"Prepared by {name}\" with a diff, and it is held from bulk (F-S3-11)."
   it("waiting with age, Prepared by with a diff, one nudge a day, returned with the note, held from bulk", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);

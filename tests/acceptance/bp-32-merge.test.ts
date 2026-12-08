@@ -44,7 +44,7 @@ describe("one permissions map, equal to PERMISSIONS.md (CC-22, UI-50)", () => {
 });
 
 describe("every matrix cell is enforced by the merge (F-S8-01)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given every cell of the permissions matrix Then allowed cells succeed and \"–\" cells are refused by the merge on every device, with the screen hidden (Viewer) or greyed with a reason (others); \"own\" cells succeed only on owned items (F-S8-01)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given every permissions-matrix cell Then allowed cells succeed and \"-\" cells are refused by the merge on every device, hidden (Viewer) or greyed with a reason (others); \"own\" cells succeed only on owned items (F-S8-01)."
   it("allow succeeds, deny is refused, own only on owned items, delegable only after delegation, flag only with the flag", async () => {
     const plain = await makeTeam();
     const granted = await makeTeam({ delegations: ["keep_undo", "proposals", "unverified_ack"], flags: { admin: ["compliance_reviewer"], member: ["compliance_reviewer"] } });
@@ -85,7 +85,7 @@ describe("every matrix cell is enforced by the merge (F-S8-01)", () => {
 });
 
 describe("invariants and forged operations (F-S8-01, F-S8-05, GC-A1)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given the invariants Then no role but the Owner can approve a send; no send while the Owner seat is pending; a Viewer has no write access in Drive (F-S8-01, F-S8-05)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given the invariants Then no role but the Owner can approve a send; no send while the Owner seat is pending; a Viewer has no write access in Drive."
   it("no role but the Owner can approve a send, even with every delegation granted", async () => {
     const team = await makeTeam({ delegations: ["keep_undo", "proposals", "unverified_ack", "approve_sends"] });
     for (const role of ["admin", "member", "viewer"] as Role[]) {
@@ -98,7 +98,7 @@ describe("invariants and forged operations (F-S8-01, F-S8-05, GC-A1)", () => {
     expect(owner.accepted).toHaveLength(1);
   });
 
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a forged approval or suppression-removal op written by a non-Owner device Then every device rejects it and logs a security event (F-S8-01, GC-A1)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a forged approval or suppression-removal op from a non-Owner device Then every device rejects it and logs a security event (GC-A1)."
   it("a forged approval or suppression removal from a member's device, or signed by an uncertified key, is rejected with a security event", async () => {
     const team = await makeTeam();
     const stranger = await createDeviceKey();
@@ -149,7 +149,7 @@ describe("revocation and stale roles (DB-07, SEC-42)", () => {
 });
 
 describe("offline edits converge; suppression never shrinks (step 2 (a))", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given two members editing the same account offline When both reconnect Then all devices show the same result by the merge rules, and suppression is never lost (step 2 (a))."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given two members editing one account offline When both reconnect Then all devices show the same result and suppression is never lost."
   it("any order of the same ops gives the same state; concurrent suppression adds both survive", async () => {
     const team = await makeTeam();
     const ops = [

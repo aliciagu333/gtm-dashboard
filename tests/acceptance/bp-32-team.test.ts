@@ -38,7 +38,7 @@ async function addMember(d: Db, ws: string, role: string) {
 }
 
 describe("Who approves sends? (F-S1-02, UI-91, DB-81)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given \"Someone else\" at setup Then a pending Owner seat and invite exist and nothing can send until that Owner signs in on their own device (F-S1-02)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given \"Someone else\" at setup Then a pending Owner seat and invite exist and nothing can send until that Owner signs in (F-S1-02)."
   it("Someone else makes one pending Owner seat and one invite, even on double submit; nothing sends until that Owner signs in", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -87,7 +87,7 @@ describe("Viewer data (F-S8-18, F-S8-05, DB-19)", () => {
     people: [{ id: "P1", email: "dana@acme.example", name: "Dana" }],
     costs: [{ usd: 1.23 }],
   };
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a Viewer Then their data contains reasons but no draft or reply body while redaction is on, and kits only if allowed (F-S8-18, F-S8-05)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a Viewer Then their data has reasons but no draft or reply body while redaction is on, and kits only if allowed (F-S8-18)."
   it("reasons yes; bodies, addresses and costs no while redaction is on; full kits only when allowed", () => {
     const v = JSON.stringify(buildViewerView(snapshot, { redaction: true, canReadKits: false }));
     expect(v).toContain("support team doubled");
@@ -103,7 +103,7 @@ describe("Viewer data (F-S8-18, F-S8-05, DB-19)", () => {
 });
 
 describe("Owner away (F-S8-15a, D653)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given away dates, or no reviews for 3 working days Then sequences pause and nothing sends until the Owner returns; the digest shows the oldest proposal's age (F-S8-15a)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given away dates or no reviews for 3 working days Then sequences pause and nothing sends until the Owner returns; the digest shows the oldest proposal's age (F-S8-15a)."
   it("away dates pause; 3 working days without review pause (a weekend does not count); end before start is refused", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -122,7 +122,7 @@ describe("Owner away (F-S8-15a, D653)", () => {
 });
 
 describe("reassignment, coaching notes and sharing levels (F-S8-07b, F-S8-12, F-S8-14)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a reassignment Then tasks and history move and replies route to the new owner (F-S8-07b)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a reassignment Then tasks and history move and replies route to the new owner (F-S8-07b); Given a Member Then \"own\" permissions follow the assigned account owner (F-S8-07a)."
   it("reassigning moves the account, its open tasks and history, and routes replies to the new owner, with audit rows", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -138,7 +138,7 @@ describe("reassignment, coaching notes and sharing levels (F-S8-07b, F-S8-12, F-
     expect((await reassignAccounts(db, memberCtx(ws, m1.user_id), { accountIds: [a.accountId], toUserId: m1.user_id })).ok).toBe(false);
   });
 
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given coaching notes Then only the first sales hire and the Owner receive them (F-S8-12); Given each sharing level Then teammates receive only that level (F-S8-14)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given coaching notes Then only the first sales hire and the Owner receive them; given each sharing level Then teammates receive only that level (F-S8-12, F-S8-14)."
   it("coaching notes go only to the Owner and the first sales hire; each sharing level shares only its level", () => {
     const members = [
       { userId: "o", role: "owner" },
@@ -157,7 +157,7 @@ describe("reassignment, coaching notes and sharing levels (F-S8-07b, F-S8-12, F-
 });
 
 describe("audit export (F-S8-06)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given every send Then it has an audit row, and the CSV export opens cleanly in Google Sheets (F-S8-06)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given every send Then it has an audit row, and the CSV opens cleanly in Google Sheets (F-S8-06)."
   it("CSV neutralises formula cells, quotes commas and newlines, and the export itself is logged; Members cannot export", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);

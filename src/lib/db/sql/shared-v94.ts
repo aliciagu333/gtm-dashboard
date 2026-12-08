@@ -11,7 +11,6 @@
 export const SHARED_V94 = `
 alter table memberships
   add column invite_email text check (invite_email is null or invite_email = lower(btrim(invite_email))),
-  add column invite_token_hash text,
   add column invite_expires_at timestamptz,
   add column invite_sent_count integer not null default 0 check (invite_sent_count >= 0),
   add column invite_last_sent_at timestamptz,

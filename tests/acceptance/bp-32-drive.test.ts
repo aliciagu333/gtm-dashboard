@@ -33,7 +33,7 @@ async function setup() {
 }
 
 describe("design record (step 2)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given step 2 Then the design record and D# show (a)–(i) proven, or the build stopped for Alicia (R37)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given the spike Then the design record and D# show (a)-(i) proven, or the build stopped with a D# and issue (R37)."
   it("docs/spec/SHARED_WORKSPACES.md records (a)–(i) with evidence, and a design D# names it", () => {
     const p = path.join(ROOT, "docs/spec/SHARED_WORKSPACES.md");
     expect(existsSync(p)).toBe(true);
@@ -47,7 +47,7 @@ describe("design record (step 2)", () => {
 });
 
 describe("Drive's own sharing is the boundary (F-S8-05, DB-83, SEC-42)", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given the invariants Then no role but the Owner can approve a send; no send while the Owner seat is pending; a Viewer has no write access in Drive (F-S8-01, F-S8-05)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given the invariants Then no role but the Owner can approve a send; no send while the Owner seat is pending; a Viewer has no write access in Drive."
   it("a Viewer can read only the view file and cannot write anywhere; members cannot re-share", async () => {
     const { drive, ws } = await setup();
     expect(drive.roleOf(ws.folderId, VIEWER)).toBeNull();
@@ -59,7 +59,7 @@ describe("Drive's own sharing is the boundary (F-S8-05, DB-83, SEC-42)", () => {
     await expect(drive.as(MEMBER).createPermission(ws.folderId, { email: "friend@else.example.com", role: "reader" })).rejects.toMatchObject({ status: 403 });
   });
 
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a removed member with the app open Then their next sync receives nothing new and their write attempts fail at Drive (DB-83, SEC-42)."
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "Given a removed member with the app open Then their next sync gets nothing new and their writes fail at Drive (DB-83, SEC-42)."
   it("a removed member's next pull gets nothing new and their writes to shared files fail at Drive", async () => {
     const { drive, team, ws } = await setup();
     const memberDrive = drive.as(MEMBER);
@@ -115,7 +115,7 @@ describe("hand-off needs the new Owner to accept (F-S8-15b, step 2 (h))", () => 
 });
 
 describe("Drive quota (step 2 (f))", () => {
-  // @spec: prompts/BP-32-shared-workspaces-roles.md "(f) normal use stays well inside Drive's free quotas"
+  // @spec: prompts/BP-32-shared-workspaces-roles.md "(f) normal use is inside Drive's free quotas"
   it("an hour of normal use by four people stays far inside Drive's free per-user quota", async () => {
     const { drive, team, ws } = await setup();
     const tokens: Record<string, string> = {};

@@ -10,7 +10,7 @@ test("memberships invite and kit columns; owner_delegations refuses send approva
   try {
     const cols = async (t: string) => (await db.query<{ column_name: string }>("select column_name from information_schema.columns where table_name = $1", [t])).rows.map((r) => r.column_name);
     const m = await cols("memberships");
-    for (const c of ["invite_email", "invite_token_hash", "invite_expires_at", "invite_sent_count", "invite_last_sent_at", "can_read_kits", "last_used_at"]) assert.ok(m.includes(c), `memberships.${c}`);
+    for (const c of ["invite_email", "invite_expires_at", "invite_sent_count", "invite_last_sent_at", "can_read_kits", "last_used_at"]) assert.ok(m.includes(c), `memberships.${c}`);
     for (const c of ["grantee", "action"]) assert.ok((await cols("owner_delegations")).includes(c), `owner_delegations.${c}`);
     assert.ok((await cols("owner_away")).length > 0, "owner_away exists");
     for (const c of ["prepared_by", "status", "owner_note", "last_nudged_at"]) assert.ok((await cols("owner_requests")).includes(c), `owner_requests.${c}`);
