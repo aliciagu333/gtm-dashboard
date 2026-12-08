@@ -67,6 +67,8 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-26: the fake MSAL popup's answer, and Outlook already connected with queued sends. */
+  seedBp26?: { outlookMsal?: "ok" | "consent_required" | "admin_approval"; outlookConnected?: { queuedSends?: number } };
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

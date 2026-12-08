@@ -67,9 +67,11 @@ export async function getMailbox(db: Db | PgClient, id: string): Promise<Mailbox
   return r.rows.length ? toRow(r.rows[0]) : null;
 }
 
-/** v1 has one founder and one mailbox (GC-A7). */
-export async function getActiveMailbox(db: Db): Promise<MailboxRow | null> {
-  const r = await db.query<Record<string, unknown>>(`select ${COLS} from mailboxes order by connected_at desc limit 1`);
+/** v1 has one founder and one mailbox (GC-A7). `provider` limits it to one provider (BP-26). */
+export async function getActiveMailbox(db: Db, provider?: MailProvider): Promise<MailboxRow | null> {
+  const r = provider
+    ? await db.query<Record<string, unknown>>(`select ${COLS} from mailboxes where mail_provider = $1 order by connected_at desc limit 1`, [provider])
+    : await db.query<Record<string, unknown>>(`select ${COLS} from mailboxes order by connected_at desc limit 1`);
   return r.rows.length ? toRow(r.rows[0]) : null;
 }
 

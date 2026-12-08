@@ -73,6 +73,8 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const SetupExtras = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.SetupExtras), { ssr: false });
+const OutlookSettings = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.OutlookSettings), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
@@ -83,6 +85,8 @@ const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
+// BP-26: the Microsoft Entra app (client) id for Outlook; empty = Outlook not set up on this site.
+const MS_CLIENT_ID = process.env.NEXT_PUBLIC_MS_CLIENT_ID ?? "";
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
@@ -161,6 +165,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
   // Setup wizard (BP-04a) and Settings -> Your data reached from it.
   const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  // BP-26: Outlook connect/disconnect and the other-channel tracks (setup page, Settings).
+  const [outlookApi, setOutlookApi] = useState<import("@/lib/app/outlook-view").OutlookApi | null>(null);
   const [fromSetup, setFromSetup] = useState(false);
 
   const cfgRef = useRef<E2EConfig | null>(null);
@@ -281,6 +287,10 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        // BP-26: Outlook already connected (e2e only, through the real action and the fake MSAL).
+        if (cfg?.seedBp26 && (page === "setup" || page === "settings")) {
+          await (await import("@/lib/app/outlook-view")).seedBp26ForE2E(db, wsSetup, cfg.seedBp26, { nowMs, founderEmail: cfg.email ?? "founder@example.com" });
+        }
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -310,6 +320,11 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           const view = await api.load();
           if (cancelled) return;
           setSetup({ api, view });
+        }
+        if (page === "setup" || page === "settings") {
+          const ov = await import("@/lib/app/outlook-view");
+          if (cancelled) return;
+          setOutlookApi(ov.createOutlookApi(db, wsSetup, { nowMs, e2e: cfg ? (cfg.seedBp26 ?? {}) : null, founderEmail: cfg?.email ?? tokenRef.current?.email ?? "", clientId: MS_CLIENT_ID }));
         }
         // Accounts (BP-05b): e2e fixtures (accounts, spend) before the screen reads anything.
         if (page === "accounts" || page === "account") {
@@ -982,6 +997,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       <main>
         <h1 className="sr-only">Setup</h1>
         {!ready || !setup ? <StatusLine message="Loading your setup…" /> : <SetupWizard api={setup.api} initial={setup.view} />}
+        {ready && outlookApi ? <SetupExtras api={outlookApi} /> : null}
       </main>
     );
   }
@@ -1059,6 +1075,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onDecide={onDecide}
               onCheckWatcher={onCheckWatcher}
             />
+            {outlookApi ? <OutlookSettings api={outlookApi} /> : null}
             {bookingView && dbRef.current ? (
               <BookingPanel
                 db={dbRef.current}
