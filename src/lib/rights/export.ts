@@ -11,6 +11,7 @@ import { runAction } from "../db/action";
 import { csvField } from "@/lib/ui/csv";
 import { recentSignIn, NEEDS_SIGN_IN_MESSAGE, type SignInMoment } from "../auth/step-up";
 import { ZipWriter, type ByteSink } from "./zip";
+import { notifyIn } from "../notify/notify";
 
 /** About 1 GB: above this, Firefox and WebKit (no streaming to a file) say "Use Chrome". */
 export const LARGE_EXPORT_BYTES = 1_000_000_000;
@@ -135,7 +136,11 @@ async function exportAny(db: Db, o: { ws: string; signIn: SignInMoment; mode: "s
     idempotencyId: `export.workspace:${globalThis.crypto.randomUUID()}`,
     input: { files: files.length },
     subject: o.ws,
-    run: async () => ({ files: files.length }),
+    run: async (tx) => {
+      // SEC-35: an export is a security event; the founder sees it in the app (no body, no names).
+      await notifyIn(tx, { ws: o.ws, type: "data_export", payload: { title: "Your workspace data was exported", link: "/data" }, realtime: false });
+      return { files: files.length };
+    },
   });
   if (o.mode === "blob") return { ok: true, files, blob: new Blob(chunks as BlobPart[], { type: "application/zip" }) };
   return { ok: true, files };

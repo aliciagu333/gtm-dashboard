@@ -46,6 +46,23 @@ test("@ctl:BULK.triage bulk Later applies, lists refused rows and never offers a
   expect(clean.errors, clean.errors.join("\n")).toEqual([]);
 });
 
+test("@ctl:BULK.triage.cancel cancelling the skip step closes it and changes nothing", async ({ page }) => {
+  const clean = await open(page, { ...signedIn, ...withAccounts }, "/accounts");
+  const before = await dbQuery<{ id: string; status: string; snoozed_until: string | null }>(page, "select id, status, snoozed_until from accounts order by id");
+  const auditBefore = (await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log"))[0].n;
+  await page.getByRole("checkbox", { name: /select all/i }).check();
+  await page.locator("[data-contract='BULK.triage']").first().click();
+  await page.getByRole("menuitem", { name: /skip/i }).click();
+  await expect(page.getByLabel(/reason for skipping/i)).toBeVisible();
+  await page.locator("[data-contract='BULK.triage.cancel']").click(); // @ctl:BULK.triage.cancel
+  await expect(page.getByLabel(/reason for skipping/i)).toHaveCount(0);
+  await expect(page.locator("[data-contract='BULK.triage.cancel']")).toHaveCount(0);
+  expect(await dbQuery(page, "select id, status, snoozed_until from accounts order by id")).toEqual(before);
+  expect((await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log"))[0].n).toBe(auditBefore);
+  expect((await dbQuery<{ n: number }>(page, "select count(*)::int as n from sends"))[0].n).toBe(0);
+  expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+});
+
 test("@ctl:NOTIF.toggle per-type toggles save; safety alerts stay on and say why; pause keeps the digest", async ({ page }) => {
   const clean = await open(page, { ...signedIn }, "/settings?section=notifications");
   const panel = page.locator("[data-contract='NOTIF.toggle']");
