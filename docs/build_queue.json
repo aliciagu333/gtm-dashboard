@@ -570,7 +570,7 @@
       "id": "BP-20",
       "title": "LLM judges + eval and red-team suite in CI (eval sets)",
       "prompt": "prompts/BP-20-judges-evals-ci.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-19"
       ],

@@ -13,6 +13,7 @@
     { "name": "bugs", "type": "test", "modes": ["full"], "activatedBy": "BP-00a", "scope": "tier1" },
     { "name": "mutation", "type": "test", "modes": ["full"], "activatedBy": "BP-01b" },
     { "name": "performance", "type": "test", "modes": ["full"], "activatedBy": "BP-02" },
-    { "name": "founder-day", "type": "test", "modes": ["full"], "activatedBy": "BP-10" }
+    { "name": "founder-day", "type": "test", "modes": ["full"], "activatedBy": "BP-10" },
+    { "name": "evals", "type": "test", "modes": ["full"], "activatedBy": "BP-20" }
   ]
 }

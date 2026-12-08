@@ -1,0 +1,22 @@
+{
+  "set": "E6",
+  "version": "v1",
+  "created": "2026-12-07",
+  "label_source": "test-fixture",
+  "case_ids": [
+    "e6-acct-01",
+    "e6-acct-02",
+    "e6-acct-03",
+    "e6-acct-04",
+    "e6-acct-05",
+    "e6-acct-06",
+    "e6-acct-07",
+    "e6-acct-08",
+    "e6-acct-09",
+    "e6-acct-10"
+  ],
+  "counts": {
+    "accounts": 10,
+    "stages": 3
+  }
+}
