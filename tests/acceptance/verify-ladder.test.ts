@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { activeRungs, checkInactiveRungs } from "../../tooling/verify.mjs";
 import { evaluateConsole } from "../../tooling/checks/e2e-gate.mjs";
 import { checkBugTests } from "../../tooling/checks/bug-presence.mjs";
@@ -31,8 +34,14 @@ describe("BR-4 verification ladder", () => {
   // @spec: prompts/BP-00a-build-rails.md "When a bug-register row homed there has no test file Then `verify:full` fails"
   it("fails when a passing prompt has a bug row with no test file", () => {
     expect(checkBugTests({ root: ROOT, bps: ["BP-00a"] }).ok).toBe(true);
-    // D134 (approved by Alicia, M107): BP-33 is the last prompt, so its rows stay unbuilt the
-    // longest and this keeps proving the gap is caught for the whole build.
-    expect(checkBugTests({ root: ROOT, bps: ["BP-33"] }).ok).toBe(false);
+    // D134 used BP-33's unbuilt rows; once BP-33 is built (D666) the gap is simulated: the same
+    // register and checker in a copy of the repo with no tests folder, so every home row lacks its test.
+    const bare = mkdtempSync(path.join(tmpdir(), "bug-rows-"));
+    try {
+      for (const d of ["scripts", "docs"]) cpSync(path.join(ROOT, d), path.join(bare, d), { recursive: true });
+      expect(checkBugTests({ root: bare, bps: ["BP-33"] }).ok).toBe(false);
+    } finally {
+      rmSync(bare, { recursive: true, force: true });
+    }
   });
 });

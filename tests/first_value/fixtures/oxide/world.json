@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy server hardware growing this year",
+   "hits": [
+    {
+     "url": "https://juniper-logistics-oxide.example/news",
+     "title": "Juniper Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://northwind-accounting-oxide.example/news",
+     "title": "Northwind Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://juniper-travel-oxide.example/news",
+     "title": "Juniper Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy server hardware hiring",
+   "hits": [
+    {
+     "url": "https://juniper-travel-oxide.example/news",
+     "title": "Juniper Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://northwind-healthcare-oxide.example/news",
+     "title": "Northwind Healthcare",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy server hardware less manual work with server hardware",
+   "hits": [
+    {
+     "url": "https://juniper-healthcare-oxide.example/news",
+     "title": "Juniper Healthcare",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://oxide.computer",
+   "text": "Oxide Computer Company builds server hardware for growing companies of every size today. Our customers are teams that buy server hardware who want less manual work with server hardware every week. Teams choose Oxide Computer Company because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://juniper-logistics-oxide.example/news",
+   "text": "Juniper Logistics serves logistics companies across North America from three regional offices. This spring Juniper Logistics opened a new support team in Denver to handle growth. Juniper Logistics now works with Oxide Computer Company style tools for its logistics customers every day. Customers like Acme logistics use Juniper Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://northwind-accounting-oxide.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://juniper-travel-oxide.example/news",
+   "text": "Juniper Travel serves travel companies across North America from three regional offices. This spring Juniper Travel opened a new support team in Denver to handle growth. Juniper Travel now works with Oxide Computer Company style tools for its travel customers every day. Customers like Acme travel use Juniper Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://northwind-healthcare-oxide.example/news",
+   "text": "Northwind Healthcare serves healthcare companies across North America from three regional offices. This spring Northwind Healthcare opened a new support team in Denver to handle growth. Northwind Healthcare now works with Oxide Computer Company style tools for its healthcare customers every day. Customers like Acme healthcare use Northwind Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://juniper-healthcare-oxide.example/news",
+   "text": "Juniper Healthcare serves healthcare companies across North America from three regional offices. This spring Juniper Healthcare opened a new support team in Denver to handle growth. Juniper Healthcare now works with Oxide Computer Company style tools for its healthcare customers every day. Customers like Acme healthcare use Juniper Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://oxide.computer": 2736,
+  "search:teams that buy server hardware growing this year": 4104,
+  "search:teams that buy server hardware hiring": 4560,
+  "search:teams that buy server hardware less manual work with server hardware": 5016,
+  "https://juniper-logistics-oxide.example/news": 2052,
+  "https://northwind-accounting-oxide.example/news": 2052,
+  "https://juniper-travel-oxide.example/news": 2052,
+  "https://northwind-healthcare-oxide.example/news": 2052,
+  "https://juniper-healthcare-oxide.example/news": 2052
+ }
+}

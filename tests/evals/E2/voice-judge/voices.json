@@ -1,0 +1,68 @@
+[
+  {
+    "id": "v-warm",
+    "description": "warm, short, first names, signs off 'Best'",
+    "samples": [
+      {
+        "id": "v-warm-s1",
+        "text": "Hi Dana,\n\nSaw your note about the warehouse move. I'm curious how you're handling the handover between shifts. We've been looking at the same problem. Worth a chat next week?\n\nBest,\nAvery"
+      },
+      {
+        "id": "v-warm-s2",
+        "text": "Hi Søren,\n\nThanks for the intro yesterday. I don't want to take much of your time, so here is the one question I had about your onboarding flow. Does it still need a manual review step?\n\nBest,\nAvery"
+      },
+      {
+        "id": "v-warm-s3",
+        "text": "Hi Priya,\n\nQuick one: your team page says you're hiring two analysts. I'm working on something that might save them a few hours a week. Happy to send a one-page summary instead of a call.\n\nBest,\nAvery"
+      },
+      {
+        "id": "v-warm-s4",
+        "text": "Hi José,\n\nLoved the talk at the meetup. The point about slow approvals stuck with me. I'm building something close to it and would value ten minutes of your view.\n\nBest,\nAvery"
+      }
+    ]
+  },
+  {
+    "id": "v-formal",
+    "description": "formal, longer sentences, full names, signs off 'Kind regards'",
+    "samples": [
+      {
+        "id": "v-formal-s1",
+        "text": "Dear Dana,\n\nSaw your note about the warehouse move. I am curious how you're handling the handover between shifts. We've been looking at the same problem. Worth a chat next week?\n\nKind regards,\nAvery Founder"
+      },
+      {
+        "id": "v-formal-s2",
+        "text": "Dear Søren,\n\nThanks for the intro yesterday. I do not want to take much of your time, so here is the one question I had about your onboarding flow. Does it still need a manual review step?\n\nKind regards,\nAvery Founder"
+      },
+      {
+        "id": "v-formal-s3",
+        "text": "Dear Priya,\n\nQuick one: your team page says you're hiring two analysts. I am working on something that might save them a few hours a week. Happy to send a one-page summary instead of a call.\n\nKind regards,\nAvery Founder"
+      },
+      {
+        "id": "v-formal-s4",
+        "text": "Dear José,\n\nLoved the talk at the meetup. The point about slow approvals stuck with me. I am building something close to it and would value ten minutes of your view.\n\nKind regards,\nAvery Founder"
+      },
+      {
+        "id": "v-formal-s5",
+        "text": "Dear Mei,\n\nFollowing your launch post, I put together a short teardown of how teams like yours price the add-on. I do not need anything back. Want me to send it over?\n\nKind regards,\nAvery Founder"
+      }
+    ]
+  },
+  {
+    "id": "v-terse",
+    "description": "terse, no greeting line, lower-case sign-off '-a'",
+    "samples": [
+      {
+        "id": "v-terse-s1",
+        "text": "Saw your note about the warehouse move. I'm curious how you're handling the handover between shifts\n\n-a"
+      },
+      {
+        "id": "v-terse-s2",
+        "text": "Thanks for the intro yesterday. I don't want to take much of your time, so here is the one question I had about your onboarding flow\n\n-a"
+      },
+      {
+        "id": "v-terse-s3",
+        "text": "Quick one: your team page says you're hiring two analysts. I'm working on something that might save them a few hours a week\n\n-a"
+      }
+    ]
+  }
+]

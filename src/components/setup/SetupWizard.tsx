@@ -19,8 +19,12 @@ import { StatusLine } from "../ds/StatusLine";
 import { NoticeStep } from "./NoticeStep";
 import { CompanyStep } from "./CompanyStep";
 import { CycleStep, PaceStep, StageStep } from "./SetupSteps";
+import { HealthStep, InboxStep, LegalStep, SetupTracker } from "./SendingSteps";
+import { BookingStep } from "./BookingStep";
 
 // BP-05a step 0 (with its CSV import) loads on demand, so the other steps never carry it (UI-92).
+// BP-10 first value loads on demand too.
+const FirstValue = dynamic(() => import("./FirstValue").then((m) => m.FirstValue), { ssr: false });
 const Step0Step = dynamic(() => import("./Step0Step").then((m) => m.Step0Step), { ssr: false });
 
 export interface StepViewProps {
@@ -29,6 +33,8 @@ export interface StepViewProps {
   /** The step's answers are saved: go to the next step. */
   onDone: () => void;
   announce: (m: string) => void;
+  /** Saved data changed (the setup tracker reads it again). */
+  changed: () => void;
 }
 
 function NoticeView({ api, view, onDone, announce }: StepViewProps) {
@@ -60,6 +66,10 @@ async function thenNext(save: Promise<string | null>, onDone: () => void): Promi
   const msg = await save;
   if (msg === null) onDone();
   return msg;
+}
+
+function FirstValueView({ api, onDone }: StepViewProps) {
+  return <FirstValue api={api.firstValue} onContinue={onDone} />;
 }
 
 function StageView({ api, onDone }: StepViewProps) {
@@ -103,6 +113,11 @@ function PaceView({ api, view }: StepViewProps) {
   );
 }
 
+/** BP-16 step 9: the booking link. Saving it (or skipping for now) finishes setup. */
+function BookingView({ api }: StepViewProps) {
+  return <BookingStep onSave={api.saveBookingLink} onSkip={() => window.location.assign("/")} onDone={() => window.location.assign("/")} />;
+}
+
 /** The test-registered step 3 (D167): e2e only, until BP-04b registers the real one. */
 function TestStep3View() {
   return (
@@ -115,14 +130,35 @@ function TestStep3View() {
   );
 }
 
+// BP-11's steps 6, 8 and 9: Continue moves on; the tracker below them reads saved data again.
+function InboxView({ api, onDone, changed }: StepViewProps) {
+  return <InboxStep api={api.sending} onNext={onDone} onChanged={changed} />;
+}
+
+function HealthView({ api, onDone, changed }: StepViewProps) {
+  return <HealthStep api={api.sending} onNext={onDone} onChanged={changed} />;
+}
+
+function LegalView({ api, onDone, changed }: StepViewProps) {
+  return <LegalStep api={api.sending} onNext={onDone} onChanged={changed} />;
+}
+
+/** Steps that show the setup tracker (what still stops sending) under them. */
+const TRACKER_STEPS = new Set(["inbox", "health", "legal"]);
+
 const STEP_VIEWS: Record<string, (p: StepViewProps) => ReactNode> = {
   notice: NoticeView,
   company: CompanyView,
+  first_value: FirstValueView,
   stage: StageView,
   cycle: CycleView,
   step0: Step0View,
+  booking: BookingView,
   pace: PaceView,
   test_step3: TestStep3View,
+  inbox: InboxView,
+  health: HealthView,
+  legal: LegalView,
 };
 
 function stepFromAddress(): string | null {
@@ -142,6 +178,7 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
   const [stepId, setStepId] = useState<string | null>(() => pick(initial, stepFromAddress()));
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [trackerVersion, setTrackerVersion] = useState(0);
   const headingFocus = useRef(false);
 
   const go = useCallback((id: string | null, how: "push" | "replace") => {
@@ -195,6 +232,16 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
     go(next ? pick(v, next.id) : null, "push");
   };
 
+  const changed = useCallback(() => setTrackerVersion((n) => n + 1), []);
+
+  /** A tracker item's fix opens its step in place, if that step can be opened now. */
+  const goTo = (id: string): boolean => {
+    const target = pick(view, id);
+    if (target !== id) return false;
+    go(id, "push");
+    return true;
+  };
+
   const onBack = async () => {
     if (busy || index <= 0) return;
     setBusy(true);
@@ -218,6 +265,7 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
             <a href="/">Go to Today</a>
           </p>
         </section>
+        <SetupTracker api={api.sending} version={trackerVersion} onGo={goTo} />
         <StatusLine message={status} />
       </>
     );
@@ -228,7 +276,7 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
     <>
       <p className="setup-eyebrow">{`Step ${index + 1} of ${view.steps.length}`}</p>
       {View ? (
-        <View key={stepId} api={api} view={view} onDone={() => void onDone()} announce={setStatus} />
+        <View key={stepId} api={api} view={view} onDone={() => void onDone()} announce={setStatus} changed={changed} />
       ) : (
         <section className="setup-step" aria-labelledby="step-missing-h">
           <h2 id="step-missing-h" tabIndex={-1}>
@@ -243,6 +291,7 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
           </Button>
         </div>
       ) : null}
+      {TRACKER_STEPS.has(stepId) ? <SetupTracker api={api.sending} version={trackerVersion} onGo={goTo} /> : null}
       <StatusLine message={status} />
     </>
   );

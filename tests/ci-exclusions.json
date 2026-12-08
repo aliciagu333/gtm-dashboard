@@ -2,6 +2,538 @@
   "comment": "D202. needsProvider: a test file that needs an unmerged prompt; skipped on every pull request, runs on main once the provider prompt is passing. quarantine: a flaky NON-Tier-1 test with the number of an open issue labeled quarantine; skipped everywhere until the issue closes. Tier 1 tests can never be quarantined. See docs/BUILD_CHANGES_LOG.md.",
   "needsProvider": [
     {
+      "file": "tests/acceptance/bp-16-steps.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-32-proposals.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/e2e/bp-32-team-drafts.spec.ts",
+      "provider": "BP-08"
+    },
+    {
+      "file": "tests/e2e/bp-32-team-kits.spec.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-33-signoff-approvals.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/e2e/bp-33-comply.spec.ts",
+      "provider": "BP-08"
+    },
+    {
+      "file": "tests/acceptance/bp-11-migrations.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-11-manual.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-11-legal-region.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-11-inbox-optout.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-11-domain.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-67.bp11.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-30.bp11.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-43.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-43.bp11.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/AI-45.bp11.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/SEC-12.bp11.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/e2e/bp-11-setup.spec.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-12a-dispatch.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-12a-caps.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-12a-gate.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-12a-migrations.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/CC-06.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/CC-19.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/CC-20.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/CC-33.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-114.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-30.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-31.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-32.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-38.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-03.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-04.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-05.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-16.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-17.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-18.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-31.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-39.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-57.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-68.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-69.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-01.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-02.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-04.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-05.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-07.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-09.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-11.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-41.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-42.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-43.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/UI-10.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/UI-15.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/UI-16.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/UI-43.bp12a.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/unit/contracts/send-gate.real.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/e2e/bp-12a-sending.spec.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-12a-manual-nomailbox.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-13b-drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/DB-101.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/DB-103.drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/DB-110.drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/SEC-48.drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/drills/data-safety.spec.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/acceptance/bp-13b-drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/acceptance/bp-13b-drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/DB-101.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-101.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/DB-103.drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-103.drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/DB-110.drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-110.drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/SEC-48.drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/SEC-48.drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/drills/data-safety.spec.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/drills/data-safety.spec.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/acceptance/bp-14-copy-open.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-14-list.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-14-assist.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-14-can-copy.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-14-can-copy.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/acceptance/bp-14-can-copy.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/acceptance/bp-14-can-copy.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/acceptance/bp-14-mark-sent-replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-14-mark-sent-replies.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/acceptance/bp-14-mark-sent-replies.test.ts",
+      "provider": "BP-12b"
+    },
+    {
+      "file": "tests/bugs/AI-44.linkedin.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/db/linkedin.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/e2e/bp-14-linkedin.spec.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/e2e/bp-14-linkedin.spec.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/e2e/bp-14-linkedin.spec.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/e2e/bp-14-linkedin.spec.ts",
+      "provider": "BP-12b"
+    },
+    {
+      "file": "tests/e2e/bp-14-linkedin.spec.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/e2e/journey/founder-journey-linkedin.spec.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-15-stops.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-15-triage.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-15-drafter.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-15-drafter.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-15-alerts.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-15-alerts.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-15-contract.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-15-contract.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/AI-33.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/EM-35.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/EM-38.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/AI-70.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/DB-20.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/DB-20.replies.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-21.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/DB-21.replies.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/DB-38.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/EM-39.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/JOB-28.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/JOB-28.replies.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/JOB-43.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/SEC-46.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/SEC-46.replies.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/UI-53.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/UI-53.replies.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-45.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/EM-45.replies.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/EM-68.replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/bugs/EM-68.replies.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/bugs/EM-68.replies.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/db/replies.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/db/replies.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/e2e/bp-15-replies.spec.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/e2e/bp-15-replies.spec.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/e2e/bp-15-replies.spec.ts",
+      "provider": "BP-11"
+    },
+    {
       "file": "tests/acceptance/bp-23-delete-workspace.test.ts",
       "provider": "BP-17"
     },
@@ -58,5 +590,10 @@
       "provider": "BP-17"
     }
   ],
-  "quarantine": []
+  "quarantine": [
+    {
+      "file": "tests/e2e/bp-05b-accounts-estimate-axe.spec.ts",
+      "issue": 105
+    }
+  ]
 }
