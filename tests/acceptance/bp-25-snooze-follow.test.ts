@@ -24,19 +24,17 @@
 //     is counted in buildDigest.
 //   Approval while snoozed: BP-09's approveSequence is refused with code "snoozed"; bulk holds the
 //   account back with HOLD_LABELS.snoozed.
+//
+// D586: the approval hold ("blocks single and bulk approval", needs BP-09's approveSequence and
+// bulk summary) and the follow notifications (need BP-09's notifications_outbox and BP-23's
+// digest and prefs) are BP-25's second part, restored from tests-first c8d7b26 after BP-09 merges.
 import { describe, it, expect, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { DAY, NOW, ZONE, addWatch, count, forceStatus, isoAt, key, newSignal, seedWorkspace, addAccount } from "../support/research-extras";
-import { approverCtx, seedEligible } from "../support/approval";
 import { snoozeAccount, bringBackNow, wakeSnoozed } from "@/lib/accounts/snooze";
 import { followAccount, stopFollowing } from "@/lib/accounts/follow";
 import { signalArrived } from "@/lib/research/signals";
 import { refreshWatchList } from "@/lib/research/watchlist";
-import { approveSequence } from "@/lib/approval/approve";
-import { openBulkSummary } from "@/lib/approval/bulk";
-import { HOLD_LABELS } from "@/lib/approval/rules";
-import { buildDigest } from "@/lib/notify/digest";
-import { saveNotifPrefs } from "@/lib/notify/prefs";
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -44,12 +42,11 @@ afterEach(async () => {
   db = null;
 });
 
-const owner = (ws: string) => ({ role: "owner" as const, ws, actorId: null });
 const domainOf = async (d: Db, accountId: string) => (await d.query<{ domain_norm: string }>("select domain_norm from accounts where id = $1", [accountId])).rows[0].domain_norm;
 
 describe("BP-25 Snooze (F-S2-10, D582)", () => {
   it("snoozing until a date says so, writes the date and an audit row", async () => {
-    // @spec: prompts/BP-25-research-extras.md "| ACCT.snooze | \"Snooze\" (until a new signal / until a date) | Owner | Account page | Picks an option | \"Snoozed until …\"; leaves the queue | accounts.snoozed_until or signal rule; audit row | – |"
+    // @spec: prompts/BP-25-research-extras.md "Snooze (until a new signal or a date)"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const id = await addWatch(db, ctx, "later.example", 2);
@@ -64,16 +61,16 @@ describe("BP-25 Snooze (F-S2-10, D582)", () => {
   });
 
   it("is offered only before approval: an account in sequence cannot be snoozed", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Snooze is offered only before approval (universe, watch, queued, awaiting_owner) and blocks approval while it lasts"
+    // @spec: prompts/BP-25-research-extras.md "Snooze is offered only before approval and blocks approval while it lasts"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     for (const status of ["universe", "watch", "queued", "awaiting_owner"]) {
-      const id = await addAccount(db, ctx, { domain: `${status}.example` });
+      const id = await addAccount(db, ctx, { domain: `${status.replace("_", "-")}.example`  /* D588: "_" is not valid in a domain */ });
       await forceStatus(db, id, status);
       expect((await snoozeAccount(db, ctx, { accountId: id, until: "signal", idempotencyId: key(), nowMs: NOW })).ok, status).toBe(true);
     }
     for (const status of ["approved", "in_sequence", "replied", "meeting"]) {
-      const id = await addAccount(db, ctx, { domain: `${status}.example` });
+      const id = await addAccount(db, ctx, { domain: `${status.replace("_", "-")}.example`  /* D588: "_" is not valid in a domain */ });
       await forceStatus(db, id, status);
       const r = await snoozeAccount(db, ctx, { accountId: id, until: "signal", idempotencyId: key(), nowMs: NOW });
       expect(r, status).toMatchObject({ ok: false, code: "not_snoozable" });
@@ -81,31 +78,21 @@ describe("BP-25 Snooze (F-S2-10, D582)", () => {
     }
   });
 
-  it("blocks single and bulk approval while it lasts; Bring back now lifts it", async () => {
-    // @spec: docs/DECISIONS.md "Snooze is offered only before approval and blocks approval while it lasts, so canSend and the sequence state machine are not touched"
-    db = await openMemoryDb();
-    const s = await seedEligible(db, { domain: "snoozed.example.com" });
-    await seedEligible(db, { domain: "awake.example.com" });
-    expect((await snoozeAccount(db, owner(s.ws), { accountId: s.accountId, until: "signal", idempotencyId: key(), nowMs: NOW })).ok).toBe(true);
-    const single = await approveSequence(db, approverCtx(s.ws), { sequenceId: s.sequenceId, version: 1, nowMs: NOW });
-    expect(single).toMatchObject({ ok: false, code: "snoozed" });
-    const sum = await openBulkSummary(db, approverCtx(s.ws), { nowMs: NOW });
-    if (!sum.ok) throw new Error(sum.message);
-    expect(sum.data!.eligible.map((e: { company: string }) => e.company)).toEqual(["awake.example.com"]);
-    const held = sum.data!.heldBack.find((h: { company: string }) => h.company === "snoozed.example.com");
-    expect(held?.label).toBe(HOLD_LABELS.snoozed);
-    expect(await count(db, "select 1 from approvals")).toBe(0);
 
+  it("Bring back now lifts a snooze with an audit row", async () => {
+    // @spec: prompts/BP-25-research-extras.md "Snooze is offered only before approval and blocks approval while it lasts"
+    db = await openMemoryDb();
+    const ctx = await seedWorkspace(db, "seed");
+    const id = await addWatch(db, ctx, "lift.example", 2);
+    expect((await snoozeAccount(db, ctx, { accountId: id, until: "signal", idempotencyId: key(), nowMs: NOW })).ok).toBe(true);
     const audits = await count(db, "select 1 from audit_log");
-    expect((await bringBackNow(db, owner(s.ws), { accountId: s.accountId, idempotencyId: key() })).ok).toBe(true);
-    expect(await count(db, "select 1 from accounts where id = $1 and (snooze_signal or snoozed_until is not null)", [s.accountId])).toBe(0);
+    expect((await bringBackNow(db, ctx, { accountId: id, idempotencyId: key() })).ok).toBe(true);
+    expect(await count(db, "select 1 from accounts where id = $1 and (snooze_signal or snoozed_until is not null)", [id])).toBe(0);
     expect(await count(db, "select 1 from audit_log")).toBe(audits + 1);
-    const after = await approveSequence(db, approverCtx(s.ws), { sequenceId: s.sequenceId, version: 1, nowMs: NOW });
-    expect(after.ok).toBe(true);
   });
 
   it("a date that passed while the app was closed returns the account once, at the next open, with the reason", async () => {
-    // @spec: prompts/BP-25-research-extras.md "a snoozed account whose trigger date passes while the app was closed (it returns at the next open, once)"
+    // @spec: prompts/BP-25-research-extras.md "A snoozed account whose signal or date passed, even while the app was closed, returns once with its reason"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const id = await addWatch(db, ctx, "dated.example", 1);
@@ -121,7 +108,7 @@ describe("BP-25 Snooze (F-S2-10, D582)", () => {
   });
 
   it("until a signal: only a dated signal source published after the snooze wakes it", async () => {
-    // @spec: prompts/BP-25-research-extras.md "\"New signal\" means a dated source with `sources.signal` set and published after the snooze"
+    // @spec: prompts/BP-25-research-extras.md ""New signal" = a dated source with `sources.signal` published after the snooze"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const id = await addWatch(db, ctx, "signal.example", 1);
@@ -140,7 +127,7 @@ describe("BP-25 Snooze (F-S2-10, D582)", () => {
   });
 
   it("the refresher's new signal wakes a signal snooze (the check runs after each refresh)", async () => {
-    // @spec: prompts/BP-25-research-extras.md "the check runs at open and after each refresh, and an expired or fired snooze returns the account with a visible reason"
+    // @spec: prompts/BP-25-research-extras.md "checked at open and after each refresh; an expired or fired snooze returns the account once with the reason"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const id = await addWatch(db, ctx, "refreshed.example", 9);
@@ -160,7 +147,7 @@ describe("BP-25 Snooze (F-S2-10, D582)", () => {
 
 describe("BP-25 Follow (F-S2-15, D582)", () => {
   it("Follow saves one row per account; Stop following removes it", async () => {
-    // @spec: prompts/BP-25-research-extras.md "| ACCT.unfollow | \"Stop following\" | Owner | Followed account | Presses it | \"Not following\" | Follow row removed | – |"
+    // @spec: prompts/BP-25-research-extras.md "Follow (now or in the digest)"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const id = await addWatch(db, ctx, "followed.example", 2);
@@ -173,45 +160,6 @@ describe("BP-25 Follow (F-S2-15, D582)", () => {
     expect(await count(db, "select 1 from audit_log where action like '%follow%'")).toBeGreaterThanOrEqual(2);
   });
 
-  it("follow now: an in-app and a browser notification, never an email, even with also-email-me on", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Follow \"immediately\" is an in-app notification plus the browser notification while the app is open"
-    db = await openMemoryDb();
-    const ctx = await seedWorkspace(db, "seed");
-    expect((await saveNotifPrefs(db, ctx, { digestTime: "08:30", tz: "UTC", alsoEmailMe: true, idempotencyId: key() })).ok).toBe(true);
-    const id = await addWatch(db, ctx, "now.example", 2);
-    const domain = await domainOf(db, id);
-    await followAccount(db, ctx, { accountId: id, timing: "now", idempotencyId: key() });
-    const s = await newSignal(db, ctx.ws, domain, NOW + DAY);
-    const r = await signalArrived(db, ctx.ws, { accountId: id, sourceId: s.sourceId, nowMs: NOW + DAY });
-    expect(r.follow).toBe("now");
-    expect(await count(db, "select 1 from notifications_outbox where type = 'followed_signal' and channel = 'in_app'")).toBe(1);
-    expect(await count(db, "select 1 from notifications_outbox where type = 'followed_signal' and channel = 'browser'")).toBe(1);
-    expect(await count(db, "select 1 from notifications_outbox where channel = 'email_self'")).toBe(0);
-    const payloads = (await db.query<{ p: string }>("select payload::text as p from notifications_outbox")).rows.map((x) => x.p).join("\n");
-    expect(payloads).not.toContain("raised a new round");
-  });
 
-  it("follow in digest: counted in BP-23's digest, with no browser alert and no email", async () => {
-    // @spec: prompts/BP-25-research-extras.md "\"digest\" joins BP-23's digest; neither adds an email outside BP-23's fixed real-time list and the digest"
-    db = await openMemoryDb();
-    const ctx = await seedWorkspace(db, "seed");
-    const id = await addWatch(db, ctx, "digest.example", 2);
-    const domain = await domainOf(db, id);
-    await followAccount(db, ctx, { accountId: id, timing: "digest", idempotencyId: key() });
-    const s = await newSignal(db, ctx.ws, domain, NOW + DAY);
-    expect((await signalArrived(db, ctx.ws, { accountId: id, sourceId: s.sourceId, nowMs: NOW + DAY })).follow).toBe("digest");
-    expect(await count(db, "select 1 from notifications_outbox where channel in ('browser', 'email_self')")).toBe(0);
-    const d = await buildDigest(db, ctx.ws, { sinceMs: NOW, untilMs: NOW + 2 * DAY });
-    expect(d.counts.followed_signal).toBe(1);
-  });
 
-  it("an account nobody follows raises no follow notification", async () => {
-    // @spec: docs/design/FEATURES.md "Followed account's new signals appear per the chosen timing"
-    db = await openMemoryDb();
-    const ctx = await seedWorkspace(db, "seed");
-    const id = await addWatch(db, ctx, "quiet.example", 2);
-    const s = await newSignal(db, ctx.ws, await domainOf(db, id), NOW + DAY);
-    expect((await signalArrived(db, ctx.ws, { accountId: id, sourceId: s.sourceId, nowMs: NOW + DAY })).follow).toBeNull();
-    expect(await count(db, "select 1 from notifications_outbox where type = 'followed_signal'")).toBe(0);
-  });
 });

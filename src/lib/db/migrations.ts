@@ -1259,6 +1259,9 @@ create table founder_imports (
 );
 
 alter table accounts add column snooze_signal boolean not null default false;
+-- when the snooze began (a signal counts only if published after it) and when its signal fired
+alter table accounts add column snoozed_at timestamptz;
+alter table accounts add column snooze_fired timestamptz;
 alter table accounts add column top_priority_reason text check (top_priority_reason is null or top_priority_reason in ('champion_move', 'referral'));
 alter table accounts add column top_priority_at timestamptz;
 alter table accounts add column watch_checked_at timestamptz;

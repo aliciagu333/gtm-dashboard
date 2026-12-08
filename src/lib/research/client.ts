@@ -32,7 +32,7 @@ import type {
   SearchOptions,
   SearchResult,
 } from "../contracts/research";
-import { hostOf, isBlockedUrl } from "./denylist";
+import { hostOf, hostnameOf, isBlockedUrl } from "./denylist";
 import { DEFAULT_SEARCH_MAX_USES, FETCH_MAX_CONTENT_TOKENS, SEARCH_MAX_USES_CEILING, webFetchTool, webSearchTool } from "./tools";
 import { storeSource } from "./store";
 
@@ -69,6 +69,8 @@ export interface ResearchDeps extends CallModelDeps {
   settle: (ledgerId: string, actualUsd: number) => Promise<void>;
   perHostLimit?: number;
   tier?: Tier;
+  /** BP-25: paces fetches to the founder's per-host rate limits (source_limits). */
+  hostPacer?: { wait(host: string): Promise<"ok" | "refused"> };
 }
 
 /** A search's result: found hits, a refusal before any call, or a failed call (D310). */
@@ -256,6 +258,7 @@ export function createResearchClient(deps: ResearchDeps): ResearchClientImpl {
       if (!why) return { status: "refused", reason: "not_in_provenance" };
       const host = hostOf(url) as string;
       if ((fetchesPerHost.get(host) ?? 0) >= perHostLimit) return { status: "refused", reason: "host_limit" };
+      if (deps.hostPacer && (await deps.hostPacer.wait(hostnameOf(url) ?? host)) === "refused") return { status: "refused", reason: "host_limit" };
 
       const res = await deps.reserve(estimateFetchUsd({ url, tier }), { kind: "web_fetch", calls: 1 });
       if (!res.ok) return { status: "refused", reason: refusalOf(res) };

@@ -24,6 +24,9 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-25:
+ *   7. an account is snoozed until a new signal and followed in the digest (account page), and
+ *      Settings imports the founder's users as evidence; no contact is created
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
@@ -147,6 +150,46 @@ test.describe("founder journey", () => {
     expect(step0[0].facts).toContain("Our best customers run support teams of 10 to 50 people");
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]));
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("research extras: snooze and follow an account, import your own evidence (BP-25)", async ({ page }) => {
+    // 7: an account from the list is snoozed until a new signal and followed in the digest; then
+    // Settings imports the founder's users as evidence (no contact is created).
+    const cfg = { ...founder, setup: "complete", stage: "seed", accounts: "list" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/accounts", cfg);
+    await waitForStorage(page);
+    const rowLink = page.locator('tbody [data-contract="LIST.row"]').first().getByRole("link").first();
+    await rowLink.click();
+    await expect(page).toHaveURL(/\/accounts\/view\/?\?id=/);
+    await waitForStorage(page);
+    await page.locator("[data-contract='ACCT.snooze']").click();
+    await page.getByRole("radio", { name: /until a new signal/i }).check();
+    await page.locator("[data-contract='ACCT.snooze.confirm']").click();
+    await expect(page.getByText(/snoozed until a new signal/i).first()).toBeVisible();
+    await page.locator("[data-contract='ACCT.follow']").click();
+    await page.getByRole("radio", { name: /daily digest/i }).check();
+    await expect(page.getByText(/^following/i).first()).toBeVisible();
+    const acct = await dbQuery<{ sig: boolean; timing: string }>(
+      page,
+      "select a.snooze_signal as sig, f.timing from accounts a join account_follows f on f.account_id = a.id",
+    );
+    expect(acct).toEqual([{ sig: true, timing: "digest" }]);
+
+    await page.goto("/settings");
+    await waitForStorage(page);
+    const people = await dbQuery<{ n: number }>(page, "select count(*)::int as n from people");
+    await page.locator("[data-contract='EVID.import']").click();
+    await page.getByLabel(/what is this list/i).selectOption("users");
+    const file = '"name","email","company_domain","note"\r\n"Dana Lee","dana@oldco.example","oldco.example","=HYPERLINK(1)"\r\n"Bad Row","not-an-email","x.example",""\r\n';
+    await page.getByLabel(/csv file/i).setInputFiles({ name: "users.csv", mimeType: "text/csv", buffer: Buffer.from(file) });
+    await expect(page.getByText(/row 3/i).first()).toBeVisible();
+    await expect(page.getByText(/source: founder/i).first()).toBeVisible();
+    expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from sources where provenance = 'founder_input'")).toEqual([{ n: 1 }]);
+    expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from people")).toEqual(people);
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["account.snooze", "account.follow"]));
 
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });

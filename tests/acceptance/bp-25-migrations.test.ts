@@ -31,7 +31,7 @@ const cols = async (d: Db, table: string) =>
 
 describe("BP-25 migrations: new tables and columns (D580)", () => {
   it("creates account_follows, champion_moves, source_limits and founder_imports", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Migrations (D580; none of these exist in DATA_MODEL §3b or an earlier prompt)"
+    // @spec: prompts/BP-25-research-extras.md "Migrations (D580), each with constraints and an upgrade fixture"
     db = await openMemoryDb();
     const want: Record<string, string[]> = {
       account_follows: ["workspace_id", "account_id", "timing", "created_at"],
@@ -60,7 +60,7 @@ describe("BP-25 migrations: new tables and columns (D580)", () => {
 
 describe("BP-25 constraints", () => {
   it("one follow per account, and timing is now or digest", async () => {
-    // @spec: prompts/BP-25-research-extras.md "`account_follows` (account_id, timing now/digest, created_at; unique per account)"
+    // @spec: prompts/BP-25-research-extras.md "`account_follows`"
     db = await openMemoryDb();
     const { ctx, accountId } = await stageAccount(db, "seed", "follow.example");
     await db.raw.query("insert into account_follows (workspace_id, account_id, timing) values ($1, $2, 'now')", [ctx.ws, accountId]);
@@ -110,7 +110,7 @@ describe("BP-25 constraints", () => {
   });
 
   it("founder imports are users, waitlist, wins or losses", async () => {
-    // @spec: prompts/BP-25-research-extras.md "`founder_imports` (kind users/waitlist/wins/losses, file hash, row counts, imported_at)"
+    // @spec: prompts/BP-25-research-extras.md "`founder_imports` (kind users/waitlist/wins/losses, file hash, counts)"
     db = await openMemoryDb();
     const ws = await wsId(db);
     for (const kind of ["users", "waitlist", "wins", "losses"]) {
@@ -121,7 +121,7 @@ describe("BP-25 constraints", () => {
   });
 
   it("top_priority_reason is null, champion_move or referral", async () => {
-    // @spec: prompts/BP-25-research-extras.md "`accounts.top_priority_reason` (null / champion_move / referral, set here and reused by BP-26)"
+    // @spec: prompts/BP-25-research-extras.md "`accounts.top_priority_reason` (null/champion_move/referral)"
     db = await openMemoryDb();
     const { accountId } = await stageAccount(db, "series_a_plus", "prio.example");
     for (const v of ["champion_move", "referral", null]) {

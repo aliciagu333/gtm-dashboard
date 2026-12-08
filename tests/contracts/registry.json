@@ -8,7 +8,9 @@
     "^SHELL\\.(signout|switcher)$"
   ],
   "tier2Patterns": [
-    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\.",
+    "^ACCT\\.(snooze|unsnooze|follow|unfollow)(\\.|$)",
+    "^(EVID|GROUP|CHAMP)\\."
   ],
   "generatedFor": "BP-05b",
   "controls": [
@@ -727,6 +729,20 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "SCALE.settings",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SCALE.settings.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }

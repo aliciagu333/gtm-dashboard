@@ -68,6 +68,9 @@ const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.Sen
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
+// BP-25: snooze/follow (account page) and research extras (Settings) load on their own (UI-92).
+const SnoozeFollow = dynamic(() => import("./research/SnoozeFollow").then((m) => m.SnoozeFollow), { ssr: false });
+const ResearchExtras = dynamic(() => import("./research/ResearchExtras").then((m) => m.ResearchExtras), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
@@ -84,6 +87,8 @@ const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions
 const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
+
+const accountIdFromUrl = () => new URLSearchParams(window.location.search).get("id") ?? "";
 
 export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -139,6 +144,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [showWhere, setShowWhere] = useState(false);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  const [woken, setWoken] = useState<string[]>([]);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
   // The account page shows the name the list remembered at once, before storage opens.
@@ -322,6 +328,11 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               failRead: !!cfg?.failAccountsRead,
             });
             if (!cancelled) setAccountsInitial(initial);
+          }
+          // BP-25 (D582): snoozes whose date passed or whose signal fired return once, with the reason.
+          if (page === "accounts") {
+            const back = await (await import("@/lib/accounts/snooze")).wakeSnoozed(db, wsSetup, { nowMs: nowMs() });
+            if (!cancelled && back.length) setWoken(back.map((b) => b.text));
           }
           if (!cancelled) setAccountsWs(wsSetup);
         }
@@ -977,6 +988,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
+            {wsIdRef.current && dbRef.current ? <ResearchExtras db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
             <CostPanel
               view={costView}
               value={capInput}
@@ -1039,12 +1051,24 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                   <StatusLine message="Loading your accounts…" />
                 </>
               ) : (
-                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
+                <>
+                  {woken.length ? (
+                    <ul role="status" className="notice wrap" aria-label="Back from snooze">
+                      {woken.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
+                </>
               )
             ) : (
               <>
                 <h1 className="wrap">{accountName ? <NameText text={accountName} /> : ready ? "Account not found" : "Account"}</h1>
                 <p className="wrap">The full account page, with its people and evidence, arrives in a later update.</p>
+                {ready && accountName && accountsWs && dbRef.current ? (
+                  <SnoozeFollow db={dbRef.current} ws={accountsWs} accountId={accountIdFromUrl()} nowMs={nowMs} />
+                ) : null}
                 <p>
                   <a href="/accounts">Back to Accounts</a>
                 </p>

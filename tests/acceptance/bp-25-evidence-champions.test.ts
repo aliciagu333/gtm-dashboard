@@ -1,6 +1,8 @@
 // BP-25 tests-first (tests-ahead draft): founder input as evidence (F-S2-14) and the champion
-// graph from the founder's own data (F-S2-19, D580, D584), with the BP-23 export and
-// erase_person re-test for the new personal-data tables.
+// graph from the founder's own data (F-S2-19, D580, D584). The BP-23 export and erase_person
+// re-test is in bp-25-rights.post.test.ts and the BP-11 createSuppressor cases are in
+// bp-25-suppressed.post.test.ts (needsProvider, D586); the suppression cases here seed
+// BP-05a's suppression_global directly.
 //
 // Module API these tests fix for the builder:
 //   @/lib/imports/founder
@@ -42,14 +44,10 @@ import {
   key,
   seedWorkspace,
 } from "../support/research-extras";
-import { ERASE, FRESH, T0, namedDrive, readZip, scanForPerson, seedPersonEverywhere } from "../support/data-rights";
-import { memoryBackend } from "../../src/lib/ai/keystore";
 import { MAX_IMPORT_ROWS, importFounderEvidence, listFounderEvidence, parseFounderCsv } from "@/lib/imports/founder";
 import { confirmMove, detectChampionMoves, detectMovesFromPage, dismissMove } from "@/lib/research/champions";
-import { createSuppressor } from "@/lib/suppression/suppress";
+import { domainHash, emailHash } from "@/lib/suppression/hash";
 import { listAccounts } from "@/lib/accounts/list";
-import { completeDsr, exportPerson, logDsr } from "@/lib/rights/dsr";
-import { exportWorkspace } from "@/lib/rights/export";
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -67,7 +65,7 @@ async function imp(d: Db, ws: string, kind: "users" | "waitlist" | "wins" | "los
 
 describe("BP-25 founder input as evidence (F-S2-14)", () => {
   it("imported rows appear as evidence with source \"founder\", bad rows are reported by row number, and no person is created", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Given imported founder rows Then they appear as evidence with source \"founder\", bad rows are reported, suppressed addresses are skipped and named, and no sendable person is created (F-S2-14)"
+    // @spec: prompts/BP-25-research-extras.md "Import shows founder-source evidence, reports bad rows, skips and names suppressed addresses."
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const people = await count(db, "select 1 from people");
@@ -93,22 +91,32 @@ describe("BP-25 founder input as evidence (F-S2-14)", () => {
     expect(await count(db, "select 1 from audit_log where action like '%import%'")).toBeGreaterThanOrEqual(1);
   });
 
-  it("a waitlist row that is already suppressed is skipped and named", async () => {
-    // @spec: prompts/BP-25-research-extras.md "a waitlist row that is already suppressed"
+  it("a waitlist row whose address is suppressed (BP-05a's suppression_global) is skipped and named, and nothing is created from it", async () => {
+    // @spec: prompts/BP-25-research-extras.md "pass `is_suppressed()` before anything is created from them"
+    // Replacement for the BP-11 createSuppressor case (moved to bp-25-suppressed.post.test.ts, D586):
+    // the suppression is seeded the way BP-05a's tests seed it, a hashed suppression_global row.
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
-    await createSuppressor(db, { drive: namedDrive().transport }).suppress(ctx.ws, { email: "gone@optout.example" }, "unsubscribe_link");
+    await db.raw.query("insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values ($1, $2, 'unsubscribe_link', now())", [
+      await emailHash(db, "gone@optout.example"),
+      await domainHash(db, "optout.example"),
+    ]);
+    const people = await count(db, "select 1 from people");
     const out = await imp(db, ctx.ws, "waitlist", users([
       ["Kept Person", "kept@fine.example", "fine.example", "Joined the waitlist"],
       ["Gone Person", " GONE@optout.example ", "optout.example", "Joined the waitlist"],
     ]));
     expect(out.imported).toBe(1);
     expect(out.skippedSuppressed).toEqual([{ row: 3, email: "gone@optout.example" }]);
-    expect(await count(db, "select 1 from sources where snapshot_text ilike '%gone@optout%'")).toBe(0);
+    expect(await count(db, "select 1 from sources where snapshot_text ilike '%gone@optout%' or snapshot_text ilike '%Gone Person%'")).toBe(0);
+    expect(await count(db, "select 1 from sources where provenance = 'founder_input'")).toBe(1);
+    expect(await count(db, "select 1 from people")).toBe(people);
+    const fi = await db.query<{ rows_suppressed: number; rows_imported: number }>("select rows_suppressed, rows_imported from founder_imports");
+    expect(fi.rows.map((r) => [Number(r.rows_imported), Number(r.rows_suppressed)])).toEqual([[1, 1]]);
   });
 
   it("formula cells are neutralised on the way in, and wins and losses are evidence too", async () => {
-    // @spec: prompts/BP-25-research-extras.md "formula-prefixed cells neutralised on the way in (SEC-31 writer in reverse)"
+    // @spec: prompts/BP-25-research-extras.md "formula-prefixed cells neutralised (SEC-31 in reverse)"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const rows = FORMULA_CELLS.map((f, i) => [`Person ${i}`, `p${i}@formula.example`, "formula.example", f]);
@@ -124,7 +132,7 @@ describe("BP-25 founder input as evidence (F-S2-14)", () => {
   });
 
   it("the parser is pure (no DOM) and a file over 50,000 rows is refused whole", async () => {
-    // @spec: prompts/BP-25-research-extras.md "rows capped (50,000) and parsed off the main thread"
+    // @spec: prompts/BP-25-research-extras.md "cap 50,000 rows parsed off the main thread"
     expect(MAX_IMPORT_ROWS).toBe(50_000);
     const p = parseFounderCsv(users([["A", "a@x.example", "x.example", "=1+1"]]));
     expect(p.header).toEqual(USERS_HEADER);
@@ -142,7 +150,7 @@ describe("BP-25 founder input as evidence (F-S2-14)", () => {
   it(
     "a CSV of 50,000 rows with formula cells imports in full",
     async () => {
-      // @spec: prompts/BP-25-research-extras.md "a CSV of 50,000 rows with formula cells"
+      // @spec: prompts/BP-25-research-extras.md "cap 50,000 rows parsed off the main thread"
       db = await openMemoryDb();
       const ctx = await seedWorkspace(db, "seed");
       const rows = Array.from({ length: 50_000 }, (_, i) => [`Bulk ${i}`, `b${i}@bulk.example`, `bulk${i % 500}.example`, i % 10 === 0 ? "=CMD()" : "user"]);
@@ -157,7 +165,7 @@ describe("BP-25 founder input as evidence (F-S2-14)", () => {
 
 describe("BP-25 champion graph from own data (F-S2-19, D584)", () => {
   it("a person in the founder's users list who appears in a later list at a new domain is a move that cites the import", async () => {
-    // @spec: prompts/BP-25-research-extras.md "the founder's imported customer or user list (a person now at a new company domain)"
+    // @spec: prompts/BP-25-research-extras.md "the imported customer list (person now at a new domain)"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await imp(db, ctx.ws, "users", users([["Dana Lee", "dana@oldco.example", "oldco.example", "Champion"]]));
@@ -172,19 +180,23 @@ describe("BP-25 champion graph from own data (F-S2-19, D584)", () => {
     expect(await count(db, "select 1 from champion_moves where status = 'new'")).toBe(1);
   });
 
-  it("a bounce on a known champion followed by a new-domain sign-up is a move detected by bounce", async () => {
-    // @spec: prompts/BP-25-research-extras.md "a bounce on a known champion (BP-13 health events) followed by a new-domain sign-up"
+  it("a bounce on a known champion followed by a new-domain sign-up is a move detected by bounce (bounce seeded in suppression_global)", async () => {
+    // @spec: prompts/BP-25-research-extras.md "a bounce on a known champion followed by a new-domain sign-up"
+    // Replacement for the BP-11 createSuppressor case (moved to bp-25-suppressed.post.test.ts, D586).
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await imp(db, ctx.ws, "wins", users([["Sam Roe", "sam@oldco2.example", "oldco2.example", "Won 2025"]]));
-    await createSuppressor(db, { drive: namedDrive().transport }).suppress(ctx.ws, { email: "sam@oldco2.example" }, "hard_bounce");
+    await db.raw.query("insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values ($1, $2, 'hard_bounce', now())", [
+      await emailHash(db, "sam@oldco2.example"),
+      await domainHash(db, "oldco2.example"),
+    ]);
     await imp(db, ctx.ws, "waitlist", users([["Sam Roe", "sam@newco2.example", "newco2.example", "Joined the waitlist"]]));
     const moves = await detectChampionMoves(db, ctx.ws, { nowMs: NOW });
     expect(moves.map((m: { detectedBy: string; toDomain: string }) => [m.detectedBy, m.toDomain])).toEqual([["bounce", "newco2.example"]]);
   });
 
   it("a team page read through the quarantined extractor naming a known champion is a move citing that page", async () => {
-    // @spec: prompts/BP-25-research-extras.md "team pages or press read through the quarantined extractor"
+    // @spec: prompts/BP-25-research-extras.md "team pages or press via the quarantined extractor"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await imp(db, ctx.ws, "users", users([["Jane Park", "jane@oldco3.example", "oldco3.example", "Champion"]]));
@@ -222,7 +234,7 @@ describe("BP-25 champion graph from own data (F-S2-19, D584)", () => {
   });
 
   it("two champions moving to the same company make one account with two move rows", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Two champions moving to the same company make one account with two move rows"
+    // @spec: prompts/BP-25-research-extras.md "Two champions to one company make one account with two move rows."
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await imp(db, ctx.ws, "users", users([["Dana Lee", "dana@oldco.example", "oldco.example", ""], ["Lee Wu", "lee@otherco.example", "otherco.example", ""]]));
@@ -241,7 +253,7 @@ describe("BP-25 champion graph from own data (F-S2-19, D584)", () => {
   });
 
   it("a confirmed move into an ICP-fit company makes it top priority, ranked above tier A; a non-fit company is not", async () => {
-    // @spec: prompts/BP-25-research-extras.md "a confirmed move into an account that fits the ICP sets `top_priority_reason = champion_move`, which sorts above tier A in Accounts and Today"
+    // @spec: prompts/BP-25-research-extras.md "a confirmed move into an ICP-fit account sets `top_priority_reason = champion_move` (sorts above tier A)"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const tierA = await addAccount(db, ctx, { domain: "tier-a.example", name: "Tier A Co", checks: Array(10).fill("met"), tier: "A" });
@@ -269,7 +281,7 @@ describe("BP-25 champion graph from own data (F-S2-19, D584)", () => {
   });
 
   it("Dismiss closes a move and changes no account", async () => {
-    // @spec: prompts/BP-25-research-extras.md "the founder confirms or dismisses it (CHAMP.review)"
+    // @spec: prompts/BP-25-research-extras.md "the founder confirms or dismisses"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await imp(db, ctx.ws, "users", users([["Dana Lee", "dana@oldco.example", "oldco.example", ""]]));
@@ -280,59 +292,5 @@ describe("BP-25 champion graph from own data (F-S2-19, D584)", () => {
     expect(await count(db, "select 1 from champion_moves where status = 'dismissed'")).toBe(1);
     expect(await count(db, "select 1 from accounts")).toBe(accounts);
     expect((await confirmMove(db, owner(ctx.ws), { moveId: m.moveId, idempotencyId: key(), nowMs: NOW })).ok).toBe(false);
-  });
-});
-
-describe("BP-25 personal data in export and erase_person (BP-23 re-test, D580)", () => {
-  async function rig() {
-    db = await openMemoryDb();
-    const p = await seedPersonEverywhere(db);
-    await imp(db, p.ws, "users", users([[ERASE.name, ERASE.email, ERASE.domain, ERASE.marker]]));
-    await imp(db, p.ws, "users", users([[ERASE.name, "mirela@newhome.example", "newhome.example", ""]]));
-    const moves = await detectChampionMoves(db, p.ws, { nowMs: NOW });
-    expect(moves.map((m: { personName: string }) => m.personName)).toEqual([ERASE.name]);
-    return p;
-  }
-
-  it("the workspace export holds champion_moves and founder_imports", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Given the erase_person and export paths Then they cover champion_moves and founder_imports rows (BP-23 re-test)"
-    const p = await rig();
-    const r = await exportWorkspace(db!, { ws: p.ws, signIn: FRESH, mode: "blob" });
-    if (!r.ok) throw new Error(r.code);
-    expect(r.files).toEqual(expect.arrayContaining(["champion_moves.csv", "founder_imports.csv"]));
-    const files = readZip(new Uint8Array(await r.blob.arrayBuffer()));
-    expect(files.get("champion_moves.csv")).toContain("newhome.example");
-  });
-
-  it("a person's export includes their champion moves and founder rows", async () => {
-    // @spec: docs/DECISIONS.md "Imported users, waitlist and champions are personal data, so they join export and erase_person (BP-23)"
-    const p = await rig();
-    const r = await exportPerson(db!, { ws: p.ws, personId: p.personId, signIn: FRESH });
-    if (!r.ok) throw new Error(r.code);
-    const all = [...readZip(r.bytes).values()].join("\n");
-    expect(all).toContain("newhome.example");
-    expect(all).toContain(ERASE.marker);
-  });
-
-  it("erasing the person removes them from champion_moves and the founder imports too", async () => {
-    // @spec: docs/spec/DATA_MODEL.md "Rows land as sources with provenance founder_input; personal data covered by export and erase_person"
-    const p = await rig();
-    const drive = namedDrive();
-    const keep = memoryBackend();
-    const backup = { takeAndVerify: async () => ({ verified: true, fileId: drive.put("backup-fresh.gtmb", "fresh dump") }) };
-    const logged = await logDsr(db!, owner(p.ws), { personId: p.personId, type: "delete", idempotencyId: key(), nowMs: T0 });
-    if (!logged.ok) throw new Error(logged.message);
-    const done = await completeDsr(db!, owner(p.ws), {
-      requestId: (logged.data as { id: string }).id,
-      signIn: FRESH,
-      drive: drive.transport,
-      keep,
-      backup,
-      idempotencyId: key(),
-      nowMs: T0 + 86_400_000,
-    });
-    expect(done.ok).toBe(true);
-    expect(await scanForPerson(db!)).toEqual([]);
-    expect(await count(db!, "select 1 from champion_moves where person_name = $1", [ERASE.name])).toBe(0);
   });
 });

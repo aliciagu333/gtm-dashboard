@@ -96,7 +96,7 @@ describe("BP-25 universe at scale (F-S2-17)", () => {
   it(
     "50,000 universe rows stay out of the Accounts list: a count and a paged search of 50, while watch and above are listed",
     async () => {
-      // @spec: prompts/BP-25-research-extras.md "Accounts lists watch and above, the universe is a count plus a paged search (50 per page)"
+      // @spec: prompts/BP-25-research-extras.md "Universe rows are light and stay out of the Accounts render (count plus 50-per-page search)"
       db = await openMemoryDb();
       const ctx = await seedWorkspace(db, "seed");
       await seedUniverse(db, ctx.ws, 50_000);
@@ -119,7 +119,7 @@ describe("BP-25 universe at scale (F-S2-17)", () => {
   );
 
   it("universe discovery stops at 80% of the daily cap and keeps the partial results", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Universe discovery stops at 80% of the daily cap and watch-list refresh and research at 100%"
+    // @spec: prompts/BP-25-research-extras.md "universe discovery stops at 80%, refresh and research at 100%, partial results kept"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await capUsd(db, ctx.ws, 1);
@@ -162,7 +162,7 @@ describe("BP-25 universe at scale (F-S2-17)", () => {
   });
 
   it("a registry outage stops the run with the reason, keeps what was found, and the next run carries on", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Be ambitious inside the scope: 50,000 companies, a registry outage"
+    // @spec: prompts/BP-25-research-extras.md "At 50,000 universe rows discovery stops at 80% and refresh at 100% of the cap"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const first = await runUniverseBuilder(db, { batchEstimateUsd: 0.01, fetchBatch: batches(10, 5, 0.01, { downAfter: 2 }).fetchBatch }, { ws: ctx.ws, nowMs: NOW, zone: ZONE });
@@ -184,7 +184,7 @@ describe("BP-25 watch-list refresher (F-S2-17, D582)", () => {
   });
 
   it("re-checks watch accounts oldest-checked first while the app is open, and nothing else", async () => {
-    // @spec: prompts/BP-25-research-extras.md "\"on schedule\" means oldest-checked-first runs while open and a bounded catch-up at the next open"
+    // @spec: prompts/BP-25-research-extras.md "oldest-checked-first, bounded catch-up at next open"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const three = await addWatch(db, ctx, "three.example", 3);
@@ -215,7 +215,7 @@ describe("BP-25 watch-list refresher (F-S2-17, D582)", () => {
   });
 
   it("keeps refreshing past 80% of the cap (only discovery stops there) and stops at 100%", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Universe discovery stops at 80% of the daily cap and watch-list refresh and research at 100%"
+    // @spec: prompts/BP-25-research-extras.md "universe discovery stops at 80%, refresh and research at 100%, partial results kept"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await capUsd(db, ctx.ws, 1);
@@ -263,7 +263,7 @@ describe("BP-25 queue capacity: never more than 4 weeks of sends (F-S2-17)", () 
 
 describe("BP-25 refresh cost report from the real ledger (F-S2-17, D581)", () => {
   it("prices a 2,000-account refresh from settled refresh runs, not the AGENTS token guesses", async () => {
-    // @spec: prompts/BP-25-research-extras.md "A cost report for refreshing 2,000 watch-list accounts, computed from BP-03d's real usage ledger (AGENTS §2 per-run costs are token guesses)"
+    // @spec: prompts/BP-25-research-extras.md "A cost report for refreshing 2,000 watch-list accounts, from BP-03d's real usage ledger"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await refreshRuns(db, ctx.ws, [0.003, 0.004, 0.005, 0.004]);
@@ -286,7 +286,7 @@ describe("BP-25 refresh cost report from the real ledger (F-S2-17, D581)", () =>
   });
 
   it("the report is shown before the watch list goes above 500, and 2,000 is the ceiling", async () => {
-    // @spec: prompts/BP-25-research-extras.md "shown before the founder raises the watch list above 500"
+    // @spec: prompts/BP-25-research-extras.md "shows before the watch list goes above 500"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     expect(WATCH_LIST_DEFAULT).toBe(500);
@@ -302,7 +302,7 @@ describe("BP-25 refresh cost report from the real ledger (F-S2-17, D581)", () =>
 
 describe("BP-25 source rate limits as settings (SCALE.settings, D581)", () => {
   it("the published maximums are Companies House 600 per 5 minutes and EDGAR 10 per second, and defaults sit at or below them", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Companies House 600 per 5 minutes and EDGAR 10 per second as the published maximums (ROADMAP)"
+    // @spec: prompts/BP-25-research-extras.md "Companies House 600 per 5 minutes and EDGAR 10 per second are the maximums"
     expect(PUBLISHED_LIMITS[CH_HOST].perMinute).toBe(120);
     expect(PUBLISHED_LIMITS[EDGAR_HOST].perMinute).toBe(600);
     db = await openMemoryDb();
@@ -312,7 +312,7 @@ describe("BP-25 source rate limits as settings (SCALE.settings, D581)", () => {
   });
 
   it("a value above the published maximum is refused; a lower one is saved with an audit row", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Given a rate-limit setting above the published maximum Then it is refused"
+    // @spec: prompts/BP-25-research-extras.md "A rate-limit setting above the published maximum is refused."
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     const over = await saveSourceLimit(db, ctx, { host: CH_HOST, perMinute: 121, idempotencyId: key() });
@@ -325,7 +325,7 @@ describe("BP-25 source rate limits as settings (SCALE.settings, D581)", () => {
   });
 
   it("the pacer spaces requests to a lower setting and refuses past the daily limit", async () => {
-    // @spec: prompts/BP-25-research-extras.md "Given a lower one Then BP-03b's client paces to it"
+    // @spec: prompts/BP-25-research-extras.md "a lower one is honoured by BP-03b's `perHostLimit`"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await saveSourceLimit(db, ctx, { host: EDGAR_HOST, perMinute: 2, perDay: 3, idempotencyId: key() });
@@ -345,7 +345,7 @@ describe("BP-25 source rate limits as settings (SCALE.settings, D581)", () => {
   });
 
   it("BP-03b's research client waits on the pacer before each fetch and reports a refusal as host_limit", async () => {
-    // @spec: prompts/BP-25-research-extras.md "stored in `source_limits` and read by BP-03b's client (`perHostLimit`)"
+    // @spec: prompts/BP-25-research-extras.md "a lower one is honoured by BP-03b's `perHostLimit`"
     db = await openMemoryDb();
     const ctx = await seedWorkspace(db, "seed");
     await saveSourceLimit(db, ctx, { host: EDGAR_HOST, perMinute: 2, perDay: 2, idempotencyId: key() });
