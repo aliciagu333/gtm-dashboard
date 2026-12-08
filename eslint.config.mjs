@@ -38,6 +38,12 @@ export default [
           selector: "NewExpression[callee.name='Date']",
           message: "Use now() from src/lib/clock (CC-25). new Date() is banned outside the clock module.",
         },
+        {
+          // UI-01 (BP-09): Next's redirect() throws to navigate; inside try its catch swallows it and
+          // the screen can claim a failure (or success) the database did not make.
+          selector: "TryStatement > BlockStatement.block CallExpression[callee.name='redirect']",
+          message: "redirect() inside try is swallowed by its catch (UI-01). Check the typed result, then navigate (router.push) after it.",
+        },
       ],
       "no-restricted-imports": [
         "error",

@@ -7,12 +7,12 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { excludedFiles, readExclusions, excludeMode } from "./ci-exclusions.mjs";
-import { passingBpsFromBuildLog } from "./checks/bug-presence.mjs";
+import { readPassingBps } from "./verify.mjs";
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-// D202/D499: tests/ci-exclusions.json applies to this rung too (a db test that needs an unmerged
-// provider's tables runs on main once that provider is passing; a quarantined flake is left out).
-const skip = new Set(excludedFiles({ exclusions: readExclusions(root), mode: excludeMode(), passingBps: passingBpsFromBuildLog(root), root }));
+// D202/D482: a tests/db file listed in tests/ci-exclusions.json (needsProvider until its provider
+// prompt is passing, or quarantine) is left out here too, as the vitest rungs and e2e already do.
+const skip = new Set(excludedFiles({ exclusions: readExclusions(root), mode: excludeMode(), passingBps: readPassingBps(), root }));
 const files = walk(path.join(root, "tests", "db"), { exts: [".test.mjs", ".test.ts"] }).filter(
   (f) => !skip.has(path.relative(root, f).split(path.sep).join("/")),
 );

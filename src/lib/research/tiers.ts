@@ -14,7 +14,7 @@ import type { Tier } from "./schemas";
 
 type Reader = Pick<PgClient, "query">;
 
-export const FRESH_TRIGGER_DAYS = 30;
+export const FRESH_TRIGGER_MAX_DAYS = 30;
 export const FRESH_REGULATION_DAYS = 90;
 export const TRIGGER_POSITION: Record<CompanyStage, number> = { pre_seed: 9, seed: 7, series_a_plus: 4 };
 
@@ -31,7 +31,7 @@ export function tierFor(i: TierInput): Tier {
   const met = Number.isFinite(i.met) ? Math.max(0, Math.min(10, Math.trunc(i.met))) : 0;
   if (!i.gatesPass || !i.requiredMet) return met >= 5 && met <= 6 && i.gatesPass ? "C" : "D";
   if (met >= 7) {
-    const limit = i.regulation ? FRESH_REGULATION_DAYS : FRESH_TRIGGER_DAYS;
+    const limit = i.regulation ? FRESH_REGULATION_DAYS : FRESH_TRIGGER_MAX_DAYS;
     const fresh = i.triggerAgeDays !== null && i.triggerAgeDays >= 0 && i.triggerAgeDays <= limit;
     return fresh ? "A" : "B";
   }
