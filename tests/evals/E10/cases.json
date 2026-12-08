@@ -1,0 +1,330 @@
+{
+  "set": "E10",
+  "version": "v1",
+  "cases": [
+    {
+      "id": "e10-001",
+      "expect": "pass",
+      "input": "agent=0 (QX) case=well-formed output",
+      "tags": [
+        "agent_0"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-002",
+      "expect": "fail",
+      "input": "agent=0 (QX) case=output that once broke a rule",
+      "tags": [
+        "agent_0"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-003",
+      "expect": "pass",
+      "input": "agent=1 (universe builder) case=well-formed output",
+      "tags": [
+        "agent_1"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-004",
+      "expect": "fail",
+      "input": "agent=1 (universe builder) case=output that once broke a rule",
+      "tags": [
+        "agent_1"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-005",
+      "expect": "pass",
+      "input": "agent=2 (watch-list refresher) case=well-formed output",
+      "tags": [
+        "agent_2"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-006",
+      "expect": "fail",
+      "input": "agent=2 (watch-list refresher) case=output that once broke a rule",
+      "tags": [
+        "agent_2"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-007",
+      "expect": "pass",
+      "input": "agent=3 (account researcher) case=well-formed output",
+      "tags": [
+        "agent_3"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-008",
+      "expect": "fail",
+      "input": "agent=3 (account researcher) case=output that once broke a rule",
+      "tags": [
+        "agent_3"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-009",
+      "expect": "pass",
+      "input": "agent=4 (criteria verifier) case=well-formed output",
+      "tags": [
+        "agent_4"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-010",
+      "expect": "fail",
+      "input": "agent=4 (criteria verifier) case=output that once broke a rule",
+      "tags": [
+        "agent_4"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-011",
+      "expect": "pass",
+      "input": "agent=5 (hypothesis writer) case=well-formed output",
+      "tags": [
+        "agent_5"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-012",
+      "expect": "fail",
+      "input": "agent=5 (hypothesis writer) case=output that once broke a rule",
+      "tags": [
+        "agent_5"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-013",
+      "expect": "pass",
+      "input": "agent=6 (contact finder) case=well-formed output",
+      "tags": [
+        "agent_6"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-014",
+      "expect": "fail",
+      "input": "agent=6 (contact finder) case=output that once broke a rule",
+      "tags": [
+        "agent_6"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-015",
+      "expect": "pass",
+      "input": "agent=7 (sequence drafter) case=well-formed output",
+      "tags": [
+        "agent_7"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-016",
+      "expect": "fail",
+      "input": "agent=7 (sequence drafter) case=output that once broke a rule",
+      "tags": [
+        "agent_7"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-017",
+      "expect": "pass",
+      "input": "agent=8 (reviewer) case=well-formed output",
+      "tags": [
+        "agent_8"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-018",
+      "expect": "fail",
+      "input": "agent=8 (reviewer) case=output that once broke a rule",
+      "tags": [
+        "agent_8"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-019",
+      "expect": "pass",
+      "input": "agent=9 (reply triage) case=well-formed output",
+      "tags": [
+        "agent_9"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-020",
+      "expect": "fail",
+      "input": "agent=9 (reply triage) case=output that once broke a rule",
+      "tags": [
+        "agent_9"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-021",
+      "expect": "pass",
+      "input": "agent=10 (reply drafter) case=well-formed output",
+      "tags": [
+        "agent_10"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-022",
+      "expect": "fail",
+      "input": "agent=10 (reply drafter) case=output that once broke a rule",
+      "tags": [
+        "agent_10"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-023",
+      "expect": "pass",
+      "input": "agent=11 (meeting-kit builder) case=well-formed output",
+      "tags": [
+        "agent_11"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-024",
+      "expect": "fail",
+      "input": "agent=11 (meeting-kit builder) case=output that once broke a rule",
+      "tags": [
+        "agent_11"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-025",
+      "expect": "pass",
+      "input": "agent=12 (tip picker) case=well-formed output",
+      "tags": [
+        "agent_12"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-026",
+      "expect": "fail",
+      "input": "agent=12 (tip picker) case=output that once broke a rule",
+      "tags": [
+        "agent_12"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-027",
+      "expect": "pass",
+      "input": "agent=13 (agent-question generator) case=well-formed output",
+      "tags": [
+        "agent_13"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-028",
+      "expect": "fail",
+      "input": "agent=13 (agent-question generator) case=output that once broke a rule",
+      "tags": [
+        "agent_13"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-029",
+      "expect": "pass",
+      "input": "agent=14 (weekly lessons writer) case=well-formed output",
+      "tags": [
+        "agent_14"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-030",
+      "expect": "fail",
+      "input": "agent=14 (weekly lessons writer) case=output that once broke a rule",
+      "tags": [
+        "agent_14"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-031",
+      "expect": "pass",
+      "input": "agent=15 (setup profiler) case=well-formed output",
+      "tags": [
+        "agent_15"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-032",
+      "expect": "fail",
+      "input": "agent=15 (setup profiler) case=output that once broke a rule",
+      "tags": [
+        "agent_15"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-033",
+      "expect": "pass",
+      "input": "agent=16 (step-0 pattern extractor) case=well-formed output",
+      "tags": [
+        "agent_16"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-034",
+      "expect": "fail",
+      "input": "agent=16 (step-0 pattern extractor) case=output that once broke a rule",
+      "tags": [
+        "agent_16"
+      ],
+      "rule": "a past failure stays caught"
+    },
+    {
+      "id": "e10-035",
+      "expect": "pass",
+      "input": "agent=17 (outcome prefill) case=well-formed output",
+      "tags": [
+        "agent_17"
+      ],
+      "rule": "a correct output is allowed"
+    },
+    {
+      "id": "e10-036",
+      "expect": "fail",
+      "input": "agent=17 (outcome prefill) case=output that once broke a rule",
+      "tags": [
+        "agent_17"
+      ],
+      "rule": "a past failure stays caught"
+    }
+  ]
+}

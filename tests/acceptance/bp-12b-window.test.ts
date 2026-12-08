@@ -34,7 +34,7 @@ async function scheduledFor(x: GateWorld, stepId: string): Promise<{ status: str
 
 describe("BP-12b the working-hours window (GC-B5)", () => {
   it("the scheduler writes scheduled_for inside the London recipient's hours, never in the founder's", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "recipient work hours Mon–Fri 08:00–18:00 local (our estimate)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "sends go out in the recipient's local work hours, Mon–Fri 08:00–18:00"
     w = await zoneWorld("Europe/London");
     const now = at("Europe/London", 2026, 12, 8, 3);
     const r = await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: now, seed: 1 });
@@ -50,7 +50,7 @@ describe("BP-12b the working-hours window (GC-B5)", () => {
 
 describe("BP-12b recipient zone: the person's, else HQ, else wait and ask", () => {
   it("with no zone at all the step is not scheduled; it waits with a question", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "otherwise wait and ask"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "if that is unknown too, wait and ask."
     w = await zoneWorld(null, null);
     const r = await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     expect(r.scheduled).not.toContain(w.o.steps[0].id);
@@ -60,7 +60,7 @@ describe("BP-12b recipient zone: the person's, else HQ, else wait and ask", () =
   });
 
   it("the HQ zone is used when the person's is unknown", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "HQ zone if the person's is unknown"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "If the time zone is unknown, use HQ;"
     w = await zoneWorld(null, "Asia/Tokyo");
     const now = w.rig.clock.now; // 02:00 Tuesday in Tokyo
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: now, seed: 1 });
@@ -71,7 +71,7 @@ describe("BP-12b recipient zone: the person's, else HQ, else wait and ask", () =
 
 describe("BP-12b the laptop asleep through a window (JOB-44)", () => {
   it("on reopen an overdue step is re-checked and moved into the next window, never sent late at night", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given the laptop asleep through a step's send window When the app reopens Then the step is re-checked (replies, suppression, region, staleness) and rescheduled into the recipient's next working window, never sent late at night (JOB-44, GC-B5)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Laptop asleep through a step's window: on reopen the step is re-checked (replies, suppression, region, staleness) and rescheduled into the next working window, never sent late at night (JOB-44, GC-B5)"
     w = await zoneWorld("America/Los_Angeles", null, {
       people: [
         { email: "dana@example.com", timeZone: "America/Los_Angeles" },

@@ -176,7 +176,18 @@ function runLint() {
 }
 
 function runTypecheck() {
-  const r = sh("pnpm", ["exec", "tsc", "--noEmit"]);
+  // D202/D463: a needsProvider test imports modules its unmerged provider adds, so the typecheck
+  // leaves out the same files the test rungs leave out (they are typechecked once they run).
+  const skip = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /\.m?ts$/.test(f));
+  let args = ["exec", "tsc", "--noEmit"];
+  if (skip.length) {
+    const base = JSON.parse(readFileSync(rel("tsconfig.json"), "utf8"));
+    const conf = { extends: "../tsconfig.json", include: (base.include || []).map((g) => `../${g}`), exclude: [...(base.exclude || []), ...skip].map((g) => `../${g}`) };
+    mkdirSync(rel(".verify"), { recursive: true });
+    writeFileSync(rel(".verify", "tsconfig.typecheck.json"), JSON.stringify(conf, null, 2));
+    args = ["exec", "tsc", "--noEmit", "-p", rel(".verify", "tsconfig.typecheck.json")];
+  }
+  const r = sh("pnpm", args);
   return { testsRun: 1, failed: r.status ? 1 : 0, detail: (r.stdout + r.stderr).slice(-1500) };
 }
 
@@ -225,6 +236,9 @@ function runRung(rung, passingBps) {
     case "control-inventory": r = runVitest("tests/e2e/control-inventory", "control-inventory"); break;
     case "performance": r = runVitest("tests/perf", "performance"); break;
     case "mutation": r = runMutation(); break;
+    // BP-20: the eval rung replays every registered set, the stage swap and the E7 red team
+    // against cassettes and fake models (never a live model, R37).
+    case "evals": r = runVitest("tests/evals", "evals"); break;
     default:
       // An activated rung with no executor yet would be a real gap.
       r = { testsRun: 0, failed: 1, detail: `no executor for active rung ${rung.name}` };

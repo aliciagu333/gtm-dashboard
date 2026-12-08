@@ -4,6 +4,7 @@
  * HQ's, else nobody guesses: the step waits and asks (AI-45, JOB-31 per D461).
  * Pure functions on epoch ms; local time comes from Intl only (no Date arithmetic on wall time).
  */
+import { zoneCity } from "@/lib/booking/time"; // "Europe/London" -> "London" (D463: one definition)
 
 export const WORK_HOURS = { start: 8, end: 18 } as const;
 export const DEFAULT_WEEKEND: readonly number[] = [0, 6];
@@ -134,11 +135,6 @@ export function recipientZone(i: { personZone: string | null | undefined; hqZone
   return { zone: null, ask: true };
 }
 
-/** City of a zone in plain words: "Europe/London" -> "London". */
-export function zoneCity(zone: string): string {
-  const last = zone.split("/").pop() ?? zone;
-  return last.replace(/_/g, " ");
-}
 
 /** "Tue 08:00 London time": the time as the recipient sees it, with their place named (UI-33). */
 export function formatSendTime(ms: number, zone: string): string {

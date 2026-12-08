@@ -17,17 +17,23 @@ end $fn$;
 
 alter table people add column time_zone text check (is_iana_zone(time_zone));
 alter table accounts add column hq_time_zone text check (is_iana_zone(hq_time_zone));
-alter table sequence_steps add column blocked_reason text check (blocked_reason is null or length(blocked_reason) <= 500);
-
--- True once any step of the account's sequences has gone out (email sent or LinkedIn marked sent).
-create function account_first_step_out(p_account uuid) returns boolean language sql stable as $fn$
-  select exists (select 1 from sequence_steps s join sequences q on q.id = s.sequence_id
-                  where q.account_id = p_account and s.status in ('sent','marked_sent'));
-$fn$;
-
-do $do$
+-- D463: sequences and sequence_steps come from BP-07 (v19-v21). A fresh database applies those
+-- first, so this part always runs once BP-07 is present; before BP-07 merges it is skipped (no
+-- sequences can exist then, and approved -> in_sequence stays refused by the placeholder guard).
+do $seq$
 declare d text; n text;
 begin
+  if to_regclass('public.sequence_steps') is null or to_regclass('public.sequences') is null then
+    return;
+  end if;
+  execute $q$ alter table sequence_steps add column blocked_reason text check (blocked_reason is null or length(blocked_reason) <= 500) $q$;
+
+  -- True once any step of the account's sequences has gone out (email sent or LinkedIn marked sent).
+  execute $q$ create function account_first_step_out(p_account uuid) returns boolean language sql stable as $fn$
+  select exists (select 1 from sequence_steps s join sequences q on q.id = s.sequence_id
+                  where q.account_id = p_account and s.status in ('sent','marked_sent'));
+$fn$ $q$;
+
   d := pg_get_functiondef('_account_transition_guard'::regproc);
   n := replace(d, $r$when old.status = 'approved' and new.status = 'in_sequence' then 'BP-12b (first step sent)'$r$, '');
   if n = d then raise exception 'BP-12b guard patch: the approved to in_sequence placeholder was not found'; end if;
@@ -41,17 +47,16 @@ begin
   later := case$r$);
   if n = d then raise exception 'BP-12b guard patch: the later-guards list was not found'; end if;
   execute n;
-end $do$;
-
--- Fires once: only an account still 'approved' moves, so later sends change nothing.
-create function _step_out_moves_account() returns trigger language plpgsql as $fn$
+  -- Fires once: only an account still 'approved' moves, so later sends change nothing.
+  execute $q$ create function _step_out_moves_account() returns trigger language plpgsql as $fn$
 begin
   update accounts a set status = 'in_sequence', status_reason = 'first step sent'
     from sequences q
    where q.id = new.sequence_id and a.id = q.account_id and a.status = 'approved';
   return new;
-end $fn$;
-create trigger sequence_steps_first_out after update of status on sequence_steps
+end $fn$ $q$;
+  execute $q$ create trigger sequence_steps_first_out after update of status on sequence_steps
   for each row when (new.status in ('sent','marked_sent') and old.status is distinct from new.status)
-  execute function _step_out_moves_account();
+  execute function _step_out_moves_account() $q$;
+end $seq$;
 `;

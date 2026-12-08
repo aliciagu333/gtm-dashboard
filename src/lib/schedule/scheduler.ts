@@ -71,26 +71,37 @@ const CANDIDATE_SQL = `
     left join people p on p.id = s.person_id
    where s.workspace_id = $1`;
 
+/** Every scheduler write goes through the shared write path (BR-3, D463): one transaction each. */
+async function sysWrite<R>(db: Db | PgClient, fn: (tx: PgClient) => Promise<R>): Promise<R> {
+  if ("writeOnce" in db) {
+    const a = new Uint8Array(8);
+    globalThis.crypto.getRandomValues(a);
+    const r = await db.writeOnce(`sched:${Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("")}`, fn);
+    return r.result as R;
+  }
+  return fn(db); // already inside a write transaction
+}
+
 async function setStep(db: Db | PgClient, stepId: string, status: string, o: { reason?: string | null; cancelReason?: string | null; atMs?: number | null; from?: readonly string[] } = {}): Promise<boolean> {
   const from = o.from ?? null;
-  const r = await db.query<{ id: string }>(
+  const r = await sysWrite(db, (tx) => tx.query<{ id: string }>(
     `update sequence_steps set status = $2,
             blocked_reason = case when $2 in ('blocked','failed_not_sent','send_unknown') then $3 else null end,
             cancel_reason = case when $2 = 'cancelled' then coalesce($4, cancel_reason) else cancel_reason end,
             scheduled_for = case when $5::double precision is null then scheduled_for else ${ts("$5")} end
       where id = $1 and ($6::text[] is null or status = any($6::text[])) returning id`,
     [stepId, status, o.reason ?? null, o.cancelReason ?? null, o.atMs ?? null, from],
-  );
+  ));
   return r.rows.length > 0;
 }
 
 /** Steps of an account that a stop cancels: never one already sent (GC-C1, GC-D3). */
 async function cancelAccount(db: Db, accountId: string, reason: string): Promise<number> {
-  const r = await db.query<{ id: string }>(
+  const r = await sysWrite(db, (tx) => tx.query<{ id: string }>(
     `update sequence_steps s set status = 'cancelled', cancel_reason = $2, blocked_reason = null
        from sequences q where q.id = s.sequence_id and q.account_id = $1 and s.status = any($3::text[]) returning s.id`,
     [accountId, reason, CANCELLABLE_STEP_STATUS],
-  );
+  ));
   return r.rows.length;
 }
 
@@ -223,19 +234,19 @@ export type TickDeps = { nowMs: number; drive?: DriveTransport };
 
 /** Later unsent steps of accounts with an unclear send wait as blocked (D460). */
 async function blockAfterUnknown(db: Db, ws: string): Promise<void> {
-  await db.query(
+  await sysWrite(db, (tx) => tx.query(
     `update sequence_steps s set status = 'blocked', blocked_reason = $2
        from sequences q
       where q.id = s.sequence_id and s.workspace_id = $1 and s.status in ('approved','scheduled')
         and exists (select 1 from sequence_steps u join sequences uq on uq.id = u.sequence_id
                      where uq.account_id = q.account_id and u.status = 'send_unknown')`,
     [ws, HOLD_REASONS.sendUnknown],
-  );
+  ));
 }
 
 /** Pause is read from the primary database at every tick (DB-47): due steps are held. */
 async function holdPaused(db: Db, ws: string, nowMs: number): Promise<number> {
-  const r = await db.query<{ id: string }>(
+  const r = await sysWrite(db, (tx) => tx.query<{ id: string }>(
     `update sequence_steps s set status = 'blocked', blocked_reason = $3
        from sequences q
       where q.id = s.sequence_id and s.workspace_id = $1 and s.status = 'scheduled' and s.scheduled_for <= ${ts("$2")}
@@ -245,7 +256,7 @@ async function holdPaused(db: Db, ws: string, nowMs: number): Promise<number> {
                   and m.paused_reason is not null))
       returning s.id`,
     [ws, nowMs, HOLD_REASONS.paused],
-  );
+  ));
   return r.rows.length;
 }
 
@@ -259,12 +270,12 @@ async function applyOutcome(db: Db, row: Candidate, out: StepSendResult, nowMs: 
   switch (out.result) {
     case "sent":
     case "already_sent":
-      await db.query(
+      await sysWrite(db, (tx) => tx.query(
         `update sequence_steps set status = 'sent', blocked_reason = null, sent_at = coalesce(sent_at, ${ts("$2")}),
                 provider_message_id = coalesce(provider_message_id, (select x.gmail_message_id from sends x where x.step_id = $1 and x.status = 'sent' limit 1))
           where id = $1 and status in ('scheduled','preflight','sending')`,
         [row.step_id, nowMs],
-      );
+      ));
       t.sent += 1;
       return;
     case "failed_not_sent":

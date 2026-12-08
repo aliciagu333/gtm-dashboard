@@ -9,7 +9,7 @@ import { MIN_GAP_MS, planSchedule } from "@/lib/schedule/scheduler";
 
 describe("BP-12b the working-hours window (GC-B5)", () => {
   it("a London recipient due at 03:00 London time is sent at or after 08:00 London time on a weekday", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given a London recipient due at 03:00 London time Then it is sent at or after 08:00 London time on a weekday (GC-B5)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A London recipient due at 03:00 London time is sent at or after 08:00 London time on a weekday (GC-B5)."
     expect(WORK_HOURS).toEqual({ start: 8, end: 18 });
     const due = at("Europe/London", 2026, 12, 8, 3); // Tuesday 03:00
     const t = nextWindowStart(due, "Europe/London");
@@ -22,7 +22,7 @@ describe("BP-12b the working-hours window (GC-B5)", () => {
   });
 
   it("a half-hour-offset zone and a DST weekend still land inside local 08:00–18:00", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "DST weekends, a recipient in a half-hour-offset zone"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Property test: 50 random approvals across time zones, 10,000 schedules across DST changes never break a window rule (JOB-33)."
     const kolkata = nextWindowStart(at("Asia/Kolkata", 2026, 12, 8, 7, 45), "Asia/Kolkata");
     expect(local(kolkata, "Asia/Kolkata")).toMatchObject({ h: 8, mi: 0 });
     // US spring-forward Sunday 2026-03-08: Monday's 08:00 is still 08:00 local.
@@ -34,7 +34,7 @@ describe("BP-12b the working-hours window (GC-B5)", () => {
   });
 
   it("a Fri–Sat weekend country never gets a Friday send (JOB-32)", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "weekends and holidays defined"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "holiday calendars beyond Mon–Fri (weekends are Sat/Sun)"
     expect(weekendFor("SA")).toEqual([5, 6]);
     expect(weekendFor(null)).toEqual([0, 6]);
     const thu = at("Asia/Riyadh", 2026, 12, 10, 19); // Thursday evening
@@ -43,7 +43,7 @@ describe("BP-12b the working-hours window (GC-B5)", () => {
   });
 
   it("only IANA zones are accepted", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "recipient zone from a sourced fact or HQ, never guessed"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "The time zone comes from a sourced fact or HQ, never guessed by the AI (AI-45);"
     for (const z of ["Europe/London", "America/St_Johns", "Australia/Lord_Howe"]) expect({ z, ok: validZone(z) }).toEqual({ z, ok: true });
     for (const z of ["PST", "Mars/Base", "", "+05:30", "GMT+1 "]) expect({ z, ok: validZone(z) }).toEqual({ z, ok: false });
   });
@@ -51,7 +51,7 @@ describe("BP-12b the working-hours window (GC-B5)", () => {
 
 describe("BP-12b recipient zone: the person's, else HQ, else wait and ask", () => {
   it("person zone first, then HQ, then ask (never the founder's zone)", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "HQ zone if the person's is unknown, otherwise wait and ask"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "if that is unknown too, wait and ask."
     expect(recipientZone({ personZone: "Europe/London", hqZone: "America/New_York" })).toEqual({ zone: "Europe/London", source: "person" });
     expect(recipientZone({ personZone: null, hqZone: "America/New_York" })).toEqual({ zone: "America/New_York", source: "hq" });
     expect(recipientZone({ personZone: null, hqZone: null })).toEqual({ zone: null, ask: true });
@@ -64,7 +64,7 @@ describe("BP-12b spacing property across DST (JOB-33)", () => {
     "10,000 schedules of 50 random approvals across time zones and 2026–2027 DST changes: every send is in its window, spaced, and under the cap",
     { timeout: 180_000 },
     () => {
-      // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given 50 random approvals across time zones When the property test runs 10,000 schedules across DST changes Then no window rule is ever broken (JOB-33)"
+      // @spec: prompts/BP-12b-scheduler-sequences-pause.md "50 random approvals across time zones, 10,000 schedules across DST changes never break a window rule (JOB-33)."
       const start = Date.UTC(2026, 0, 1);
       const span = Date.UTC(2027, 11, 31) - start;
       fc.assert(

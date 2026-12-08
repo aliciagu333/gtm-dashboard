@@ -10,7 +10,7 @@
   "tier2Patterns": [
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
   ],
-  "generatedFor": "BP-12b",
+  "generatedFor": "BP-05b",
   "controls": [
     {
       "id": "SHELL.rail.today",
@@ -712,6 +712,93 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "SIGNIN.domain",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DATA.where",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.booked",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.suggest.accept",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.unmatched.link",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.capture.test",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.link.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.health.fix",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.link.open",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.link.skip",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.link.done",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     },
     {
       "id": "SEND.pause.workspace",

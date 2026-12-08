@@ -48,7 +48,7 @@ function bodyOf(raw: string): string {
 
 describe("BP-12b the final message (EM-07, EM-08, EM-13)", () => {
   it("carries our Message-ID, X-GTM-Id, List-Unsubscribe mailto, one recipient and the footer in the text", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Final message builder: MIME, headers (List-Unsubscribe mailto and the footer line from BP-11, our Message-ID and X-GTM-Id from BP-03e), footer in the text part, threading."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Final message builder (MIME, headers, footer, threading) using BP-11's footer and opt-out line and BP-03e's Message-ID and X-GTM-Id."
     const m = buildFinalMessage(base);
     expect(m.ok).toBe(true);
     if (!m.ok) return;
@@ -66,7 +66,7 @@ describe("BP-12b the final message (EM-07, EM-08, EM-13)", () => {
   });
 
   it("refuses a second recipient or a header-injection attempt", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "has exactly one recipient"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "one recipient"
     expect(buildFinalMessage({ ...base, to: "dana@example.com, lee@example.com" })).toMatchObject({ ok: false, code: "BAD_RECIPIENT" });
     expect(buildFinalMessage({ ...base, to: "dana@example.com\r\nBcc: x@evil.example" })).toMatchObject({ ok: false, code: "BAD_RECIPIENT" });
   });
@@ -74,7 +74,7 @@ describe("BP-12b the final message (EM-07, EM-08, EM-13)", () => {
 
 describe("BP-12b the footer stays before any quoted text (EM-65)", () => {
   it("with quoted text, the footer and opt-out line come before the quote", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "keeps the footer in the plain-text part before any quoted text"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "carries List-Unsubscribe mailto and the footer in the plain-text part"
     const m = buildFinalMessage({ ...base, quoted: "On Mon, Dana wrote:\n> Tell me more" });
     expect(m.ok).toBe(true);
     if (!m.ok) return;
@@ -84,7 +84,7 @@ describe("BP-12b the footer stays before any quoted text (EM-65)", () => {
   });
 
   it("a signature or manual edit that removes the footer is blocked before hand-off", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given a signature or manual edit that removes the footer Then the message is blocked before hand-off (EM-65)."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A signature or manual edit that removes the footer blocks the message before hand-off (EM-65)."
     w = await zoneWorld("America/Los_Angeles");
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     // The Owner's edit replaces the legal identity's postal address with nothing: no footer can be built.
@@ -100,7 +100,7 @@ describe("BP-12b the footer stays before any quoted text (EM-65)", () => {
 
 describe("BP-12b follow-ups thread on the same mailbox (EM-60)", () => {
   it("step 2 carries In-Reply-To and References to step 1's Message-ID, the same thread and the same subject", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given a follow-up Then it carries In-Reply-To and References to the first email's Message-ID on the same mailbox and keeps its subject (EM-60)."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A follow-up carries In-Reply-To and References to the first email's Message-ID on the same mailbox and keeps its subject (EM-60)."
     w = await zoneWorld("America/Los_Angeles");
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     await w.rig.db.raw.query("update sequence_steps set status = 'scheduled', scheduled_for = to_timestamp($2::double precision / 1000) where id = $1", [w.o.steps[0].id, w.rig.clock.now]);
@@ -129,7 +129,7 @@ describe("BP-12b follow-ups thread on the same mailbox (EM-60)", () => {
   });
 
   it("a long thread keeps References to at most 21 ids", () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "the final message is valid (base64url, CRLF, line and header limits, size)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "The built message is valid (base64url, CRLF, line and header limits, one recipient)"
     const refs = Array.from({ length: 30 }, (_, i) => `<r${i}.gtm@example.com>`);
     const m = buildFinalMessage({ ...base, inReplyTo: refs[29], references: refs });
     expect(MAX_REFERENCES).toBe(21);

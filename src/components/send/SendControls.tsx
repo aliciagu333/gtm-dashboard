@@ -54,6 +54,9 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
   const refresh = useCallback(async () => {
     const db = getDb();
     if (!db) return;
+    // D463: sequences come from BP-07; until its tables exist there is nothing to schedule or show.
+    const built = await db.query<{ t: string | null }>("select to_regclass('public.sequence_steps')::text as t");
+    if (!built.rows[0]?.t) return;
     const c = await import("@/lib/send/controls");
     const ws = getWs();
     const strip = await c.statusStrip(db, { ws, nowMs: nowMs(), operator: getOperator() });

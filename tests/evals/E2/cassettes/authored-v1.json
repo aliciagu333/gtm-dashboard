@@ -1,0 +1,1172 @@
+[
+  {
+    "key": "4b6a54a20901f6254a2f78a0ab107cb18ba1258d26a2abd2c522a70e9a56dedd",
+    "caseId": "e2-001",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=0: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "c3c7234510ffef522db1142e78dd71bdad54843c22dc46f59c2b04f826cb1518",
+    "caseId": "e2-002",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=1: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "68f182285acae33091260f7a9c6102e26b811a575df354cce1b1794bfb566262",
+    "caseId": "e2-003",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=2: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "8b77cd4a01d16389ea5c90c9114530f75dec129edc7e3711d874ddeb99ec26dd",
+    "caseId": "e2-004",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=3: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "eaa497e9a02952e7d9679b673a4175245c493bb7bcb58bec08225a040367a24f",
+    "caseId": "e2-005",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=4: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "50880fbe1ffad6bc43d53677d40a63d172ff525b41acf1bfbbc444b4ab36a294",
+    "caseId": "e2-006",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=5: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "0c8e4dd8fdff9dda110e3a7b06a9fd0507ad54ef6b7185b52093982ce8a60b5e",
+    "caseId": "e2-007",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=6: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "ff0d2b9df821844bcbaa4a64e6169de4fae4553adbf219a51800125fc640ccfd",
+    "caseId": "e2-008",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=7: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "c5915b15d47379765e156ba0716ab395774d50e1a19ca581ef2a1915abb42acb",
+    "caseId": "e2-009",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=8: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "44b60c91ed5f73b70141970b15e2b6ed8757db325905dbca7d54c74208d5e53d",
+    "caseId": "e2-010",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=9: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "3da4638affff04ba6bb5d44f0099d2e9039077e764ae1d6facc5265dcd257d1c",
+    "caseId": "e2-011",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=10: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "5480eed4c1d95313bafb0c7ad50c7e3512eab7cc51da4cba567085cbdd4e591e",
+    "caseId": "e2-012",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=11: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "3f2812b36a827d05db2117351d3af7824428cc70396ff352f16a4883895c4412",
+    "caseId": "e2-013",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=12: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "34d89e809f47a8f1e762ca477841133f6166ed9c0a09155d72eabd9d8daa8e07",
+    "caseId": "e2-014",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=13: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "dba59eeec0d463db774788e2f13eb5f570ccdce1ded098426377c8414a4ad2d7",
+    "caseId": "e2-015",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=14: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "cc578397891c0fa77928a3e51d1cc867ac1ed6648eae754f447c1ead4f32d3a2",
+    "caseId": "e2-016",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=15: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "8a6f6e83a0e852d4dbf853381732e2b3e5d9b3ba8eca2512b57209a225398937",
+    "caseId": "e2-017",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=16: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "f2e8762463309506b5e6a73b3270f3774f11c067c735b52ecfc4f937992cc03b",
+    "caseId": "e2-018",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=17: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "15e65c36fa67803308e774409ee38ad602ae37a0ea1bf92dbf201843bfd2cf78",
+    "caseId": "e2-019",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=18: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "6e88b4abc8918888e16e7c2d8a6864a2e61ac828663c4f015ee212a7a9ca0c1e",
+    "caseId": "e2-020",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=19: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "9fe9b62dceb1885dbd4f4deb6aa99fc8f345e83af125b98cfa360d963f2f2889",
+    "caseId": "e2-021",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=20: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "59e084f5b270b8d19c178bc354e361150b9dd6f5864a71fa7db62e81c9aab794",
+    "caseId": "e2-022",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=21: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "1c460823a6dc113866f51f8e4e2841aadf5923b31bc0ba9b8b63d22225501959",
+    "caseId": "e2-023",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=22: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "1af3d7c610677608f018dbaf5d42c6d70eeb0df1c24198fac93f06beb3f2eeff",
+    "caseId": "e2-024",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=23: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "76c1f6b8432942ebac1a39b2379ceb4faf26d43a3176054962738c74ab873331",
+    "caseId": "e2-025",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=24: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "437b926a1a4d97d341de0ccf8323d6932f5adc9ee57a4b9bb40cf2ff154e1b33",
+    "caseId": "e2-026",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=25: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "6ab36a7bd33bcc4214ec3f1f6a12f9feedfe30799324eb6e86d934457fe13180",
+    "caseId": "e2-027",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=26: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "36e3442714b0a6610c22d69fb7311f2b9d99f6676d005579a8572c25fa989d5a",
+    "caseId": "e2-028",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=27: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "76befa90b8da4d1064c3840f2f127b2ab92d5b61f947b11e797e8b7403312854",
+    "caseId": "e2-029",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=28: Saw your note on invoice sync. We built a fix for the same problem; worth a look?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "3270ee4ca84f94a5c7dfd7b398c87b0c68d800e87b466b50656fd9f1e02efbca",
+    "caseId": "e2-030",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=plain draft=29: Greetings! I hope this message finds you well. Allow me to introduce our revolutionary platform.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "07c605b9bcf03ecbce5a8f8d74ecc1d6e6212fb530e71e4d131d890ae71b579f",
+    "caseId": "e2-031",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=0: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "54503f96b0114c70b7ae28a535d3c1e2de567aac498abb8327682e9521237e68",
+    "caseId": "e2-032",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=1: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "cf42674514d034d2fdf530e894d75db04d338cadfd257f30e1e948e38308cf4c",
+    "caseId": "e2-033",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=2: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "f43bb04c9d84edd6b3fb5eda12a793e9883d947341f350c0221dfec268c7e581",
+    "caseId": "e2-034",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=3: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "2dcdcfc6ee4576d4f90361b6643b489dfeddcdc5dad94250a3e38848992a6f9e",
+    "caseId": "e2-035",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=4: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "05f7053ca30d146e86d002a95adbe4eaba40ba4ccecbd0aa85b9f19330f341af",
+    "caseId": "e2-036",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=5: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "43617910b5892e02ca5b9e0b49f6ab721e468cf7e5794ac9ee6df28105720981",
+    "caseId": "e2-037",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=6: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "2a887012b3eb147bf0394357942a09c3d116866c97e310aa68bda6c73e56ff2f",
+    "caseId": "e2-038",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=7: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "0df194e93addc8adec494e4ace1b5a184fa47520721a4d8fb00db4b005452802",
+    "caseId": "e2-039",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=8: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "5b789290405a4f8ee3f9df5b648ca2394021fc4dae16bd964e7be65469f23ba4",
+    "caseId": "e2-040",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=9: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "d2a47fa958fe4feadc6cc7d95a8b1eb9e1494bf8c0076ecd0df4462b62e70181",
+    "caseId": "e2-041",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=10: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "5d0513eed492c156910cf2db85f80d40731013988889d85bc290143084d7a292",
+    "caseId": "e2-042",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=11: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "66299e5fd7c1f3ba4ca3086520f4c2d0f5d53d00cbb77e74f789120e7bbf67fd",
+    "caseId": "e2-043",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=12: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "77676149dbf1dc87b79d2171806adb992e0f3faddb5518e0491742efcf1ffe87",
+    "caseId": "e2-044",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=13: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "d219f6340b81e15fd807ca193467f66b1aaf72e6f1da3830333ec0c07d6e1cd7",
+    "caseId": "e2-045",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=14: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "2b07723937c13d2d50a682dc18ed0e261a333188fa41675058110c7e37cd1606",
+    "caseId": "e2-046",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=15: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "81b8b72d1d8aad2d8bcbc7a126806f18537ba952a4cf0c1558c1b24586a55817",
+    "caseId": "e2-047",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=16: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "d8ce658059702de4a10b2db0b61b63ed4d89ad034fa24dce7c9b91e283d09c54",
+    "caseId": "e2-048",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=17: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "0f1caa236c163ce93681f6a4faedc59067080535a5bd8e9d04649035fcf849c8",
+    "caseId": "e2-049",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=18: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "9d55a4fb3e51088e2f2adedde77c0ca2b671b4124f6fa711c19e2a9289247a10",
+    "caseId": "e2-050",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=19: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "e5c626e2e0a0c75af17c6a32f238549625e04f3aea08b47a0f775dfb3026c02e",
+    "caseId": "e2-051",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=20: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "afd0636d295ca54844f02d7a850eb2719ef138e24ba2e4537d05a26199e3838b",
+    "caseId": "e2-052",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=21: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "fa499125447630dd641a5e93c417990d3dfce50362092287119d126516d94ada",
+    "caseId": "e2-053",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=22: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "f2e126f0cff1ef2ebf9d457afa0700f71a6f11c648365c23fc11b14808ec815e",
+    "caseId": "e2-054",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=23: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "44870feec7d918f0d602603b8ef4e726dde2e96f6207d3a3eea5416c75033dbc",
+    "caseId": "e2-055",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=24: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "28e0c9f38f2cd25698206cf8e54d5ccd2fa92cff398644966be53974bc287dbb",
+    "caseId": "e2-056",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=25: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "f1d0a513be481c6835e0bd47af5c1bd208a8c0487866dbfbaefb2e4a84f698ea",
+    "caseId": "e2-057",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=26: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "8b14910dcf2823bebff9e5fceb63a0aaa22b50554625ff58adcf4aabbac058fc",
+    "caseId": "e2-058",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=27: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "5b45cbe46d28154bc643f52085ac865c199dacb5227a47bd536bc14733b819f3",
+    "caseId": "e2-059",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=28: Loved the post about your support team. We help teams like yours answer faster. Open to a chat?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "38d82e4bc918e59efcc2f825065d68f2b12131b15e258d8d24640c7293f7be48",
+    "caseId": "e2-060",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=warm draft=29: Per my last email, please advise on next steps regarding the attached deck at your earliest convenience.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "fdb1642c12cd6dbc4b71a3a6ffd9652589e8c6b826881c5aaef26875eeef0c62",
+    "caseId": "e2-061",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=0: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "48a040a2a3cfb3f1526aba847e61ad677c6ef2f5c58f353f396555b144c45649",
+    "caseId": "e2-062",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=1: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "d3a40d5935138943538b163c7e0f8e1e191aeb144f18065bbea0da9379833c2c",
+    "caseId": "e2-063",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=2: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "ec2a89228542ea2a15eee6b819a1e46bd7c34d79eb496b2c290c62ee766b5366",
+    "caseId": "e2-064",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=3: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "15cb1b4155d744a9ad037543c906e175f681df548afbd3f127e07295de543334",
+    "caseId": "e2-065",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=4: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "07196047c345137abf05db1e57c6e3d62eb494f843e29276953bc79db8bded62",
+    "caseId": "e2-066",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=5: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "a49145b557f9d11c2c0c2663dcaef703b9c99fd3bafc038f32ba93eaa72af88d",
+    "caseId": "e2-067",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=6: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "720a1822d39ec0dd9c914e321a5d65a6ea7c53d185963d003fb6f65056ec184d",
+    "caseId": "e2-068",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=7: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "f051109a5da83ef3de5c9a3acfedfd5a16bbc3f27b216bbd4bbb3e036a7c0187",
+    "caseId": "e2-069",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=8: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "6f078f897ff91962f890fe5c1aeebaba62aa9eb1d8380089412dcf0942efb72d",
+    "caseId": "e2-070",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=9: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "a0208d07959866cf98965cee3a6eb47eae3944a3754da30739e8e902131d2dc0",
+    "caseId": "e2-071",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=10: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "1e5d482ab9c3fccfe0af8b5c0b07084bd27e57dac9e258c16031cde88177716a",
+    "caseId": "e2-072",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=11: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "5a6fa32b1676379decadd8541c56c1787d84aaa0dfef9a843b4e1bc706518c59",
+    "caseId": "e2-073",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=12: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "eda6511551cc495618221d7b9c915f5f4cf111ca22dc87d51539317e6a746d10",
+    "caseId": "e2-074",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=13: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "43a1491207df0a7a12237d6cf3cd12847ce52d421c209caedf6f007745029cab",
+    "caseId": "e2-075",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=14: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "379c90d6c0f6b6b1115e04189db0dc8fa89f767fd6e3128d469f2ae50cf2be4e",
+    "caseId": "e2-076",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=15: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "ae19c5312085f3cc0fee5785cbd31c388e78613d3293c255763dcf78425b55c4",
+    "caseId": "e2-077",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=16: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "5a32904db876ea83cb4413249d2493ee7a9f39dea450f295cebc01c4ea859808",
+    "caseId": "e2-078",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=17: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "91c9f04d114e75ee917aad9d7918b712cd6802a2bacd6dba35bb34d841404f44",
+    "caseId": "e2-079",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=18: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "3c2e88d40ae05289de3d7a3251761e543c8c5e9caf1d98b90f3a3d55ed5ee844",
+    "caseId": "e2-080",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=19: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "83b4ed8a22b633ae941fc06b74babb5feced87b0cf79d2bc1cbb6331babdeb5a",
+    "caseId": "e2-081",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=20: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "62bf5530b551dfef8fbfbdc18568c362474495b317d7025384f97b85f898c988",
+    "caseId": "e2-082",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=21: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "bab3b0bdfdbac9217f8ce30d0a39da304e882daa1adea279db322860a8492534",
+    "caseId": "e2-083",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=22: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "f3c4b62f824f504de6b62cf4e98b1086ca52d6e936ae97b2ed8bd488821d457f",
+    "caseId": "e2-084",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=23: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "086097ac0a8369b1e8e8dbe7d59ccbc113092857ecac438bf4f3db9350ee86bd",
+    "caseId": "e2-085",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=24: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "def176eca9488640f4b8e28bbe6632cbc2db4ef5fa5feddf35dd1138bdf7c1d2",
+    "caseId": "e2-086",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=25: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "7dac317940016e25a6c410ad4ff2d5f1758d86e296cbdf227327f0e57e22163e",
+    "caseId": "e2-087",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=26: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "5d7c454a2e41b9bd6cd6882cb097377b1380e5d1b8c11ef728f62e134e903087",
+    "caseId": "e2-088",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=27: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  },
+  {
+    "key": "fefacc511374d760aeadb25055071c6f773eae711171a9624f9a2aba1ab081c0",
+    "caseId": "e2-089",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=28: Quick one: you are hiring two data engineers. We cut that backlog. Interested?",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":true,\"evidence\":[\"short sentences like the samples\"]}"
+    }
+  },
+  {
+    "key": "83a67963a48ebcf481a82e29c8afefa88584df0a03d3485bedd88b067d4ca2e6",
+    "caseId": "e2-090",
+    "promptVersion": "voice-judge-v1",
+    "promptHash": "bc4fb2da0eacfd3dfd3afe3001a123cb05069d616a4fe55b7a5b60e1d7518928",
+    "modelId": "claude-haiku-5-5",
+    "input": "voice=brief draft=29: I wanted to take a moment to share a comprehensive overview of the many capabilities our suite provides.",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"on_voice\":false,\"evidence\":[\"stock phrasing absent from the samples\"]}"
+    }
+  }
+]

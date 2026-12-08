@@ -2,6 +2,10 @@
   "comment": "D202. needsProvider: a test file that needs an unmerged prompt; skipped on every pull request, runs on main once the provider prompt is passing. quarantine: a flaky NON-Tier-1 test with the number of an open issue labeled quarantine; skipped everywhere until the issue closes. Tier 1 tests can never be quarantined. See docs/BUILD_CHANGES_LOG.md.",
   "needsProvider": [
     {
+      "file": "tests/acceptance/bp-16-steps.test.ts",
+      "provider": "BP-07"
+    },
+    {
       "file": "tests/acceptance/bp-12b-message.test.ts",
       "provider": "BP-12a"
     },
@@ -132,12 +136,23 @@
     {
       "file": "tests/e2e/bp-12b-sending.spec.ts",
       "provider": "BP-12a"
+    },
+    {
+      "file": "tests/support/seams.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/support/outreach.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/support/gate.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/support/sched.ts",
+      "provider": "BP-12a"
     }
   ],
-  "quarantine": [
-    {
-      "file": "tests/e2e/bp-05b-accounts-estimate-axe.spec.ts",
-      "issue": 105
-    }
-  ]
+  "quarantine": []
 }

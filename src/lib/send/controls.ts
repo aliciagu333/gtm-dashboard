@@ -64,7 +64,7 @@ export async function resumeWorkspace(db: Db, ctx: ActionContext, i: PauseInput)
   return r;
 }
 
-export async function pauseMailbox(db: Db, ctx: ActionContext, i: PauseInput & { mailboxId: string }): Promise<ActionResult<{ mailboxId: string }>> {
+export async function pauseMailboxSending(db: Db, ctx: ActionContext, i: PauseInput & { mailboxId: string }): Promise<ActionResult<{ mailboxId: string }>> {
   return runAction(db, ctx, {
     name: "send.pause",
     idempotencyId: i.idempotencyId,

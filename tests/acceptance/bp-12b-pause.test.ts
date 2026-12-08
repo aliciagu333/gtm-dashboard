@@ -19,7 +19,7 @@ import { snapshot, reopen, type Db } from "../support/db";
 import { memoryDrive } from "../support/backup";
 import { ownerCtx, idem, auditCount, stepStatus } from "../support/outreach";
 import { scheduleApproved, runSchedulerTick } from "@/lib/schedule/scheduler";
-import { pauseWorkspace, resumeWorkspace, pauseMailbox, statusStrip, whatSendsNext } from "@/lib/send/controls";
+import { pauseWorkspace, resumeWorkspace, pauseMailboxSending as pauseMailbox, statusStrip, whatSendsNext } from "@/lib/send/controls"; // D463: renamed (dup-exports)
 import { pauseFromOtherDevice, applyPauseFile, PAUSE_POLL_MS } from "@/lib/send/pause-file";
 
 let w: GateWorld | null = null;
@@ -56,7 +56,7 @@ async function runMinute(x: GateWorld, extra: Record<string, unknown> = {}): Pro
 describe("BP-12b kill switch at every level (GC-I2)", () => {
   for (const level of ["operator", "workspace", "mailbox"] as const) {
     it(`10 sends scheduled, kill switch at ${level} level: 0 sends in the next minute`, async () => {
-      // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given 10 sends scheduled When the kill switch is set at operator, workspace or mailbox level Then 0 sends happen in the next minute (GC-I2)."
+      // @spec: prompts/BP-12b-scheduler-sequences-pause.md "10 sends scheduled, kill switch set at operator, workspace or mailbox level: 0 sends in the next minute (GC-I2)."
       w = await tenDue();
       if (level === "workspace") await w.rig.db.raw.query("update workspaces set paused_at = now(), paused_reason = 'kill'");
       if (level === "mailbox") await w.rig.db.raw.query("update mailboxes set paused_reason = 'kill'");
@@ -66,7 +66,7 @@ describe("BP-12b kill switch at every level (GC-I2)", () => {
   }
 
   it("without a kill switch the same 10 go out one at a time", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "one at a time"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "one email at a time"
     w = await tenDue();
     await runMinute(w);
     expect(w.rig.fake.sendCount()).toBe(10);
@@ -75,7 +75,7 @@ describe("BP-12b kill switch at every level (GC-I2)", () => {
 
 describe("BP-12b pause (F-S4-10, DB-47, UI-54)", () => {
   it("a step due in 30 seconds does not send after Pause, and the strip says Paused, never Sending", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given a step due in 30 seconds When the Owner presses \"Pause sending\" Then it does not send, and within 1 minute every screen shows Paused, never \"Sending\" (F-S4-10)."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A step due in 30 seconds and the Owner presses \"Pause sending\": it does not send, and within 1 minute every screen shows Paused, never \"Sending\" (F-S4-10)."
     w = await zoneWorld("America/Los_Angeles");
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     await w.rig.db.raw.query("update sequence_steps set status = 'scheduled', scheduled_for = to_timestamp($2::double precision / 1000) where id = $1", [w.o.steps[0].id, w.rig.clock.now + 30_000]);
@@ -96,7 +96,7 @@ describe("BP-12b pause (F-S4-10, DB-47, UI-54)", () => {
   });
 
   it("resume after a person's pause sends again; a health pause refuses resume with the checklist reason", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Health pause: \"Only {Owner} can resume, after the checklist\""
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "health pause: \"Only {Owner} can resume, after the checklist\""
     w = await zoneWorld("America/Los_Angeles");
     const ctx = await ownerCtx(w.rig.db);
     await pauseWorkspace(w.rig.db, ctx, { idempotencyId: idem("pause"), nowMs: w.rig.clock.now });
@@ -110,7 +110,7 @@ describe("BP-12b pause (F-S4-10, DB-47, UI-54)", () => {
   });
 
   it("pausing one mailbox stops its steps and records the reason", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Pause (F-S4-10) for the workspace and each mailbox, effective within 1 minute"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Pause for the workspace and each mailbox (effective within 1 minute)"
     w = await zoneWorld("America/Los_Angeles");
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     await w.rig.db.raw.query("update sequence_steps set status = 'scheduled', scheduled_for = to_timestamp($2::double precision / 1000) where id = $1", [w.o.steps[0].id, w.rig.clock.now]);
@@ -125,7 +125,7 @@ describe("BP-12b pause (F-S4-10, DB-47, UI-54)", () => {
 
 describe("BP-12b pause from a device without the sending lock (D460, DB-114)", () => {
   it("device B presses Pause; device A stops within 1 minute; neither shows Sending", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given two devices where device B holds no sending lock When the Owner presses \"Pause sending\" on B Then device A stops sending within 1 minute and neither device shows \"Sending\" (F-S4-10, DB-114)."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Two devices, B without the sending lock: \"Pause sending\" on B makes A stop within 1 minute and neither shows \"Sending\" (F-S4-10, DB-114)."
     w = await tenDue();
     const drive = memoryDrive();
     other = await reopen(await snapshot(w.rig.db));
@@ -148,7 +148,7 @@ describe("BP-12b pause from a device without the sending lock (D460, DB-114)", (
   });
 
   it("the sending device applies the file on its 30-second read even with nothing due", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "the sending device re-reads that file every 30 seconds and before every send, applies it, and only it clears it"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "the sending device re-reads it every 30 s and before every send, applies it, and only it clears it."
     w = await zoneWorld("America/Los_Angeles");
     const drive = memoryDrive();
     other = await reopen(await snapshot(w.rig.db));
@@ -185,7 +185,7 @@ describe("BP-12b status strip and What sends next", () => {
   });
 
   it("with the operator flag off, the strip says the operator stopped sending", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Every open app shows \"Sending stopped by the operator\" at its next session check"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "workspace and mailbox level; it is checked in"
     w = await zoneWorld("America/Los_Angeles");
     const s = await statusStrip(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, operator: OPERATOR_OFF(w.rig.clock.now) });
     expect(s.state).toBe("stopped");
@@ -193,7 +193,7 @@ describe("BP-12b status strip and What sends next", () => {
   });
 
   it("nothing scheduled: What sends next is empty, blocked items carry reasons", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Next sends with time, person and mailbox; blocked items with reasons"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "SEND.next.view (next sends with time, person, mailbox; blocked items with reasons)"
     w = await zoneWorld(null, null);
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     const n = await whatSendsNext(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now });

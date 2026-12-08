@@ -37,7 +37,7 @@ async function scheduledWorld(): Promise<GateWorld> {
 
 describe("BP-12b the tick sends what is due through the gate", () => {
   it("a due step is sent; a step not yet due is left alone", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Every email goes out in the recipient's working hours, one at a time, while the app is open in a send session, through BP-12a's canSend"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Approved sequences go out one email at a time, in each recipient's working hours, and stop the moment anything says they shouldn't."
     w = await scheduledWorld();
     const r = await runSchedulerTick(w.rig.db, w.deps());
     expect(r.sent).toBe(1);
@@ -58,7 +58,7 @@ describe("BP-12b the tick sends what is due through the gate", () => {
 
 describe("BP-12b stop rules (F-S4-15, GC-C1)", () => {
   it("a reply arriving after approval cancels step 2 at its hand-off", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given a reply arriving after approval When step 2's hand-off comes Then step 2 is cancelled (F-S4-15, GC-C1)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A reply arriving after approval cancels step 2 at hand-off (F-S4-15, GC-C1)."
     w = await scheduledWorld();
     await runSchedulerTick(w.rig.db, w.deps());
     w.rig.clock.now += 2 * MIN;
@@ -71,7 +71,7 @@ describe("BP-12b stop rules (F-S4-15, GC-C1)", () => {
   });
 
   it("Gmail's permanent error: the step shows \"Failed — not sent\" with the reason and is never retried", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given Gmail returns a permanent error (fault injected) Then the step shows \"Failed — not sent\" with the reason and is not retried (F-S4-15)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A permanent Gmail error (fault injected) shows \"Failed — not sent\" with the reason and is not retried (F-S4-15)"
     w = await scheduledWorld();
     w.rig.fake.failNext("messages.send", { status: 400, body: { error: { code: 400, message: "Invalid To header" } } });
     await runSchedulerTick(w.rig.db, w.deps());
@@ -88,7 +88,7 @@ describe("BP-12b stop rules (F-S4-15, GC-C1)", () => {
   });
 
   it("a step that ended send_unknown is not retried, and the account's later steps wait as blocked", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given a step that ended send_unknown Then it is not retried and the account's later steps wait as blocked until the Owner decides on the card."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A step that ended send_unknown is not retried and later steps wait as blocked until the Owner decides."
     w = await scheduledWorld();
     w.rig.fake.failNext("messages.send", { kind: "throw" });
     await runSchedulerTick(w.rig.db, w.deps());
@@ -116,7 +116,7 @@ describe("BP-12b sequences (F-S4-13, F-S2-13, GC-A2)", () => {
   });
 
   it("none unapproved: a step that is only ready is never scheduled or sent", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given an approved sequence When it runs Then 3–4 emails inside 4–7 touches go out, none unapproved, and an edit blocks the unsent steps (F-S4-13)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "An approved sequence sends 3–4 emails inside 4–7 touches, none unapproved, and an edit blocks the unsent steps (F-S4-13)."
     w = await zoneWorld("America/Los_Angeles", null, { approve: false });
     const r = await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     expect(r.scheduled).toEqual([]);
@@ -125,7 +125,7 @@ describe("BP-12b sequences (F-S4-13, F-S2-13, GC-A2)", () => {
   });
 
   it("an edit after approval blocks the unsent steps; they are not sent", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "an edit after approval blocks unsent steps (GC-A2 re-test)"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Any later edit voids approval for all unsent steps, which become blocked;"
     w = await scheduledWorld();
     await runSchedulerTick(w.rig.db, w.deps());
     await w.rig.db.raw.query("update message_bodies set body = body || ' Edited.' where step_id = $1", [w.o.steps[1].id]);
@@ -137,7 +137,7 @@ describe("BP-12b sequences (F-S4-13, F-S2-13, GC-A2)", () => {
   });
 
   it("a person who already had a first touch never gets a second one", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given a person who already has a first touch sent When another sequence is approved for them Then no second first touch is scheduled (F-S2-13)."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "A person who already has a first touch sent gets no second first touch from another approved sequence (F-S2-13)."
     w = await zoneWorld("America/Los_Angeles");
     await w.rig.db.raw.query(
       `insert into sends (workspace_id, mailbox_id, person_id, kind, status, send_key, message_id, recipient, sent_at)
@@ -152,7 +152,7 @@ describe("BP-12b sequences (F-S4-13, F-S2-13, GC-A2)", () => {
 
 describe("BP-12b Account guard approved → in_sequence (DATA_MODEL §4, D169, D460)", () => {
   it("moves exactly once, when the first email is sent, and not before", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given an approved account When its first step reaches sent (email) or marked_sent (LinkedIn) Then the account moves to in_sequence exactly once, and not before"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "add `approved → in_sequence` to BP-05a's Account trigger, firing exactly once, when the first step reaches `sent` (email) or `marked_sent` (LinkedIn;"
     w = await scheduledWorld();
     expect(await accountStatus(w.rig.db, w.o.accountId)).toBe("approved");
     let refused = false;
@@ -171,7 +171,7 @@ describe("BP-12b Account guard approved → in_sequence (DATA_MODEL §4, D169, D
   });
 
   it("a LinkedIn first step reaching marked_sent moves it too", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "this prompt tests both through the guard"
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "An approved account moves to in_sequence exactly once, when its first step reaches sent or marked_sent, not before"
     w = await zoneWorld("America/Los_Angeles", null, { steps: [{ channel: "linkedin_connect_note", dayOffset: 0 }, { channel: "email", dayOffset: 2 }] });
     await w.rig.db.raw.query("update sequence_steps set status = 'to_paste' where id = $1", [w.o.steps[0].id]);
     await w.rig.db.raw.query("update sequence_steps set status = 'pasted' where id = $1", [w.o.steps[0].id]);
@@ -181,7 +181,7 @@ describe("BP-12b Account guard approved → in_sequence (DATA_MODEL §4, D169, D
   });
 
   it("Undo before the first send returns the account to awaiting_owner and the steps to ready", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given Undo before the first send Then it returns to awaiting_owner (DATA_MODEL §4, D169)."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Undo before the first send returns it to awaiting_owner (DATA_MODEL §4, D169)."
     w = await scheduledWorld();
     const ctx = await ownerCtx(w.rig.db);
     const r = await undoSend(w.rig.db, ctx, { sequenceId: w.o.sequenceId, idempotencyId: idem("undo") });
@@ -194,7 +194,7 @@ describe("BP-12b Account guard approved → in_sequence (DATA_MODEL §4, D169, D
   });
 
   it("after the first send, Undo is refused: \"Already sent — it can't be recalled\"", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "First email already sent: \"Already sent — it can't be recalled\""
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "\"Already sent — it can't be recalled\")."
     w = await scheduledWorld();
     await runSchedulerTick(w.rig.db, w.deps());
     const ctx = await ownerCtx(w.rig.db);
@@ -207,7 +207,7 @@ describe("BP-12b Account guard approved → in_sequence (DATA_MODEL §4, D169, D
 
 describe("BP-12b send confirmation (F-S4-03)", () => {
   it("shows recipient, first send time in their hours, mailbox and today x of cap", async () => {
-    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Given an approval Then the confirmation shows recipient, first send time in their hours, mailbox and \"today x of cap\", and Undo works until the first send (F-S4-03)."
+    // @spec: prompts/BP-12b-scheduler-sequences-pause.md "The approval confirmation shows recipient, first send time in their hours, mailbox and \"today x of cap\", and Undo works until the first send (F-S4-03)."
     w = await zoneWorld("Europe/London");
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     const c = await sendConfirmation(w.rig.db, { sequenceId: w.o.sequenceId, nowMs: w.rig.clock.now });
