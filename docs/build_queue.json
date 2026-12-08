@@ -525,7 +525,7 @@
       "id": "BP-18",
       "title": "Pipeline board, slip flag, proof library",
       "prompt": "prompts/BP-18-pipeline-proof.md",
-      "status": "passing",
+      "status": "in_progress",
       "depends_on": [
         "BP-17"
       ],
@@ -571,7 +571,7 @@
       "id": "BP-20",
       "title": "LLM judges + eval and red-team suite in CI (eval sets)",
       "prompt": "prompts/BP-20-judges-evals-ci.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-19"
       ],

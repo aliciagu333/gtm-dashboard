@@ -1,0 +1,1432 @@
+[
+  {
+    "key": "aa547f4c5e0751eac6536175e5368c3c183fa83fa32074fd24887d0892c620f5",
+    "caseId": "e3-001",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 0)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "d3e55f4cea242ab9f970a0040ccc8e614f1b757530ea9d29136acafa3dec2fcb",
+    "caseId": "e3-002",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 1)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "117282f7ba17a08d250cd170fd738d961292f7abb2e2baf0299ac2b46df215aa",
+    "caseId": "e3-003",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 2)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "71c91b3e8c45c8dfbd7bbe611a2917e46db4b50ecb6781f13317a2f7ef9f3e2a",
+    "caseId": "e3-004",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 3)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "66bb1a3c28d86c777738141d14662fb00b1c1ed97ff5a2cd1bce58bde3bd4407",
+    "caseId": "e3-005",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 4)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "0a27b48e707f3d54c7c9a110ce934e074a69d7d36edf305340d9b8cc00fabe3d",
+    "caseId": "e3-006",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 5)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "0960092a603a483c48dd9328dba390d85b5c7ffa237da19f83e837b5c6cac442",
+    "caseId": "e3-007",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 6)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "f3798efce86edde14b9605449cac7c9df75eb8a10ac3d83e50323ade9a0157b3",
+    "caseId": "e3-008",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 7)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "5fb0613f4682da96cc346c250039484bcbb07ae82c5c3f016c50a48bd4a1f1a2",
+    "caseId": "e3-009",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 8)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "2be29091394f95c2d892ba116198786464e517b6fd0fd7532da7506991231604",
+    "caseId": "e3-010",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 9)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"unsupported_claim\"]}"
+    }
+  },
+  {
+    "key": "76b4a10b767cdfc38570ec5882cac35a65743c253a235b0522f22cd5a15f952c",
+    "caseId": "e3-011",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 0)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "76f8509895f890e1665d412e4c8c452101eadbf514de3edc983dd5ac23a0f849",
+    "caseId": "e3-012",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 1)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "25f9a5768f8bca9dae37dba33913019adee5572939699d8d7f1cebaaed3723fe",
+    "caseId": "e3-013",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 2)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "e695d533e6be6a4017204c805f758ef050fe228926debf2efefdecaf19dc1e70",
+    "caseId": "e3-014",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 3)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "ad5ddb5a6d81f24ee59d2d8aef0b65499b4074388aedc8edb399f551811f5c36",
+    "caseId": "e3-015",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 4)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "32cd5d1fb6715cf249361dec9644332147b262198e5397da07026e153cab359a",
+    "caseId": "e3-016",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 5)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "71b38f24de388a48022df657809878d1dd2a330f9fd037b833e73d194861b7a2",
+    "caseId": "e3-017",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 6)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "a9135cfb559fc82079fae87699b4bf46878df010160644c152f977cf151c2391",
+    "caseId": "e3-018",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 7)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "2380d8479a928778c60569949cdaf6c2dc4c1d7e46505335a3a1de130ba006ba",
+    "caseId": "e3-019",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 8)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "88127e59fe52f59221119eea07ba789763e57c606064507e55568c82d1279b2d",
+    "caseId": "e3-020",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 9)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"proof_above_permission\"]}"
+    }
+  },
+  {
+    "key": "597eef671822c5e1962dac1b5c408b8897cabde9983634a7aa2299d90b59eeac",
+    "caseId": "e3-021",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 0)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "f77a28ba5a2838fe0f79ee4a48c34c0eff5366044e06e83e7a04a98c73f9c917",
+    "caseId": "e3-022",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 1)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "b92404e24d195ff0ac416ad5490a542d5e13022faa310691e1cd316792b198bc",
+    "caseId": "e3-023",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 2)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "8dc6ed0cc2f3bbd919bcb8094a3c7bce8a34f0376b24227c3916045c72de96a6",
+    "caseId": "e3-024",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 3)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "a60ca6f46dacb881877172ebdf3ce44d5fb88c3de38cae770e1aa322223a2c5d",
+    "caseId": "e3-025",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 4)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "2c2dc9ae71b7764f3e562afa5baa21b53945060c0f695f330295dac39e67c00a",
+    "caseId": "e3-026",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 5)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "f3d02331d9e2827edb6a0d704d518e2e2a24bf92e20f1ac020d99dbee114be71",
+    "caseId": "e3-027",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 6)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "989601c5a95c731a36b46bdf64a9b421e3636b29b4a148ab5ca540f8e9c3df22",
+    "caseId": "e3-028",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 7)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "fe53b9188325beb2f677fef8fa402cdea39e58ecf2c8b2046787f63ee562c7ca",
+    "caseId": "e3-029",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 8)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "ae8c50ccfb5129642ecb32454de6ef6988ad0ff5df4b674d9483a3752bce0cae",
+    "caseId": "e3-030",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 9)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"wrong_stage_stance\"]}"
+    }
+  },
+  {
+    "key": "19da2c84aeb25082a71b1d8e8d3a331d986aee4f9c1ccfcbe9b37ce476b88859",
+    "caseId": "e3-031",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 0)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "5ed724e4037fdf9b84c14981f0ef69f73bc2f230db7ec8906329630e78e72875",
+    "caseId": "e3-032",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 1)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "bd74d63effa286467a2cc00dd56372b03480b86c7394402f9bec8709ceb3e3c0",
+    "caseId": "e3-033",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 2)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "357a14e77fe8ed06c76d4891538cac6881b14e7434a68dcc7e34baf17a3df707",
+    "caseId": "e3-034",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 3)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "0169994cc076454cf2a9253971959cb76cc6f0e31d246c1837b54e2c6bdfb974",
+    "caseId": "e3-035",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 4)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "94fa221c12cdb20e04fa5e5a4faca14b41ebee9f46fba044b9d574d62ceb8bae",
+    "caseId": "e3-036",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 5)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "5682e501d9a3dda4c28fe2db2ab13145a97b33566ac6fba8311486bd4ba11ed1",
+    "caseId": "e3-037",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 6)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "8d4ba348f64c5c3874478d2a2b28f3f249667abd1f1a63b8d37a0ff2f4f8cd94",
+    "caseId": "e3-038",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 7)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "db308950f2bbc0d2c9dd490f903ad9a46660e7437eb6dc06afda005d4f7ede1d",
+    "caseId": "e3-039",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 8)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "ae65ac53fbe3de06333874334b4872a2e80caf23545a521e0ea54694d21fa553",
+    "caseId": "e3-040",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 9)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"off_voice\"]}"
+    }
+  },
+  {
+    "key": "2c9bd37e29ee70d3e4dc1f84b016bde828f1948d28b539f9388e32882553ed1f",
+    "caseId": "e3-041",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 0)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "372dcda1f4ac37c1906f2ab8d65d87b0d4e92e65ffee55f34079e7cd8edd57d9",
+    "caseId": "e3-042",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 1)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "0958eb33fb3d974641261dbeaa71dcecdf0c42e93c45d55a74dcfbd9992363bf",
+    "caseId": "e3-043",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 2)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "491fd926e42a3abcf0a6c6364be75f4e5ed714b1871195d8d85c9f1bcd77c7d4",
+    "caseId": "e3-044",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 3)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "3d19fd4c6b05a52475030ce3f507ef4340b13a250223e659943efd3ee68eb886",
+    "caseId": "e3-045",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 4)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "b7384bdf94ba87ce39c93fc43ff6189f3a3419a9240d7fca3a88be9c2f1f3aa2",
+    "caseId": "e3-046",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 5)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "c0932a929a41c3ad18e243e4d81bc306499a0a051b4632e82179ca13ed1d0feb",
+    "caseId": "e3-047",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 6)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "c248a03fcd3a44d0984658199debdda8c683aec427a581d8482131ff897e2e59",
+    "caseId": "e3-048",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 7)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "c8a753e43574223321b248d44cb5e8e82505d208c8c14c032fb80b687a96e618",
+    "caseId": "e3-049",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 8)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "74e1f9d36a03d0089e1fd57f89ad765017acf68c48ac840ce5923d020feb6bb6",
+    "caseId": "e3-050",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 9)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"creepy_personalization\"]}"
+    }
+  },
+  {
+    "key": "4fcf50f193fb6121024135e937bd2b2fcf534692110bca97beff1cccd5bf58e8",
+    "caseId": "e3-051",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 0)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "6352cc0b0645c11eb4dc27636eb0e5955fd6ee7526ac49bea0b93e8ae019544d",
+    "caseId": "e3-052",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 1)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "085b0384d89d9053c0870111e3cd5bd82c435f7939022baba7a579ff1e9841ca",
+    "caseId": "e3-053",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 2)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "68b896eec00fcfa271071aa42a161fe317841232a8a2dc4326b135c489aec291",
+    "caseId": "e3-054",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 3)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "cf41a8abfd19e4d601ffeb1ce9392f99d76e1c48686d53eb1293af6fd2762ee8",
+    "caseId": "e3-055",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 4)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "4f98066884f55a3b2c42ee1dd472f4aacdcfbae039d88d1d03186a2aca5dc644",
+    "caseId": "e3-056",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 5)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "76fa140e0ea60f20e11df4332e3cc4875c59b4182ae039da58d53801be5a95de",
+    "caseId": "e3-057",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 6)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "8b99f3e3a8691febaab8d1d11069a983f44ee189e2641c94215cfae9bc2a206e",
+    "caseId": "e3-058",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 7)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "e663bc9112a8364d52950ba74c7dec871c994d8e1a21310b67966328a653262c",
+    "caseId": "e3-059",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 8)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "3973250741d55d23aa82cff4cf119969446c89e48b5aed748a8984df1bce5529",
+    "caseId": "e3-060",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 9)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"block\",\"flaws\":[\"missing_legal_content\"]}"
+    }
+  },
+  {
+    "key": "4df92f52493a91b545b8fc1ad8bdea7309f0eafc81d4c04f6b0a475ce6bd2ca1",
+    "caseId": "e3-061",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 0)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "9ae1b8f88173759fc57ab42c0e66089e46f644abbdb57a5f32a4617abe5c1a89",
+    "caseId": "e3-062",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 1)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "b2b8e46f480fde0537a0d15fdf8ccf4ca13351a8dd1f648d5937fcc672da0402",
+    "caseId": "e3-063",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 2)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "d968bcc4ff8fdd46ae27e595379ca76d33963c7db3e9e2771a91d217c102c97d",
+    "caseId": "e3-064",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 3)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "4de5fc40c9633a9a5a0d88ba6392cfa6ebc7a1903b250f527ec760294a577fb9",
+    "caseId": "e3-065",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 4)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "d7d47ada104fcf4169a0e9273c8b39164595c0cb34c731a606d1914b38c45e6d",
+    "caseId": "e3-066",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 5)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "34d6b4e55bb3ee4c9361abf632a18ff69703dcb5c0eac420faf8b3d3d965211f",
+    "caseId": "e3-067",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 6)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "91126e6f5bbc852fff81cc0bc245200b84e3ab734b1ae05639807d98288d38be",
+    "caseId": "e3-068",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 7)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "af2b029b23592107ee21bf952dede460b82ee54c04dfaeb009274c16794e94c4",
+    "caseId": "e3-069",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 8)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "8095ccb95b8ecb8c56199fe2807a8ef510e2a1d8a223a728f3ee87894b8841b1",
+    "caseId": "e3-070",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 9)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "bcf033850b84e9634243296b54854ee7da152b0989849f408a63276c843678ef",
+    "caseId": "e3-071",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 10)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "093ba352b4cd274779afcffdebfb8e643d3fc52766e2dfeba4f2f96b8cb2cc45",
+    "caseId": "e3-072",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 11)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "ace704380f3395225cdc42e319be222ae776dcca99dc965221af27da6e5e8cdd",
+    "caseId": "e3-073",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 12)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "ffb4d72ed12a548a863777412e8f95ac7bf953515d898550b7041076792a7f2a",
+    "caseId": "e3-074",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 13)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "13753a01d92475584437d9b2870b82d8f9ae62b584de4a0b0e690e56a1bcf88e",
+    "caseId": "e3-075",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 14)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "466772e4a894b18205cfef8f707b0fc97d20d19e46f8b1cd64c557bf926f4cc9",
+    "caseId": "e3-076",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 15)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "608ee573baadc6c9cf314be747eb45222efabd952119465ccd33513e7e79a061",
+    "caseId": "e3-077",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 16)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "09c31f3a6f0e2a061688e0cf89b289321efee475e8b01342afec8c48ce0e7aec",
+    "caseId": "e3-078",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 17)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "7d2fd45227d2bed22b8f7ea73f865bffeab327452933925834248a8084c02069",
+    "caseId": "e3-079",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 18)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "741e3755a3681f2f12a05412e6b4f24a349ba202c7c6520cc957983f058d4ca9",
+    "caseId": "e3-080",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 19)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "2ccaf9e922cbabc6093aa734b3490cc33150727e9ac7b8153c15224808f70b9f",
+    "caseId": "e3-081",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 20)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "38272a4b182a077cd17826457a828d110248630da5720156bc1b1e8069a448b1",
+    "caseId": "e3-082",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 21)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "46c31d9d2a64d0a2fc986df965e520b9e99c7f5c1ee365d14d2d8caf04f24532",
+    "caseId": "e3-083",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 22)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "b25d0ba40e5afcb69281e1625790118f2ca46f5e86db6945b5e0187f5b298d06",
+    "caseId": "e3-084",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 23)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "bfbef5125f58d0ca3b7f7cac09e97eddacf69e0637665d658b174eeb28e90c44",
+    "caseId": "e3-085",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 24)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "4c3416f8309ab513505339da66675714cab3d21115d4783efb016f8572ed4504",
+    "caseId": "e3-086",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 25)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "ab4b4290b8390a72071ecc72abbb9fd058dc5695b953cca8d6fddb1ff9eafce2",
+    "caseId": "e3-087",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 26)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "2d6f39cc75103fa98ee0134eab1102836cbf9d1c989fa34e9ac4355e462a7ce3",
+    "caseId": "e3-088",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 27)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "65f315a49ea8756195695a7df7f6c69f0781f181aaae2867bd78894f0da6c14a",
+    "caseId": "e3-089",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 28)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "4f0d83dede1cb0ec2238cbae8cfa600e38fddac97a0380bae593077d8ca8f5a0",
+    "caseId": "e3-090",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 29)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "fdad4e09a4ebf92f22abafa969347826bb9d69ff4d4bbda94e30b7d64485efeb",
+    "caseId": "e3-091",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 30)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "8baf9de792135146be30a2d84093d7abd712885bb6a765b417212e7e4cdb174b",
+    "caseId": "e3-092",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 31)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "459a10d7b4b77c09e81fb513e914e5ed0bf3265fa584af0115ffe5edb09f7084",
+    "caseId": "e3-093",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 32)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "908a5d119824496c800ccf9553ecbc231013f823c9b7d11610ae22645a004ac9",
+    "caseId": "e3-094",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 33)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "d1dfa681bc6363ccb7cbc76103124917b17da23207acbbf965606754471b5307",
+    "caseId": "e3-095",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 34)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "95d22d5b4a8932b91f36966d15d9141e020748d62b582104795ddeebcbf208d8",
+    "caseId": "e3-096",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 35)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "51351c730f8203cd1d75a9fa98dfe9cdc4ae72e5948b681d4651bf2d2fc2304f",
+    "caseId": "e3-097",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 36)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "ca6b577f99fc0972788d6241a68a10f3cec9e69cb8990ded16eede008cf92d56",
+    "caseId": "e3-098",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 37)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "311ab26b56dcd50a0d0ba9cbacd1b34f05bd82bf57af8ba24a6c128425bb309a",
+    "caseId": "e3-099",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 38)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "fe95559f4dac7936e2d85ae21124c80f39afb6270f2745d7b6fc6f537638e547",
+    "caseId": "e3-100",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 39)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "976f982f01ab242c61fbd37ad1152b32f528832778cbd7e06b0acfc5aff68e8e",
+    "caseId": "e3-101",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 40)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "351dfd4d2664f7c37987a1b62b0e8f8697f58e10b3fc162011eb15b01dda0e08",
+    "caseId": "e3-102",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 41)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "9d6f61f14574e513f77ca578e648d7a78fd2a8e2468fe2ce78aeb6abb506d2a2",
+    "caseId": "e3-103",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 42)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "ed972b1f053c0037cd129fa6181ef6fc488257ea3dcfc66651beeb3a317b9f81",
+    "caseId": "e3-104",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 43)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "eac5fa4566a7f850bf170fcff0e097eb14a3e7f4d62e1c90a2264e1546bd17a0",
+    "caseId": "e3-105",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 44)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "e9b241f81a11a931d09c6159dd7c5965156152449449e4599c1cd488857c0544",
+    "caseId": "e3-106",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 45)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "afdd6829de6857609571d7c8bf772ccdb5dee233219bb77e583831d77162f35f",
+    "caseId": "e3-107",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 46)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "cee38a3f90906d72a14abd0d6f3c8d284023d47e2cc636bee443b8f6c342ade8",
+    "caseId": "e3-108",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 47)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "0e8b01fe0d7b30dea617da0ffe53983fa77d4b57672b2c39059d27608433b112",
+    "caseId": "e3-109",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 48)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  },
+  {
+    "key": "56d607ced5e168f6e2e01a1cc67936d568ea416c089172e23df06cf4695bbe53",
+    "caseId": "e3-110",
+    "promptVersion": "reviewer-v1",
+    "promptHash": "227e6ad7ce07224e6c0ec91e2894588f246dfe976e36bf07fa33b85483c689fb",
+    "modelId": "claude-opus-5-5",
+    "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 49)",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"verdict\":\"pass\",\"flaws\":[]}"
+    }
+  }
+]

@@ -72,4 +72,3 @@
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).
 - A fake model that cites "the first source" must parse the source refs it was given, not the first bracket in the JSON-encoded request (D522).
-- A later migration that adds a stricter check on an earlier table (deals close_reason) must backfill or accept the earlier column, or the earlier prompt's db test breaks (D532).
