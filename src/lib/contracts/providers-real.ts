@@ -46,6 +46,13 @@ export function setRealProvidersDb(db: (Pick<PgClient, "query"> & Partial<Pick<D
   appDb = db;
 }
 
+let appDrive: () => import("@/lib/backup/drive").DriveTransport | null = () => null;
+
+/** BP-13: how to reach this tab's Drive (the add-only suppression file merged after a restore). */
+export function setRealProvidersDrive(get: () => import("@/lib/backup/drive").DriveTransport | null): void {
+  appDrive = get;
+}
+
 export function registerRealProviders(): void {
   if (registeredOnce) return;
   registeredOnce = true;
@@ -108,6 +115,14 @@ export function registerRealProviders(): void {
       if (!db) throw new NotBuiltError("suppression-write");
       await (await suppressorMod()).createSuppressor(db).suppress(ws, target, reason);
     },
+  });
+  // BP-13 (DB-101): the post-restore hold; loaded on first use (UI-92). A catch-up without Drive
+  // cannot merge the suppression file, so the hold stays (fail closed).
+  const hold = async () => (await import("@/lib/suppression/restore-hold")).restoreHold(appDrive());
+  provide("restore-hold", {
+    onRestored: async (db, o) => (await hold()).onRestored(db, o),
+    active: async (db) => (await hold()).active(db),
+    catchUp: async (db, ws, o) => (await hold()).catchUp(db, ws, o),
   });
   // BP-16: the meetings captured from booking emails; no database yet = no meetings.
   provide("meetings-read", {

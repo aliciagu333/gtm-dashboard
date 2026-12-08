@@ -20,7 +20,7 @@ import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
-import { registerRealProviders, setRealProvidersDb, setRealSendGateDeps } from "@/lib/contracts/providers-real";
+import { registerRealProviders, setRealProvidersDb, setRealProvidersDrive, setRealSendGateDeps } from "@/lib/contracts/providers-real";
 import type { LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
@@ -411,6 +411,7 @@ export function GtmApp({
           if (!cancelled) setSigninDomain(restriction);
         }
         driveRef.current = transport;
+        setRealProvidersDrive(() => driveRef.current);
         const store = new DriveBackupStore({
           transport,
           getToken: () => (fakes?.googleDisabled() ? null : tokenRef.current),
