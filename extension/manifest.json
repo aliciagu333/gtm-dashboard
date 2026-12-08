@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "GTM dashboard paste helper",
+  "version": "1.0.0",
+  "description": "Puts your approved message into the LinkedIn message box you clicked into. You read it and press Send yourself. It never sends, clicks, connects or reads LinkedIn pages.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Paste approved message" },
+  "commands": {
+    "paste-approved": {
+      "suggested_key": { "default": "Alt+Shift+P" },
+      "description": "Paste the approved message into the focused message box"
+    }
+  },
+  "externally_connectable": {
+    "matches": ["https://gtm-dashboard.pages.dev/*", "https://gtm-dashboard-staging.pages.dev/*", "http://localhost:4319/*"]
+  }
+}

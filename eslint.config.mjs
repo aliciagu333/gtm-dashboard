@@ -53,6 +53,28 @@ export default [
     },
   },
   {
+    // BP-14 SEC-39: the LinkedIn paste extension never builds HTML or runs strings as code.
+    files: ["extension/**/*.{js,mjs}"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "module" },
+    rules: {
+      "no-eval": "error",
+      "no-implied-eval": "error",
+      "no-new-func": "error",
+      "no-restricted-properties": [
+        "error",
+        { property: "innerHTML", message: "SEC-39: no innerHTML in extension/**; insert literal text only." },
+        { property: "outerHTML", message: "SEC-39: no outerHTML in extension/**." },
+        { property: "insertAdjacentHTML", message: "SEC-39: no insertAdjacentHTML in extension/**." },
+        { object: "document", property: "write", message: "SEC-39: no document.write in extension/**." },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        { selector: "MemberExpression[property.name='innerHTML']", message: "SEC-39: no innerHTML in extension/**." },
+        { selector: "NewExpression[callee.name='Function']", message: "SEC-39: no new Function in extension/**." },
+      ],
+    },
+  },
+  {
     // D144: the performance rung measures real elapsed wall-clock time, which is exactly
     // what the clock ban (CC-25) forbids elsewhere for determinism. Allow the raw clock in
     // the perf tests only; src/ and every other test stay under the determinism rule.
