@@ -6,8 +6,10 @@
 // that every provider whose home prompt is logged passing is registered here.
 
 import type { PgClient } from "../db/client";
-import { provide, NOT_BUILT } from "./providers";
+import { provide, NOT_BUILT, NotBuiltError } from "./providers";
+import type { Db } from "../db/open";
 import { createSuppressionChecker } from "../suppression/check";
+import { createSuppressor } from "../suppression/suppress";
 import { createDealsReader } from "../pipeline/deals";
 import { createMeetingsReader } from "../meetings/read";
 import { proofPolicy } from "../research/proof-policy";
@@ -19,9 +21,14 @@ const legal = () => import("../compliance/legal-identity");
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
 
+/** The app's database when it can write (has the one write path), for suppression writes. */
+function writableDb(): Db | null {
+  return appDb && typeof (appDb as Partial<Db>).writeOnce === "function" ? (appDb as Db) : null;
+}
+
 /** The app shell hands over its database once it is open; until then providers that read it
  * stay fail-closed (a suppression check answers "suppressed"). */
-export function setRealProvidersDb(db: Pick<PgClient, "query"> | null): void {
+export function setRealProvidersDb(db: Db | Pick<PgClient, "query"> | null): void {
   appDb = db;
 }
 
@@ -47,6 +54,14 @@ export function registerRealProviders(): void {
   provide("legal-identity-read", {
     current: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).current(ws) : null),
     missing: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).missing(ws) : NOT_BUILT["legal-identity-read"].missing(ws)),
+  });
+  // BP-11 (GC-D6, GC-D1): the real suppress(); no writable database yet = refused loudly, never dropped.
+  provide("suppression-write", {
+    suppress: async (ws, target, reason) => {
+      const db = writableDb();
+      if (!db) throw new NotBuiltError("suppression-write");
+      await createSuppressor(db).suppress(ws, target, reason);
+    },
   });
   // BP-16: the meetings captured from booking emails; no database yet = no meetings.
   provide("meetings-read", {

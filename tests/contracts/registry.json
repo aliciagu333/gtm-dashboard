@@ -8,9 +8,9 @@
     "^SHELL\\.(signout|switcher)$"
   ],
   "tier2Patterns": [
-    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|TRACKER)\\."
   ],
-  "generatedFor": "BP-05b",
+  "generatedFor": "BP-05b, BP-11",
   "controls": [
     {
       "id": "SHELL.rail.today",
@@ -727,6 +727,76 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "INBOX.manual",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "MANUAL.copy",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "MANUAL.mark_sent",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "MANUAL.replied",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "HEALTH.recheck",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "HEALTH.testmail",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "HEALTH.share",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LEGAL.save",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "TRACKER.item",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REGION.ask",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
     },
     {
       "id": "BOOK.booked",

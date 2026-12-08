@@ -292,6 +292,17 @@ export class GmailAdapter {
     });
   }
 
+  /** The account's send-as addresses (users.settings.sendAs.list; gmail.readonly is enough, BP-11 GC-A8). */
+  listSendAs(): Promise<GmailResult<{ sendAsEmail: string; isPrimary: boolean; verificationStatus: string }[]>> {
+    return this.call("GET", "settings/sendAs", undefined, undefined, (b) =>
+      ((b as { sendAs?: { sendAsEmail?: string; isPrimary?: boolean; verificationStatus?: string }[] }).sendAs ?? []).map((a) => ({
+        sendAsEmail: String(a.sendAsEmail ?? ""),
+        isPrimary: a.isPrimary === true,
+        verificationStatus: String(a.verificationStatus ?? ""),
+      })),
+    );
+  }
+
   /** A message with its calendar parts filled in, fetching any part Gmail stores apart (BP-16). */
   async getMessageWithCalendar(id: string): Promise<GmailResult<GmailMessage>> {
     const r = await this.getMessage(id, "full");

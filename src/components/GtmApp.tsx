@@ -51,6 +51,7 @@ import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
+import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
@@ -77,6 +78,7 @@ const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) 
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const ManualToday = dynamic(() => import("./today/ManualToday").then((m) => m.ManualToday), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
@@ -169,6 +171,8 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
   const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
   // Setup wizard (BP-04a) and Settings -> Your data reached from it.
   const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  // BP-11: Today's manual path ("Copy and send yourself") and region questions.
+  const [manual, setManual] = useState<{ api: ManualApi; view: ManualView } | null>(null);
   const [fromSetup, setFromSetup] = useState(false);
 
   const cfgRef = useRef<E2EConfig | null>(null);
@@ -293,6 +297,8 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
         // BP-07: Acme's draft sequence (e2e only; the real store).
         if (cfg?.account && cfg.drafts) await (await import("@/lib/app/drafts-e2e")).seedDraftsForE2E(db, wsSetup, cfg);
+        // BP-11: setup step, send mode, legal identity, outreach and manual-path fixtures.
+        if (cfg) await (await import("@/lib/app/bp11-e2e")).seedBp11ForE2E(db, wsSetup, cfg, { page, nowMs: nowMs() });
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -312,13 +318,36 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           setToday(view);
           setPlain(view.plain);
           setCardOpen(!view.agentCardSeen);
+          // BP-11: the manual path and region questions (loaded on demand, UI-92).
+          const mv = await import("@/lib/app/manual-view");
+          const m = await mv.loadManualToday(db, wsSetup, {
+            founderEmail: () => tokenRef.current?.email ?? cfg?.email ?? null,
+            clipboardBlocked: cfg?.clipboard === "blocked",
+          });
+          if (cancelled) return;
+          setManual(m);
         } else if (page === "settings") {
           const view = await sv.loadBasicsView(db, wsSetup);
           if (cancelled) return;
           setBasics(view.config);
           setPlain(view.plain);
         } else if (page === "setup") {
-          const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current);
+          // BP-11 step 8 sends the founder's test email through Gmail: the in-browser fake under e2e.
+          let setupGmail: import("@/lib/mail/gmail").GmailAdapter | null = null;
+          if (cfg?.gmailConnected) {
+            const [{ GmailAdapter }, { fakeGmailTransport }, { GMAIL_SCOPES }] = await Promise.all([
+              import("@/lib/mail/gmail"),
+              import("@/lib/app/fakes-gmail"),
+              import("@/lib/auth/scopes"),
+            ]);
+            const address = cfg.email ?? "founder@example.com";
+            const token: GoogleToken = { accessToken: "ya29.e2e-gmail", scopes: [...GMAIL_SCOPES], email: address, expiresAtMs: nowMs() + 3_600_000 };
+            setupGmail = new GmailAdapter({ transport: fakeGmailTransport({ address, nowMs }).transport, getToken: () => token, nowMs });
+          }
+          const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
+            founderEmail: () => tokenRef.current?.email ?? cfg?.email ?? null,
+            gmail: () => setupGmail,
+          });
           const view = await api.load();
           if (cancelled) return;
           setSetup({ api, view });
@@ -1403,6 +1432,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
           ) : null}
+          {manual ? <ManualToday api={manual.api} initial={manual.view} /> : null}
           {meetingsToCheck && dbRef.current ? (
             <MeetingsToCheckPanel
               db={dbRef.current}

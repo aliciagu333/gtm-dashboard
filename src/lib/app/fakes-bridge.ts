@@ -77,6 +77,30 @@ export interface E2EConfig {
   findMore?: "one" | "none";
   /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
   drafts?: "unverified";
+  /** BP-11: open setup at this step, with every earlier step done (src/lib/app/bp11-e2e.ts). */
+  setupAt?: "inbox" | "health" | "legal";
+  /** BP-11: the inbox choice is already made. */
+  sendMode?: "manual" | "gmail";
+  /** BP-11: a complete legal_identity row exists. */
+  legalIdentity?: boolean;
+  /** BP-11: accounts, people and sequences (steps at the given statuses; approve = approved). */
+  outreach?: E2EOutreachSeed[];
+  /** BP-11: this many manual steps were marked sent yesterday, so today's "Any replies?" check is open. */
+  manualSentYesterday?: number;
+  /** BP-11: the in-browser DNS-over-HTTPS fake's zone for the founder's domain. */
+  dns?: "pass" | "two_spf" | "doh_down";
+  /** BP-11: what the founder's test email shows (DKIM-Signature present or not). */
+  testMessage?: "signed" | "unsigned";
+  /** BP-11: the clipboard write rejects (UI-57). */
+  clipboard?: "blocked";
+}
+
+/** BP-11 e2e outreach fixture (the shapes mirror tests/support/outreach.ts). */
+export interface E2EOutreachSeed {
+  company?: string;
+  people?: Array<{ name?: string; email?: string; region?: string }>;
+  steps?: Array<{ status?: string; subject?: string; body?: string; dayOffset?: number }>;
+  approve?: boolean;
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
