@@ -75,6 +75,8 @@ export interface E2EConfig {
   dohDown?: boolean;
   /** BP-06: what the recorded contact-finder fake finds (Omar Diaz, or nobody). */
   findMore?: "one" | "none";
+  /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
+  drafts?: "unverified";
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

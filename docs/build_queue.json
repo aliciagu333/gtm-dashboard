@@ -236,7 +236,7 @@
       "id": "BP-07",
       "title": "Voice, writer, draft rules, sources in drafts, reviewer agent",
       "prompt": "prompts/BP-07-writer-voice-reviewer.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-06"
       ],
@@ -284,9 +284,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "approve on the deck",
       "wave": "P6a",
       "beta_ready": true,
@@ -387,9 +385,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "scheduler and message builder on the gate",
       "wave": "P6a",
       "beta_ready": true,
@@ -449,9 +445,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "suppression cancels to_paste steps (BP-13); nothing from BP-13b",
       "wave": "P6a",
       "beta_ready": true,
@@ -555,9 +549,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "learning reads deal moves (BP-18) and reply intents (BP-15)",
       "wave": "P6a",
       "beta_ready": true,

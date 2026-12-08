@@ -13,6 +13,7 @@ import { proofPolicy } from "../research/proof-policy";
 
 // BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
 const events = () => import("../learning/events");
+const legal = () => import("../compliance/legal-identity");
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -41,6 +42,11 @@ export function registerRealProviders(): void {
     forAccount: async (ws, accountId) => (appDb ? (await import("../research/draft-input")).createDraftInputReader(appDb).forAccount(ws, accountId) : null),
   });
   provide("proof-policy", proofPolicy);
+  // BP-07: the real legal identity reader; no database yet = no identity, so nothing sends (GC-F2).
+  provide("legal-identity-read", {
+    current: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).current(ws) : null),
+    missing: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).missing(ws) : NOT_BUILT["legal-identity-read"].missing(ws)),
+  });
   // BP-16: the meetings captured from booking emails; no database yet = no meetings.
   provide("meetings-read", {
     between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),

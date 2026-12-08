@@ -1392,6 +1392,193 @@ begin
 end $fn$;
 `;
 
+// BP-07 (DATA_MODEL §3a/§3c, D390, D391): the drafting tables, the footer guard on a step
+// becoming ready, the ready-sequence gap on the review gate, and the reply stop on steps (GC-C1).
+const DRAFTING_V19 = `
+-- Footer identity (created here for the footer, its form is BP-11's, D390).
+create table legal_identity (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null unique references workspaces(id) on delete restrict,
+  -- Saved as the founder types it (BP-11's form may save a partial identity); a blank field makes
+  -- the identity incomplete: the reader answers null and lists it, and no step can become ready
+  -- (the guard below), so nothing sends (GC-F2, D395).
+  legal_entity text not null default '' check (length(legal_entity) <= 300),
+  postal_address text not null default '' check (length(postal_address) <= 500),
+  privacy_url text not null default '' check (btrim(privacy_url) = '' or (privacy_url ~* '^https://' and length(privacy_url) <= 2000)),
+  sender_name text not null default '' check (length(sender_name) <= 200),
+  reply_to_email text not null default '' check (length(reply_to_email) <= 320),
+  retention_months integer not null default 12 check (retention_months between 1 and 120),
+  edgar_user_agent text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- A voice per person (sender): pasted samples only (D390) and the tone dials.
+create table voice_profiles (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_ref text not null default 'owner',
+  samples jsonb not null default '[]'::jsonb check (jsonb_typeof(samples) = 'array'),
+  profile jsonb not null default '{}'::jsonb check (jsonb_typeof(profile) = 'object'),
+  dials jsonb not null default '{}'::jsonb check (jsonb_typeof(dials) = 'object'),
+  judge_status text not null default 'not_yet_checked' check (judge_status in ('not_yet_checked','checked')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, person_ref)
+);
+
+-- An account's whole plan. One live sequence per account (a new version supersedes the old).
+create table sequences (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  version integer not null check (version >= 1),
+  status text not null default 'draft'
+    check (status in ('draft','ready','approved','active','paused','ended','superseded','cancelled')),
+  content_hash text,
+  skeleton_id text,
+  label text,
+  evidence_level text check (evidence_level in ('strong','some','none')),
+  agent_run_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (account_id, version)
+);
+create unique index sequences_one_live on sequences (account_id)
+  where status not in ('ended','superseded','cancelled');
+
+create table sequence_steps (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  sequence_id uuid not null references sequences(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  step_no integer not null check (step_no >= 1),
+  day_offset integer not null check (day_offset >= 0),
+  channel text not null check (channel in ('email','linkedin_manual','linkedin_connect_note','linkedin_message')),
+  status text not null default 'draft'
+    check (status in ('draft','ready','approved','scheduled','preflight','sending','sent','failed_not_sent',
+                      'send_unknown','cancelled','blocked','to_paste','pasted','marked_sent')),
+  unusual_reasons text[] not null default '{}',
+  chosen_option smallint check (chosen_option is null or chosen_option between 1 and 2),
+  cancel_reason text,
+  scheduled_for timestamptz,
+  sent_at timestamptz,
+  provider_message_id text,
+  idempotency_key text not null unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index sequence_steps_due on sequence_steps (status, scheduled_for);
+create index sequence_steps_seq on sequence_steps (sequence_id, step_no);
+
+-- Text versions of a step (or, from BP-15, a reply draft). Bodies sit apart (DATA_MODEL §1).
+create table message_bodies (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  step_id uuid references sequence_steps(id) on delete cascade,
+  reply_draft_id uuid,
+  version integer not null default 1 check (version >= 1),
+  subject text not null default '',
+  body text not null,
+  author text not null check (author in ('agent','owner','founder')),
+  claim_ids text[] not null default '{}',
+  unverified_ack_by text,
+  agent_run_id uuid,
+  created_at timestamptz not null default now(),
+  check ((step_id is null) <> (reply_draft_id is null))
+);
+create index message_bodies_step on message_bodies (step_id, version desc, created_at desc);
+
+create trigger legal_identity_touch before update on legal_identity for each row execute function _set_updated_at();
+create trigger voice_profiles_touch before update on voice_profiles for each row execute function _set_updated_at();
+create trigger sequences_touch before update on sequences for each row execute function _set_updated_at();
+create trigger sequence_steps_touch before update on sequence_steps for each row execute function _set_updated_at();
+
+-- GC-F1 (T half; the App half is src/lib/drafts/rules.ts): an email step becomes ready only when
+-- its newest body carries the full footer from legal_identity: sender entity, postal address,
+-- privacy notice link and the unsubscribe line.
+create function _sequence_step_ready_guard() returns trigger language plpgsql as $fn$
+declare b text; li record;
+begin
+  if new.status <> 'ready' or (tg_op = 'UPDATE' and old.status = 'ready') or new.channel <> 'email' then
+    return new;
+  end if;
+  select body into b from message_bodies where step_id = new.id order by version desc, created_at desc, id desc limit 1;
+  select legal_entity, postal_address, privacy_url into li from legal_identity where workspace_id = new.workspace_id;
+  if b is null then
+    raise exception 'a step becomes ready only with a body that carries the footer (GC-F1)';
+  end if;
+  if li.legal_entity is null or btrim(li.legal_entity) = '' or btrim(li.postal_address) = '' or btrim(li.privacy_url) = '' then
+    raise exception 'a step becomes ready only once the footer identity is set (legal_identity, GC-F1)';
+  end if;
+  if strpos(b, li.legal_entity) = 0 or strpos(b, li.postal_address) = 0 or strpos(b, li.privacy_url) = 0
+     or b !~* 'unsubscribe' then
+    raise exception 'a step becomes ready only when its body carries the full footer: sender, postal address, privacy link and unsubscribe (GC-F1)';
+  end if;
+  return new;
+end $fn$;
+create trigger sequence_steps_ready_guard before insert or update of status on sequence_steps
+  for each row execute function _sequence_step_ready_guard();
+
+-- The send outbox and replies point at real steps (GC-C1).
+alter table sends add constraint sends_step_id_fkey foreign key (step_id) references sequence_steps(id) on delete restrict;
+alter table replies add constraint replies_step_id_fkey foreign key (step_id) references sequence_steps(id) on delete set null;
+
+-- The review gate gains BP-07's gap: a ready sequence (a live sequence with steps, every one ready).
+create or replace function account_review_gaps(p_account uuid) returns text[] language plpgsql stable as $fn$
+declare h record; gaps text[] := array[]::text[]; seq uuid;
+begin
+  select why_them_claim, why_now_claim into h from account_hypotheses
+   where account_id = p_account order by created_at desc, id desc limit 1;
+  if h.why_them_claim is null then gaps := array_append(gaps, 'why_them'); end if;
+  if h.why_now_claim is null then gaps := array_append(gaps, 'why_now'); end if;
+  if not exists (select 1 from people where account_id = p_account)
+     or exists (select 1 from people where account_id = p_account
+                 and not (email_status = 'founder_confirmed'
+                          or (email_status = 'valid' and cardinality(source_claim_ids) > 0))) then
+    gaps := array_append(gaps, 'email');
+  end if;
+  if exists (select 1 from criterion_checks where account_id = p_account and state = 'met'
+              and expires_at is not null and expires_at < now()) then
+    gaps := array_append(gaps, 'stale_criterion');
+  end if;
+  select id into seq from sequences where account_id = p_account
+     and status not in ('ended','superseded','cancelled') limit 1;
+  if seq is null
+     or not exists (select 1 from sequence_steps where sequence_id = seq)
+     or exists (select 1 from sequence_steps where sequence_id = seq and status <> 'ready') then
+    gaps := array_append(gaps, 'sequence');
+  end if;
+  return gaps;
+end $fn$;
+
+-- BP-03e's reply stop, now also on steps (D162, GC-C1): a human reply cancels every unsent send on
+-- its thread or to its sender, and every unsent step of the account's sequences.
+create or replace function _replies_stop_sends() returns trigger language plpgsql as $fn$
+declare acc uuid;
+begin
+  if not new.is_auto_reply then
+    update sends set status = 'cancelled', cancel_reason = 'reply'
+     where workspace_id = new.workspace_id
+       and status = 'queued'
+       and ((thread_id is not null and thread_id = new.thread_id)
+            or lower(recipient) = lower(new.from_address));
+    acc := new.account_id;
+    if acc is null and new.person_id is not null then
+      select account_id into acc from people where id = new.person_id;
+    end if;
+    if acc is not null then
+      update sequence_steps st set status = 'cancelled', cancel_reason = 'reply'
+       where st.workspace_id = new.workspace_id
+         and st.status in ('draft','ready','approved','scheduled','preflight','blocked','to_paste','pasted')
+         and st.sequence_id in (select s.id from sequences s where s.account_id = acc);
+    end if;
+  end if;
+  return new;
+end
+$fn$;
+`;
+
 // BP-20 (F-S7-10, D553): one row per judge version measured against labels. A judge counts only
 // with kappa >= 0.7 on founder labels for its exact model and prompt; rows from "test-fixture"
 // labels are kept for the record but can never validate a judge. Only the four judges for
@@ -1573,6 +1760,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },
+  { version: 19, name: "0019_drafting", sql: DRAFTING_V19 },
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
 ];

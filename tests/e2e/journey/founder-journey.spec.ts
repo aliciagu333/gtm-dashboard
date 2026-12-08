@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage } from "../_support";
+import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS } from "../_support";
 
 /**
  * The founder journey (two-tier testing, D197, docs/TESTING_TIERS.md).
@@ -30,8 +30,11 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  * After BP-16, booking (Settings → Booking):
  *   8. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
  *      with one audit row (the booking capture controls have their own Tier 1 e2e)
+ * After BP-07:
+ *   9. drafts appear: the account's draft sequence shows its first email with its subject,
+ *      sourced and Unverified facts, and the database holds the sequence and its steps
  * Still to add, by the prompt that builds it: the account list and
- * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
+ * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
 
@@ -186,6 +189,29 @@ test.describe("founder journey", () => {
     expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toContain("booking.link.save");
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("drafts appear: the account's draft sequence shows on its page (BP-07)", async ({ page }) => {
+    // 8: Acme's drafts (e2e seed through the real store) appear under "Draft sequence".
+    const cfg = { ...founder, setup: "complete", stage: "seed", account: "researched", drafts: "unverified" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/accounts/view", cfg);
+    await waitForStorage(page);
+    const [acct] = await dbQuery<{ id: string }>(page, "select id from accounts where domain_norm = 'acme.example'");
+    await page.goto(`/accounts/view?id=${acct.id}`);
+    await waitForStorage(page);
+    await expect(page.getByRole("heading", { name: /draft sequence/i })).toBeVisible();
+    // D394: WebKit reads the drafts in 6-20 s on a loaded runner; wait on the database-open budget.
+    await expect(page.getByText("Loading drafts…")).toHaveCount(0, { timeout: STORAGE_OPEN_TIMEOUT_MS });
+    await expect(page.getByRole("heading", { name: /first email/i })).toBeVisible();
+    await expect(page.getByText(/month-end close/).first()).toBeVisible();
+    await expect(page.getByText("Unverified").first()).toBeVisible();
+    const steps = await dbQuery<{ n: number }>(
+      page,
+      "select count(*)::int as n from sequence_steps st join sequences s on s.id = st.sequence_id where s.account_id = $1",
+      [acct.id],
+    );
+    expect(steps[0].n).toBeGreaterThanOrEqual(3);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });
