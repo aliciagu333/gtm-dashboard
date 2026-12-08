@@ -20,7 +20,7 @@ describe("EM-60 follow-ups stay in the thread", () => {
     w = await zoneWorld("America/Los_Angeles");
     await dueAt(w, w.o.steps[0].id, w.rig.clock.now);
     await runSchedulerTick(w.rig.db, w.deps());
-    const s1 = (await w.rig.db.query<{ m: string; t: string }>("select message_id as m, thread_id as t from sends where step_id = $1", [w.o.steps[0].id])).rows[0];
+    const s1 = (await w.rig.db.query<{ m: string; t: string }>("select message_id as m, provider_thread_id as t from sends where step_id = $1", [w.o.steps[0].id])).rows[0];
     const b = await buildStepMessage(w.rig.db, { stepId: w.o.steps[1].id, nowMs: w.rig.clock.now });
     expect(b).toMatchObject({ ok: true, inReplyTo: s1.m, threadId: s1.t });
     expect(s1.m.startsWith("<") && s1.m.endsWith(">")).toBe(true);

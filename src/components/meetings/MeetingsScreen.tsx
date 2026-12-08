@@ -8,6 +8,7 @@
  * is a draft for the founder to review. Model-written text is shown only as plain text.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import { PlainText } from "@/lib/ui/plain-text";
@@ -20,7 +21,6 @@ import type {
 import type { Kit } from "@/lib/meetings/kit";
 import type { Outcome } from "@/lib/meetings/outcome";
 import type { UpcomingMeeting } from "@/lib/meetings/prep";
-import dynamic from "next/dynamic";
 
 const PipelineView = dynamic(
   () => import("./PipelineView").then((m) => m.PipelineView),
@@ -28,6 +28,10 @@ const PipelineView = dynamic(
 );
 
 type Clock = () => number;
+
+// BP-27 extras load on demand, so the first-load budget holds (tests/perf).
+const KitExtras = dynamic(() => import("./KitExtras").then((m) => m.KitExtras), { ssr: false });
+const PipelineExtras = dynamic(() => import("./PipelineExtras").then((m) => m.PipelineExtras), { ssr: false });
 
 const RUNGS: Array<[string, string]> = [
   ["none", "None this time"],
@@ -110,6 +114,9 @@ export function MeetingsScreen({
 
   const all = view?.days.flatMap((d) => d.cards) ?? [];
   const open = all.find((c) => c.meetingId === openId) ?? null;
+  const [params, setParams] = useState<URLSearchParams | null>(null);
+  useEffect(() => setParams(new URLSearchParams(window.location.search)), []);
+  const pipeline = params?.get("filter") === "pipeline" || params?.get("view") === "pipeline";
 
   return (
     <>
@@ -158,6 +165,7 @@ export function MeetingsScreen({
           {status}
         </p>
       ) : null}
+      {pipeline || tab === "pipeline" ? <PipelineExtras db={db} ctx={ctx} nowMs={nowMs} playbookId={params?.get("playbook") ?? null} onStatus={setStatus} /> : null}
       {tab === "week" ? (
         <>
           {!view ? (
@@ -212,7 +220,7 @@ export function MeetingsScreen({
           )}
           {open ? (
             <div id="meeting-detail">
-              <KitView db={db} ctx={ctx} card={open} />
+              <KitView db={db} ctx={ctx} card={open} deps={deps} nowMs={nowMs} zone={zone} onStatus={setStatus} />
               {open.past && open.status !== "no_show" ? (
                 <OutcomeCard
                   db={db}
@@ -236,14 +244,8 @@ export function MeetingsScreen({
 }
 
 function KitView({
-  db,
-  ctx,
-  card,
-}: {
-  db: Db;
-  ctx: ActionContext;
-  card: MeetingCard;
-}) {
+  db, ctx, card, deps, nowMs, zone, onStatus,
+}: { db: Db; ctx: ActionContext; card: MeetingCard; deps: MeetingsDeps | null; nowMs: Clock; zone: string; onStatus: (m: string) => void }) {
   const [kit, setKit] = useState<Kit | null | undefined>(undefined);
   const [openSec, setOpenSec] = useState<string | null>(null);
   useEffect(() => {
@@ -344,6 +346,7 @@ function KitView({
               ) : null}
             </>
           ) : null}
+          <KitExtras db={db} ctx={ctx} kit={kit} meetingId={card.meetingId} ai={deps?.askAi ?? null} nowMs={nowMs} zone={zone} onStatus={onStatus} />
         </>
       )}
     </section>

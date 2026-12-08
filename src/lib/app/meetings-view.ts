@@ -5,16 +5,19 @@
  */
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
-import type { CallModelRequest } from "@/lib/ai/client";
+import type { CallModelDeps, CallModelRequest } from "@/lib/ai/client";
 import type { ModelResult } from "@/lib/ai/types";
 import type { Quarantine } from "@/lib/contracts/qx";
 import type { SearchResult } from "@/lib/contracts/research";
 import type { CompanyStage } from "@/lib/contracts/stage-config";
 import { meetingTimes } from "@/lib/booking/time";
 import { buildKit } from "@/lib/meetings/kit";
+import { meetingKitStage } from "@/lib/meetings/kit-stages";
 
 export interface MeetingsDeps {
   model: (req: CallModelRequest) => Promise<ModelResult>;
+  /** BP-27 Ask the kit: the raw client deps on the founder's key (askKit adds the budget and run log). */
+  askAi?: CallModelDeps;
   qx: Quarantine;
   search: ((query: string) => Promise<SearchResult>) | null;
 }
@@ -83,7 +86,7 @@ export async function loadMeetingsView(db: Db, ws: string, o: { nowMs: number; z
   return { companyStage: st.rows[0]?.current_stage ?? null, days };
 }
 
-/** Builds a discovery kit for each upcoming meeting in the next 7 days that has none yet. */
+/** Builds a kit (at the meeting's kit stage) for each upcoming meeting in the next 7 days that has none yet. */
 const kitsInFlight = new Map<string, Promise<number>>();
 
 /** Builds missing kits once at a time per workspace: a second caller (re-render, tick) shares the run (D522). */
@@ -106,7 +109,9 @@ async function ensureKitsOnce(db: Db, ctx: ActionContext, deps: MeetingsDeps, no
   );
   let built = 0;
   for (const m of due.rows) {
-    const r = await buildKit(db, ctx, { meetingId: m.id, kind: "discovery", onlyIfMissing: true, model: deps.model, search: deps.search, nowMs });
+    // BP-27 (D601): the founder's pick, else the stage after the last confirmed outcome.
+    const kind = await meetingKitStage(db, ctx.ws, m.id);
+    const r = await buildKit(db, ctx, { meetingId: m.id, kind, onlyIfMissing: true, model: deps.model, search: deps.search, nowMs });
     if (r.ok) built++;
   }
   // BP-16 queues a meeting_kit job on each booking; the kit now exists, so close those jobs.
@@ -147,5 +152,6 @@ export async function createMeetingsDeps(
     model: (req) => callModelWithBudget(req, { db, ws, kind: "meeting_kit", zone: o.zone, transport, nowMs: o.nowMs, sleep }),
     qx: createQuarantine({ db, ws, transport, nowMs: o.nowMs, sleep, reserve: (usd) => cost.reserve(usd, { kind: "web_fetch", calls: 1 }), settle: cost.settle }),
     search: (q) => research.search(q, { maxUses: 1 }),
+    askAi: { transport, nowMs: o.nowMs, sleep },
   };
 }

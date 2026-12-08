@@ -2121,6 +2121,232 @@ end
 $patch$;
 `;
 
+// v73 (BP-25, DATA_MODEL §3b, D580-D582, D586): research extras. Follows (one per account), champion
+// moves (personal data: each cites a source; never LinkedIn, which sources already refuse), the
+// free-source rate limits as settings (the database refuses a value above the published maximum:
+// Companies House 600 per 5 minutes = 120 a minute, EDGAR 10 a second = 600 a minute), founder
+// imports (users, waitlist, wins, losses), snooze-until-a-signal, top priority, and when the
+// watch-list refresher last checked an account. The disconfirming fields on account_hypotheses
+// (D583) belong with BP-06's table and land after it (D586).
+const RESEARCH_EXTRAS_V73 = `
+create table account_follows (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete cascade,
+  timing text not null check (timing in ('now', 'digest')),
+  created_at timestamptz not null default now(),
+  unique (account_id)
+);
+
+create table champion_moves (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_name text not null check (length(btrim(person_name)) between 1 and 300),
+  person_email_hash text check (person_email_hash is null or person_email_hash ~ '^[0-9a-f]{64}$'),
+  from_domain text,
+  to_domain text not null,
+  account_id uuid references accounts(id) on delete set null,
+  source_id uuid not null references sources(id) on delete restrict,
+  detected_by text not null check (detected_by in ('import', 'bounce', 'page')),
+  status text not null default 'new' check (status in ('new', 'confirmed', 'dismissed')),
+  decided_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index champion_moves_ws_status on champion_moves (workspace_id, status);
+
+create function _source_limit_max(h text) returns integer language sql immutable as $fn$
+  select case h
+    when 'api.company-information.service.gov.uk' then 120
+    when 'www.sec.gov' then 600
+    when 'sec.gov' then 600
+    when 'efts.sec.gov' then 600
+    when 'data.sec.gov' then 600
+    else 600 end
+$fn$;
+
+create table source_limits (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  host text not null check (host ~ '^[a-z0-9.-]+$'),
+  per_minute integer not null check (per_minute >= 1 and per_minute <= _source_limit_max(host)),
+  per_day integer check (per_day is null or per_day >= 1),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, host)
+);
+
+create table founder_imports (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null check (kind in ('users', 'waitlist', 'wins', 'losses')),
+  file_hash text not null,
+  rows_total integer not null default 0 check (rows_total >= 0),
+  rows_imported integer not null default 0 check (rows_imported >= 0),
+  rows_bad integer not null default 0 check (rows_bad >= 0),
+  rows_suppressed integer not null default 0 check (rows_suppressed >= 0),
+  imported_at timestamptz not null default now()
+);
+
+alter table accounts add column snooze_signal boolean not null default false;
+-- when the snooze began (a signal counts only if published after it) and when its signal fired
+alter table accounts add column snoozed_at timestamptz;
+alter table accounts add column snooze_fired timestamptz;
+alter table accounts add column top_priority_reason text check (top_priority_reason is null or top_priority_reason in ('champion_move', 'referral'));
+alter table accounts add column top_priority_at timestamptz;
+alter table accounts add column watch_checked_at timestamptz;
+-- a light row agent 1 found and nobody researched yet: a count and a paged search, not a list row
+alter table accounts add column universe_light boolean not null default false;
+create index accounts_ws_watch_checked on accounts (workspace_id, watch_checked_at nulls first) where status = 'watch';
+`;
+
+// v76 (BP-26, D590, D592, D595; DATA_MODEL §3c/§3d): sending and reply extras.
+// - tasks: one dated task per (kind, source_ref), so a re-run never doubles a task (not-now,
+//   no-show slots, out-of-office delegate, referral, re-engagement). draft_id points at the
+//   reply draft a no-show task offers (no FK: reply_drafts belongs to a later-merging prompt).
+// - track_items: the other-channel checklists on the setup tracker, one row per (track, item).
+// - mailboxes.mail_provider (gmail default / outlook); a 'disconnected' pause for Disconnect
+//   Outlook; v1 has one workspace per database, so a mailbox written without workspace_id
+//   belongs to that one workspace (refused when there is not exactly one).
+// - sends: provider-neutral ids (CC-10): rename column gmail_message_id to provider_message_id
+//   and thread_id to provider_thread_id (Gmail threadId / Graph conversationId).
+// - replies: provider_message_id is the id every reader uses; the older gmail_message_id stays
+//   in sync by trigger for rows written before this version.
+// - reply_checks: kind 'outlook' holds Graph's delta link, one row per folder (Inbox, Junk
+//   Email); workspace_id follows the mailbox when not given.
+const SENDING_EXTRAS_V76 = `
+create table tasks (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null check (kind in ('not_now','no_show_slots','ooo_delegate','referral','re_engage')),
+  account_id uuid references accounts(id) on delete cascade,
+  person_id uuid references people(id) on delete cascade,
+  due_at timestamptz not null,
+  status text not null default 'open' check (status in ('open','done','dismissed','cancelled')),
+  source_ref text not null check (length(source_ref) between 1 and 200),
+  draft_id uuid,
+  note text check (note is null or length(note) <= 500),
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (kind, source_ref)
+);
+create index tasks_due on tasks (workspace_id, status, due_at);
+create index tasks_person on tasks (person_id);
+create trigger tasks_touch before update on tasks for each row execute function _set_updated_at();
+
+create table track_items (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  track text not null check (track in ('warm_intros','events','group_chats','demo_slots')),
+  item_key text not null check (item_key ~ '^[a-z0-9_]{1,64}$'),
+  done_at timestamptz,
+  next_step text check (next_step is null or length(next_step) <= 300),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, track, item_key)
+);
+create trigger track_items_touch before update on track_items for each row execute function _set_updated_at();
+
+alter table mailboxes add column mail_provider text not null default 'gmail' check (mail_provider in ('gmail','outlook'));
+-- D598: add one value to a column's check list as it stands now (later prompts may have widened it
+-- before this version runs, e.g. BP-12a's owner/health/kill pauses and BP-14's founder_input).
+create function _bp26_allow_value(tbl text, cname text, col text, val text, nullable boolean) returns void language plpgsql as $fn$
+declare d text; vals text[];
+begin
+  select pg_get_constraintdef(c.oid) into d from pg_constraint c
+   where c.conrelid = tbl::regclass and c.contype = 'c' and c.conname = cname;
+  -- the list after "= ANY (" in either form Postgres prints: ARRAY['a'::text, ...] or '{a,b}'::text[]
+  select coalesce(array_agg(distinct m[1]), array[]::text[]) into vals
+    from regexp_matches(coalesce(substring(d from 'ANY \\((.*)$'), ''), '([a-z][a-z0-9_]*)', 'g') as m
+   where m[1] <> 'text';
+  if not (val = any(vals)) then vals := vals || val; end if;
+  if d is not null then execute format('alter table %I drop constraint %I', tbl, cname); end if;
+  execute format('alter table %I add constraint %I check (%s%I = any (%L::text[]))', tbl, cname,
+                 case when nullable then format('%I is null or ', col) else '' end, col, vals);
+end $fn$;
+select _bp26_allow_value('mailboxes', 'mailboxes_paused_reason_check', 'paused_reason', 'disconnected', true);
+
+create function _mailboxes_sole_workspace() returns trigger language plpgsql as $fn$
+declare n integer;
+begin
+  if new.workspace_id is null then
+    select count(*) into n from workspaces;
+    if n <> 1 then
+      raise exception 'mailboxes: workspace_id is required when there is not exactly one workspace';
+    end if;
+    select id into new.workspace_id from workspaces;
+  end if;
+  return new;
+end
+$fn$;
+create trigger mailboxes_sole_workspace before insert on mailboxes for each row execute function _mailboxes_sole_workspace();
+
+alter table sends rename column gmail_message_id to provider_message_id;
+alter table sends rename column thread_id to provider_thread_id;
+alter index sends_thread rename to sends_provider_thread;
+
+alter table replies add column provider_message_id text;
+update replies set provider_message_id = gmail_message_id;
+alter table replies alter column provider_message_id set not null;
+create unique index replies_provider_message on replies (workspace_id, provider_message_id);
+create function _replies_provider_ids() returns trigger language plpgsql as $fn$
+begin
+  if new.provider_message_id is null then new.provider_message_id := new.gmail_message_id; end if;
+  if new.gmail_message_id is null or (tg_op = 'UPDATE' and new.provider_message_id is distinct from old.provider_message_id) then
+    new.gmail_message_id := new.provider_message_id;
+  end if;
+  return new;
+end
+$fn$;
+create trigger replies_provider_ids before insert or update on replies for each row execute function _replies_provider_ids();
+select _bp26_allow_value('replies', 'replies_source_check', 'source', 'outlook_check', false);
+
+-- The reply stop (F-S5-12, D162, GC-C1) now matches the provider thread; it keeps BP-07's
+-- cancel of every unsent step of the account's sequences (v19).
+create or replace function _replies_stop_sends() returns trigger language plpgsql as $fn$
+declare acc uuid;
+begin
+  if not new.is_auto_reply then
+    update sends set status = 'cancelled', cancel_reason = 'reply'
+     where workspace_id = new.workspace_id
+       and status = 'queued'
+       and ((provider_thread_id is not null and provider_thread_id = new.thread_id)
+            or lower(recipient) = lower(new.from_address));
+    acc := new.account_id;
+    if acc is null and new.person_id is not null then
+      select account_id into acc from people where id = new.person_id;
+    end if;
+    if acc is not null then
+      update sequence_steps st set status = 'cancelled', cancel_reason = 'reply'
+       where st.workspace_id = new.workspace_id
+         and st.status in ('draft','ready','approved','scheduled','preflight','blocked','to_paste','pasted')
+         and st.sequence_id in (select s.id from sequences s where s.account_id = acc);
+    end if;
+  end if;
+  return new;
+end
+$fn$;
+
+alter table reply_checks drop constraint reply_checks_kind_check;
+alter table reply_checks add constraint reply_checks_kind_check check (kind in ('gmail','manual','outlook'));
+alter table reply_checks drop constraint reply_checks_check;
+alter table reply_checks add constraint reply_checks_check check (kind not in ('gmail','outlook') or mailbox_id is not null);
+alter table reply_checks add column delta_link text
+  check (delta_link is null or (kind = 'outlook' and delta_link ~ '^https://graph[.]microsoft[.]com/' and length(delta_link) <= 4000));
+alter table reply_checks add column folder text check (folder is null or folder in ('inbox','junkemail'));
+create unique index reply_checks_outlook on reply_checks (mailbox_id, folder) where kind = 'outlook';
+
+create function _reply_checks_workspace() returns trigger language plpgsql as $fn$
+begin
+  if new.workspace_id is null and new.mailbox_id is not null then
+    select workspace_id into new.workspace_id from mailboxes where id = new.mailbox_id;
+  end if;
+  return new;
+end
+$fn$;
+create trigger reply_checks_workspace before insert on reply_checks for each row execute function _reply_checks_workspace();
+drop function _bp26_allow_value(text, text, text, text, boolean);
+`;
+
 // v55 (BP-17, D522, DATA_MODEL §3d/§4): meeting kits (agent 11), the after-call outcome card and
 // deals. A confirmed outcome needs a next step with its date or a close reason; a re-sync never
 // overwrites a confirmed or founder-edited field (code, outcome.ts). The account guard for
@@ -2231,6 +2457,108 @@ begin
   execute src;
 end
 $patch$;
+`;
+
+// BP-27 (D600, D601, D607): kit-stage keys on meeting_kits, the founder's pick of the next
+// meeting's kit stage, the decision time on deals, the enterprise/regulated flag, and the five
+// tables of the kit and pipeline extras (objection log, win/loss records, ask-the-kit questions,
+// stage-pattern flags, stage artifacts). No column holds a score (DATA_MODEL §1).
+const KIT_PIPELINE_EXTRAS_V79 = `
+alter table meeting_kits drop constraint meeting_kits_stage_check;
+alter table meeting_kits drop constraint meeting_kits_kind_check;
+alter table meeting_kits add constraint meeting_kits_stage_check check (stage in
+  ('discovery','demo','technical_security','pilot','proposal','negotiation','procurement_legal','close','handoff'));
+alter table meeting_kits alter column kind drop not null;
+alter table meeting_kits add constraint meeting_kits_kind_check check (kind is null or kind = stage);
+alter table meeting_kits alter column company_stage drop not null;
+create function _bp27_kit_kind() returns trigger language plpgsql as $fn$
+begin
+  new.kind := coalesce(new.kind, new.stage);
+  return new;
+end $fn$;
+create trigger meeting_kits_kind before insert on meeting_kits for each row execute function _bp27_kit_kind();
+
+alter table meetings add column kit_stage text check (kit_stage is null or kit_stage in
+  ('discovery','demo','technical_security','pilot','proposal','negotiation','procurement_legal','close','handoff'));
+
+alter table workspaces add column if not exists regulated boolean not null default false;
+
+-- The decision time (D605): set when a deal is won or lost; old decided deals take their last update.
+alter table deals add column if not exists closed_at timestamptz;
+update deals set closed_at = updated_at where stage in ('won','lost') and closed_at is null;
+create function _bp27_deal_closed_at() returns trigger language plpgsql as $fn$
+begin
+  if new.stage in ('won','lost') and new.closed_at is null then new.closed_at := now(); end if;
+  if new.stage not in ('won','lost') then new.closed_at := null; end if;
+  return new;
+end $fn$;
+create trigger deals_closed_at before insert or update of stage on deals for each row execute function _bp27_deal_closed_at();
+
+create table objections (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid references accounts(id) on delete restrict,
+  deal_id uuid references deals(id) on delete restrict,
+  meeting_outcome_id uuid references meeting_outcomes(id) on delete restrict,
+  text text not null check (length(btrim(text)) between 1 and 500),
+  source text not null check (source in ('meeting_outcome','winloss')),
+  confirmed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index objections_once on objections (workspace_id, deal_id, source, lower(btrim(text))) where deal_id is not null;
+create index objections_ws on objections (workspace_id, created_at);
+
+create table winloss_records (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  deal_id uuid not null unique references deals(id) on delete restrict,
+  status text not null default 'pending' check (status in ('pending','answered','confirmed','skipped')),
+  answers jsonb not null default '{}'::jsonb check (jsonb_typeof(answers) = 'object'),
+  due_at timestamptz not null,
+  answered_at timestamptz,
+  confirmed_at timestamptz,
+  skipped_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table kit_questions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kit_id uuid not null references meeting_kits(id) on delete restrict,
+  question text not null check (length(btrim(question)) between 1 and 500),
+  answer text,
+  claim_ids uuid[] not null default '{}',
+  unanswerable boolean not null default false,
+  run_id uuid not null references agent_runs(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  check (unanswerable or cardinality(claim_ids) > 0)
+);
+create index kit_questions_kit on kit_questions (workspace_id, kit_id, created_at);
+
+create table stage_pattern_flags (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  pattern jsonb not null check (jsonb_typeof(pattern) = 'array'),
+  deal_ids uuid[] not null,
+  pattern_key text,
+  status text not null default 'shown' check (status in ('shown','acted','dismissed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index stage_pattern_flags_once on stage_pattern_flags (workspace_id, pattern_key) where pattern_key is not null;
+
+create table kit_artifacts (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete restrict,
+  kind text not null check (kind in ('mutual_action_plan','ai_perception','consent_script','lookalikes')),
+  body text not null default '' check (length(body) <= 20000),
+  data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (meeting_id, kind)
+);
 `;
 
 const SEND_GATE_V34 = `
@@ -2840,4 +3168,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 69, name: "0069_snapshot_erase", sql: SNAPSHOT_ERASE_V69 },
   { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
   { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
+  { version: 76, name: "0076_sending_extras", sql: SENDING_EXTRAS_V76 },
+  { version: 79, name: "0079_kit_pipeline_extras", sql: KIT_PIPELINE_EXTRAS_V79 },
+  { version: 73, name: "0073_research_extras", sql: RESEARCH_EXTRAS_V73 },
 ];

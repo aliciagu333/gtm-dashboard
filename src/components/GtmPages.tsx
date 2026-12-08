@@ -14,6 +14,18 @@ import { ActivityLog } from "./ds/ActivityLog";
 import { TabBar } from "./ds/TabBar";
 import { NameText } from "./ds/NameText";
 import type { OpenQuestion } from "./GtmApp";
+import { CMDK_EVENT } from "@/lib/cmdk/event";
+
+// BP-24: Settings in the sample, and the app-bar Search button that opens the one ⌘K menu (D572).
+const SampleSettings = dynamic(() => import("./extras/SampleSettings").then((m) => m.SampleSettings), { ssr: false });
+
+function SearchButton() {
+  return (
+    <button type="button" className="btn" data-contract="CMDK.open" onClick={() => window.dispatchEvent(new Event(CMDK_EVENT))}>
+      Search
+    </button>
+  );
+}
 
 const WORKSPACE = "Lane";
 const ROLE_WORD = {
@@ -54,6 +66,9 @@ const RecordingSettingPanel = dynamic(
   () => import("./later/LaterPanels").then((m) => m.RecordingSettingPanel),
   { ssr: false },
 );
+// BP-27 Settings → Pipeline and the win/loss ICP suggestion load on demand (UI-92).
+const PipelinePanel = dynamic(() => import("./settings/PipelinePanel").then((m) => m.PipelinePanel), { ssr: false });
+const IcpSuggestion = dynamic(() => import("./settings/PipelinePanel").then((m) => m.IcpSuggestion), { ssr: false });
 const BasicsPanel = dynamic(
   () => import("./settings/BasicsPanel").then((m) => m.BasicsPanel),
   { ssr: false },
@@ -114,6 +129,9 @@ const DedupeQuestions = dynamic(
   () => import("./ds/DedupeQuestions").then((m) => m.DedupeQuestions),
   { ssr: false },
 );
+// BP-25: snooze/follow (account page) and research extras (Settings) load on their own (UI-92).
+const SnoozeFollow = dynamic(() => import("./research/SnoozeFollow").then((m) => m.SnoozeFollow), { ssr: false });
+const ResearchExtras = dynamic(() => import("./research/ResearchExtras").then((m) => m.ResearchExtras), { ssr: false });
 const NorthStarSettings = dynamic(
   () => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings),
   { ssr: false },
@@ -202,6 +220,9 @@ const ApproverStep = dynamic(
   () => import("./team/ApproverStep").then((m) => m.ApproverStep),
   { ssr: false },
 );
+// BP-26: Outlook connect and the setup's track step load on demand (UI-92).
+const SetupExtras = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.SetupExtras), { ssr: false });
+const OutlookSettings = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.OutlookSettings), { ssr: false });
 const SetupWizard = dynamic(
   () => import("./setup/SetupWizard").then((m) => m.SetupWizard),
   { ssr: false },
@@ -210,6 +231,12 @@ const SetupWizard = dynamic(
 export interface SettingsPageProps {
   /** BP-13: the Drive transport the Do-not-contact list appends to (the add-only suppression file). */
   driveRef?: { current: import("@/lib/backup/drive").DriveTransport | null };
+  /** BP-24: the sample company is open (D571). */
+  sample: boolean;
+  signedIn: boolean;
+  icpEdit: import("@/lib/stage/validate").DefaultsEdit | null;
+  setSettingsStatus: (message: string) => void;
+  outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
   team: {
     ctx: import("@/lib/db/action").ActionContext;
     membershipId: string | null;
@@ -421,7 +448,10 @@ export function SettingsPage(p: SettingsPageProps) {
       <div className="shell-body">
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
-          <StatusChip status={chip} onFix={onBackupNow} />
+          <div className="appbar-tools">
+            <SearchButton />
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </div>
         </header>
         <LaunchNotes view={launchNotes} />
         <main>
@@ -463,6 +493,8 @@ export function SettingsPage(p: SettingsPageProps) {
             )
           ) : !ready ? (
             <StatusLine message="Loading your settings…" />
+          ) : p.sample ? (
+            <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample signedIn={p.signedIn} />
           ) : laterSection && dbRef.current && wsIdRef.current ? (
             <>
               {laterSection === "data-sources" && enrichDeps ? (
@@ -484,11 +516,25 @@ export function SettingsPage(p: SettingsPageProps) {
             </>
           ) : (
             <>
+              <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample={false} signedIn={p.signedIn} />
+              {p.icpEdit ? (
+                <IcpSuggestion
+                  edit={p.icpEdit}
+                  onSave={async (edit) => {
+                    const r = await basicsHandlers.save(edit);
+                    p.setSettingsStatus(r.message);
+                    return r;
+                  }}
+                />
+              ) : null}
               <BasicsPanel
                 config={basics}
                 plain={plain}
                 handlers={basicsHandlers}
               />
+              {dbRef.current && wsIdRef.current ? (
+                <PipelinePanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} nowMs={nowMs} announce={p.setSettingsStatus} />
+              ) : null}
               <SignInPanel domain={signinDomain} onSet={onSetDomain} />
               {notif ? (
                 <NotificationsPanel prefs={notif} onSave={onSaveNotif} />
@@ -559,6 +605,7 @@ export function SettingsPage(p: SettingsPageProps) {
                 status={dedupeStatus}
                 onAnswer={onAnswerDedupe}
               />
+              {wsIdRef.current && dbRef.current ? <ResearchExtras db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
               {dbRef.current && wsIdRef.current ? (
                 <NorthStarSettings db={dbRef.current} ctx={ownerCtx()} />
               ) : null}
@@ -591,6 +638,7 @@ export function SettingsPage(p: SettingsPageProps) {
                 onLimitSave={onLimitSave}
                 onPauseMailbox={onPauseMailbox}
               />
+              {p.outlookApi ? <OutlookSettings api={p.outlookApi} /> : null}
               {accountsWs && dbRef.current ? (
                 <>
                   <LinkedInSettings db={dbRef.current} ws={accountsWs} />
@@ -684,6 +732,8 @@ export function SettingsPage(p: SettingsPageProps) {
 }
 
 export interface DataPageProps {
+  /** BP-24: the sample company is open; backup, export and delete stay hidden (D576). */
+  sample: boolean;
   chip: import("@/lib/backup/chip").ChipStatus | null;
   onBackupNow: () => Promise<void>;
   launchNotes: import("@/components/LaunchNotes").LaunchNotesView | null;
@@ -747,6 +797,13 @@ export function DataPage(p: DataPageProps) {
         Anthropic with your key. Email goes through your Gmail. We never receive
         any of it.
       </p>
+      {p.sample ? (
+        <p className="notice wrap">
+          You&rsquo;re looking at the sample company. Sample data is never backed up, exported or sent; your own data and its
+          backups are not touched.
+        </p>
+      ) : (
+        <>
       <p>
         <StatusChip status={chip} onFix={onBackupNow} />
       </p>
@@ -835,11 +892,15 @@ export function DataPage(p: DataPageProps) {
           </>
         ) : null}
       </section>
+        </>
+      )}
       {notice ? (
         <p role="status" className="notice">
           {notice}
         </p>
       ) : null}
+      {/* BP-24 (D576): no export or delete in the sample. */}
+      {p.sample ? null : (
       <section id="your-data" aria-labelledby="your-data-h">
         <h2 id="your-data-h">Your data</h2>
         <p className="wrap">
@@ -859,6 +920,7 @@ export function DataPage(p: DataPageProps) {
           </p>
         ) : null}
       </section>
+      )}
       <p>
         <a href="/">Back to the app</a>
       </p>
@@ -1006,6 +1068,8 @@ export function MeetingsPage(p: MeetingsPageProps) {
 }
 
 export interface AccountsPageProps {
+  /** BP-25: accounts back from snooze this open. */
+  woken: string[];
   team: {
     ctx: import("@/lib/db/action").ActionContext;
     membershipId: string | null;
@@ -1094,7 +1158,10 @@ export function AccountsPage(p: AccountsPageProps) {
       <div className="shell-body">
         <header className="appbar">
           <span className="appbar-name wrap">{name}</span>
-          <StatusChip status={chip} onFix={onBackupNow} />
+          <div className="appbar-tools">
+            <SearchButton />
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </div>
         </header>
         <LaunchNotes view={launchNotes} />
         <main>
@@ -1105,6 +1172,14 @@ export function AccountsPage(p: AccountsPageProps) {
                 <StatusLine message="Loading your accounts…" />
               </>
             ) : (
+              <>
+              {p.woken.length ? (
+                <ul role="status" className="notice wrap" aria-label="Back from snooze">
+                  {p.woken.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              ) : null}
               <AccountsScreen
                 db={dbRef.current}
                 ws={accountsWs}
@@ -1129,6 +1204,7 @@ export function AccountsPage(p: AccountsPageProps) {
                   />
                 )}
               />
+              </>
             )
           ) : (
             <>
@@ -1169,6 +1245,9 @@ export function AccountsPage(p: AccountsPageProps) {
                   meetings={accountMeetings.lines}
                   onChanged={() => void reloadAccountMeetings()}
                 />
+              ) : null}
+              {ready && accountName && accountsWs && dbRef.current ? (
+                <SnoozeFollow db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} nowMs={nowMs} />
               ) : null}
               <p>
                 <a href="/accounts">Back to Accounts</a>
@@ -1427,6 +1506,7 @@ export interface SetupPageProps {
   approverDone: boolean;
   dbRef: React.RefObject<import("@/lib/db/open").Db | null>;
   setApproverDone: (value: React.SetStateAction<boolean>) => void;
+  outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
 }
 
 export function SetupPage(p: SetupPageProps) {
@@ -1446,6 +1526,7 @@ export function SetupPage(p: SetupPageProps) {
       ) : (
         <SetupWizard api={setup.api} initial={setup.view} />
       )}
+      {ready && p.outlookApi ? <SetupExtras api={p.outlookApi} /> : null}
     </main>
   );
 }

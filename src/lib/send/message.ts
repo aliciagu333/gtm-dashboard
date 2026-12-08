@@ -300,7 +300,7 @@ export async function buildStepMessage(db: Db, i: { stepId: string; nowMs: numbe
 
   // Earlier sends of this sequence on the same mailbox, oldest first (our own Message-IDs).
   const earlier = await db.query<{ message_id: string; thread_id: string | null; subject: string | null }>(
-    `select x.message_id, x.thread_id, c.subject
+    `select x.message_id, x.provider_thread_id as thread_id, c.subject
        from sends x
        join sequence_steps s2 on s2.id = x.step_id
        left join send_contents c on c.send_id = x.id

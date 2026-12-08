@@ -347,7 +347,7 @@ export async function seedMailbox(db: Db, ws: string, opts: { checkAgeMs?: numbe
 export async function seedSentEmail(db: Db, w: ReplyWorld, mailboxId: string): Promise<string> {
   return (
     await db.query<{ id: string }>(
-      `insert into sends (workspace_id, mailbox_id, person_id, account_id, step_id, kind, status, send_key, message_id, thread_id, recipient, sent_at)
+      `insert into sends (workspace_id, mailbox_id, person_id, account_id, step_id, kind, status, send_key, message_id, provider_thread_id, recipient, sent_at)
        values ($1, $2, $3, $4, $5, 'first_touch', 'sent', $6, $7, $8, $9, to_timestamp($10::double precision / 1000)) returning id`,
       [w.ws, mailboxId, w.personId, w.accountId, w.steps.sent, `k:${w.steps.sent}`, w.sentMessageId, w.threadId, w.personEmail, T0 - 3 * 24 * HOUR],
     )

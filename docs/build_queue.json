@@ -605,7 +605,7 @@
       "id": "BP-24",
       "title": "Onboarding and review extras",
       "prompt": "prompts/BP-24-onboarding-review-extras.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-23"
       ],
@@ -625,7 +625,7 @@
       "id": "BP-25",
       "title": "Research extras: snooze, follow, founder input, account universe, champion graph, disconfirming evidence",
       "prompt": "prompts/BP-25-research-extras.md",
-      "status": "todo",
+      "status": "partial",
       "depends_on": [
         "BP-24"
       ],
