@@ -8,7 +8,7 @@ import type { Db } from "@/lib/db/open";
 import { runAction, type ActionContext, type ActionResult } from "@/lib/db/action";
 import { auditAppend } from "@/lib/db/audit";
 import { normEmail, validEmail } from "./roles";
-import { APPROVER_SETTING, recordApproverChoice } from "./team";
+import { recordApproverChoice } from "./team";
 
 export type ApproverChoice = { choice: "me" } | { choice: "someone_else"; email: string; nowMs: number };
 
@@ -31,10 +31,7 @@ export async function chooseApprover(db: Db, ctx: ActionContext, args: ApproverC
         await tx.query("update memberships set invite_email = $2, invite_sent_count = invite_sent_count + 1, invite_last_sent_at = to_timestamp($3 / 1000.0) where id = $1", [pending.rows[0].id, email, args.nowMs]);
         return { state: "pending" as const };
       }
-      await tx.query(
-        "insert into settings_local (name, value) values ($1, $2::jsonb) on conflict (name) do update set value = excluded.value",
-        [APPROVER_SETTING, JSON.stringify("someone_else")],
-      );
+      await tx.query("update workspaces set approver_choice = 'someone_else' where id = $1", [ctx.ws]);
       // The person setting up stays on as an Admin; the seat they leave becomes the pending Owner's.
       await tx.query("update memberships set role = 'admin' where workspace_id = $1 and role = 'owner' and status = 'active'", [ctx.ws]);
       await tx.query(

@@ -5,7 +5,8 @@
  *   - owner_delegations can hold only the three non-send powers; send approval is refused by the
  *     database itself (D79, D80, GC-A10).
  *   - owner_away, owner_requests (proposals to the Owner), owner_handoffs, coaching_notes.
- *   - workspaces.viewer_redaction (on by default).
+ *   - workspaces.viewer_redaction (on by default) and workspaces.approver_choice (the answer to
+ *     "Who approves sends?", a workspace fact, so it is not kept in device-only settings).
  * Sequences and meetings belong to other prompts, so their ids are plain uuids here (no foreign key).
  */
 export const SHARED_V94 = `
@@ -24,7 +25,8 @@ create unique index memberships_one_invite
   on memberships (workspace_id, invite_email) where invite_email is not null and status <> 'removed';
 
 alter table workspaces
-  add column viewer_redaction boolean not null default true;
+  add column viewer_redaction boolean not null default true,
+  add column approver_choice text check (approver_choice is null or approver_choice in ('me','someone_else'));
 
 create table owner_delegations (
   id uuid primary key default gen_random_uuid(),

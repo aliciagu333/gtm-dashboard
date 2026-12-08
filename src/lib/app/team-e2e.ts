@@ -8,7 +8,6 @@
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import { runAction } from "@/lib/db/action";
-import { APPROVER_SETTING } from "@/lib/shared/team";
 
 export interface TeamE2E {
   as?: "owner" | "admin" | "member" | "viewer";
@@ -25,7 +24,7 @@ export async function seedTeamForE2E(
 ): Promise<{ ctx: ActionContext; membershipId: string | null }> {
   const ownerCtx: ActionContext = { role: "owner", ws, actorId: null };
   if (!cfg.firstRun) {
-    await db.query("insert into settings_local (name, value) values ($1, '\"me\"'::jsonb) on conflict (name) do nothing", [APPROVER_SETTING]);
+    await db.query("update workspaces set approver_choice = 'me' where id = $1 and approver_choice is null", [ws]);
   }
   if (cfg.team?.members) {
     await runAction(db, ownerCtx, {

@@ -10,8 +10,6 @@ import { HANDOFF_TTL_MS } from "./folder";
 import { newId, rolesFor } from "./roles";
 import type { SharingLevel } from "./sharing";
 
-export const APPROVER_SETTING = "approver_choice";
-
 export interface TeamMemberView {
   id: string;
   userId: string | null;
@@ -29,7 +27,7 @@ export interface TeamView {
 }
 
 export async function approverChosen(db: Db): Promise<boolean> {
-  const r = await db.query("select 1 from settings_local where name = $1", [APPROVER_SETTING]);
+  const r = await db.query("select 1 from workspaces where approver_choice is not null limit 1");
   return r.rows.length > 0;
 }
 
@@ -40,10 +38,7 @@ export async function recordApproverChoice(db: Db, ctx: ActionContext, choice: "
     allowRoles: ["owner", "admin"],
     subject: choice,
     run: async (tx) => {
-      await tx.query(
-        "insert into settings_local (name, value) values ($1, $2::jsonb) on conflict (name) do update set value = excluded.value",
-        [APPROVER_SETTING, JSON.stringify(choice)],
-      );
+      await tx.query("update workspaces set approver_choice = $2 where id = $1", [ctx.ws, choice]);
       return null;
     },
   });
