@@ -58,9 +58,10 @@ export interface E2EConfig {
    * BP-05b: Accounts screen fixture seeded after the stage (and step 0, unless "no_step0"):
    * three_segments (3 segments, 40/12/0 accounts), list (Anvil, Birch, Cobalt), list_long (list
    * plus Filler 01..60), preseed_floor / preseed_below (80 / 79 first-touched pre-seed accounts),
-   * intl_names (UI-93 name corpus), bulk_2000 (2,000 accounts), no_step0 (stage only).
+   * intl_names (UI-93 name corpus), bulk_2000 (2,000 accounts), no_step0 (stage only),
+   * triage (BP-29: Triage 1..4 before approval, Sending 1..2 already in sequence).
    */
-  accounts?: "three_segments" | "list" | "list_long" | "preseed_floor" | "preseed_below" | "intl_names" | "bulk_2000" | "no_step0";
+  accounts?: "three_segments" | "list" | "list_long" | "preseed_floor" | "preseed_below" | "intl_names" | "bulk_2000" | "no_step0" | "triage";
   /** BP-05b: the Accounts list read throws "accounts read failed (test)" once. */
   failAccountsRead?: boolean;
   /** BP-05a: one researched account (acme.example) with its 10 criterion checks. */

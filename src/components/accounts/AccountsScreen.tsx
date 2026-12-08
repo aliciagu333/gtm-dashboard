@@ -22,6 +22,7 @@ import { Button } from "@/components/ds/Button";
 import { NameText } from "@/components/ds/NameText";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
+import { BulkTriage, SavedViews } from "./TriageBar";
 
 const PAGE = 200;
 const LESSONS = "lessons";
@@ -78,6 +79,7 @@ export function AccountsScreen({
   const [undo, setUndo] = useState<{ segmentId: string; previous: SegmentState; message: string } | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [deciding, setDeciding] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const skipBoardRef = useRef(!!initial);
   const skipListRef = useRef(!!initial);
   const restoredRef = useRef(false);
@@ -245,8 +247,30 @@ export function AccountsScreen({
                 onClose={() => setUndo(null)}
               />
             ) : null}
+            <SavedViews db={db} ctx={ctx} state={state} onApply={setUrlState} onStatus={setStatus} />
+            <BulkTriage
+              db={db}
+              ctx={ctx}
+              zone={zone}
+              nowMs={nowMs}
+              selected={[...selected]}
+              names={Object.fromEntries((data?.items ?? []).map((r) => [r.row.accountId, r.row.company]))}
+              onDone={() => {
+                setSelected(new Set());
+                void loadList();
+              }}
+              onStatus={setStatus}
+            />
             <AccountList
               view={view}
+              selected={selected}
+              onSelect={(ids, on) =>
+                setSelected((cur) => {
+                  const next = new Set(cur);
+                  for (const id of ids) (on ? next.add(id) : next.delete(id));
+                  return next;
+                })
+              }
               loadError={loadError}
               stage={board.stage}
               state={state}
@@ -367,6 +391,8 @@ function AccountList(p: {
   zone: string;
   open: Record<string, boolean>;
   segmentEmpty: boolean;
+  selected: Set<string>;
+  onSelect: (ids: string[], on: boolean) => void;
   onToggle: (id: string) => void;
   onSort: (k: SortKey) => void;
   onFilter: (s: ListState) => void;
@@ -444,6 +470,14 @@ function AccountList(p: {
             <option value="over_30_days">Over 30 days ago</option>
           </select>
         </div>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={rows.length > 0 && rows.every((r) => p.selected.has(r.accountId))}
+            onChange={(e) => p.onSelect(rows.map((r) => r.accountId), e.target.checked)}
+          />
+          Select all shown
+        </label>
         <p className="list-count">
           {formatCount(p.view.total, p.locale)} {p.view.total === 1 ? "account" : "accounts"}
         </p>
@@ -475,7 +509,16 @@ function AccountList(p: {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <AccountRowView key={r.accountId} r={r} locale={p.locale} zone={p.zone} open={!!p.open[r.accountId]} onToggle={p.onToggle} />
+              <AccountRowView
+                key={r.accountId}
+                r={r}
+                locale={p.locale}
+                zone={p.zone}
+                open={!!p.open[r.accountId]}
+                onToggle={p.onToggle}
+                checked={p.selected.has(r.accountId)}
+                onCheck={(on) => p.onSelect([r.accountId], on)}
+              />
             ))}
           </tbody>
         </table>
@@ -495,19 +538,33 @@ function AccountRowView({
   zone,
   open,
   onToggle,
+  checked,
+  onCheck,
 }: {
   r: AccountRow;
   locale: string;
   zone: string;
   open: boolean;
   onToggle: (id: string) => void;
+  checked: boolean;
+  onCheck: (on: boolean) => void;
 }) {
   const whyId = `why-${r.accountId}`;
   const last = r.lastContacted ? formatShortDate(Date.parse(r.lastContacted), zone, locale) : "Never";
   return (
     <tr data-contract="LIST.row">
       <th scope="row" className="wrap" data-label="Company">
+        <span id={`sel-${r.accountId}`} hidden>
+          Select
+        </span>
+        <input
+          type="checkbox"
+          aria-labelledby={`sel-${r.accountId} name-${r.accountId}`}
+          checked={checked}
+          onChange={(e) => onCheck(e.target.checked)}
+        />{" "}
         <a
+          id={`name-${r.accountId}`}
           href={`/accounts/view?id=${encodeURIComponent(r.accountId)}`}
           onClick={() => rememberAccountName(r.accountId, r.company)}
         >

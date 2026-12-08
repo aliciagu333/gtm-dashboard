@@ -36,7 +36,7 @@ describe("bulk never approves or sends (F-S8-08, D620)", () => {
     expect(await count(db, "select * from audit_log")).toBe(audits);
   });
 
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given a selection of 500 rows When bulk skip, later or research again runs Then rows the state machine refuses are untouched and listed, the cost estimate shows before research again, and no approve, send or mark-sent name is accepted by the bulk endpoint (F-S8-08, D620)."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given 500 selected rows When bulk skip, later or research again runs Then refused rows are untouched and listed, the estimate shows before research again, and no approve, send or mark-sent name is accepted by the bulk endpoint (D620)."
   it("500 rows: refused rows are untouched and listed with a reason; 100 per batch with one audit row each; 501 is refused", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -63,7 +63,7 @@ describe("bulk never approves or sends (F-S8-08, D620)", () => {
     expect(await runBulk(db, ownerCtx(ws), { action: "later", kind: "accounts", ids: [...ids, extra.accountId], nowMs: T0 })).toMatchObject({ ok: false, code: "too_many" });
   });
 
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "skip takes one of BP-08's four reasons for the whole selection; research again shows BP-03d's bulk estimate first and is refused over the cap"
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "skip takes one of BP-08's four reasons; research again shows BP-03d's estimate first and is refused over the cap"
   it("skip needs one of the four reasons; research again returns the estimate first and is refused over the cap", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -76,7 +76,7 @@ describe("bulk never approves or sends (F-S8-08, D620)", () => {
     expect(first).toMatchObject({ ok: false, code: "needs_estimate" });
     expect(first.estimate).toMatchObject({ accounts: 3 });
     expect(await count(db, "select * from agent_runs")).toBe(runs);
-    await db.query("update workspaces set cost_cap_usd = 0.0001 where id = $1", [ws]);
+    await db.query("update workspaces set cost_cap_usd = 0.01 where id = $1", [ws]);
     const over = await runBulk(db, ownerCtx(ws), { action: "research_again", kind: "accounts", ids, estimateSeen: true, nowMs: T0 });
     expect(over).toMatchObject({ ok: false, code: "over_cap" });
     expect(await count(db, "select * from agent_runs")).toBe(runs);
@@ -86,7 +86,7 @@ describe("bulk never approves or sends (F-S8-08, D620)", () => {
 });
 
 describe("saved views (F-S8-08, D620)", () => {
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given a saved view When reopened Then the same filters apply (F-S8-08)."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given a saved view When reopened Then the same filters apply."
   it("reopens with the same filters and sort; a filter that no longer exists is dropped with a notice; names are checked; 50 per founder", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -113,7 +113,7 @@ describe("saved views (F-S8-08, D620)", () => {
 });
 
 describe("every BP-29 control has a contract row and an e2e test (BR-2)", () => {
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given any control in the contract When used Then the screen and data change as its row says (BR-2)."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "BULK.triage (approve and send never offered), NOTIF.toggle (safety alerts cannot be turned off). VIEW.save is Tier 2."
   it("VIEW.save, BULK.triage and NOTIF.toggle are registered and driven by the e2e spec", async () => {
     const { readFileSync } = await import("node:fs");
     const path = await import("node:path");

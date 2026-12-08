@@ -192,19 +192,8 @@ export async function completeDsr(
   // 3. A fresh verified backup first, then every older Drive version goes.
   const fresh = await o.backup.takeAndVerify();
   if (!fresh.verified) return { ok: true, applied: true, data: { status: "in_progress", message: BACKUP_UNVERIFIED_MESSAGE } };
-  const older = await db.query<{ id: string; f: string }>(
-    "select backup_id as id, drive_file_id as f from backups where drive_file_id is not null and drive_file_id <> coalesce($1, '')",
-    [fresh.fileId],
-  );
   try {
-    for (const b of older.rows) {
-      try {
-        await driveCall(o.drive, { op: "files.delete", fileId: b.f });
-      } catch (e) {
-        if (!(e instanceof DriveFileError && e.code === 404)) throw e;
-      }
-      await db.writeInfra(`${o.idempotencyId}:drop-backup:${b.id}`, (tx) => tx.query("update backups set drive_file_id = null where backup_id = $1", [b.id]));
-    }
+    await dropOlderBackups(db, o.drive, fresh.fileId, o.idempotencyId);
   } catch (e) {
     if (e instanceof DriveFileError) return { ok: true, applied: true, data: { status: "in_progress", message: DRIVE_LATER_MESSAGE } };
     throw e;
@@ -214,6 +203,23 @@ export async function completeDsr(
   if (!done.ok) return done;
   const message = [ERASED_MESSAGE, wasSuppressed ? KEPT_OPTED_OUT_MESSAGE : KEPT_SUPPRESSED_MESSAGE].join(" ");
   return { ok: true, applied: true, data: { status: "done", message } };
+}
+
+/** Deletes every Drive backup except `keepFileId` (a fresh verified one) and forgets its file id. */
+export async function dropOlderBackups(db: Db, drive: DriveTransport, keepFileId: string | null, key: string): Promise<number> {
+  const older = await db.query<{ id: string; f: string }>(
+    "select backup_id as id, drive_file_id as f from backups where drive_file_id is not null and drive_file_id <> coalesce($1, '')",
+    [keepFileId],
+  );
+  for (const b of older.rows) {
+    try {
+      await driveCall(drive, { op: "files.delete", fileId: b.f });
+    } catch (e) {
+      if (!(e instanceof DriveFileError && e.code === 404)) throw e;
+    }
+    await db.writeInfra(`${key}:drop-backup:${b.id}`, (tx) => tx.query("update backups set drive_file_id = null where backup_id = $1", [b.id]));
+  }
+  return older.rows.length;
 }
 
 // ---- per-person export ----

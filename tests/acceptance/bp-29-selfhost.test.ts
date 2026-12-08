@@ -16,7 +16,7 @@ import { GUARDRAIL_DEFAULTS, readGuardrailConfig } from "@/lib/config/guardrails
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 
 describe("self-host from the docs alone (F-S9-01, D622)", () => {
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given a fresh clone in CI Then it builds and passes the smoke suite from the docs only, with every guardrail on in the default config and no paid service needed (F-S9-01, R37)."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given a fresh clone in CI Then it builds and passes the smoke suite from the docs only, guardrails on, no paid service (F-S9-01, R37)."
   it("SELF_HOST.md has runnable selfhost blocks (install, build, serve, smoke) with no card, secret or custom domain", () => {
     expect(existsSync(path.join(ROOT, "docs/SELF_HOST.md"))).toBe(true);
     const guide = read("docs/SELF_HOST.md");
@@ -37,7 +37,7 @@ describe("self-host from the docs alone (F-S9-01, D622)", () => {
     expect(guide).toMatch(/docs\/(?:[a-z]+\/)?[A-Z_]*RUNBOOK[A-Z_]*\.md|DEPLOY/);
   });
 
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "a fresh-clone CI job runs the guide's own fenced `selfhost` shell blocks in an empty directory with fakes, builds, serves `out/` and passes the smoke suite; no step needs a card or a secret."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "a fresh-clone CI job runs the guide's fenced `selfhost` blocks with fakes, builds, serves `out/` and passes the smoke suite. No card or secret needed."
   it("CI has a fresh-clone job that runs the guide's blocks and uses no secrets", () => {
     const ci = read(".github/workflows/ci.yml");
     const job = ci.slice(ci.search(/^\s{2}selfhost[\w-]*:/m));
@@ -46,7 +46,7 @@ describe("self-host from the docs alone (F-S9-01, D622)", () => {
     expect(job.split(/\n\s{2}[\w-]+:\n/)[0]).not.toMatch(/secrets\./);
   });
 
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "guardrails on in the default config and no environment variable or config key can turn one off (a planted `DISABLE_*` flag fails the build)"
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "guardrails on by default and no env var or config key can turn one off (a planted `DISABLE_*` flag fails the build)"
   it("every guardrail is on by default; env flags and config keys cannot turn one off; the scanner catches planted flags", () => {
     const keys = Object.keys(GUARDRAIL_DEFAULTS);
     expect(keys).toEqual(expect.arrayContaining(["owner_approval", "suppression", "daily_cap", "opt_out_footer", "reply_stop", "kill_switch"]));

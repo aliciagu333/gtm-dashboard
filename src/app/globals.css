@@ -986,3 +986,44 @@ input:not([type]) {
   margin: var(--space-3) 0;
   list-style: none;
 }
+
+/* BP-29: alert switches (NOTIF.toggle) and bulk triage bar (BULK.triage). */
+.notif-switch {
+  min-width: 48px;
+  min-height: 24px;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--button-font);
+  font-size: var(--button-size);
+  color: var(--foreground);
+  cursor: pointer;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+}
+
+.notif-switch[aria-checked="true"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.notif-switch:disabled {
+  cursor: not-allowed;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.bulk-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

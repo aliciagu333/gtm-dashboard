@@ -13,7 +13,7 @@ import { emailHash } from "../suppression/hash";
 
 type Q = Pick<PgClient, "query">;
 
-async function columnsOf(tx: Q): Promise<Map<string, Set<string>>> {
+export async function columnsOf(tx: Q): Promise<Map<string, Set<string>>> {
   const r = await tx.query<{ t: string; c: string }>(
     "select table_name as t, column_name as c from information_schema.columns where table_schema = 'public'",
   );

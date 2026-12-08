@@ -44,7 +44,7 @@ describe("notification toggles (F-S9-04, D621)", () => {
     expect((await readPrefs(db, { ws })).types.positive_reply).toBe(true);
   });
 
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "the pause moves only non-safety items into the digest and ends by itself."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "the pause moves only non-safety items to the digest and ends by itself"
   it("pause real-time moves only non-safety items to the digest and ends by itself", async () => {
     const db = track(await openMemoryDb());
     const ws = await wsOf(db);
@@ -59,7 +59,7 @@ describe("notification toggles (F-S9-04, D621)", () => {
 });
 
 describe("12-month retention purge (F-S9-08, GC-G4, D623)", () => {
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given unengaged people first collected over 12 months ago When the app opens Then the purge removes them while suppression and audit rows remain, a scheduled step for a purged person is cancelled with the reason shown, and a person with a reply, meeting or open deal in the last 12 months is kept without their clock being reset (F-S9-08, GC-G4)."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given unengaged people first collected over 12 months ago When the app opens Then the purge removes them while suppression and audit rows remain, a scheduled step for a purged person is cancelled with the reason shown, and a person with a reply, meeting or open deal in 12 months is kept without their clock reset (F-S9-08, GC-G4)."
   it("removes the unengaged over 12 months; keeps the engaged and the recent; cancels their step first; suppression and audit stay", async () => {
     const db = track(await openMemoryDb());
     const ws = await wsOf(db);
@@ -98,7 +98,7 @@ describe("12-month retention purge (F-S9-08, GC-G4, D623)", () => {
     expect(await count(db, "select * from erasure_log")).toBe(2);
   });
 
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "in batches of 200 per transaction, resumable and idempotent"
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "200 per transaction, resumable, idempotent"
   it("450 due people go in 3 batches of at most 200; a laptop closed for a month just runs it at the next open", async () => {
     const db = track(await openMemoryDb());
     const ws = await wsOf(db);
@@ -108,7 +108,7 @@ describe("12-month retention purge (F-S9-08, GC-G4, D623)", () => {
     expect(await count(db, "select * from people")).toBe(0);
   });
 
-  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given a backup made before a purge When it is restored Then the purged people are removed again by the erasure log replay (F-S9-08, D623)."
+  // @spec: prompts/BP-29-extras-selfhost-purge.md "Given a backup made before a purge When restored Then purged people are removed again by the erasure log replay (D623)."
   it("restoring a backup from before the purge replays the erasure log, so purged people do not come back", async () => {
     const db = track(await openMemoryDb());
     const ws = await wsOf(db);

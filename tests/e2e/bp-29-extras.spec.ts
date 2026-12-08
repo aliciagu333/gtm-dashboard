@@ -2,9 +2,12 @@ import { test, expect, type Page } from "@playwright/test";
 import { gotoApp, waitForStorage, dbQuery } from "./_support";
 
 // BP-29: saved views, bulk triage (never approve or send), notification toggles (D620, D621).
-// E2E config: seedAccounts: { count, locked? } (locked rows are in_sequence and must be refused).
+// E2E config (D628): setup "complete" at seed stage with the "triage" accounts fixture: Triage 1..4
+// before approval and Sending 1..2 already in sequence (they must be refused). BP-05b's list
+// filters are selects, so the saved view uses its "Evidence strength" filter.
 
 const signedIn = { signin: "success" as const, autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" };
+const withAccounts = { setup: "complete", stage: "seed", accounts: "triage" };
 type Cfg = typeof signedIn & Record<string, unknown>;
 const open = async (page: Page, cfg: Cfg, path: string) => {
   const clean = await gotoApp(page, path, cfg as never);
@@ -13,23 +16,24 @@ const open = async (page: Page, cfg: Cfg, path: string) => {
 };
 
 test("@ctl:VIEW.save saving a view lists it and reopening applies the same filters", async ({ page }) => {
-  const clean = await open(page, { ...signedIn, seedAccounts: { count: 6 } }, "/accounts");
-  await page.getByRole("button", { name: /filter/i }).first().click();
-  await page.getByRole("checkbox", { name: /tier a/i }).check();
+  const clean = await open(page, { ...signedIn, ...withAccounts }, "/accounts");
+  await page.getByLabel(/evidence strength/i).selectOption("Strong");
   await page.locator("[data-contract='VIEW.save']").click(); // @ctl:VIEW.save
-  await page.getByLabel(/view name/i).fill("Tier A only");
+  await page.getByLabel(/view name/i).fill("Strong only");
   await page.getByRole("button", { name: /^save/i }).last().click();
-  await expect(page.getByRole("link", { name: "Tier A only" }).or(page.getByRole("button", { name: "Tier A only" })).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Strong only" }).or(page.getByRole("button", { name: "Strong only" })).first()).toBeVisible();
   const rows = await dbQuery<{ name: string; filters: Record<string, unknown> }>(page, "select name, filters from saved_views");
-  expect(rows.map((r) => r.name)).toEqual(["Tier A only"]);
+  expect(rows.map((r) => r.name)).toEqual(["Strong only"]);
+  expect(rows[0].filters).toEqual({ strength: "Strong" });
   await page.goto("/accounts");
-  await page.getByRole("link", { name: "Tier A only" }).or(page.getByRole("button", { name: "Tier A only" })).first().click();
-  await expect(page.getByRole("checkbox", { name: /tier a/i })).toBeChecked();
+  await expect(page.getByLabel(/evidence strength/i)).toHaveValue("");
+  await page.getByRole("link", { name: "Strong only" }).or(page.getByRole("button", { name: "Strong only" })).first().click();
+  await expect(page.getByLabel(/evidence strength/i)).toHaveValue("Strong");
   expect(clean.errors, clean.errors.join("\n")).toEqual([]);
 });
 
 test("@ctl:BULK.triage bulk Later applies, lists refused rows and never offers approve or send", async ({ page }) => {
-  const clean = await open(page, { ...signedIn, seedAccounts: { count: 6, locked: 2 } }, "/accounts");
+  const clean = await open(page, { ...signedIn, ...withAccounts }, "/accounts");
   await page.getByRole("checkbox", { name: /select all/i }).check();
   const menu = page.locator("[data-contract='BULK.triage']");
   await menu.click(); // @ctl:BULK.triage
@@ -46,8 +50,9 @@ test("@ctl:NOTIF.toggle per-type toggles save; safety alerts stay on and say why
   const clean = await open(page, { ...signedIn }, "/settings?section=notifications");
   const panel = page.locator("[data-contract='NOTIF.toggle']");
   await panel.getByRole("switch", { name: /meeting in 2 hours/i }).click(); // @ctl:NOTIF.toggle
-  await expect(page.getByText(/saved/i).first()).toBeVisible();
-  await expect.poll(async () => JSON.stringify((await dbQuery<{ value: unknown }>(page, "select value from notif_prefs"))[0].value)).toMatch(/"meeting_soon":\s*false/);
+  // D628: scoped to the panel (Settings also says "No key saved yet"); the row may not exist yet.
+  await expect(panel.getByRole("status")).toHaveText(/saved/i);
+  await expect.poll(async () => JSON.stringify((await dbQuery<{ value: unknown }>(page, "select value from notif_prefs"))[0]?.value ?? null)).toMatch(/"meeting_soon":\s*false/);
   const optOut = panel.getByRole("switch", { name: /opt-out/i });
   await expect(optOut).toBeChecked();
   await expect(optOut).toBeDisabled();
