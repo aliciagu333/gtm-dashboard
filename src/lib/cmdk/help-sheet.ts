@@ -36,7 +36,7 @@ interface TargetLike {
   isContentEditable?: boolean;
 }
 
-export function isTypingTarget(t: TargetLike | null | undefined): boolean {
+function isTypingTarget(t: TargetLike | null | undefined): boolean {
   if (!t) return false;
   if (t.isContentEditable) return true;
   return ["INPUT", "TEXTAREA", "SELECT"].includes((t.tagName ?? "").toUpperCase());

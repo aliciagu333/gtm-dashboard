@@ -19,8 +19,9 @@ import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
-import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
-import { registerRealProviders, setRealProvidersDb } from "@/lib/contracts/providers-real";
+import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
+import { registerRealProviders, setRealProvidersDb, setRealSendGateDeps } from "@/lib/contracts/providers-real";
+import { LaunchNotes, type LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
@@ -34,6 +35,7 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
+import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
 import type { TodayView } from "@/lib/app/stage-view";
@@ -53,6 +55,7 @@ import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 import { sampleEntry, enterSampleSession, reloadForSample, setActiveSampleDb, takeSampleClear, type SampleEntry } from "@/lib/sample/browser";
 import { setAppMode } from "@/lib/auth/mode";
 import { CMDK_EVENT } from "@/lib/cmdk/event";
+import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
@@ -76,19 +79,36 @@ const TipCard = dynamic(() => import("./extras/TodayExtras").then((m) => m.TipCa
 const ReviewHelpers = dynamic(() => import("./extras/TodayExtras").then((m) => m.ReviewHelpers), { ssr: false });
 const SampleSettings = dynamic(() => import("./extras/SampleSettings").then((m) => m.SampleSettings), { ssr: false });
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
+const UnconfirmedSendCard = dynamic(() => import("./ds/SendingPanel").then((m) => m.UnconfirmedSendCard), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) => m.AccountScreen), { ssr: false });
+const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
+const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const ManualToday = dynamic(() => import("./today/ManualToday").then((m) => m.ManualToday), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
 const BookingPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookingPanel), { ssr: false });
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
 const BookedButton = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookedButton), { ssr: false });
+const MeetingsScreen = dynamic(() => import("./meetings/MeetingsScreen").then((m) => m.MeetingsScreen), { ssr: false });
+// BP-08: the review deck and keyboard settings load on demand (UI-92 first-load budget).
+const KeysPanel = dynamic(() => import("./settings/KeysPanel").then((m) => m.KeysPanel), { ssr: false });
+const NeedsYou = dynamic(() => import("./today/NeedsYou").then((m) => m.NeedsYou), {
+  ssr: false,
+  loading: () => <p className="empty-status">All clear</p>,
+});
+const StageQuestions = dynamic(() => import("./approval/StageQuestions").then((m) => m.StageQuestions), { ssr: false });
+const NotificationsList = dynamic(() => import("./approval/NotificationsList").then((m) => m.NotificationsList), { ssr: false });
+const BulkApprove = dynamic(() => import("./approval/BulkApprove").then((m) => m.BulkApprove), { ssr: false });
+const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
+const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -100,13 +120,13 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account";
+type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings";
 
 /**
  * BP-24: every page gets the "Sample data" banner while the sample is open (D571) and the ⌘K
  * menu and "?" sheet (D572), around the page itself.
  */
-export function GtmApp({ page }: { page: PageName }) {
+export function GtmApp({ page, accountId = null }: { page: PageName; accountId?: string | null }) {
   const [entry, setEntry] = useState<SampleEntry | null>(null);
   useEffect(() => {
     setEntry(sampleEntry());
@@ -119,7 +139,7 @@ export function GtmApp({ page }: { page: PageName }) {
         mode={entry ? "sample" : "connected"}
         buttonless
       />
-      <GtmAppPage page={page} sample={entry} />
+      <GtmAppPage page={page} accountId={accountId} sample={entry} />
     </>
   );
 }
@@ -133,7 +153,7 @@ function SearchButton() {
   );
 }
 
-function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | null }) {
+function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accountId?: string | null; sample: SampleEntry | null }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -141,6 +161,8 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
   const [adminGuide, setAdminGuide] = useState(false);
   const [chip, setChip] = useState<ChipStatus | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // BP-13b: what the app found when it opened (restore, post-restore hold, backup problem, Google paused).
+  const [launchNotes, setLaunchNotes] = useState<LaunchNotesView | null>(null);
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
   const [ready, setReady] = useState(false);
@@ -172,6 +194,11 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
   const [showCapture, setShowCapture] = useState(false);
   const [watcherResult, setWatcherResult] = useState<string | null>(null);
   const [sendingBusy, setSendingBusy] = useState(false);
+  // Settings -> Sending daily limit (BP-12a, SEND.cap.lower) and Today's send-gate items (GC-A7).
+  const [limitInput, setLimitInput] = useState("");
+  const [limitError, setLimitError] = useState<string | null>(null);
+  const [limitStatus, setLimitStatus] = useState<string | null>(null);
+  const [sendBlockerItems, setSendBlockerItems] = useState<import("@/lib/send/gate").SendBlocker[]>([]);
 
   // Stage, setup, plain language, agent card and blockers (BP-04b).
   const [plain, setPlain] = useState(false);
@@ -187,6 +214,9 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
   const [showWhere, setShowWhere] = useState(false);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
+  const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
+  const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
   // BP-16: booking settings, Today's meetings to check, and the account's meetings.
@@ -204,6 +234,8 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
   const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
   // Setup wizard (BP-04a) and Settings -> Your data reached from it.
   const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  // BP-11: Today's manual path ("Copy and send yourself") and region questions.
+  const [manual, setManual] = useState<{ api: ManualApi; view: ManualView } | null>(null);
   const [fromSetup, setFromSetup] = useState(false);
 
   const cfgRef = useRef<E2EConfig | null>(null);
@@ -244,6 +276,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
     setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
+    if (cfg?.drill) applyDrillClock();
     sharedRef.current = new SharedToken(browserTokenChannel());
 
     // DB-115: browser data belongs to one exact address. The e2e sets forceMove to exercise
@@ -344,7 +377,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
           await openSamplePage(cfg);
           return;
         }
-        const db = await initBrowserDb({ e2e: !!cfg });
+        let db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
         // BP-24 (D571, D576): finish a "Clear sample data" asked for on the last page, before
         // anything opens the sample again: delete its database, and a founder gets one audit row.
@@ -373,9 +406,74 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
           domainMod.writeMirror(restriction);
           if (!cancelled) setSigninDomain(restriction);
         }
-        const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
-        const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
+        // BP-13b drills: fakes of Drive and Gmail that outlive a purged browser (test-only, never in production).
+        const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
+        const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
+        if (drillMod && cfg?.drillNewestBackupFromDevice) await drillMod.stageOlderBackupFrom(cfg.drillNewestBackupFromDevice);
+        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
+        const store = new DriveBackupStore({
+          transport,
+          getToken: () => (fakes?.googleDisabled() ? null : tokenRef.current),
+          nowMs,
+        });
+        // BP-13b launch (D482): restore from Drive when this browser is empty, the post-restore
+        // hold, an interrupted backup, Google pausing our client. Runs before anything reads data.
+        if (tokenRef.current) {
+          const lv = await import("@/lib/app/launch-view");
+          const { GmailAdapter, gmailFetchTransport } = await import("@/lib/mail/gmail");
+          const gmailT = fakes ? fakes.gmail : cfg ? (await import("@/lib/app/fakes-gmail")).fakeGmailTransport({ address: cfg.email ?? "founder@example.com", nowMs }).transport : gmailFetchTransport();
+          const gmail = new GmailAdapter({ transport: gmailT, getToken: () => gmailTokenRef.current ?? (fakes ? fakes.gmailToken() : null), nowMs });
+          const wsL = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+          const launchDeps = {
+            ws: wsL,
+            e2e: !!cfg,
+            store,
+            gmail,
+            mailboxId: "",
+            deviceId: "this-device",
+            nowMs,
+            requestToken: async () =>
+              fakes?.googleDisabled() ? { ok: false as const, error: "invalid_client" } : { ok: true as const, token: tokenRef.current },
+          };
+          const out = await lv.launchInBrowser({ ...launchDeps, db });
+          if (cancelled) return;
+          db = out.db;
+          dbRef.current = db;
+          setRealProvidersDb(db);
+          setLaunchNotes(out.notes);
+          if (out.result.recovery === "pending") {
+            // Keep trying the post-restore check; the hold line goes when it finishes.
+            const timer = setInterval(async () => {
+              const r = await lv.resumeInBrowser({ ...launchDeps, db: dbRef.current! }).catch(() => null);
+              if (!r || r.result.recovery === "pending") return;
+              clearInterval(timer);
+              setLaunchNotes((prev) => (prev ? { ...prev, hold: null } : prev));
+            }, 3000);
+          }
+        }
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
+        if (drillMod && fakes) {
+          const wsD = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+          await drillMod.installDrillBridge({
+            fakes,
+            getDb: () => dbRef.current!,
+            ws: wsD,
+            address: cfg?.email ?? "founder@example.com",
+            manager: () => managerRef.current,
+            refresh: async () => {
+              await refreshChip();
+              const db0 = dbRef.current;
+              if (!db0) return;
+              const { headerStatus } = await import("@/lib/recovery/launch");
+              const h = await headerStatus(db0, { nowMs: nowMs() });
+              setLaunchNotes((prev) => ({ restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem }));
+            },
+            renewTokens: () => {
+              if (tokenRef.current) tokenRef.current = { ...tokenRef.current, expiresAtMs: nowMs() + 3_600_000 };
+              if (gmailTokenRef.current) gmailTokenRef.current = { ...gmailTokenRef.current, expiresAtMs: nowMs() + 3_600_000 };
+            },
+          });
+        }
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
 
         // BP-04a + BP-04b: e2e setup state (real actions only), then what this page shows. Loaded
@@ -388,6 +486,31 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        // BP-06: the account page seed (e2e only; real actions for the account and its people).
+        if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
+        // BP-07: Acme's draft sequence (e2e only; the real store).
+        if (cfg?.account && cfg.drafts) await (await import("@/lib/app/drafts-e2e")).seedDraftsForE2E(db, wsSetup, cfg);
+        // BP-11: setup step, send mode, legal identity, outreach and manual-path fixtures.
+        if (cfg) await (await import("@/lib/app/bp11-e2e")).seedBp11ForE2E(db, wsSetup, cfg, { page, nowMs: nowMs() });
+        if (cfg?.seedDeck) await (await import("@/lib/app/deck-e2e")).seedDeckForE2E(db, wsSetup, cfg.seedDeck);
+        if (cfg?.seedQuestion && page === "home") {
+          const { openQuestion } = await import("@/lib/jobs/questions");
+          const open = await db.query("select 1 from agent_questions where status = 'open' limit 1");
+          if (open.rows.length === 0) {
+            await openQuestion(db, {
+              ws: wsSetup,
+              question: "Is operations the right team at Deck Co?",
+              options: [
+                { id: "yes", label: "Yes" },
+                { id: "finance", label: "No, finance" },
+              ],
+              safeDefault: "skip_contact",
+              expiresAtMs: nowMs() + 86_400_000,
+            });
+          }
+        }
+        // BP-09: approval fixtures (e2e only; approvals only through approveSequence).
+        if (cfg?.seedDeck?.unusual || cfg?.seedBulk || cfg?.seedApproved) await (await import("@/lib/app/approval-e2e")).seedApprovalForE2E(db, wsSetup, cfg, nowMs());
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -395,7 +518,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
         // The key store exists before the page is ready, so "Save and test" never silently
         // no-ops when pressed right after the page shows (D142, D341).
         // Setup needs it too: step 0's shared-facts agent uses the founder's key (BP-05a).
-        if (page === "home" || page === "settings" || page === "setup") {
+        if (page === "home" || page === "settings" || page === "setup" || page === "meetings") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
           keyStoreRef.current = keyStore;
@@ -407,13 +530,36 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
           setToday(view);
           setPlain(view.plain);
           setCardOpen(!view.agentCardSeen);
+          // BP-11: the manual path and region questions (loaded on demand, UI-92).
+          const mv = await import("@/lib/app/manual-view");
+          const m = await mv.loadManualToday(db, wsSetup, {
+            founderEmail: () => tokenRef.current?.email ?? cfg?.email ?? null,
+            clipboardBlocked: cfg?.clipboard === "blocked",
+          });
+          if (cancelled) return;
+          setManual(m);
         } else if (page === "settings") {
           const view = await sv.loadBasicsView(db, wsSetup);
           if (cancelled) return;
           setBasics(view.config);
           setPlain(view.plain);
         } else if (page === "setup") {
-          const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current);
+          // BP-11 step 8 sends the founder's test email through Gmail: the in-browser fake under e2e.
+          let setupGmail: import("@/lib/mail/gmail").GmailAdapter | null = null;
+          if (cfg?.gmailConnected) {
+            const [{ GmailAdapter }, { fakeGmailTransport }, { GMAIL_SCOPES }] = await Promise.all([
+              import("@/lib/mail/gmail"),
+              import("@/lib/app/fakes-gmail"),
+              import("@/lib/auth/scopes"),
+            ]);
+            const address = cfg.email ?? "founder@example.com";
+            const token: GoogleToken = { accessToken: "ya29.e2e-gmail", scopes: [...GMAIL_SCOPES], email: address, expiresAtMs: nowMs() + 3_600_000 };
+            setupGmail = new GmailAdapter({ transport: fakeGmailTransport({ address, nowMs }).transport, getToken: () => token, nowMs });
+          }
+          const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
+            founderEmail: () => tokenRef.current?.email ?? cfg?.email ?? null,
+            gmail: () => setupGmail,
+          });
           const view = await api.load();
           if (cancelled) return;
           setSetup({ api, view });
@@ -445,6 +591,22 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
             if (!cancelled) setAccountsInitial(initial);
           }
           if (!cancelled) setAccountsWs(wsSetup);
+        }
+        // Meetings (BP-17): e2e fixtures and fakes, or the agents on the founder's own key.
+        if (page === "meetings") {
+          const mv = await import("@/lib/app/meetings-view");
+          let deps: MeetingsDeps | null;
+          if (cfg) {
+            const me = await import("@/lib/app/meetings-e2e");
+            await me.seedMeetingsForE2E(db, wsSetup, cfg as never, nowMs());
+            deps = me.fakeMeetingsDeps(cfg as never);
+          } else {
+            deps = await mv.createMeetingsDeps(db, wsSetup, keyStoreRef.current, { nowMs, zone: ZONE });
+          }
+          if (!cancelled) {
+            setMeetingsDeps(deps);
+            setMeetingsWs(wsSetup);
+          }
         }
         setReady(true);
         await refreshChip();
@@ -545,6 +707,14 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
                 const { pauseMailbox } = await import("@/lib/mail/mailbox");
                 await pauseMailbox(db, c.data.mailboxId, cfg.gmailPaused);
               }
+              if (c.ok && c.data && cfg.mailbox) {
+                // BP-12a e2e: the mailbox's ramp position and limit (the ramp trigger still applies).
+                const mb = cfg.mailbox;
+                const mailboxId = c.data.mailboxId;
+                await db.writeOnce(`e2e.seed.mailbox:${mailboxId}`, async (tx) => {
+                  await tx.query("update mailboxes set clean_days = $2, daily_cap = $3 where id = $1", [mailboxId, mb.cleanDays, mb.dailyCap]);
+                });
+              }
               if (c.ok && cfg.seedUnknownSend && c.data) {
                 await seedUnknownSend(db, { ws: wsIdRef.current, mailboxId: c.data.mailboxId, nowMs: nowMs() });
               }
@@ -573,6 +743,15 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
             const m = await bv.loadMeetingsToCheck(db, wsIdRef.current ?? "", ZONE);
             if (!cancelled) setMeetingsToCheck(m);
           };
+          // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
+          setRealSendGateDeps(() => controller.gateDeps());
+          const first = await controller.state();
+          setSending(first);
+          if (first.limit) setLimitInput(String(first.limit.cap));
+          if (page === "home") {
+            const items = await controller.todayBlockers();
+            if (!cancelled) setSendBlockerItems(items);
+          }
           if (page === "home") {
             // The Gmail item reads mailboxes, which the e2e seed above may have just written.
             const sv = await import("@/lib/app/stage-view");
@@ -581,8 +760,12 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
             // BP-16: the Gmail check (replies and bookings) runs on Today too, on open and every minute.
             if (gmailTokenRef.current) await controller.tick({ opening: true }).catch(() => undefined);
             await reloadMeetingsToCheck();
+            // BP-17: the day-before digest entry and the 2-hours-before alert, while the app is open.
+            const prep = await import("@/lib/meetings/prep");
+            await prep.runPrepNotifications(db, { ws: wsIdRef.current ?? "", nowMs: nowMs(), zone: ZONE }).catch(() => undefined);
             tickTimer = setInterval(() => {
               void (async () => {
+                await prep.runPrepNotifications(db, { ws: wsIdRef.current ?? "", nowMs: nowMs(), zone: ZONE }).catch(() => undefined);
                 if (!gmailTokenRef.current) return;
                 await controller.tick();
                 await reloadMeetingsToCheck();
@@ -679,8 +862,23 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
   const onBackupNow = useCallback(async () => {
     if (!managerRef.current) return;
     setNotice("Backing up…");
-    const out = await managerRef.current.backupNow();
+    let out: { ok: boolean };
+    try {
+      out = await managerRef.current.backupNow();
+    } catch (e) {
+      // The device's storage is full: nothing was written; say so plainly (ARCHITECTURE_V2_INTEGRITY §3).
+      const { isQuotaExceededError } = await import("@/lib/db/client");
+      const { QUOTA_MESSAGE } = await import("@/lib/db/write");
+      setNotice(null);
+      setLaunchNotes((prev) => ({ restored: null, hold: null, problem: null, paused: null, comparison: null, ...prev, alert: isQuotaExceededError(e) ? QUOTA_MESSAGE : "The backup couldn't start. Please try again." }));
+      return;
+    }
     await refreshChip();
+    if (dbRef.current) {
+      const { headerStatus } = await import("@/lib/recovery/launch");
+      const h = await headerStatus(dbRef.current, { nowMs: nowMs() });
+      setLaunchNotes((prev) => (prev || h.problem ? { restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem } : prev));
+    }
     setNotice(out.ok ? "Your work is backed up to your Google Drive." : "Backup didn't finish — see the status above.");
   }, [refreshChip]);
 
@@ -922,6 +1120,33 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
     [refreshSending],
   );
 
+  /** SEND.cap.lower: lower only; above the ramp or 30 is refused with the reason (GC-B1). */
+  const onLimitSave = useCallback(async () => {
+    const controller = sendingRef.current;
+    if (!controller) return;
+    setLimitError(null);
+    setLimitStatus(null);
+    const text = limitInput.trim();
+    const cap = /^\d+$/.test(text) ? Number(text) : Number.NaN;
+    if (!Number.isInteger(cap)) {
+      setLimitError("Enter a whole number of emails a day, 0 or more.");
+      return;
+    }
+    setSendingBusy(true);
+    try {
+      const r = await controller.lowerCap(cap);
+      if (!r.ok) {
+        setLimitError(r.message);
+        return;
+      }
+      setLimitInput(String(r.cap));
+      setLimitStatus(`Saved. Daily limit: ${r.cap} emails a day.`);
+      await refreshSending();
+    } finally {
+      setSendingBusy(false);
+    }
+  }, [limitInput, refreshSending]);
+
   const onCheckWatcher = useCallback(async () => {
     const controller = sendingRef.current;
     if (!controller) return;
@@ -1115,6 +1340,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
             <StatusChip status={chip} onFix={onBackupNow} />
           </div>
         </header>
+        <LaunchNotes view={launchNotes} />
       <main>
         <h1>Settings</h1>
         {!ready ? (
@@ -1139,6 +1365,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
               </button>
               {showWhere ? <DataLocationList /> : null}
             </section>
+            {dbRef.current ? <KeysPanel db={dbRef.current} ctx={ownerCtx()} /> : null}
             <AiKeyPanel
               keyMasked={keyMasked}
               status={keyStatus}
@@ -1149,6 +1376,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
               onRemove={onRemoveKey}
               onHelp={() => setKeyHelp((v) => !v)}
             />
+            <VoicePanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
             <CostPanel
@@ -1173,6 +1401,11 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
               onSession={onSession}
               onDecide={onDecide}
               onCheckWatcher={onCheckWatcher}
+              limitValue={limitInput}
+              limitError={limitError}
+              limitStatus={limitStatus}
+              onLimitChange={setLimitInput}
+              onLimitSave={onLimitSave}
             />
             {bookingView && dbRef.current ? (
               <BookingPanel
@@ -1201,6 +1434,47 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
     );
   }
 
+  if (page === "meetings") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="meetings"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {!ready || !meetingsWs || !dbRef.current ? (
+              <>
+                <h1>Meetings</h1>
+                <StatusLine message="Loading your meetings…" />
+              </>
+            ) : (
+              <MeetingsScreen
+                db={dbRef.current}
+                ctx={{ role: "owner", ws: meetingsWs, actorId: null }}
+                zone={ZONE}
+                nowMs={nowMs}
+                deps={meetingsDeps}
+                initialId={new URLSearchParams(window.location.search).get("id")}
+              />
+            )}
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="meetings" />
+        </div>
+      </div>
+    );
+  }
+
   if (page === "accounts" || page === "account") {
     return (
       <div className="shell">
@@ -1221,6 +1495,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
               <StatusChip status={chip} onFix={onBackupNow} />
             </div>
           </header>
+          <LaunchNotes view={launchNotes} />
           <main>
             {page === "accounts" ? (
               !ready || !accountsWs || !dbRef.current ? (
@@ -1229,12 +1504,28 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
                   <StatusLine message="Loading your accounts…" />
                 </>
               ) : (
-                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
+                <AccountsScreen
+                  db={dbRef.current}
+                  ws={accountsWs}
+                  zone={ZONE}
+                  nowMs={nowMs}
+                  initial={accountsInitial}
+                  headExtra={(onStatus) => (
+                    <BulkApprove db={dbRef.current!} ws={accountsWs} ctx={ownerCtx()} nowMs={nowMs} session={email ? { signedIn: true, email } : null} onStatus={onStatus} />
+                  )}
+                />
               )
             ) : (
               <>
-                <h1 className="wrap">{accountName ? <NameText text={accountName} /> : ready ? "Account not found" : "Account"}</h1>
-                <p className="wrap">The full account page, with its people and evidence, arrives in a later update.</p>
+                {/* BP-06: the account page itself; the name the list remembered shows until storage opens. */}
+                {ready ? (
+                  <>
+                    <AccountScreen ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
+                    <DraftPanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
+                  </>
+                ) : (
+                  <h1 className="wrap">{accountName ? <NameText text={accountName} /> : "Account"}</h1>
+                )}
                 {accountMeetings && dbRef.current ? (
                   <BookedButton
                     db={dbRef.current}
@@ -1298,6 +1589,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
         <p>
           <StatusChip status={chip} onFix={onBackupNow} />
         </p>
+        <LaunchNotes view={launchNotes} />
         <dl>
           <dt>Connected Google account</dt>
           <dd className="wrap">{email ?? "Not connected"}</dd>
@@ -1432,11 +1724,12 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
             </div>
           </div>
         </header>
+        <LaunchNotes view={launchNotes} />
         <main>
           <h1 className="sr-only">Today</h1>
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today && !sample ? (
-            <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
+            <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
           ) : null}
           {ready && dbRef.current && wsIdRef.current ? (
             <>
@@ -1445,6 +1738,15 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
               <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} />
             </>
           ) : null}
+          {sending?.unconfirmed.map((u) => (
+            <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
+          ))}
+          {(sending?.unconfirmed.length ?? 0) > 0 && sessionError ? (
+            <p role="alert" className="wrap">
+              {sessionError}
+            </p>
+          ) : null}
+          {manual ? <ManualToday api={manual.api} initial={manual.view} /> : null}
           {meetingsToCheck && dbRef.current ? (
             <MeetingsToCheckPanel
               db={dbRef.current}
@@ -1453,9 +1755,26 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
               onChanged={() => void reloadMeetings()}
             />
           ) : null}
+          {dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+          {dbRef.current && wsIdRef.current ? (
+            <ReviewDeck
+              db={dbRef.current}
+              ws={wsIdRef.current}
+              ctx={ownerCtx()}
+              nowMs={nowMs}
+              session={email ? { signedIn: true, email } : null}
+              approveFails={cfgRef.current?.approveFails}
+            />
+          ) : null}
+          {dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
+          {dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
-            <p className="empty-status">All clear</p>
+            {dbRef.current && wsIdRef.current ? (
+              <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} />
+            ) : (
+              <p className="empty-status">All clear</p>
+            )}
             <p className="wrap">New replies and approvals will appear here.</p>
             <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">

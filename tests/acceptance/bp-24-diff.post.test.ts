@@ -20,8 +20,8 @@ async function draft(d: Db, ws: string, body: string, status: string): Promise<s
     [ws, acc.rows[0].id, status],
   );
   const step = await d.query<{ id: string }>(
-    "insert into sequence_steps (workspace_id, sequence_id, step_no, day_offset, channel) values ($1, $2, 1, 0, 'email') returning id",
-    [ws, seq.rows[0].id],
+    "insert into sequence_steps (workspace_id, sequence_id, step_no, day_offset, channel, idempotency_key) values ($1, $2, 1, 0, 'email', $3) returning id",
+    [ws, seq.rows[0].id, `step-${seq.rows[0].id}`], // BP-07's schema needs a key (fixture only, D579)
   );
   await d.query("insert into message_bodies (workspace_id, step_id, subject, body, author) values ($1, $2, 'hello', $3, 'agent')", [ws, step.rows[0].id, body]);
   return step.rows[0].id;
