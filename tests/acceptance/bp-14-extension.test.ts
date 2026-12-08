@@ -46,7 +46,7 @@ describe("manifest (SEC-37)", () => {
     expect(JSON.stringify(m)).not.toContain("<all_urls>");
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "The SEC-37 test allows exactly the one `externally_connectable` manifest key, limited to the app's origin."
+  // @spec: prompts/BP-14-linkedin-helper.md "the SEC-37 test allows exactly that one manifest key"
   it("externally_connectable lists only exact app origins, never a wildcard host, ids or LinkedIn", () => {
     const ec = manifest().externally_connectable as { matches?: string[]; ids?: string[]; accepts_tls_channel_id?: boolean };
     expect(ec).toBeDefined();
@@ -86,7 +86,7 @@ describe("messages from the app (SEC-38, D490)", () => {
     expect(injected).toEqual([]);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "the extension keeps one pending message in its own storage, checks the sender origin and the daily cap, fills the focused box, and reports \"pasted\" back to the app"
+  // @spec: prompts/BP-14-linkedin-helper.md "the extension checks sender origin and the cap"
   it("keeps one pending message from the app; a newer one replaces it; malformed messages are ignored", async () => {
     const { bg, storage } = await background();
     await bg.onMessageExternal(pending({ stepId: "a" }), fromApp);
@@ -98,7 +98,7 @@ describe("messages from the app (SEC-38, D490)", () => {
     expect(stored).not.toContain("<b>");
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "fills only the message box the founder has focused; never clicks"
+  // @spec: prompts/BP-14-linkedin-helper.md "fills only the focused box, never clicks"
   it("the icon press fills the pending text once in the LinkedIn tab, then queues a pasted report for the app", async () => {
     const { bg, injected } = await background();
     await bg.onMessageExternal(pending({ text: `${MESSAGE}\n\n` }), fromApp);
@@ -112,7 +112,7 @@ describe("messages from the app (SEC-38, D490)", () => {
     expect(await bg.onMessageExternal({ type: "reports" }, fromApp)).toEqual([]);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "if the app tab is closed the extension queues its \"pasted\" report until the app next reads it"
+  // @spec: prompts/BP-14-linkedin-helper.md "reports \"pasted\" back (queued if the app tab is closed)"
   it("reports are handed only to the app origin", async () => {
     const { bg } = await background();
     await bg.onMessageExternal(pending(), fromApp);
@@ -144,7 +144,7 @@ describe("messages from the app (SEC-38, D490)", () => {
     expect(await bg.onMessageExternal({ type: "reports" }, fromApp)).toEqual([]);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "the extension keeps no count of its own"
+  // @spec: prompts/BP-14-linkedin-helper.md "is the count's source of truth"
   it("keeps no paste count of its own: only the pending message and queued reports are stored", async () => {
     const { bg, storage } = await background();
     await bg.onMessageExternal(pending(), fromApp);

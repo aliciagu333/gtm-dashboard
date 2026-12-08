@@ -12,7 +12,7 @@ afterEach(async () => {
 });
 
 describe("LinkedIn to send", () => {
-  // @spec: prompts/BP-14-linkedin-helper.md "\"LinkedIn to send\" list (SCREENS_SPEC §3b) and its Needs-you cell: person, message, \"Copy message and open LinkedIn\", \"Mark sent\", daily count against the limit."
+  // @spec: prompts/BP-14-linkedin-helper.md "\"LinkedIn to send\" list and Needs-you cell: person, message, \"Copy message and open LinkedIn\", \"Mark sent\", daily count against the limit."
   it("lists due LinkedIn steps with the person, the approved message, the button label and the profile URL", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db);

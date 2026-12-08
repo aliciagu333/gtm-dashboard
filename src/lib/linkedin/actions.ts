@@ -201,7 +201,7 @@ export async function declineAssistNotice(_db: Db, ctx: ActionContext, _i: { ide
 }
 
 /** LI.cap.set: the LinkedIn daily limit, a whole number 0–30. */
-export async function setDailyCap(db: Db, ctx: ActionContext, i: { cap: number; idempotencyId: string }): Promise<LiResult> {
+export async function setLinkedInDailyCap(db: Db, ctx: ActionContext, i: { cap: number; idempotencyId: string }): Promise<LiResult> {
   return runAction<null>(db, ctx, {
     name: "linkedin.cap.set",
     idempotencyId: i.idempotencyId,

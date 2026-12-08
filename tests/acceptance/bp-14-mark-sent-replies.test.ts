@@ -18,7 +18,7 @@ afterEach(async () => {
 });
 
 describe("LI.mark_sent", () => {
-  // @spec: prompts/BP-14-linkedin-helper.md "Step marked_sent; linkedin_actions; audit row"
+  // @spec: prompts/BP-14-linkedin-helper.md "step marked_sent, audit"
   it("from to_paste or pasted: step marked_sent, a marked_sent log row, an audit row, and the row leaves the list", async () => {
     db = await openMemoryDb();
     for (const from of ["to_paste", "pasted"] as const) {
@@ -33,7 +33,7 @@ describe("LI.mark_sent", () => {
     }
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "Mark sent (human only)"
+  // @spec: prompts/BP-14-linkedin-helper.md "Mark sent (founder only)"
   it("is the Owner's only and a replay of the same press is one log row", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db, { liStatus: "to_paste" });
@@ -103,7 +103,7 @@ describe("LI.they_replied (D490)", () => {
     }
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "a pasted \"stop\" suppresses the person at once"
+  // @spec: prompts/BP-14-linkedin-helper.md "a pasted \"stop\" suppresses at once"
   it("the pasted text goes through the same code net as email replies (detectOptOut), with no model call", async () => {
     db = await openMemoryDb();
     const runsBefore = (await db.query<{ n: number }>("select count(*)::int as n from agent_runs")).rows[0].n;
@@ -119,7 +119,7 @@ describe("LI.they_replied (D490)", () => {
     expect(runsAfter).toBe(runsBefore);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "Reply row (founder input); account steps stop"
+  // @spec: prompts/BP-14-linkedin-helper.md "founder-input reply row, account steps stop"
   it("an empty paste is refused and stores nothing", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db, { liStatus: "marked_sent" });

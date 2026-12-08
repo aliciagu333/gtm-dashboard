@@ -36,11 +36,14 @@ export async function copyText(clipboard: ClipboardLike | undefined | null, text
   }
 }
 
-/** Opens the profile in a new tab with noopener; false when blocked or it throws. */
-export function openProfile(open: OpenFn | undefined | null, url: string): boolean {
+/** Opens the profile in a new tab with noopener; false when blocked or it throws. The opener may
+ * answer asynchronously (a browser returns null for every noopener open, so the screen's opener
+ * checks whether the tab took focus instead). */
+export async function openProfile(open: OpenFn | undefined | null, url: string): Promise<boolean> {
   if (!open) return false;
   try {
-    return open(url, "_blank", "noopener") !== null;
+    const w = await Promise.resolve(open(url, "_blank", "noopener"));
+    return w !== null && w !== false && w !== undefined;
   } catch {
     return false;
   }
@@ -60,7 +63,7 @@ export async function copyAndOpen(i: {
   if (!i.profileUrl) {
     return { copied: true, opened: false, message: COPIED_NO_PROFILE, fallback: { showText: false, copyButton: false, openButton: false } };
   }
-  const opened = openProfile(i.open, i.profileUrl);
+  const opened = await openProfile(i.open, i.profileUrl);
   if (!opened) {
     return { copied: true, opened: false, message: POPUP_BLOCKED, fallback: { showText: false, copyButton: true, openButton: true } };
   }

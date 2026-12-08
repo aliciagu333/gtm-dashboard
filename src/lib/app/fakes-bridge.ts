@@ -67,6 +67,10 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-14: approved accounts with LinkedIn steps due now (statuses in order), pause, notice, pastes today. */
+  seedLinkedIn?: import("./linkedin-e2e").LinkedInSeed;
+  /** BP-14: an in-page stand-in for the optional paste extension. */
+  fakeExtension?: { installed: boolean; paste?: "inserted" | "not_focused" };
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

@@ -2,13 +2,14 @@
 // MV3, permissions exactly within activeTab, scripting and storage, no host or optional
 // permissions, no web-accessible resources, no content scripts, no <all_urls>, and the one
 // externally_connectable key holding only exact https app origins (or localhost for tests),
-// never a wildcard host, extension ids or LinkedIn.
+// never a wildcard host, extension ids or LinkedIn. `key` is the public key that fixes the
+// unpacked extension's id, so the app knows where to hand messages over (D496).
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { result } from "./_util.mjs";
 
 const ALLOWED_PERMISSIONS = new Set(["activeTab", "scripting", "storage"]);
-const ALLOWED_KEYS = new Set(["manifest_version", "name", "version", "description", "permissions", "background", "action", "commands", "icons", "externally_connectable", "minimum_chrome_version", "short_name"]);
+const ALLOWED_KEYS = new Set(["manifest_version", "name", "version", "description", "permissions", "background", "action", "commands", "icons", "externally_connectable", "minimum_chrome_version", "short_name", "key"]);
 const BANNED_KEYS = ["host_permissions", "optional_permissions", "optional_host_permissions", "web_accessible_resources", "content_scripts", "content_security_policy", "externally_connectable_ids"];
 const ORIGIN_MATCH = /^(https:\/\/[a-z0-9.-]+|http:\/\/localhost:\d+)\/\*$/;
 

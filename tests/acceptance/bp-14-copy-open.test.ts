@@ -39,7 +39,7 @@ describe("copy and open (F-S4-12, flow (a))", () => {
     expect(out.opened).toBe(false);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "Given the clipboard permission denied or pop-ups blocked Then the founder sees what happened and separate Copy and Open buttons (UI-57)"
+  // @spec: prompts/BP-14-linkedin-helper.md "Given the clipboard permission denied or pop-ups blocked Then the founder sees what happened and separate Copy and Open buttons"
   it("clipboard denied: says so, shows the text to select and separate Copy and Open profile buttons", async () => {
     const b = browserRecorder({ clipboard: "denied" });
     const out = await copyAndOpen({ text: MESSAGE, profileUrl: PROFILE, clipboard: b.clipboard, open: b.open });
@@ -50,7 +50,7 @@ describe("copy and open (F-S4-12, flow (a))", () => {
     expect(b.events.filter((e) => e.kind === "open")).toHaveLength(0);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "Clipboard or pop-up blocked: message shown with \"Copy\" and \"Open profile\" separately"
+  // @spec: prompts/BP-14-linkedin-helper.md "Clipboard/pop-up blocked: separate Copy and Open"
   it("pop-up blocked: the text is copied, the founder is told the tab did not open, Open profile is offered", async () => {
     const b = browserRecorder({ popup: "blocked" });
     const out = await copyAndOpen({ text: MESSAGE, profileUrl: PROFILE, clipboard: b.clipboard, open: b.open });
@@ -85,7 +85,7 @@ describe("profile URL only from the founder or the company's own site (D101)", (
 });
 
 describe("LI.copy_open data: linkedin_actions copied, step to_paste, audit row", () => {
-  // @spec: prompts/BP-14-linkedin-helper.md "linkedin_actions copied; step to_paste; audit row"
+  // @spec: prompts/BP-14-linkedin-helper.md "linkedin_actions copied, step to_paste, audit"
   it("records the copy through the action wrapper, with the message hash and never the text", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db);
@@ -113,7 +113,7 @@ describe("LI.copy_open data: linkedin_actions copied, step to_paste, audit row",
     expect(await stepStatus(db, s.liSteps[0])).not.toMatch(/sent/);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "every control here is the Owner's"
+  // @spec: prompts/BP-14-linkedin-helper.md "Controls (Owner only"
   it("only the Owner can record a copy (v1, D118)", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db);

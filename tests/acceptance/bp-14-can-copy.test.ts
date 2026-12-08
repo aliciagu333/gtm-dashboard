@@ -58,7 +58,7 @@ describe("canCopy(item) reasons (GC-J2)", () => {
 });
 
 describe("the list at render (GC-J2)", () => {
-  // @spec: prompts/BP-14-linkedin-helper.md "canCopy false: button hidden with the reason"
+  // @spec: prompts/BP-14-linkedin-helper.md "canCopy false: hidden with reason"
   it("a workspace pause keeps the item but hides the button and shows the reason", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db);

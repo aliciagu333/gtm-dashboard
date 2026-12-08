@@ -67,6 +67,10 @@ interface OpenQuestion {
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
+// BP-14: the LinkedIn helper (list, Today cell, Settings → LinkedIn), loaded on demand (UI-92).
+const LinkedInScreen = dynamic(() => import("./linkedin/LinkedInScreen").then((m) => m.LinkedInScreen), { ssr: false });
+const LinkedInCell = dynamic(() => import("./linkedin/LinkedInCell").then((m) => m.LinkedInCell), { ssr: false });
+const LinkedInSettings = dynamic(() => import("./linkedin/LinkedInSettings").then((m) => m.LinkedInSettings), { ssr: false });
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
@@ -85,7 +89,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "linkedin" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -141,6 +145,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
+  // BP-14: the LinkedIn helper's bridge to the optional paste extension, and the Today cell count.
+  const [liBridge, setLiBridge] = useState<import("@/lib/linkedin/extension-bridge").ExtensionBridge | null>(null);
+  const [liCount, setLiCount] = useState(0);
   // The account page shows the name the list remembered at once, before storage opens.
   useEffect(() => {
     if (page !== "account") return;
@@ -322,6 +329,15 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               failRead: !!cfg?.failAccountsRead,
             });
             if (!cancelled) setAccountsInitial(initial);
+          }
+          if (!cancelled) setAccountsWs(wsSetup);
+        }
+        // BP-14: e2e LinkedIn fixture (BP-07 tables only), then the extension bridge.
+        if (page === "linkedin" || page === "home" || page === "settings") {
+          if (cfg?.seedLinkedIn) await (await import("@/lib/app/linkedin-e2e")).seedLinkedInForE2E(db, wsSetup, cfg.seedLinkedIn, nowMs());
+          if (page === "linkedin") {
+            const eb = await import("@/lib/linkedin/extension-bridge");
+            if (!cancelled) setLiBridge(cfg?.fakeExtension ? eb.fakeBridge(cfg.fakeExtension) : eb.chromeBridge());
           }
           if (!cancelled) setAccountsWs(wsSetup);
         }
@@ -1000,6 +1016,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onDecide={onDecide}
               onCheckWatcher={onCheckWatcher}
             />
+            {accountsWs && dbRef.current ? <LinkedInSettings db={dbRef.current} ws={accountsWs} /> : null}
             <StatusLine message={settingsStatus} />
           </>
         )}
@@ -1011,6 +1028,43 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         <TabBar role="owner" current="settings" />
       </div>
     </div>
+    );
+  }
+
+  if (page === "linkedin") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="today"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {!ready || !accountsWs || !dbRef.current || !liBridge ? (
+              <>
+                <h1>LinkedIn to send</h1>
+                <StatusLine message="Loading your LinkedIn list…" />
+              </>
+            ) : (
+              <LinkedInScreen db={dbRef.current} ws={accountsWs} nowMs={nowMs} bridge={liBridge} />
+            )}
+            <p>
+              <a href="/">Back to Today</a>
+            </p>
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="today" />
+        </div>
+      </div>
     );
   }
 
@@ -1241,7 +1295,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
-            <p className="empty-status">All clear</p>
+            {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
+            {liCount === 0 ? <p className="empty-status">All clear</p> : null}
             <p className="wrap">New replies and approvals will appear here.</p>
             <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">

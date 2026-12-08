@@ -6,7 +6,7 @@ import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { seedLinkedIn, ownerCtx, idem, settingsRow, liActions, auditCount, stepStatus, MESSAGE, T0, DAY_START } from "../support/linkedin";
 import { offeredActions, buildPending, RISK_NOTICE, PASTE_REMINDER, NOTICE_VERSION } from "@/lib/linkedin/assist";
-import { acceptAssistNotice, declineAssistNotice, setDailyCap, recordExtensionPaste, markCopied } from "@/lib/linkedin/actions";
+import { acceptAssistNotice, declineAssistNotice, setLinkedInDailyCap as setDailyCap, recordExtensionPaste, markCopied } from "@/lib/linkedin/actions"; // renamed: dup-exports with cost (D497)
 import { pasteCountToday } from "@/lib/linkedin/list";
 
 let db: Db | null = null;
@@ -52,7 +52,7 @@ describe("LI.assist.enable: the risk notice", () => {
     expect(PASTE_REMINDER).toBe("Pasted. Check it, then press Send yourself.");
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "user_settings.li_notice_accepted_at; audit row"
+  // @spec: prompts/BP-14-linkedin-helper.md "li_notice_accepted_at, audit"
   it("off by default; accepting stores the time and notice version with an audit row; declining changes nothing", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db);
@@ -81,7 +81,7 @@ describe("LI.assist.paste: the extension's pasted report", () => {
     return s;
   }
 
-  // @spec: prompts/BP-14-linkedin-helper.md "linkedin_actions pasted (method=extension); daily count +1 (assisted pastes only)"
+  // @spec: prompts/BP-14-linkedin-helper.md "linkedin_actions pasted (method=extension), count +1"
   it("a pasted report writes linkedin_actions pasted, method extension, the extension version and consent; the count rises by 1", async () => {
     db = await openMemoryDb();
     const s = await accepted(db);
@@ -96,7 +96,7 @@ describe("LI.assist.paste: the extension's pasted report", () => {
     expect(await pasteCountToday(db, s.ws, DAY_START)).toBe(1);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "daily count +1 (assisted pastes only)"
+  // @spec: prompts/BP-14-linkedin-helper.md "the daily LinkedIn count rises only for assisted pastes"
   it("copy-and-open uses never count toward the paste cap", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db, { liSteps: 3 });
@@ -113,7 +113,7 @@ describe("LI.assist.paste: the extension's pasted report", () => {
     expect((await liActions(db)).filter((x) => x.action === "pasted")).toHaveLength(0);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "daily cap reached: only copy-and-open offered"
+  // @spec: prompts/BP-14-linkedin-helper.md "cap reached: only copy-and-open"
   it("paste #16 with the default cap is refused and logs no paste", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db, { liSteps: 16, emailSteps: 0 });
@@ -129,7 +129,7 @@ describe("LI.assist.paste: the extension's pasted report", () => {
     expect(await pasteCountToday(db, s.ws, DAY_START)).toBe(15);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "The app sends the cap and today's count with each pending message"
+  // @spec: prompts/BP-14-linkedin-helper.md "cap and today's count go with each message"
   it("the pending message carries the step, the text with trailing newlines stripped, the cap and today's count", () => {
     const p = buildPending({ stepId: "step-1", text: `${MESSAGE}\n\n\r\n`, cap: 15, todayCount: 4 });
     expect(p).toEqual({ type: "pending", stepId: "step-1", text: MESSAGE, cap: 15, todayCount: 4 });
@@ -137,7 +137,7 @@ describe("LI.assist.paste: the extension's pasted report", () => {
 });
 
 describe("LI.cap.set (0–30)", () => {
-  // @spec: prompts/BP-14-linkedin-helper.md "user_settings.li_daily_cap; audit row"
+  // @spec: prompts/BP-14-linkedin-helper.md "li_daily_cap, audit"
   it("saves a limit in range with an audit row and refuses one out of range", async () => {
     db = await openMemoryDb();
     const s = await seedLinkedIn(db);

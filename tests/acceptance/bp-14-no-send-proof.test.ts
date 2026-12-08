@@ -45,7 +45,7 @@ describe("GC-H1 static check", () => {
     }
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "Opening the profile tab with `window.open(url, '_blank', 'noopener')` is a navigation the founder asked for, not an app request"
+  // @spec: prompts/BP-14-linkedin-helper.md "only the founder-asked `window.open` navigation is allowed"
   it("allows the founder-requested window.open with noopener, and fails a LinkedIn fetch, an open without noopener or a LinkedIn image", () => {
     expect(scanLinkedInSend([planted("ok.ts", "export const o = (u: string) => window.open(u, '_blank', 'noopener');")]).ok).toBe(true);
     expect(scanLinkedInSend([planted("fetch.ts", "export const f = () => fetch('https://www.linkedin.com/in/x/');")]).ok).toBe(false);
@@ -53,7 +53,7 @@ describe("GC-H1 static check", () => {
     expect(scanLinkedInSend([planted("img.ts", "export const i = () => { const im = new Image(); im.src = 'https://media.licdn.com/x.png'; return im; };")]).ok).toBe(false);
   });
 
-  // @spec: prompts/BP-14-linkedin-helper.md "CI proof (GC-H1): static checks that no code or extension file contains click, submit, Enter or send actions against LinkedIn"
+  // @spec: prompts/BP-14-linkedin-helper.md "CI proof (GC-H1): static check that no code or extension file contains click, submit, Enter or send actions against LinkedIn"
   it("runs in the verify checks rung over src/ and extension/", () => {
     const v = readFileSync(path.join(ROOT, "tooling", "verify.mjs"), "utf8");
     expect(v).toMatch(/scanLinkedInSend\(/);

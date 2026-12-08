@@ -47,6 +47,14 @@ interface StepRow {
   body: string | null;
 }
 
+/** True once BP-07's sequence tables exist (before that there are no LinkedIn steps to list). */
+export async function linkedinTablesReady(db: Q): Promise<boolean> {
+  const r = await db.query<{ ok: boolean }>(
+    "select (to_regclass('sequence_steps') is not null and to_regclass('sequences') is not null and to_regclass('message_bodies') is not null) as ok",
+  );
+  return r.rows[0]?.ok === true;
+}
+
 /** Workspace-level stops. Pause and kill switch are BP-12a's columns (D450); read through jsonb so
  * this works before they exist (no column = no pause yet). */
 export async function workspaceStops(db: Q, ws: string): Promise<{ killSwitch: boolean; paused: boolean; ownerAway: boolean }> {
