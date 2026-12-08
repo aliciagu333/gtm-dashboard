@@ -105,7 +105,7 @@ describe("BP-12b follow-ups thread on the same mailbox (EM-60)", () => {
     await scheduleApproved(w.rig.db, { ws: w.rig.ws, nowMs: w.rig.clock.now, seed: 1 });
     await w.rig.db.raw.query("update sequence_steps set status = 'scheduled', scheduled_for = to_timestamp($2::double precision / 1000) where id = $1", [w.o.steps[0].id, w.rig.clock.now]);
     await runSchedulerTick(w.rig.db, w.deps());
-    const first = (await w.rig.db.query<{ message_id: string; thread_id: string }>("select message_id, thread_id from sends where step_id = $1", [w.o.steps[0].id])).rows[0];
+    const first = (await w.rig.db.query<{ message_id: string; thread_id: string }>("select message_id, provider_thread_id as thread_id from sends where step_id = $1", [w.o.steps[0].id])).rows[0];
     expect(first.message_id).toMatch(/^<.+@.+>$/);
 
     const b = await buildStepMessage(w.rig.db, { stepId: w.o.steps[1].id, nowMs: w.rig.clock.now });

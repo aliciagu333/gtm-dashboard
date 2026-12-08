@@ -63,7 +63,7 @@ export async function seedRepliesForE2E(db: Db, ws: string, cfg: ReplySeedConfig
       }
       const reply = (
         await tx.query<{ id: string }>(
-          `insert into replies (workspace_id, person_id, account_id, step_id, gmail_message_id, thread_id, from_address, received_at, is_auto_reply, source)
+          `insert into replies (workspace_id, person_id, account_id, step_id, provider_message_id, thread_id, from_address, received_at, is_auto_reply, source)
            values ($1, $2, $3, $4, $5, $6, $7, to_timestamp($8::double precision / 1000), $9, 'gmail_check') returning id`,
           [ws, person, acc, stepId, `e2e-gm-${i}`, `e2e-thread-${i}`, s.email, receivedAt, s.auto ?? false],
         )

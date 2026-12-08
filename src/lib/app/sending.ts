@@ -86,7 +86,7 @@ export class SendingController {
     // read again now, and off or unreachable stops the session.
     if (this.session && !operatorAllows(this.operator, this.d.nowMs())) await this.recheckOperator();
     const now = this.d.nowMs();
-    const mailbox = await getActiveMailbox(this.d.db);
+    const mailbox = await getActiveMailbox(this.d.db, "gmail");
     const w = watcherStatus(mailbox?.watcherLastRunAtMs ?? null, now);
     const token = this.d.getToken();
     const gate = sessionAllows(this.session, token, { nowMs: now, zone: this.d.zone, operator: this.session ? this.operator : undefined });
@@ -230,7 +230,7 @@ export class SendingController {
   /** On open and every 60 s: watcher labels first, then replies, then stuck sends. */
   async tick(opts: { opening?: boolean } = {}): Promise<void> {
     await this.recheckOperator();
-    const mailbox = await getActiveMailbox(this.d.db);
+    const mailbox = await getActiveMailbox(this.d.db, "gmail");
     if (!mailbox || mailbox.pausedReason) return;
     const now = this.d.nowMs();
     if (opts.opening) await readWatcher(this.d.db, mailbox.id, this.gmail, { nowMs: now });
@@ -254,7 +254,7 @@ export class SendingController {
    * sending, or after a reload). Only judges Google's answer: the mailbox row is unchanged.
    */
   async renew(resp: unknown, accountEmail: string | null): Promise<{ ok: true; token: GoogleToken } | { ok: false; code: string; message: string }> {
-    const mailbox = await getActiveMailbox(this.d.db);
+    const mailbox = await getActiveMailbox(this.d.db, "gmail");
     if (!mailbox) return { ok: false, code: "not_connected", message: "Connect Gmail first." };
     const r = interpretGmailConsent(resp, { nowMs: this.d.nowMs(), accountEmail, expectedEmail: mailbox.address });
     if (!r.ok) return { ok: false, code: r.code, message: r.message };
@@ -278,7 +278,7 @@ export class SendingController {
 
   /** SEND.session.start: from the founder's click only. */
   async startSession(): Promise<{ ok: true; untilMs: number } | { ok: false; message: string }> {
-    const mailbox = await getActiveMailbox(this.d.db);
+    const mailbox = await getActiveMailbox(this.d.db, "gmail");
     if (!mailbox) return { ok: false, message: "Connect Gmail first." };
     const r = await startSendSession(this.d.db, this.d.ctx, {
       operator: () => this.checkOperator(),
@@ -310,7 +310,7 @@ export class SendingController {
 
   /** WATCHER.setup "Check it works". */
   async checkWatcher(): Promise<{ running: boolean; help: string | null } | { error: string }> {
-    const mailbox = await getActiveMailbox(this.d.db);
+    const mailbox = await getActiveMailbox(this.d.db, "gmail");
     if (!mailbox) return { error: "Connect Gmail first." };
     const r = await confirmWatcher(this.d.db, this.d.ctx, { mailboxId: mailbox.id, gmail: this.gmail, nowMs: this.d.nowMs() });
     if (!r.ok || !r.data) return { error: r.ok ? "Try again in a minute." : r.message };

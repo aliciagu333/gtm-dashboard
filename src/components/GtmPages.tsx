@@ -193,12 +193,16 @@ const ApproverStep = dynamic(
   () => import("./team/ApproverStep").then((m) => m.ApproverStep),
   { ssr: false },
 );
+// BP-26: Outlook connect and the setup's track step load on demand (UI-92).
+const SetupExtras = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.SetupExtras), { ssr: false });
+const OutlookSettings = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.OutlookSettings), { ssr: false });
 const SetupWizard = dynamic(
   () => import("./setup/SetupWizard").then((m) => m.SetupWizard),
   { ssr: false },
 );
 
 export interface SettingsPageProps {
+  outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
   team: {
     ctx: import("@/lib/db/action").ActionContext;
     membershipId: string | null;
@@ -581,6 +585,7 @@ export function SettingsPage(p: SettingsPageProps) {
                 onLimitSave={onLimitSave}
                 onPauseMailbox={onPauseMailbox}
               />
+              {p.outlookApi ? <OutlookSettings api={p.outlookApi} /> : null}
               {accountsWs && dbRef.current ? (
                 <LinkedInSettings db={dbRef.current} ws={accountsWs} />
               ) : null}
@@ -1411,6 +1416,7 @@ export interface SetupPageProps {
   approverDone: boolean;
   dbRef: React.RefObject<import("@/lib/db/open").Db | null>;
   setApproverDone: (value: React.SetStateAction<boolean>) => void;
+  outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
 }
 
 export function SetupPage(p: SetupPageProps) {
@@ -1430,6 +1436,7 @@ export function SetupPage(p: SetupPageProps) {
       ) : (
         <SetupWizard api={setup.api} initial={setup.view} />
       )}
+      {ready && p.outlookApi ? <SetupExtras api={p.outlookApi} /> : null}
     </main>
   );
 }

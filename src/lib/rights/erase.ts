@@ -80,6 +80,26 @@ export async function erasePersonRows(tx: Q, person: PersonRow, out?: { fileKeys
   if (name && has("evidence_claims", "claim_text", "quote")) {
     await run("delete from evidence_claims where claim_text ilike $1 or quote ilike $1", [`%${name}%`]);
   }
+  // BP-25 (D580): champion moves and founder-imported rows (sources with provenance founder_input)
+  // are personal data. Moves go first: they reference the founder row they were found in.
+  // They go before the snapshot masking below, which would hide the name and email they match on.
+  const email = person.email?.trim().toLowerCase() ?? "";
+  if (has("champion_moves", "person_name", "person_email_hash")) {
+    const hash = email ? await emailHash(tx, email) : null;
+    await run(
+      `delete from champion_moves where workspace_id = $1
+         and (($2 <> '' and lower(btrim(person_name)) = lower($2)) or ($3::text is not null and person_email_hash = $3))`,
+      [person.workspace_id, name, hash],
+    );
+  }
+  if (has("sources", "provenance", "snapshot_text") && (name || email)) {
+    await run(
+      `delete from sources where workspace_id = $1 and provenance = 'founder_input'
+         and (($2 <> '' and position(lower($2) in lower(snapshot_text)) > 0)
+           or ($3 <> '' and position($3 in lower(snapshot_text)) > 0))`,
+      [person.workspace_id, name, email],
+    );
+  }
   // Stored public-page snapshots that name them (D569): masked in place, same length, so other
   // claims' quote offsets still hold; only under the erase flag (the WEB-32 freeze allows nothing else).
   if (has("sources", "snapshot_text", "workspace_id")) {
@@ -129,25 +149,6 @@ export async function erasePersonRows(tx: Q, person: PersonRow, out?: { fileKeys
   // Other per-person rows.
   for (const t of ["opt_out_events", "unsubscribe_tokens", "tasks"]) {
     if (has(t, "person_id")) await run(`delete from ${t} where person_id = $1`, [id]);
-  }
-  // BP-25 (D580): champion moves and founder-imported rows (sources with provenance founder_input)
-  // are personal data. Moves go first: they reference the founder row they were found in.
-  const email = person.email?.trim().toLowerCase() ?? "";
-  if (has("champion_moves", "person_name", "person_email_hash")) {
-    const hash = email ? await emailHash(tx, email) : null;
-    await run(
-      `delete from champion_moves where workspace_id = $1
-         and (($2 <> '' and lower(btrim(person_name)) = lower($2)) or ($3::text is not null and person_email_hash = $3))`,
-      [person.workspace_id, name, hash],
-    );
-  }
-  if (has("sources", "provenance", "snapshot_text") && (name || email)) {
-    await run(
-      `delete from sources where workspace_id = $1 and provenance = 'founder_input'
-         and (($2 <> '' and position(lower($2) in lower(snapshot_text)) > 0)
-           or ($3 <> '' and position($3 in lower(snapshot_text)) > 0))`,
-      [person.workspace_id, name, email],
-    );
   }
   // Events: only person_id may change, and only under the erase flag (BP-06 trigger).
   if (has("events", "person_id")) {
