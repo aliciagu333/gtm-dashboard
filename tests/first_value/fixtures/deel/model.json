@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://www.deel.com",
+  "delayMs": 4998,
+  "response": {
+   "id": "msg_fixture_2d0495b7",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://www.deel.com\",\"published_at\":null,\"company_domain\":\"deel.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Deel\",\"quote\":\"Deel builds global payroll and HR for growing companies\"},{\"field\":\"product_category\",\"value\":\"global payroll and HR\",\"quote\":\"Deel builds global payroll and HR for growing companies of every\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6188,
+  "response": {
+   "id": "msg_fixture_24859597",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"global payroll and HR\",\"customer\":\"teams that buy global payroll and HR\",\"value\":\"less manual work with global payroll and HR\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-travel-deel.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_5ca8654c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-travel-deel.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-travel-deel.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Travel\",\"quote\":\"Bluefin Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"global payroll and HR tools\",\"quote\":\"Bluefin Travel now works with Deel style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Bluefin Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-travel-deel.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_3591e726",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Travel and global payroll and HR\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Travel opened a new support team in Denver this spring. Deel helps teams that buy global payroll and HR get less manual work with global payroll and HR. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-logistics-deel.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_933b9b17",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-logistics-deel.example/news\",\"published_at\":null,\"company_domain\":\"maple-logistics-deel.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Logistics\",\"quote\":\"Maple Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"global payroll and HR tools\",\"quote\":\"Maple Logistics now works with Deel style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Maple Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-logistics-deel.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_57f6158e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Logistics and global payroll and HR\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Logistics opened a new support team in Denver this spring. Deel helps teams that buy global payroll and HR get less manual work with global payroll and HR. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-education-deel.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_8086f97b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-education-deel.example/news\",\"published_at\":null,\"company_domain\":\"harbor-education-deel.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Education\",\"quote\":\"Harbor Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"global payroll and HR tools\",\"quote\":\"Harbor Education now works with Deel style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Harbor Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-education-deel.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_6c360ec4",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Education and global payroll and HR\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Education opened a new support team in Denver this spring. Deel helps teams that buy global payroll and HR get less manual work with global payroll and HR. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-education-deel.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_29b6c58",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-education-deel.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-education-deel.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Education\",\"quote\":\"Bluefin Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"global payroll and HR tools\",\"quote\":\"Bluefin Education now works with Deel style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Bluefin Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-education-deel.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_41cb5046",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Education and global payroll and HR\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Education opened a new support team in Denver this spring. Deel helps teams that buy global payroll and HR get less manual work with global payroll and HR. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

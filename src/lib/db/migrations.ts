@@ -1884,6 +1884,25 @@ begin
 end $fn$;
 `;
 
+// BP-10 (D430-D439, migration block 28-30): the first-value run record. The accounts and their
+// preview drafts live in accounts / sequences (draft) like any other; this row keeps what the run
+// read, could not read and searched for, so Today can show it again after a reload.
+const FIRST_VALUE_V28 = `
+create table first_value_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  site_url text not null check (site_url ~ '^https?://'),
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  accounts jsonb not null default '[]'::jsonb check (jsonb_typeof(accounts) = 'array'),
+  read jsonb not null default '[]'::jsonb check (jsonb_typeof(read) = 'array'),
+  could_not_read jsonb not null default '[]'::jsonb check (jsonb_typeof(could_not_read) = 'array'),
+  tried jsonb not null default '[]'::jsonb check (jsonb_typeof(tried) = 'array'),
+  message text,
+  created_at timestamptz not null default now()
+);
+create index first_value_runs_ws on first_value_runs (workspace_id, created_at);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1901,4 +1920,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 19, name: "0019_drafting", sql: DRAFTING_V19 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
   { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
+  { version: 28, name: "0028_first_value", sql: FIRST_VALUE_V28 },
 ];

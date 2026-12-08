@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://posthog.com",
+  "delayMs": 5334,
+  "response": {
+   "id": "msg_fixture_bcff093c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://posthog.com\",\"published_at\":null,\"company_domain\":\"posthog.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"PostHog\",\"quote\":\"PostHog builds product analytics for growing companies of every\"},{\"field\":\"product_category\",\"value\":\"product analytics\",\"quote\":\"PostHog builds product analytics for growing companies of every size today\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6604,
+  "response": {
+   "id": "msg_fixture_640b61c7",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"product analytics\",\"customer\":\"teams that buy product analytics\",\"value\":\"less manual work with product analytics\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-education-posthog.example/news",
+  "delayMs": 6096,
+  "response": {
+   "id": "msg_fixture_f3a63f4a",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-education-posthog.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-education-posthog.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Education\",\"quote\":\"Bluefin Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"product analytics tools\",\"quote\":\"Bluefin Education now works with PostHog style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Bluefin Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-education-posthog.example",
+  "delayMs": 8636,
+  "response": {
+   "id": "msg_fixture_6e524322",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Education and product analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Education opened a new support team in Denver this spring. PostHog helps teams that buy product analytics get less manual work with product analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-dental-posthog.example/news",
+  "delayMs": 6096,
+  "response": {
+   "id": "msg_fixture_3af94e7b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-dental-posthog.example/news\",\"published_at\":null,\"company_domain\":\"maple-dental-posthog.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Dental clinics\",\"quote\":\"Maple Dental clinics serves dental clinics companies across North America\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Dental clinics opened a new support team in Denver to\"},{\"field\":\"integration_named\",\"value\":\"product analytics tools\",\"quote\":\"Maple Dental clinics now works with PostHog style tools for its dental\"},{\"field\":\"customer_named\",\"value\":\"Acme dental\",\"quote\":\"Customers like Acme dental use Maple Dental clinics for faster weekly\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-dental-posthog.example",
+  "delayMs": 8636,
+  "response": {
+   "id": "msg_fixture_5cc07d64",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Dental clinics and product analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Dental clinics opened a new support team in Denver this spring. PostHog helps teams that buy product analytics get less manual work with product analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-healthcare-posthog.example/news",
+  "delayMs": 6096,
+  "response": {
+   "id": "msg_fixture_12657842",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-healthcare-posthog.example/news\",\"published_at\":null,\"company_domain\":\"harbor-healthcare-posthog.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Healthcare\",\"quote\":\"Harbor Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"product analytics tools\",\"quote\":\"Harbor Healthcare now works with PostHog style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Harbor Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-healthcare-posthog.example",
+  "delayMs": 8636,
+  "response": {
+   "id": "msg_fixture_a8a924d6",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Healthcare and product analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Healthcare opened a new support team in Denver this spring. PostHog helps teams that buy product analytics get less manual work with product analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-healthcare-posthog.example/news",
+  "delayMs": 6096,
+  "response": {
+   "id": "msg_fixture_6ce6bc3d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-healthcare-posthog.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-healthcare-posthog.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Healthcare\",\"quote\":\"Bluefin Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"product analytics tools\",\"quote\":\"Bluefin Healthcare now works with PostHog style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Bluefin Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-healthcare-posthog.example",
+  "delayMs": 8636,
+  "response": {
+   "id": "msg_fixture_1faee0c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Healthcare and product analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Healthcare opened a new support team in Denver this spring. PostHog helps teams that buy product analytics get less manual work with product analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

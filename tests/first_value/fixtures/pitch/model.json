@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://pitch.com",
+  "delayMs": 5250,
+  "response": {
+   "id": "msg_fixture_8546e43c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://pitch.com\",\"published_at\":null,\"company_domain\":\"pitch.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Pitch\",\"quote\":\"Pitch builds presentation software for growing companies of every\"},{\"field\":\"product_category\",\"value\":\"presentation software\",\"quote\":\"Pitch builds presentation software for growing companies of every size today\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6500,
+  "response": {
+   "id": "msg_fixture_b2f6c60d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"presentation software\",\"customer\":\"teams that buy presentation software\",\"value\":\"less manual work with presentation software\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-education-pitch.example/news",
+  "delayMs": 6000,
+  "response": {
+   "id": "msg_fixture_8be4dd5f",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-education-pitch.example/news\",\"published_at\":null,\"company_domain\":\"harbor-education-pitch.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Education\",\"quote\":\"Harbor Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"presentation software tools\",\"quote\":\"Harbor Education now works with Pitch style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Harbor Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-education-pitch.example",
+  "delayMs": 8500,
+  "response": {
+   "id": "msg_fixture_3959cf5c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Education and presentation software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Education opened a new support team in Denver this spring. Pitch helps teams that buy presentation software get less manual work with presentation software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-retail-pitch.example/news",
+  "delayMs": 6000,
+  "response": {
+   "id": "msg_fixture_f56a6366",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-retail-pitch.example/news\",\"published_at\":null,\"company_domain\":\"harbor-retail-pitch.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Retail\",\"quote\":\"Harbor Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"presentation software tools\",\"quote\":\"Harbor Retail now works with Pitch style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Harbor Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-retail-pitch.example",
+  "delayMs": 8500,
+  "response": {
+   "id": "msg_fixture_c0da0d16",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Retail and presentation software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Retail opened a new support team in Denver this spring. Pitch helps teams that buy presentation software get less manual work with presentation software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-logistics-pitch.example/news",
+  "delayMs": 6000,
+  "response": {
+   "id": "msg_fixture_7c97f619",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-logistics-pitch.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-logistics-pitch.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Logistics\",\"quote\":\"Bluefin Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"presentation software tools\",\"quote\":\"Bluefin Logistics now works with Pitch style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Bluefin Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-logistics-pitch.example",
+  "delayMs": 8500,
+  "response": {
+   "id": "msg_fixture_48ba6986",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Logistics and presentation software\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Logistics opened a new support team in Denver this spring. Pitch helps teams that buy presentation software get less manual work with presentation software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-healthcare-pitch.example/news",
+  "delayMs": 6000,
+  "response": {
+   "id": "msg_fixture_4bae224e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-healthcare-pitch.example/news\",\"published_at\":null,\"company_domain\":\"harbor-healthcare-pitch.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Healthcare\",\"quote\":\"Harbor Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"presentation software tools\",\"quote\":\"Harbor Healthcare now works with Pitch style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Harbor Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-healthcare-pitch.example",
+  "delayMs": 8500,
+  "response": {
+   "id": "msg_fixture_3cb671fa",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Healthcare and presentation software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Healthcare opened a new support team in Denver this spring. Pitch helps teams that buy presentation software get less manual work with presentation software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]
