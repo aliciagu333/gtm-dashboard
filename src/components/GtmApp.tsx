@@ -51,6 +51,11 @@ import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
+import type { ActionContext } from "@/lib/db/action";
+import type { TeamWorkspace } from "./team/TeamSwitcher";
+import type { Teammate } from "./team/OwnerPicker";
+import { TEAM_SECTIONS, type TeamSection } from "./team/sections";
+import type { AgencyEnv } from "@/lib/app/agency-e2e";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
@@ -80,6 +85,14 @@ const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) 
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const TeamSettings = dynamic(() => import("./team/TeamSettings").then((m) => m.TeamSettings), { ssr: false });
+const ApproverStep = dynamic(() => import("./team/ApproverStep").then((m) => m.ApproverStep), { ssr: false });
+const AgencyHome = dynamic(() => import("./agency/AgencyScreens").then((m) => m.AgencyHome), { ssr: false });
+const AgencyBilling = dynamic(() => import("./agency/AgencyScreens").then((m) => m.AgencyBilling), { ssr: false });
+const SignoffGuest = dynamic(() => import("./agency/AgencyScreens").then((m) => m.SignoffGuest), { ssr: false });
+const SignoffSettings = dynamic(() => import("./agency/AgencyScreens").then((m) => m.SignoffSettings), { ssr: false });
+const ClientViewSettings = dynamic(() => import("./agency/AgencyScreens").then((m) => m.ClientViewSettings), { ssr: false });
+const ComplianceToggle = dynamic(() => import("./agency/AgencyScreens").then((m) => m.ComplianceToggle), { ssr: false });
 const ManualToday = dynamic(() => import("./today/ManualToday").then((m) => m.ManualToday), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
@@ -103,6 +116,7 @@ const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
+const ROLE_WORD = { owner: "Owner", admin: "Admin", member: "Member", viewer: "Viewer" } as const;
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
@@ -110,7 +124,13 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings"; accountId?: string | null }) {
+export function GtmApp({
+  page,
+  accountId = null,
+}: {
+  page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" | "agency" | "billing" | "signoff";
+  accountId?: string | null;
+}) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -191,9 +211,17 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
   const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
   // Setup wizard (BP-04a) and Settings -> Your data reached from it.
   const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  // BP-32: this browser's role and seat in a shared workspace (the Owner when working alone).
+  const [team, setTeam] = useState<{ ctx: ActionContext; membershipId: string | null; sharingReady: boolean } | null>(null);
+  const [teamWs, setTeamWs] = useState<TeamWorkspace[] | undefined>(undefined);
+  const [approverDone, setApproverDone] = useState(true);
+  const [teamSection, setTeamSection] = useState<TeamSection | null>(null);
+  const [teammates, setTeammates] = useState<Teammate[]>([]);
   // BP-11: Today's manual path ("Copy and send yourself") and region questions.
   const [manual, setManual] = useState<{ api: ManualApi; view: ManualView } | null>(null);
   const [fromSetup, setFromSetup] = useState(false);
+  // BP-33: the agency folder on Drive (e2e: the in-browser multi-user fake), or null when not shared yet.
+  const [agencyEnv, setAgencyEnv] = useState<AgencyEnv | null>(null);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -230,6 +258,10 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
     let cancelled = false;
     let tickTimer: ReturnType<typeof setInterval> | null = null;
     document.body.dataset.hydrated = "true";
+    {
+      const sec = new URLSearchParams(window.location.search).get("section");
+      setTeamSection(TEAM_SECTIONS.includes(sec as TeamSection) ? (sec as TeamSection) : null);
+    }
     setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
@@ -377,6 +409,38 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         const sv = await import("@/lib/app/stage-view");
         if (cfg) await setupMod.seedSetupForE2E(db, wsSetup, cfg);
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
+        // BP-33: an e2e agency or sign-off guest on the in-browser multi-user Drive (never in normal use).
+        let agencyCtx: ActionContext | null = null;
+        if (cfg?.agency || cfg?.guest) {
+          const ag = await (await import("@/lib/app/agency-e2e")).seedAgencyForE2E(db, wsSetup, cfg, nowMs);
+          agencyCtx = ag.ctx;
+          if (!cancelled) setAgencyEnv(ag.env);
+        }
+        // BP-32: shared-workspace seat (e2e team on the fake Drive, or the Owner working alone).
+        {
+          const teamMod = await import("@/lib/shared/team");
+          const seat = agencyCtx
+            ? { ctx: agencyCtx, membershipId: null }
+            : cfg
+            ? await (await import("@/lib/app/team-e2e")).seedTeamForE2E(db, wsSetup, cfg)
+            : await teamMod.ownerSeatContext(db, wsSetup);
+          if (!cancelled) {
+            const roleWord = teamMod.ROLE_WORDS[seat.ctx.role];
+            setTeam({ ...seat, sharingReady: !!cfg?.team });
+            setApproverDone(await teamMod.approverChosen(db));
+            const tm = await teamMod.loadTeam(db, wsSetup, nowMs());
+            setTeammates(tm.members.filter((m) => m.status === "active" && m.role !== "viewer" && m.userId).map((m) => ({ userId: m.userId as string, label: m.label })));
+            if (cfg?.team?.workspaces && cfg.team.workspaces > 1) {
+              setTeamWs(
+                Array.from({ length: cfg.team.workspaces }, (_, i) => ({
+                  id: i === 0 ? wsSetup : `e2e-ws-${i}`,
+                  name: i === 0 ? WORKSPACE : `Client workspace ${i}`,
+                  role: i === 0 ? roleWord : "Viewer",
+                })),
+              );
+            }
+          }
+        }
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
         // BP-06: the account page seed (e2e only; real actions for the account and its people).
@@ -800,6 +864,15 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
     setNotice("Google disconnected. Your local data is kept.");
   }, []);
 
+  // BP-33: a new client workspace on this device hands the Owner seat to the founder (pending).
+  const onAgencySeatChanged = useCallback(async () => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const seat = await (await import("@/lib/shared/team")).ownerSeatContext(db, ws);
+    setTeam((t) => ({ ...seat, sharingReady: t?.sharingReady ?? false }));
+  }, []);
+
   const onSignOut = useCallback(() => {
     tokenRef.current = null;
     setShowActivity(false);
@@ -1206,7 +1279,13 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
     return (
       <main>
         <h1 className="sr-only">Setup</h1>
-        {!ready || !setup ? <StatusLine message="Loading your setup…" /> : <SetupWizard api={setup.api} initial={setup.view} />}
+        {!ready || !setup || !team ? (
+          <StatusLine message="Loading your setup…" />
+        ) : !approverDone && dbRef.current ? (
+          <ApproverStep db={dbRef.current} ctx={team.ctx} nowMs={nowMs} onDone={() => setApproverDone(true)} />
+        ) : (
+          <SetupWizard api={setup.api} initial={setup.view} />
+        )}
       </main>
     );
   }
@@ -1218,8 +1297,9 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         role="owner"
         current="settings"
         workspace={WORKSPACE}
-        roleBadge="Owner"
+        roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
         workspaces={[WORKSPACE]}
+        teamWorkspaces={teamWs}
         onActivity={() => setShowActivity((v) => !v)}
         onSignOut={onSignOut}
       />
@@ -1231,7 +1311,27 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         <LaunchNotes view={launchNotes} />
       <main>
         <h1>Settings</h1>
-        {!ready ? (
+        {teamSection ? (
+          !ready || !team || !dbRef.current ? (
+            <StatusLine message="Loading your settings…" />
+          ) : (
+            <>
+              {teamSection === "signoff" ? (
+                <SignoffSettings db={dbRef.current} ctx={team.ctx} env={agencyEnv} nowMs={nowMs} zone={ZONE} />
+              ) : teamSection === "client-view" ? (
+                <ClientViewSettings db={dbRef.current} ctx={team.ctx} />
+              ) : (
+                <TeamSettings db={dbRef.current} ctx={team.ctx} myMembershipId={team.membershipId} section={teamSection} nowMs={nowMs} sharingReady={team.sharingReady} />
+              )}
+              {teamSection === "workspace" ? <ComplianceToggle db={dbRef.current} ctx={team.ctx} /> : null}
+              <p>
+                <a href="/settings" data-contract="SETTINGS.team.back">
+                  All settings
+                </a>
+              </p>
+            </>
+          )
+        ) : !ready ? (
           <StatusLine message="Loading your settings…" />
         ) : (
           <>
@@ -1305,6 +1405,26 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
                 onChanged={() => void reloadBooking()}
               />
             ) : null}
+            <section aria-labelledby="team-links-h">
+              <h2 id="team-links-h">Team</h2>
+              <ul>
+                <li>
+                  <a href="/settings?section=people" data-contract="SETTINGS.team.people">People and roles</a>
+                </li>
+                <li>
+                  <a href="/settings?section=workspace" data-contract="SETTINGS.team.viewers">What Viewers see</a>
+                </li>
+                <li>
+                  <a href="/settings?section=away" data-contract="SETTINGS.team.away">Away dates</a>
+                </li>
+                <li>
+                  <a href="/settings?section=sharing" data-contract="SETTINGS.team.sharing">Your email with the team</a>
+                </li>
+                <li>
+                  <a href="/settings?section=audit" data-contract="SETTINGS.team.audit">Audit log</a>
+                </li>
+              </ul>
+            </section>
             <StatusLine message={settingsStatus} />
           </>
         )}
@@ -1367,8 +1487,9 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           role="owner"
           current="accounts"
           workspace={WORKSPACE}
-          roleBadge="Owner"
+          roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
           workspaces={[WORKSPACE]}
+          teamWorkspaces={teamWs}
           onActivity={() => setShowActivity((v) => !v)}
           onSignOut={onSignOut}
         />
@@ -1392,6 +1513,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
                   zone={ZONE}
                   nowMs={nowMs}
                   initial={accountsInitial}
+                  team={team && (team.ctx.role === "owner" || team.ctx.role === "admin") ? { ctx: team.ctx, teammates } : null}
                   headExtra={(onStatus) => (
                     <BulkApprove db={dbRef.current!} ws={accountsWs} ctx={ownerCtx()} nowMs={nowMs} session={email ? { signedIn: true, email } : null} onStatus={onStatus} />
                   )}
@@ -1427,6 +1549,58 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
             {showActivity ? <ActivityLog entries={[]} /> : null}
           </main>
           <TabBar role="owner" current="accounts" />
+        </div>
+      </div>
+    );
+  }
+
+  if (page === "signoff") {
+    // The guest's page: no workspace, no navigation; Drive's sharing decides who can open it.
+    return ready ? (
+      <SignoffGuest env={agencyEnv} />
+    ) : (
+      <main>
+        <h1>Sign-off</h1>
+        <StatusLine message="Opening the sign-off…" />
+      </main>
+    );
+  }
+
+  if (page === "agency" || page === "billing") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="settings"
+          workspace={WORKSPACE}
+          roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
+          workspaces={[WORKSPACE]}
+          teamWorkspaces={teamWs}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {!ready || !team || !dbRef.current ? (
+              <>
+                <h1>{page === "agency" ? "Agency" : "Billing"}</h1>
+                <StatusLine message="Loading…" />
+              </>
+            ) : page === "agency" ? (
+              <AgencyHome db={dbRef.current} ctx={team.ctx} env={agencyEnv} nowMs={nowMs} onSeatChanged={onAgencySeatChanged} />
+            ) : (
+              <AgencyBilling db={dbRef.current} ctx={team.ctx} env={agencyEnv} nowMs={nowMs} zone={ZONE} />
+            )}
+            <p>
+              <a href={page === "agency" ? "/agency/billing" : "/agency"}>{page === "agency" ? "Billing" : "All clients"}</a>
+            </p>
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="settings" />
         </div>
       </div>
     );
@@ -1571,8 +1745,9 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         role="owner"
         current="today"
         workspace={WORKSPACE}
-        roleBadge="Owner"
+        roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
         workspaces={[WORKSPACE]}
+        teamWorkspaces={teamWs}
         onActivity={() => setShowActivity((v) => !v)}
         onSignOut={onSignOut}
       />
@@ -1611,6 +1786,9 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         <LaunchNotes view={launchNotes} />
         <main>
           <h1 className="sr-only">Today</h1>
+          {team?.ctx.role === "viewer" ? (
+            <p className="notice wrap">View-only: you can see each account&rsquo;s reasons, stage and outcomes. Draft and reply text stay private.</p>
+          ) : null}
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />

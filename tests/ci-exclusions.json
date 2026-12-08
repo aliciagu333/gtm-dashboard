@@ -2,6 +2,30 @@
   "comment": "D202. needsProvider: a test file that needs an unmerged prompt; skipped on every pull request, runs on main once the provider prompt is passing. quarantine: a flaky NON-Tier-1 test with the number of an open issue labeled quarantine; skipped everywhere until the issue closes. Tier 1 tests can never be quarantined. See docs/BUILD_CHANGES_LOG.md.",
   "needsProvider": [
     {
+      "file": "tests/acceptance/bp-16-steps.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-32-proposals.test.ts",
+      "provider": "BP-07"
+    },
+    {
+      "file": "tests/e2e/bp-32-team-drafts.spec.ts",
+      "provider": "BP-08"
+    },
+    {
+      "file": "tests/e2e/bp-32-team-kits.spec.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-33-signoff-approvals.test.ts",
+      "provider": "BP-09"
+    },
+    {
+      "file": "tests/e2e/bp-33-comply.spec.ts",
+      "provider": "BP-08"
+    },
+    {
       "file": "tests/acceptance/bp-11-migrations.test.ts",
       "provider": "BP-09"
     },
@@ -218,84 +242,28 @@
       "provider": "BP-11"
     },
     {
-      "file": "tests/acceptance/bp-13b-drills.test.ts",
-      "provider": "BP-12a"
-    },
-    {
-      "file": "tests/acceptance/bp-13b-drills.test.ts",
-      "provider": "BP-13"
-    },
-    {
       "file": "tests/bugs/DB-101.test.ts",
       "provider": "BP-11"
-    },
-    {
-      "file": "tests/bugs/DB-101.test.ts",
-      "provider": "BP-12a"
-    },
-    {
-      "file": "tests/bugs/DB-101.test.ts",
-      "provider": "BP-13"
     },
     {
       "file": "tests/bugs/DB-103.drills.test.ts",
       "provider": "BP-11"
     },
     {
-      "file": "tests/bugs/DB-103.drills.test.ts",
-      "provider": "BP-12a"
-    },
-    {
-      "file": "tests/bugs/DB-103.drills.test.ts",
-      "provider": "BP-13"
-    },
-    {
       "file": "tests/bugs/DB-110.drills.test.ts",
       "provider": "BP-11"
-    },
-    {
-      "file": "tests/bugs/DB-110.drills.test.ts",
-      "provider": "BP-12a"
-    },
-    {
-      "file": "tests/bugs/DB-110.drills.test.ts",
-      "provider": "BP-13"
     },
     {
       "file": "tests/bugs/SEC-48.drills.test.ts",
       "provider": "BP-11"
     },
     {
-      "file": "tests/bugs/SEC-48.drills.test.ts",
-      "provider": "BP-12a"
-    },
-    {
-      "file": "tests/bugs/SEC-48.drills.test.ts",
-      "provider": "BP-13"
-    },
-    {
       "file": "tests/db/restore-drills.test.ts",
       "provider": "BP-11"
     },
     {
-      "file": "tests/db/restore-drills.test.ts",
-      "provider": "BP-12a"
-    },
-    {
-      "file": "tests/db/restore-drills.test.ts",
-      "provider": "BP-13"
-    },
-    {
       "file": "tests/drills/data-safety.spec.ts",
       "provider": "BP-11"
-    },
-    {
-      "file": "tests/drills/data-safety.spec.ts",
-      "provider": "BP-12a"
-    },
-    {
-      "file": "tests/drills/data-safety.spec.ts",
-      "provider": "BP-13"
     }
   ],
   "quarantine": [

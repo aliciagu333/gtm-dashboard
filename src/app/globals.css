@@ -987,12 +987,24 @@ input:not([type]) {
   list-style: none;
 }
 
+/* BP-33: a client row on the agency list opens that client; one full-width target per row. */
+.row-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 24px;
+  text-align: start;
+}
+
 /* ---- BP-17: Meetings page ---------- */
 .meetings-draft {
   white-space: pre-wrap;
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
 /* ---- BP-11: Today's manual path, the copied email, sending health ------------------------ */
 .manual-list {
   display: flex;
@@ -1048,6 +1060,8 @@ input:not([type]) {
 .health-headline {
   margin: 0;
   font-weight: var(--weight-semibold);
+}
+
 /* BP-08 review deck: plain cards, the focused one marked by a thin outline (no thick left bars). */
 .deck:focus-visible {
   outline: 2px solid var(--ring);

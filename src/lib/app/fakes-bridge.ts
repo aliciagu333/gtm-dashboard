@@ -70,6 +70,16 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-32: a shared-workspace team on the fake Drive (src/lib/app/team-e2e.ts). */
+  team?: { as?: "owner" | "admin" | "member" | "viewer"; members?: boolean; workspaces?: number };
+  /** BP-32: "Who approves sends?" not answered yet (every other e2e starts with "Me"). */
+  firstRun?: boolean;
+  /** BP-32: plain accounts for the owner picker. */
+  seedAccounts?: { count: number };
+  /** BP-33: an agency on the fake multi-user Drive (src/lib/app/agency-e2e.ts). */
+  agency?: { as?: "admin" | "owner"; clients?: number; signoff?: "active" | "expired"; complianceReviewer?: boolean; month?: boolean };
+  /** BP-33: a sign-off file shared with this address, opened as the signed-in account. */
+  guest?: { sharedWith?: string };
   /** BP-06: the account page seed (src/lib/app/account-e2e.ts): "researched" = Acme with cards,
    *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
    *  SEC-10 payloads in the company name, a quote and a person name. */
