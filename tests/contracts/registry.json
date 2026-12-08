@@ -986,6 +986,14 @@
         "owner"
       ],
       "tier": 1
+    },
+    {
+      "id": "NOTIFY.read",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }

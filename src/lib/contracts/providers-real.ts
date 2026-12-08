@@ -7,14 +7,17 @@
 
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
+import type { Db } from "../db/open";
 import { createSuppressionChecker } from "../suppression/check";
+import { createApprovalsReader } from "../approval/read";
+import { createFounderNotifier } from "../notify/notify";
 
 let registeredOnce = false;
-let appDb: Pick<PgClient, "query"> | null = null;
+let appDb: (Pick<PgClient, "query"> & Partial<Pick<Db, "writeInfra">>) | null = null;
 
 /** The app shell hands over its database once it is open; until then providers that read it
  * stay fail-closed (a suppression check answers "suppressed"). */
-export function setRealProvidersDb(db: Pick<PgClient, "query"> | null): void {
+export function setRealProvidersDb(db: (Pick<PgClient, "query"> & Partial<Pick<Db, "writeInfra">>) | null): void {
   appDb = db;
 }
 
@@ -25,5 +28,20 @@ export function registerRealProviders(): void {
   // BP-05a (GC-D3): the real suppression check; no database yet = suppressed (fail closed).
   provide("suppression-check", {
     isSuppressed: async (ws, target) => (appDb ? createSuppressionChecker(appDb).isSuppressed(ws, target) : true),
+  });
+  // BP-09: approvals are read from the database; nothing is approved until it is open (fail closed).
+  provide("approvals-read", {
+    live: async (ws, subject) => (appDb ? createApprovalsReader(appDb).live(ws, subject) : null),
+    coversCurrentContent: async (ws, subject, hash) => (appDb ? createApprovalsReader(appDb).coversCurrentContent(ws, subject, hash) : false),
+  });
+  // BP-09: founder notifications go to notifications_outbox once storage is open.
+  const notifier = () => {
+    if (!appDb?.writeInfra) throw new Error("storage is not open yet");
+    return createFounderNotifier(appDb as Db);
+  };
+  provide("notify-founder", {
+    notify: async (ws, n) => notifier().notify(ws, n),
+    unread: async (ws) => (appDb?.writeInfra ? notifier().unread(ws) : []),
+    markRead: async (ws, id) => notifier().markRead(ws, id),
   });
 }

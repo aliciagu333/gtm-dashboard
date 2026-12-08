@@ -26,6 +26,8 @@ function defaultChannel(): ChannelLike | null {
   if (channel) return channel;
   if (typeof BroadcastChannel === "undefined") return null;
   channel = new BroadcastChannel(CHANGE_CHANNEL) as unknown as ChannelLike;
+  // Node (tests, tooling) keeps a process alive while a BroadcastChannel is open; never hold it.
+  (channel as unknown as { unref?: () => void }).unref?.();
   return channel;
 }
 

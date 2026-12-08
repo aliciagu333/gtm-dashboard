@@ -6,6 +6,7 @@
  * only once the app has hydrated — a click before hydration can never be a silent no-op.
  */
 import { useEffect, useState, type ReactNode } from "react";
+import type React from "react";
 
 export function Button({
   contract,
@@ -16,6 +17,9 @@ export function Button({
   ariaLabel,
   ariaExpanded,
   ariaControls,
+  ariaDisabled,
+  ariaDescribedBy,
+  buttonRef,
   disabled: disabledProp,
 }: {
   contract: string;
@@ -26,6 +30,10 @@ export function Button({
   ariaLabel?: string;
   ariaExpanded?: boolean;
   ariaControls?: string;
+  /** Focusable but inactive, with the reason linked by aria-describedby (BP-09 unusual items). */
+  ariaDisabled?: boolean;
+  ariaDescribedBy?: string;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   disabled?: boolean;
 }) {
   const [hydrated, setHydrated] = useState(false);
@@ -36,8 +44,11 @@ export function Button({
       type="button"
       className={primary ? "btn btn-primary" : "btn"}
       data-contract={contract}
-      onClick={onClick}
+      onClick={ariaDisabled ? undefined : onClick}
       disabled={disabled}
+      aria-disabled={ariaDisabled ? "true" : undefined}
+      aria-describedby={ariaDescribedBy}
+      ref={buttonRef}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
