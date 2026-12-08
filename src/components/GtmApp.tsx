@@ -253,6 +253,9 @@ export function GtmApp({
   const [today, setToday] = useState<TodayView | null>(null);
   // BP-10: first value on Today, between setup step 2 and step 3.
   const [firstValueApi, setFirstValueApi] = useState<FirstValueApi | null>(null);
+  // Today's database-backed panels mount only after this page's seed and loads are done, so a
+  // panel that reads once on mount never reads a half-seeded database (deck, asks, stage questions).
+  const [storageReady, setStorageReady] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [blockerFailed, setBlockerFailed] = useState<Partial<Record<BlockerId, string>>>({});
@@ -956,7 +959,10 @@ export function GtmApp({
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
         await learningCode;
-        if (!cancelled) document.body.dataset.storage = "ready";
+        if (!cancelled) {
+          setStorageReady(true);
+          document.body.dataset.storage = "ready";
+        }
         // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
         // after the page is ready so they never slow opening (UI-92). Its code is already loaded,
         // so leaving the page cancels no download. Never throws.
@@ -2192,8 +2198,8 @@ export function GtmApp({
             />
           ) : null}
           {firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
-          {dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
-          {dbRef.current && wsIdRef.current ? (
+          {storageReady && dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current ? (
             <ReviewDeck
               db={dbRef.current}
               ws={wsIdRef.current}
@@ -2203,8 +2209,8 @@ export function GtmApp({
               approveFails={cfgRef.current?.approveFails}
             />
           ) : null}
-          {dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
-          {dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
           {dealsAttention.length ? (
             <section aria-labelledby="deals-attention-h">
               <h2 id="deals-attention-h">Deals that need attention</h2>
