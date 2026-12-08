@@ -6,10 +6,13 @@
 import { fillFocused } from "./fill.js";
 
 const MAX_TEXT = 8000;
+// A handed-over message goes stale: an opt-out after handover must not reach the box (BP-14 review, D499).
+const PENDING_TTL_MS = 5 * 60 * 1000;
 const isInt = (n) => typeof n === "number" && Number.isInteger(n);
 
 export function createBackground(deps) {
   const version = deps.version || "1.0.0";
+  const now = deps.now || (() => Date.now());
   const fromApp = (sender) => {
     if (!sender || typeof sender.origin !== "string" || !deps.appOrigins.includes(sender.origin)) return false;
     if (sender.url === undefined) return true;
@@ -30,8 +33,12 @@ export function createBackground(deps) {
       const ok = typeof msg.stepId === "string" && msg.stepId.length > 0 && msg.stepId.length <= 100 && typeof msg.text === "string" &&
         msg.text.length > 0 && msg.text.length <= MAX_TEXT && isInt(msg.cap) && isInt(msg.todayCount) && msg.cap >= 0 && msg.todayCount >= 0;
       if (!ok) return { ok: false };
-      const pending = { stepId: msg.stepId, text: msg.text.replace(/[\r\n]+$/, ""), room: Math.max(0, msg.cap - msg.todayCount) };
+      const pending = { stepId: msg.stepId, text: msg.text.replace(/[\r\n]+$/, ""), room: Math.max(0, msg.cap - msg.todayCount), atMs: now() };
       await deps.storage.set({ pending });
+      return { ok: true };
+    }
+    if (msg.type === "clear") {
+      await deps.storage.set({ pending: null });
       return { ok: true };
     }
     if (msg.type === "reports") {
@@ -55,7 +62,11 @@ export function createBackground(deps) {
       deps.setBadge("Open a LinkedIn message box first", tab && tab.id);
       return { inserted: false, reason: "wrong_host" };
     }
-    const pending = await read("pending", null);
+    let pending = await read("pending", null);
+    if (pending && !(now() - pending.atMs < PENDING_TTL_MS)) {
+      await deps.storage.set({ pending: null });
+      pending = null;
+    }
     if (!pending) {
       deps.setBadge("Nothing to paste: press Paste for me in the app first", tab.id);
       return { inserted: false, reason: "nothing_pending" };

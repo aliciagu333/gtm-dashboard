@@ -181,6 +181,8 @@ export interface BackgroundDeps {
   /** Runs the fill in the active tab (chrome.scripting.executeScript under activeTab). */
   inject: (tab: { id: number; url: string }, text: string) => Promise<{ inserted: boolean; reason?: string }>;
   setBadge: (text: string, tabId?: number) => void;
+  /** Clock for the pending message's expiry (defaults to Date.now). */
+  now?: () => number;
 }
 
 export interface Background {

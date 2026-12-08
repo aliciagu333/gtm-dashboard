@@ -19,6 +19,8 @@ export interface ExtensionBridge {
   /** True when the extension answers (installed and enabled). */
   installed(): Promise<boolean>;
   handOver(p: PendingMessage): Promise<boolean>;
+  /** Takes a handed-over message back (the founder may no longer copy it). */
+  clear(): Promise<void>;
   /** Queued "pasted" reports since the last read (the extension forgets them once read). */
   reports(): Promise<PasteReport[]>;
 }
@@ -54,6 +56,9 @@ export function chromeBridge(id: string = EXTENSION_ID): ExtensionBridge {
       const r = (await call(p)) as { ok?: boolean } | undefined;
       return r?.ok === true;
     },
+    async clear() {
+      await call({ type: "clear" });
+    },
     async reports() {
       const r = await call({ type: "reports" });
       return Array.isArray(r) ? r.filter(isReport) : [];
@@ -73,6 +78,9 @@ export function fakeBridge(cfg: { installed: boolean; paste?: "inserted" | "not_
       if (!cfg.installed) return false;
       if (cfg.paste === "inserted" && p.todayCount < p.cap) queued.push({ type: "pasted", stepId: p.stepId, method: "extension", version: "1.0.0" });
       return true;
+    },
+    async clear() {
+      // The stand-in pastes at handover, so there is nothing left to take back.
     },
     async reports() {
       const out = queued;

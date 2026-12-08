@@ -115,6 +115,16 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
     }
   }, [bridge, db, ws, nowMs, load]);
 
+  // A handed-over message the founder may no longer copy (opt-out, reply, pause) is taken back
+  // from the paste helper at once, so it can't reach the LinkedIn box (BP-14 review, D499).
+  useEffect(() => {
+    if (!waiting || !data) return;
+    const item = data.items.find((i) => i.stepId === waiting);
+    if (item && item.verdict.ok) return;
+    void bridge.clear();
+    setWaiting(null);
+  }, [waiting, data, bridge]);
+
   useEffect(() => {
     if (!waiting) return;
     const t = setInterval(() => void drainReports(), 1000);

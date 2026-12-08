@@ -141,3 +141,7 @@ Tests-ahead tests for these prompts that cover only Tier 2 behaviour are Tier 2 
 
 ## BP-16 to BP-20 tests-ahead note
 - Tests-ahead branches tests-ahead/bp-16..bp-20: tests for the Tier 2 items above (BP-16 invitation suggestion and booking-link-in-draft, BP-17 kits/outcome/ladder, BP-18 pipeline, BP-19 stats/loop display and north star, BP-20 judge, set and gate checks other than red-team, cassette, budget) are Tier 2 and may be trimmed by the builder; passing ones stay. Tier 1 tests (JOB-20/23/24/25/26/29, EM-66, GC-C3, LG-1…LG-9, SEC-35, DB-63, AI-35, AI-55, AI-56, AI-58, R37 budget) stay unchanged.
+
+## BP-14 review notes
+- BP-14: a pasted "stop" from a LinkedIn-only person (no email) cancels that account's steps but adds no suppression row, so the person is not blocked on other accounts; suppress by person id once BP-11's suppression accepts a person target.
+- BP-14: `http://localhost:4319` sits in the extension manifest's `externally_connectable` list for e2e; drop it from the published build.

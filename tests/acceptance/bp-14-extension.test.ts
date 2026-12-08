@@ -112,6 +112,19 @@ describe("messages from the app (SEC-38, D490)", () => {
     expect(await bg.onMessageExternal({ type: "reports" }, fromApp)).toEqual([]);
   });
 
+  // @spec: CLAUDE.md "opt-outs immediate everywhere"
+  it("a handed-over message goes stale after 5 minutes, and the app can clear it at once", async () => {
+    let t = 1_000_000;
+    const { bg, injected } = await background({ now: () => t });
+    await bg.onMessageExternal(pending(), fromApp);
+    t += 5 * 60 * 1000;
+    expect((await bg.onPaste(LI_TAB)).reason).toBe("nothing_pending");
+    await bg.onMessageExternal(pending(), fromApp);
+    expect(await bg.onMessageExternal({ type: "clear" }, fromApp)).toEqual({ ok: true });
+    expect((await bg.onPaste(LI_TAB)).reason).toBe("nothing_pending");
+    expect(injected).toEqual([]);
+  });
+
   // @spec: prompts/BP-14-linkedin-helper.md "reports \"pasted\" back (queued if the app tab is closed)"
   it("reports are handed only to the app origin", async () => {
     const { bg } = await background();
