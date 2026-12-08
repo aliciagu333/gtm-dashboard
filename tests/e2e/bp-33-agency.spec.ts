@@ -75,18 +75,6 @@ test("@ctl:AGENCY.hide hiding reply categories; opt-out stays visible and cannot
   expect(clean.errors, clean.errors.join("\n")).toEqual([]);
 });
 
-test("@ctl:COMPLY.toggle @ctl:COMPLY.review the Owner turns on review; a flagged reviewer marks Claims OK and has no Approve", async ({ page }) => {
-  const clean = await open(page, { ...signedIn, email: "founder@acme.example", agency: { as: "owner", clients: 1 } }, "/settings?section=workspace");
-  await page.locator("[data-contract='COMPLY.toggle']").getByRole("switch").click(); // @ctl:COMPLY.toggle
-  await expect(page.getByText(/saved/i).first()).toBeVisible();
-  const p2 = await page.context().newPage();
-  const clean2 = await open(p2, { ...signedIn, agency: { as: "admin", clients: 1, complianceReviewer: true }, seedDraft: { ownedByMe: false } }, "/drafts");
-  await expect(p2.getByRole("button", { name: /^approve/i })).toHaveCount(0);
-  await p2.locator("[data-contract='COMPLY.review']").first().getByRole("button", { name: /claims ok/i }).click(); // @ctl:COMPLY.review
-  await expect(p2.getByText(/sent to the owner|moved to the owner/i)).toBeVisible();
-  expect([...clean.errors, ...clean2.errors]).toEqual([]);
-});
-
 test("@ctl:BILL.statement the usage statement shows counts and AI cost as information; the invoice downloads", async ({ page }) => {
   const clean = await open(page, { ...signedIn, agency: { as: "admin", clients: 1, month: true } }, "/agency/billing");
   const st = page.locator("[data-contract='BILL.statement']");

@@ -986,3 +986,13 @@ input:not([type]) {
   margin: var(--space-3) 0;
   list-style: none;
 }
+
+/* BP-33: a client row on the agency list opens that client; one full-width target per row. */
+.row-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 24px;
+  text-align: start;
+}

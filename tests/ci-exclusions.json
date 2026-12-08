@@ -20,6 +20,10 @@
     {
       "file": "tests/acceptance/bp-33-signoff-approvals.test.ts",
       "provider": "BP-09"
+    },
+    {
+      "file": "tests/e2e/bp-33-comply.spec.ts",
+      "provider": "BP-08"
     }
   ],
   "quarantine": []

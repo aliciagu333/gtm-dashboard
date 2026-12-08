@@ -73,6 +73,10 @@ export interface E2EConfig {
   firstRun?: boolean;
   /** BP-32: plain accounts for the owner picker. */
   seedAccounts?: { count: number };
+  /** BP-33: an agency on the fake multi-user Drive (src/lib/app/agency-e2e.ts). */
+  agency?: { as?: "admin" | "owner"; clients?: number; signoff?: "active" | "expired"; complianceReviewer?: boolean; month?: boolean };
+  /** BP-33: a sign-off file shared with this address, opened as the signed-in account. */
+  guest?: { sharedWith?: string };
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

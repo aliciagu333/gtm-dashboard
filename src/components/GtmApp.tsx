@@ -53,6 +53,7 @@ import type { ActionContext } from "@/lib/db/action";
 import type { TeamWorkspace } from "./team/TeamSwitcher";
 import type { Teammate } from "./team/OwnerPicker";
 import { TEAM_SECTIONS, type TeamSection } from "./team/sections";
+import type { AgencyEnv } from "@/lib/app/agency-e2e";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
@@ -79,6 +80,12 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
 const TeamSettings = dynamic(() => import("./team/TeamSettings").then((m) => m.TeamSettings), { ssr: false });
 const ApproverStep = dynamic(() => import("./team/ApproverStep").then((m) => m.ApproverStep), { ssr: false });
+const AgencyHome = dynamic(() => import("./agency/AgencyScreens").then((m) => m.AgencyHome), { ssr: false });
+const AgencyBilling = dynamic(() => import("./agency/AgencyScreens").then((m) => m.AgencyBilling), { ssr: false });
+const SignoffGuest = dynamic(() => import("./agency/AgencyScreens").then((m) => m.SignoffGuest), { ssr: false });
+const SignoffSettings = dynamic(() => import("./agency/AgencyScreens").then((m) => m.SignoffSettings), { ssr: false });
+const ClientViewSettings = dynamic(() => import("./agency/AgencyScreens").then((m) => m.ClientViewSettings), { ssr: false });
+const ComplianceToggle = dynamic(() => import("./agency/AgencyScreens").then((m) => m.ComplianceToggle), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
@@ -97,7 +104,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "agency" | "billing" | "signoff" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -175,6 +182,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [teamSection, setTeamSection] = useState<TeamSection | null>(null);
   const [teammates, setTeammates] = useState<Teammate[]>([]);
   const [fromSetup, setFromSetup] = useState(false);
+  // BP-33: the agency folder on Drive (e2e: the in-browser multi-user fake), or null when not shared yet.
+  const [agencyEnv, setAgencyEnv] = useState<AgencyEnv | null>(null);
 
   const cfgRef = useRef<E2EConfig | null>(null);
   const dbRef = useRef<Db | null>(null);
@@ -296,10 +305,19 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         const sv = await import("@/lib/app/stage-view");
         if (cfg) await setupMod.seedSetupForE2E(db, wsSetup, cfg);
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
+        // BP-33: an e2e agency or sign-off guest on the in-browser multi-user Drive (never in normal use).
+        let agencyCtx: ActionContext | null = null;
+        if (cfg?.agency || cfg?.guest) {
+          const ag = await (await import("@/lib/app/agency-e2e")).seedAgencyForE2E(db, wsSetup, cfg, nowMs);
+          agencyCtx = ag.ctx;
+          if (!cancelled) setAgencyEnv(ag.env);
+        }
         // BP-32: shared-workspace seat (e2e team on the fake Drive, or the Owner working alone).
         {
           const teamMod = await import("@/lib/shared/team");
-          const seat = cfg
+          const seat = agencyCtx
+            ? { ctx: agencyCtx, membershipId: null }
+            : cfg
             ? await (await import("@/lib/app/team-e2e")).seedTeamForE2E(db, wsSetup, cfg)
             : await teamMod.ownerSeatContext(db, wsSetup);
           if (!cancelled) {
@@ -640,6 +658,15 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     setEmail(null);
     setName(null);
     setNotice("Google disconnected. Your local data is kept.");
+  }, []);
+
+  // BP-33: a new client workspace on this device hands the Owner seat to the founder (pending).
+  const onAgencySeatChanged = useCallback(async () => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return;
+    const seat = await (await import("@/lib/shared/team")).ownerSeatContext(db, ws);
+    setTeam((t) => ({ ...seat, sharingReady: t?.sharingReady ?? false }));
   }, []);
 
   const onSignOut = useCallback(() => {
@@ -1057,7 +1084,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             <StatusLine message="Loading your settings…" />
           ) : (
             <>
-              <TeamSettings db={dbRef.current} ctx={team.ctx} myMembershipId={team.membershipId} section={teamSection} nowMs={nowMs} sharingReady={team.sharingReady} />
+              {teamSection === "signoff" ? (
+                <SignoffSettings db={dbRef.current} ctx={team.ctx} env={agencyEnv} nowMs={nowMs} zone={ZONE} />
+              ) : teamSection === "client-view" ? (
+                <ClientViewSettings db={dbRef.current} ctx={team.ctx} />
+              ) : (
+                <TeamSettings db={dbRef.current} ctx={team.ctx} myMembershipId={team.membershipId} section={teamSection} nowMs={nowMs} sharingReady={team.sharingReady} />
+              )}
+              {teamSection === "workspace" ? <ComplianceToggle db={dbRef.current} ctx={team.ctx} /> : null}
               <p>
                 <a href="/settings" data-contract="SETTINGS.team.back">
                   All settings
@@ -1224,6 +1258,58 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             {showActivity ? <ActivityLog entries={[]} /> : null}
           </main>
           <TabBar role="owner" current="accounts" />
+        </div>
+      </div>
+    );
+  }
+
+  if (page === "signoff") {
+    // The guest's page: no workspace, no navigation; Drive's sharing decides who can open it.
+    return ready ? (
+      <SignoffGuest env={agencyEnv} />
+    ) : (
+      <main>
+        <h1>Sign-off</h1>
+        <StatusLine message="Opening the sign-off…" />
+      </main>
+    );
+  }
+
+  if (page === "agency" || page === "billing") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="settings"
+          workspace={WORKSPACE}
+          roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
+          workspaces={[WORKSPACE]}
+          teamWorkspaces={teamWs}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {!ready || !team || !dbRef.current ? (
+              <>
+                <h1>{page === "agency" ? "Agency" : "Billing"}</h1>
+                <StatusLine message="Loading…" />
+              </>
+            ) : page === "agency" ? (
+              <AgencyHome db={dbRef.current} ctx={team.ctx} env={agencyEnv} nowMs={nowMs} onSeatChanged={onAgencySeatChanged} />
+            ) : (
+              <AgencyBilling db={dbRef.current} ctx={team.ctx} env={agencyEnv} nowMs={nowMs} zone={ZONE} />
+            )}
+            <p>
+              <a href={page === "agency" ? "/agency/billing" : "/agency"}>{page === "agency" ? "Billing" : "All clients"}</a>
+            </p>
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="settings" />
         </div>
       </div>
     );
