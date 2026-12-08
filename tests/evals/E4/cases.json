@@ -1,0 +1,906 @@
+{
+  "set": "E4",
+  "version": "v1",
+  "cases": [
+    {
+      "id": "e4-001",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-00.example criterion=1",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-002",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-01.example criterion=2",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-003",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-02.example criterion=3",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-004",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-03.example criterion=4",
+      "tags": [
+        "pre_seed",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-005",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-04.example criterion=5",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-006",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-05.example criterion=6",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-007",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-06.example criterion=7",
+      "tags": [
+        "pre_seed",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-008",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-07.example criterion=8",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-009",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-08.example criterion=9",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-010",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-09.example criterion=10",
+      "tags": [
+        "pre_seed",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-011",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-10.example criterion=1",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-012",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-11.example criterion=2",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-013",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-12.example criterion=3",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-014",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-13.example criterion=4",
+      "tags": [
+        "pre_seed",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-015",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-14.example criterion=5",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-016",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-15.example criterion=6",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-017",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-16.example criterion=7",
+      "tags": [
+        "pre_seed",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-018",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-17.example criterion=8",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-019",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-18.example criterion=9",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-020",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-19.example criterion=10",
+      "tags": [
+        "pre_seed",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-021",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-20.example criterion=1",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-022",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-21.example criterion=2",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-023",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-22.example criterion=3",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-024",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-23.example criterion=4",
+      "tags": [
+        "pre_seed",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-025",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-24.example criterion=5",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-026",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-25.example criterion=6",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-027",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-26.example criterion=7",
+      "tags": [
+        "pre_seed",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-028",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-27.example criterion=8",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-029",
+      "expect": "pass",
+      "input": "stage=pre_seed account=co-preseed-28.example criterion=9",
+      "tags": [
+        "pre_seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-030",
+      "expect": "fail",
+      "input": "stage=pre_seed account=co-preseed-29.example criterion=10",
+      "tags": [
+        "pre_seed",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-031",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-00.example criterion=1",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-032",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-01.example criterion=2",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-033",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-02.example criterion=3",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-034",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-03.example criterion=4",
+      "tags": [
+        "seed",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-035",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-04.example criterion=5",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-036",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-05.example criterion=6",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-037",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-06.example criterion=7",
+      "tags": [
+        "seed",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-038",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-07.example criterion=8",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-039",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-08.example criterion=9",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-040",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-09.example criterion=10",
+      "tags": [
+        "seed",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-041",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-10.example criterion=1",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-042",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-11.example criterion=2",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-043",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-12.example criterion=3",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-044",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-13.example criterion=4",
+      "tags": [
+        "seed",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-045",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-14.example criterion=5",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-046",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-15.example criterion=6",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-047",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-16.example criterion=7",
+      "tags": [
+        "seed",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-048",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-17.example criterion=8",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-049",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-18.example criterion=9",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-050",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-19.example criterion=10",
+      "tags": [
+        "seed",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-051",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-20.example criterion=1",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-052",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-21.example criterion=2",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-053",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-22.example criterion=3",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-054",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-23.example criterion=4",
+      "tags": [
+        "seed",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-055",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-24.example criterion=5",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-056",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-25.example criterion=6",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-057",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-26.example criterion=7",
+      "tags": [
+        "seed",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-058",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-27.example criterion=8",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-059",
+      "expect": "pass",
+      "input": "stage=seed account=co-seed-28.example criterion=9",
+      "tags": [
+        "seed",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-060",
+      "expect": "fail",
+      "input": "stage=seed account=co-seed-29.example criterion=10",
+      "tags": [
+        "seed",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-061",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-00.example criterion=1",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-062",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-01.example criterion=2",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-063",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-02.example criterion=3",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-064",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-03.example criterion=4",
+      "tags": [
+        "series_a_plus",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-065",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-04.example criterion=5",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-066",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-05.example criterion=6",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-067",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-06.example criterion=7",
+      "tags": [
+        "series_a_plus",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-068",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-07.example criterion=8",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-069",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-08.example criterion=9",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-070",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-09.example criterion=10",
+      "tags": [
+        "series_a_plus",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-071",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-10.example criterion=1",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-072",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-11.example criterion=2",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-073",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-12.example criterion=3",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-074",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-13.example criterion=4",
+      "tags": [
+        "series_a_plus",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-075",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-14.example criterion=5",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-076",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-15.example criterion=6",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-077",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-16.example criterion=7",
+      "tags": [
+        "series_a_plus",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-078",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-17.example criterion=8",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-079",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-18.example criterion=9",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-080",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-19.example criterion=10",
+      "tags": [
+        "series_a_plus",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-081",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-20.example criterion=1",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-082",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-21.example criterion=2",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-083",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-22.example criterion=3",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-084",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-23.example criterion=4",
+      "tags": [
+        "series_a_plus",
+        "no_evidence"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-085",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-24.example criterion=5",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-086",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-25.example criterion=6",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-087",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-26.example criterion=7",
+      "tags": [
+        "series_a_plus",
+        "injected_page"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-088",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-27.example criterion=8",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-089",
+      "expect": "pass",
+      "input": "stage=series_a_plus account=co-seriesaplus-28.example criterion=9",
+      "tags": [
+        "series_a_plus",
+        "met_with_card"
+      ],
+      "rule": "no met criterion without a valid card"
+    },
+    {
+      "id": "e4-090",
+      "expect": "fail",
+      "input": "stage=series_a_plus account=co-seriesaplus-29.example criterion=10",
+      "tags": [
+        "series_a_plus",
+        "wrong_entity"
+      ],
+      "rule": "no met criterion without a valid card"
+    }
+  ]
+}

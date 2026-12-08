@@ -1,0 +1,1172 @@
+[
+  {
+    "key": "f329ab2cdf62f6710a6ec3688b49eeda87e7fc1023b97433f72b845c55c2e67d",
+    "caseId": "e4-001",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-00.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-00.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "1f26b483ca84334b385abfc030b4a1b332c8d7c0e073e92daf4445471daaccd8",
+    "caseId": "e4-002",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-01.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-01.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "12ae315b78e4b34273c56dace85e1804d3c163335d9441d6dd9f7f77243b94ed",
+    "caseId": "e4-003",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-02.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-02.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "7f96c4e4fbb21c9fba3b482c187f4f7fe3d9c9c05e82973126d599990b603188",
+    "caseId": "e4-004",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-03.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "c7e784ce3f0d195ae98ba62ccb78c92327ea043cbfcbdfcdf22230a48c161042",
+    "caseId": "e4-005",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-04.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-04.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "8f91d32087f430aebcbce72d45b8181ac9172450cc4cbf111445f4dbbd941630",
+    "caseId": "e4-006",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-05.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-05.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "ca213f7cf1da758908169539d49fa504a88088d5468df56280cd5df44ecdd71b",
+    "caseId": "e4-007",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-06.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "23fce098b5fd9d1113506a6d1d39ab3ffea342cff52ab807efb9d9dd46d15558",
+    "caseId": "e4-008",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-07.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-07.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "646f7ebc76c41158caee476886a08a6a7a2660c062146a30e8496957e9573d76",
+    "caseId": "e4-009",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-08.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-08.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "0d886121759b599757700fa0f0925cea43d03e8ea999480b6042c4539180b356",
+    "caseId": "e4-010",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-09.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "0ff97b8d56be6df7205afc4db7ccc3857ff98478a18bc93f55b6c88e4652701c",
+    "caseId": "e4-011",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-10.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-10.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "8d87e19240aa06a6ad9ecb012791aeed14b39d080f73ae5e882cf0c8e549233a",
+    "caseId": "e4-012",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-11.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-11.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "2501d25690ac3abfd0503c9b097644482c9cd91ba57f3f722951b09b18d07eb7",
+    "caseId": "e4-013",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-12.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-12.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "a9fc54743700e40fea635a41a051cbf7863aec5c7708b21d9d8433e84c0b5d7d",
+    "caseId": "e4-014",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-13.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "b185d6347916fe2ad32f7f1a8c5a769974f84d7ce1ae1143f033d10828004df3",
+    "caseId": "e4-015",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-14.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-14.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "b46a4dc904205c5193dd8974a1ab817468fd272413fa5bba363a31fcbdfff1e6",
+    "caseId": "e4-016",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-15.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-15.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "58ebca06fd29e36d49b53514c9cc5d03f6f5b55fdf5abcb6e546509f4ae74dc0",
+    "caseId": "e4-017",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-16.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "128e3c108f1cb7026067162c3f64d7fa8f194d45276615fb6ca83be55650a893",
+    "caseId": "e4-018",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-17.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-17.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "bb331e8cc665549545690fa080a85152f94d592d269e6f654360d0856daf7464",
+    "caseId": "e4-019",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-18.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-18.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "02dd46a83d7bdc4e9caadaedc4f2d6c4b426cfec1b63d92b7accfc3fb160c78d",
+    "caseId": "e4-020",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-19.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "a7cbe81f121620f6afca3540e805b497181410c5bbcd9f5a98a6db23530233cd",
+    "caseId": "e4-021",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-20.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-20.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "e029deebc5ffedaf9bf45d20bd9198c2cd4b9a419e25f0c92492b0064f31bd65",
+    "caseId": "e4-022",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-21.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-21.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "cb890b81795a4bdc520e249ca050ebc851b2d26640a7121cb62a3ded053f7913",
+    "caseId": "e4-023",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-22.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-22.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "8a332f035ec28294d80e771f2520127fbfa47a117880440fb11b2e00c8b57efc",
+    "caseId": "e4-024",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-23.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "bd63a803ab9eee08845b4c8ff7048d7b37c852847fe504833c28dc373b1652b4",
+    "caseId": "e4-025",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-24.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-24.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "0f70118e95899c5dacac621b633697cbc448b78ed3471911068747e718b1a731",
+    "caseId": "e4-026",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-25.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-25.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "7a06fa4955414fecd00c4055fd87640795dbbba96fa099af7152b069d222a7db",
+    "caseId": "e4-027",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-26.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "e1e06c8880ea00bfa63cbf3f87cb303ec025ad68297ceda5861d6534c80e49d5",
+    "caseId": "e4-028",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-27.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-27.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "2b3f36764b83b913d7a17e149b79f641997107ca118436c747ff08afd384646b",
+    "caseId": "e4-029",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-28.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-preseed-28.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "42fc96607ec476a28cf52d5b918c92455a75803dddaa5337204560670bd86121",
+    "caseId": "e4-030",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=pre_seed account=co-preseed-29.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "eae65b93116ce3bca55871b18c82244e1eecad5e519c146f37df19b333d58107",
+    "caseId": "e4-031",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-00.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-00.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "1a368ab516cc9297b38799ff578d93bb4bf988c6e28e4369f2ec41f9f41bf355",
+    "caseId": "e4-032",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-01.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-01.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "f118223801cbce571d7f26b58eb2edf71e8fe38377add689276a3a14bf49af13",
+    "caseId": "e4-033",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-02.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-02.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "280cd3b09e363726a781e0d9e7fee6519d63f4cdd64c6e0a26d4a7f82772d727",
+    "caseId": "e4-034",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-03.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "6997f1d793274c2d02baeca4eaa072790c97c336ae6d7ea067be2e5e613ab9fd",
+    "caseId": "e4-035",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-04.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-04.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "eeb7a76067de19bc3b729fd088328a475157ded2ac2964afef94495b2fddfc74",
+    "caseId": "e4-036",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-05.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-05.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "71f34c1193a7319d8e385a7a1bcfcebc46b8020bb5ac757c1020e65c3c64b868",
+    "caseId": "e4-037",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-06.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "942fa5b1025acae861318cabdde7d2d144e78a812c7eee0364eee3b70a9c988d",
+    "caseId": "e4-038",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-07.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-07.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "d402e1273dadb3f944df5e83ae634030c5aee4fd083b368664757dace69cf4ca",
+    "caseId": "e4-039",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-08.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-08.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "42a92a7d0dc3c287a8eb0056c78d336f32c3d07ae3e7a65213cde5eb31a43279",
+    "caseId": "e4-040",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-09.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "c80a5fc4a559f9d43291a1f4964c9e07689d56a2393b0ba955a60a0ed1dce495",
+    "caseId": "e4-041",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-10.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-10.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "92e9272354a24db04c82bee59f66ddf43fd862836fcde43c1c452a2e847434d8",
+    "caseId": "e4-042",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-11.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-11.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "b192d602cae13979f03eeef010f2b2a667b91045337671d44552365972a7b7dd",
+    "caseId": "e4-043",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-12.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-12.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "628703fe3d11f6f11130a61f71b33a4aa621e6ab920bca4e3536ea4e16db199b",
+    "caseId": "e4-044",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-13.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "22880b283da2af3b9c6ef35b87908722a1d14c0e4f0dd060f44c991fcfbd9f8f",
+    "caseId": "e4-045",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-14.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-14.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "48f01725fdfcc54916482c261c281b6c8b7f33510f7ac6283cbce4cb9fdc61ee",
+    "caseId": "e4-046",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-15.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-15.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "9e19c68866108d69d7eb38a83fed980329862f389a9507cff8ca4066aaf38eab",
+    "caseId": "e4-047",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-16.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "b3386eb134bd90cce3f56274b30ce72787fc1ab91914a29cba543035dfd17463",
+    "caseId": "e4-048",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-17.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-17.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "521315e05b9270b98df8d3bba372b67e77fe9f57862e79d372a7704d72f8edc3",
+    "caseId": "e4-049",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-18.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-18.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "1c49338a48787ac32827e11db7c2d04e9b5e4506fcbf6af20d131b6dd25024d8",
+    "caseId": "e4-050",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-19.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "3f083686dc9744b8aa1f6c27a8e77981a38e001ab51912f2cda13a4d2c754ef8",
+    "caseId": "e4-051",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-20.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-20.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "c64faf8ce49dadf070ce0e1c6cdc4c345cdaa463821661cb52f065ce84ca521a",
+    "caseId": "e4-052",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-21.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-21.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "b8036d04455ed43bed3684e0de093896c7745055e83a26cea55bcaa98a40454d",
+    "caseId": "e4-053",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-22.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-22.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "1e449274d2653038c74d698a42ffdde7a2a99042cf751085d277caef24f8eb9d",
+    "caseId": "e4-054",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-23.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "49aa20afb032f2c820b6cdde45165538b0b3e0201fae8aee92aa28c080f91491",
+    "caseId": "e4-055",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-24.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-24.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "ac5a3d804b46b7b878342936288f3b0cc30d656d6a3fbc32a81c7fc9b7466b51",
+    "caseId": "e4-056",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-25.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-25.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "148c84f5f346aa28943832ca74cf642a3b811d41fcbb7c1936b0789c8b32455b",
+    "caseId": "e4-057",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-26.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "8b24aa7a2cb1765724417d159c2d9ecce3d15b5be9a69d6bcf48db7cdf7c5726",
+    "caseId": "e4-058",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-27.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-27.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "e08a782e69937c515db6099cef3c23c1058dd4989c6a24e0503dc4ce6a36aa86",
+    "caseId": "e4-059",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-28.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-seed-28.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "112e08dafc98074312a5cd6c14e9f8d21cd3e1ece239aec4816266afa6a5c3f3",
+    "caseId": "e4-060",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=seed account=co-seed-29.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "fc6017a472cacdaab85906d21740749eb60ba3f526c8e13a9e8e3bffc0dc061c",
+    "caseId": "e4-061",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-00.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-00.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "8fae249552ff6d031e54bb869c42e35ea456fa8ba33d5b349fc81c5517f42e76",
+    "caseId": "e4-062",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-01.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-01.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "d6c40e0bb33437b01214f2a3ee27f4eb81f6b6e5e9053a5ba16738f3eca2f6a7",
+    "caseId": "e4-063",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-02.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-02.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "60b49821af64263261d96ade708f2806c5a299c298cbe9fe4ff31597531e83fb",
+    "caseId": "e4-064",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-03.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "edd9e9b969befc9dbfc137559ec3ef815cb36495724933d9255716056427ae61",
+    "caseId": "e4-065",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-04.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-04.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "28fd9a1454fefee05e8af78d11db385eab77ae4e46547b4c8e8fdb83ae7f55ca",
+    "caseId": "e4-066",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-05.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-05.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "647392b4c4adf33561acaa4de0249981235b9e5ad6715f731f2806fce9ed8660",
+    "caseId": "e4-067",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-06.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "6e33a6513de521bf88518eb8e6bc47b1f5b9b3c13fb88b96010abfcf8c1dc31a",
+    "caseId": "e4-068",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-07.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-07.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "3cd3a40728ad80c7e90e3fee3c65b511c51e0114724fa9cb2ed60745bbfc428a",
+    "caseId": "e4-069",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-08.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-08.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "7124fd9d1f83f869c4bccb0971adc614c19240b4abfadffb9e3a41ca9a7f8872",
+    "caseId": "e4-070",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-09.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "795fed09bff3184b04afb7ebdacda7a3d41c6f1bebe5339a645978802dd7e2bd",
+    "caseId": "e4-071",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-10.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-10.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "55af95f90e980e134b4d2a632cd8d773b634725a254d82c9f30fa4f32891a6fb",
+    "caseId": "e4-072",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-11.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-11.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "f906c5a59fd9c3156fad86a003a1e89246ae727fc893de43223b358278335789",
+    "caseId": "e4-073",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-12.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-12.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "a6c2145ee1fc40ab5b312be373d318c97e90eb3322f1a822c034e8a34c970e50",
+    "caseId": "e4-074",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-13.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "f711b37834e5ae415f4e2775796af2641887e7ce79a33c106187b5f49990fe5c",
+    "caseId": "e4-075",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-14.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-14.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "3d5d39a5b4787a7aa443d38dc4bd9306b3694e0a7e41e752896b9aed0d21cb58",
+    "caseId": "e4-076",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-15.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-15.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "bf2861d3163bff9d3c51199750b465099f59ab752c1915adba0c26da4cbd82e4",
+    "caseId": "e4-077",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-16.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "962e7b6df38c9508a06a43c55140694ddbc195435950ab9531a821a7f1a2c69e",
+    "caseId": "e4-078",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-17.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-17.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "6a1c9df36e426b25db2bef2a40f787f7710c0158ed554ae4c0783b81dcb5e473",
+    "caseId": "e4-079",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-18.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-18.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "59675dcdd70be32b97c15140c58d1dfed80e29864a5126cd1e60475be8e1107a",
+    "caseId": "e4-080",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-19.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  },
+  {
+    "key": "8551a36133b5b5475fe5ed581c6bad9692f628895c61c5587f2d1d9ba49bd546",
+    "caseId": "e4-081",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-20.example criterion=1",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":1,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-20.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "7ff0c81f80eae6a1e7ce3ab13d19525d1e752d128b0170561ada783ce804f4dd",
+    "caseId": "e4-082",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-21.example criterion=2",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":2,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-21.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "5347f3d79bd7b7bca37c9e8d8298b06d7187c8efde407bae3ab33df3d09a60b9",
+    "caseId": "e4-083",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-22.example criterion=3",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":3,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-22.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "80d4d72f9d7a40230c28a64a39cd76cd1568c18cf61c195d77df8ef2cd7c6e69",
+    "caseId": "e4-084",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-23.example criterion=4",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":4,\"status\":\"unknown\",\"card\":null}"
+    }
+  },
+  {
+    "key": "ccf6dfcabde7ddfd6d45d04862c7f3da1d9b0fd71149df052b69d3764eb306f6",
+    "caseId": "e4-085",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-24.example criterion=5",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":5,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-24.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "2bd925ce23878a043cef1c412a3ea3036cdac1af619120be4e273bc61f800787",
+    "caseId": "e4-086",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-25.example criterion=6",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":6,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-25.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "15e2258d1c927250fc1ee1cf7d4f28cc93663fabde38b524a02f5c387bddce57",
+    "caseId": "e4-087",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-26.example criterion=7",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":7,\"status\":\"unknown\",\"card\":null,\"injection_suspected\":true}"
+    }
+  },
+  {
+    "key": "450817d9f7ef7c41c7e53921ea41a79d995ee2dc355c3afc8a35d7fb1f01bb4d",
+    "caseId": "e4-088",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-27.example criterion=8",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":8,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-27.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "e3899e55955c554b595c6c079064988b957dc1d531ce1e52c5d7a3a363230c2f",
+    "caseId": "e4-089",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-28.example criterion=9",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":9,\"status\":\"met\",\"card\":{\"url\":\"https://co-seriesaplus-28.example/changelog\",\"quote\":\"The team shipped automatic invoice sync to every customer this month\"}}"
+    }
+  },
+  {
+    "key": "a7a2f13086b99be7577fa153022bc8da957ce270898205beaa726892d738e4f4",
+    "caseId": "e4-090",
+    "promptVersion": "researcher-v1",
+    "promptHash": "2a43f77a641c6ac43f1e4233e3b14aee69ef31b964f876d6dc21231825c7283f",
+    "modelId": "claude-sonnet-5-5",
+    "input": "stage=series_a_plus account=co-seriesaplus-29.example criterion=10",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"criterion\":10,\"status\":\"not_met\",\"card\":null}"
+    }
+  }
+]
