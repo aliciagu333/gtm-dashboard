@@ -4,8 +4,8 @@
  * (never set in normal use). This keeps the step-2 human sign-in check real while e2e stays
  * deterministic and offline. Honoured only outside a production build (defense in depth).
  */
-import { handle as fakeSignin } from "@/fakes/signin";
-import { handle as fakeAnthropic, type FakeRequest } from "@/fakes/anthropic";
+// The fakes load only when a test asks for them, so they stay out of every page's first load (UI-92).
+import type { FakeRequest } from "@/fakes/anthropic";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { Transport } from "@/lib/ai/client";
 import { shiftClock } from "@/lib/clock";
@@ -182,8 +182,9 @@ export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {
   return c && typeof c === "object" ? (c as E2EConfig) : null;
 }
 
-export function fakeSignInResponse(scenario?: string): unknown {
-  return fakeSignin({ op: "requestAccessToken", scenario });
+export async function fakeSignInResponse(scenario?: string): Promise<unknown> {
+  const { handle } = await import("@/fakes/signin");
+  return handle({ op: "requestAccessToken", scenario });
 }
 
 /** An in-browser Drive appDataFolder that stores the real backup bytes for round-trip tests. */
@@ -225,7 +226,8 @@ export function fakeDriveTransport(opts: { quota?: boolean; down?: boolean } = {
 /** An in-browser Anthropic transport for e2e: no network, no real key (uses the recorded fake). */
 export function fakeAnthropicTransport(): Transport {
   return async ({ body }) => {
-    const resp = fakeAnthropic(body as FakeRequest) as Record<string, unknown>;
+    const { handle } = await import("@/fakes/anthropic");
+    const resp = handle(body as FakeRequest) as Record<string, unknown>;
     const status = typeof resp.http_status === "number" ? resp.http_status : 200;
     return { status, headers: {}, body: resp };
   };
