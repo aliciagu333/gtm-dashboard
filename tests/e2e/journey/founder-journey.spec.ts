@@ -37,6 +37,9 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
 
 test.describe("founder journey", () => {
+  // D579: each journey test walks several screens; Firefox on a shared CI runner passed 30 s in
+  // step 1 (sign in, setup, key, Gmail). WebKit already gets 90 s (D358); same for all engines.
+  test.describe.configure({ timeout: 90_000 });
   test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
     // 1 + 2: sign in with the fakes and land on Today.
     const clean = await gotoApp(page, "/", { ...founder, gmail: "success" });
