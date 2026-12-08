@@ -7,7 +7,7 @@
  */
 import type { Db } from "@/lib/db/open";
 import type { DriveTransport } from "@/lib/backup/drive";
-import type { ActionContext, ActionResult } from "@/lib/db/action";
+import { runAction, type ActionContext, type ActionResult } from "@/lib/db/action";
 
 export const PAUSE_POLL_MS = 30_000;
 export const PAUSE_FILE_PREFIX = "gtm-pause-";
@@ -61,6 +61,16 @@ export async function pauseFromOtherDevice(
     if (driveError(resp)) return { ok: false, code: "invalid", message: PAUSE_FILE_MESSAGES.driveDown(i.holderName) };
   } catch {
     return { ok: false, code: "invalid", message: PAUSE_FILE_MESSAGES.driveDown(i.holderName) };
+  }
+  // The audit row for the Owner's press on this device (send.pause, via the pause file). The
+  // sending device writes its own row when it applies the file to its database.
+  if (!db.readOnly) {
+    await runAction(db, ctx, {
+      name: "send.pause",
+      idempotencyId: i.idempotencyId,
+      subject: i.scope === "mailbox" ? (i.mailboxId ?? ctx.ws) : ctx.ws,
+      run: async () => ({ via: "pause_file_request" }),
+    });
   }
   if (i.scope === "workspace") {
     const m = pending.get(db) ?? new Map<string, { atMs: number; holderName: string }>();
