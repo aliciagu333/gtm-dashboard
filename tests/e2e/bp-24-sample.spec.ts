@@ -12,13 +12,19 @@ const n = async (page: Page, sql: string) => Number((await dbQuery<{ n: number }
 const sampleIdbs = (page: Page) =>
   page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).map((d) => d.name ?? "").filter((x) => x.endsWith("sample-e2e")));
 
+// These controls reload the page (D576). Wait for the lazy chunks to finish first, or Firefox
+// reports the cancelled script load as an error (D579); several reloads need more than 30 s there.
+const settle = (page: Page) => page.waitForLoadState("networkidle");
+
 test.describe("BP-24 sample workspace", () => {
+  test.setTimeout(90_000);
   // @ctl:SAMPLE.open @ctl:SAMPLE.back
   test("Try the sample company shows Sample data on every screen; Back to my workspace leaves the real data untouched", async ({ page }) => {
     const clean = await gotoApp(page, "/settings", founder);
     await waitForStorage(page);
     const realAccounts = await n(page, "select 1 from accounts");
     const realAudit = await n(page, "select 1 from audit_log");
+    await settle(page);
     await page.locator("[data-contract='SAMPLE.open']").click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
@@ -34,6 +40,7 @@ test.describe("BP-24 sample workspace", () => {
     await expect(page.getByText("Brightwell Support").first()).toBeVisible();
     // Nothing in the sample offers approve or send.
     await expect(page.getByRole("button", { name: /^(approve|send)/i })).toHaveCount(0);
+    await settle(page);
     await page.locator("[data-contract='SAMPLE.back']").click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
@@ -49,10 +56,12 @@ test.describe("BP-24 sample workspace", () => {
     await waitForStorage(page);
     const realAccounts = await n(page, "select 1 from accounts");
     const realAudit = await n(page, "select 1 from audit_log");
+    await settle(page);
     await page.locator("[data-contract='SAMPLE.open']").click();
     await waitForStorage(page);
     expect(await sampleIdbs(page)).not.toEqual([]);
     await page.locator("[data-contract='SAMPLE.clear']").click();
+    await settle(page);
     await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
@@ -70,11 +79,13 @@ test.describe("BP-24 sample workspace", () => {
     // The sign-in page opens storage in the background; entering the sample reloads the page,
     // so let that finish first or the cancelled download counts as an error (D576, D377).
     await waitForStorage(page);
+    await settle(page);
     await page.locator("[data-contract='AUTH.sample']").click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
     expect(await n(page, "select 1 from people where email like '%@brightwell.test'")).toBe(1);
     await page.locator("[data-contract='SAMPLE.clear']").click();
+    await settle(page);
     await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
     await expect(page.locator("[data-contract='AUTH.google']")).toBeVisible();
     // The sign-in page still opens local storage in the background: let it finish (D576).
@@ -89,11 +100,13 @@ test.describe("BP-24 sample workspace", () => {
     const clean = await gotoApp(page, "/settings", { signin: "success" });
     await waitForStorage(page);
     const realAudit = await n(page, "select 1 from audit_log");
+    await settle(page);
     await page.locator("[data-contract='SAMPLE.open']").click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toBeVisible();
     await expect(page.locator("[data-contract='SAMPLE.back']")).toHaveCount(0);
     await page.locator("[data-contract='SAMPLE.clear']").click();
+    await settle(page);
     await page.locator("[data-contract='SAMPLE.clear.confirm']").click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);

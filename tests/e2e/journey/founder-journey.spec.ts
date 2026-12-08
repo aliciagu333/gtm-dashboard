@@ -183,6 +183,7 @@ test.describe("founder journey", () => {
     // 7c: the sample company: Today's tip names the person who replied, and tips can be turned off.
     await page.goto("/settings");
     await waitForStorage(page);
+    await page.waitForLoadState("networkidle"); // a reload follows: let lazy chunks finish (D579)
     await page.getByRole("button", { name: /try the sample company/i }).click();
     await waitForStorage(page);
     await page.goto("/");
@@ -194,6 +195,7 @@ test.describe("founder journey", () => {
     await expect(page.getByText(/tips are off/i)).toBeVisible();
     const pref = await dbQuery<{ v: boolean }>(page, "select value as v from settings_local where name = 'tips_enabled'");
     expect(pref[0].v).toBe(false);
+    await page.waitForLoadState("networkidle"); // a reload follows: let lazy chunks finish (D579)
     await page.getByRole("button", { name: /back to my workspace/i }).click();
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: "Sample data" })).toHaveCount(0);
