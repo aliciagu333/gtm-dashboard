@@ -14,7 +14,7 @@ test("saved_views: name 1-60, kind research / drafts, filters JSON", async () =>
     const ins = (name: string, kind: string) =>
       db.query("insert into saved_views (workspace_id, name, kind, filters, sort) values ($1, $2, $3, '{}'::jsonb, '{}'::jsonb)", [ws, name, kind]);
     await ins("ok", "research");
-    await ins("ok2", "drafts");
+    await ins("ok2", "sequences");
     await assert.rejects(ins("", "research"));
     await assert.rejects(ins("x".repeat(61), "research"));
     await assert.rejects(ins("bad", "sends"));

@@ -1326,7 +1326,7 @@ create table saved_views (
   workspace_id uuid not null references workspaces(id) on delete restrict,
   owner_user_id uuid,
   name text not null check (length(btrim(name)) between 1 and 60),
-  kind text not null check (kind in ('research','drafts')),
+  kind text not null check (kind in ('research','sequences')),
   filters jsonb not null default '{}'::jsonb check (jsonb_typeof(filters) = 'object'),
   sort jsonb not null default '{}'::jsonb check (jsonb_typeof(sort) = 'object'),
   created_at timestamptz not null default now(),
