@@ -34,8 +34,9 @@ export interface ReviewDeckProps {
 }
 
 function cardFromUrl(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URL(window.location.href).searchParams.get("card");
+  // Called only after mount (effects and handlers), never during render (UI-36).
+  const loc = (globalThis as { location?: Location }).location;
+  return loc ? new URL(loc.href).searchParams.get("card") : null;
 }
 
 function putCardInUrl(id: string | null): void {
@@ -132,7 +133,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
     if (focused && focused.id !== focusId) setFocusId(focused.id);
   }, [focused, focusId]);
   useEffect(() => {
-    if (typeof window !== "undefined" && focused) putCardInUrl(focused.id);
+    if (focused) putCardInUrl(focused.id);
   }, [focused]);
 
   const move = useCallback((d: 1 | -1) => {

@@ -34,7 +34,7 @@ function fakeGmail() {
 }
 
 describe("notifications (D116, D410)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given an approval Then one in-app notification is created"
+  // @spec: prompts/BP-09-owner-approval.md "An approval creates one in-app notification"
   it("an approval creates one in-app notification with no message body in it; it can be marked read", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -53,7 +53,7 @@ describe("notifications (D116, D410)", () => {
     expect((await listNotifications(db, s.ws)).unread).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given an email-to-self notification whose recipient is not the signed-in founder, or is any address in `people` Then the sender refuses"
+  // @spec: prompts/BP-09-owner-approval.md "email-to-self whose recipient is not the signed-in founder, or is in `people`, is refused"
   it("email-to-self refuses any address but the signed-in founder's, and any address in people", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -75,7 +75,7 @@ describe("notifications (D116, D410)", () => {
     expect(await count(db, "select * from sends")).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "the sender refuses and the lint fails on any other route (D116, BR-6)"
+  // @spec: prompts/BP-09-owner-approval.md "the lint fails on any other route (D116)."
   it("the route lint fails on a planted second route to email-to-self and passes on src/", () => {
     expect(scanSelfEmailRoutes({ root: ROOT, paths: [fixture("self-email-other-route.ts")] }).ok).toBe(false);
     expect(scanSelfEmailRoutes({ root: ROOT }).ok).toBe(true);
@@ -83,7 +83,7 @@ describe("notifications (D116, D410)", () => {
 });
 
 describe("stage switch: Keep or redraft (D104, AGENTS §6)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given a stage switch with 3 active approved accounts Then each gets one \"Keep or redraft for {stage}?\" question and their approved text keeps going unchanged (D104)."
+  // @spec: prompts/BP-09-owner-approval.md "Stage switch with 3 active approved accounts: approved text is unchanged and a Redraft needs re-approval (D104, Tier 1)"
   it("3 approved accounts get one question each, idempotently; approved text and hashes do not change", async () => {
     db = await openMemoryDb();
     const seqs = [];
@@ -106,7 +106,7 @@ describe("stage switch: Keep or redraft (D104, AGENTS §6)", () => {
     expect(await count(db, "select * from approvals where undone_at is null")).toBe(3);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "| STAGE.keep_redraft | \"Keep\" / \"Redraft for {stage}\" agent question | Owner | Stage switched, active account | Answers | Question closes | Keep: nothing changes; Redraft: new draft needing approval for unsent steps | Expired: keep (approved text continues) |"
+  // @spec: prompts/BP-09-owner-approval.md "| STAGE.keep_redraft | Keep changes nothing; Redraft creates a new draft needing approval for unsent steps; expired → keep."
   it("Keep changes nothing; Redraft makes a new draft that needs approval; expiry keeps", async () => {
     db = await openMemoryDb();
     const made = [];
@@ -135,7 +135,7 @@ describe("stage switch: Keep or redraft (D104, AGENTS §6)", () => {
 });
 
 describe("mutation scope for the approval core (D410)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "put them in `src/lib/approval/` and add `src/lib/approval/**` to `tooling/mutation-scope.json` (activatedBy BP-09) and the `stryker.conf.json` mutate list"
+  // @spec: prompts/BP-09-owner-approval.md "put approval functions in `src/lib/approval/` and add `src/lib/approval/**` to `tooling/mutation-scope.json` (activatedBy BP-09) and stryker.conf.json."
   it("src/lib/approval/** is in the mutation scope (activatedBy BP-09) and in Stryker's mutate list", () => {
     const scope = JSON.parse(readFileSync(path.join(ROOT, "tooling", "mutation-scope.json"), "utf8")) as { modules: Array<{ glob: string; activatedBy: string }> };
     expect(scope.modules).toContainEqual({ glob: "src/lib/approval/**", activatedBy: "BP-09" });

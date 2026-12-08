@@ -29,7 +29,7 @@ const plain = {
 };
 
 describe("unusual items (F-S3-15)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Forced pause on unusual items (F-S3-15): new segment, new claim type, first touch to C-level, EU/UK/CA recipient, price or money claim, draft influenced by inbound content, new sending domain"
+  // @spec: prompts/BP-09-owner-approval.md "Forced pause on unusual items (new segment, new claim type, first touch to C-level, EU/UK/CA recipient, price or money claim, inbound-influenced draft, new sending domain"
   it("each of the seven unusual items is detected, and a plain draft has none", () => {
     expect(unusualReasons(plain)).toEqual([]);
     expect(unusualReasons({ ...plain, segmentNew: true })).toEqual(["new_segment"]);
@@ -50,7 +50,7 @@ describe("unusual items (F-S3-15)", () => {
     }
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given an unusual item When the Owner has not opened its evidence Then Approve is disabled (F-S3-15)."
+  // @spec: prompts/BP-09-owner-approval.md "Unusual item with evidence unopened: Approve disabled."
   it("a CEO first touch cannot be approved until the evidence is opened; opening it is recorded", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db, { title: "CEO" });
@@ -81,7 +81,7 @@ describe("unusual items (F-S3-15)", () => {
 });
 
 describe("deck feedback (F-S3-18)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given every approval Then the toast names the day, time in the recipient's zone and the person, and Undo works until the first send; every Skip has a reason (F-S3-18)."
+  // @spec: prompts/BP-09-owner-approval.md "Toast names day, time in the recipient's zone and person; every Skip has a reason."
   it("the toast names the weekday and time in the recipient's zone and the person", () => {
     // Thursday 2026-12-10 17:10 UTC is 9:10 am in Los Angeles and 12:10 pm in New York.
     const at = Date.parse("2026-12-10T17:10:00Z");
@@ -95,7 +95,7 @@ describe("deck feedback (F-S3-18)", () => {
     expect(deckCounter({ position: 1, total: 1, approved: 0 })).toBe("1 of 1 · 0 approved");
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Changed since shown: \"This changed. Review again\"; network failure: nothing marked approved"
+  // @spec: prompts/BP-09-owner-approval.md "changed since shown →"
   it("typed failures map to their own plain words (UI-13, UI-16)", () => {
     expect(approvalMessage("stale_version")).toBe("This changed. Review again");
     expect(approvalMessage("suppressed")).toBe("Recipient opted out");

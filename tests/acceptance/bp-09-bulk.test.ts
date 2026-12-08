@@ -31,7 +31,7 @@ const ok = {
 const reasons = (r: { ineligible: string[]; held: string[] }) => [...r.ineligible, ...r.held];
 
 describe("eligibility and hold-backs are pure rules (GC-A4, GC-A5)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given an account at 6 of 10, or without a fresh trigger, or missing a required criterion When \"Approve all\" runs Then it is not approved (GC-A4)."
+  // @spec: prompts/BP-09-owner-approval.md "Account at 6 of 10, without a fresh trigger, or missing a required criterion is not bulk-approved (GC-A4)"
   it("6 of 10, no fresh trigger, a missing required criterion or an unsourced Why is not eligible", () => {
     expect(bulkEligibility(ok)).toEqual({ eligible: true, ineligible: [], held: [] });
     expect(bulkEligibility({ ...ok, met: 7 }).eligible).toBe(true);
@@ -78,7 +78,7 @@ describe("eligibility and hold-backs are pure rules (GC-A4, GC-A5)", () => {
     expect(reasons(r)).toContain("reply");
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "the first and last start dates keep every day's total sends within the mailbox cap (F-S3-17)"
+  // @spec: prompts/BP-09-owner-approval.md "first and last start dates under the cap"
   it("planStarts staggers start dates so no day exceeds the cap, counting sends already planned", () => {
     const accounts = Array.from({ length: 12 }, (_, i) => ({ id: `a${i}`, emailOffsets: [0, 4, 9, 15] }));
     const p = planStarts({ accounts, cap: 10, startDay: "2026-12-11", used: { "2026-12-11": 6 } });
@@ -93,7 +93,7 @@ describe("eligibility and hold-backs are pure rules (GC-A4, GC-A5)", () => {
 });
 
 describe("Approve all against the database (F-S3-17)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given a bulk approve of 12 eligible accounts When the summary opens Then it is always shown before anything is approved, lists every company, person, email and LinkedIn step, and the first and last start dates keep every day's total sends within the mailbox cap (F-S3-17)."
+  // @spec: prompts/BP-09-owner-approval.md "12 eligible accounts: summary always first, lists every company, person, email, LinkedIn step, start dates keep each day within the mailbox cap."
   it("the summary comes first, lists everything, approves nothing and keeps every day under the cap", async () => {
     db = await openMemoryDb();
     const seeded = [];
@@ -118,7 +118,7 @@ describe("Approve all against the database (F-S3-17)", () => {
     expect(draft.rows).toEqual([{ status: "draft" }]);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "| BULK.confirm | \"Approve N\" in the summary | Owner | Summary shown | Presses it | Result: \"N approved, M held back\"; focus returns | One approval per account, all or nothing per account; audit rows |"
+  // @spec: prompts/BP-09-owner-approval.md "| BULK.confirm \"Approve N\" | \"N approved, M held back\"; changed accounts excluded and named |"
   it("confirm writes one bulk approval per account under the batch and reports N approved, M held back", async () => {
     db = await openMemoryDb();
     const a = await seedEligible(db, { domain: "alpha.example.com" });
@@ -140,7 +140,7 @@ describe("Approve all against the database (F-S3-17)", () => {
     expect(await count(db, "select * from sends")).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given a regulated workspace with one account whose compliance is unknown When \"Approve all\" opens Then the button reads \"Approve N−1\" and the account is labelled \"Compliance not verified\""
+  // @spec: prompts/BP-09-owner-approval.md "regulated workspace with one unknown-compliance account shows"
   it("regulated workspace: the compliance-unknown account is held back and the button reads Approve N−1", async () => {
     db = await openMemoryDb();
     const first = await seedEligible(db, { domain: "one.example.com" });
@@ -154,7 +154,7 @@ describe("Approve all against the database (F-S3-17)", () => {
     expect(held?.label).toBe("Compliance not verified");
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given a tier A account without a fresh trigger (≤30 days) Then it is never in a bulk approve and never sends without the Owner's own approval (F-S2-20, GC-A4 re-test)."
+  // @spec: prompts/BP-09-owner-approval.md "a tier A account without a fresh trigger is never in bulk and never sends without the Owner's own approval (F-S2-20)."
   it("a 9-of-10 account with a 45-day-old trigger is never in the batch", async () => {
     db = await openMemoryDb();
     await seedEligible(db, { domain: "fresh1.example.com" });
@@ -168,7 +168,7 @@ describe("Approve all against the database (F-S3-17)", () => {
     expect((await db.query<{ status: string }>("select status from accounts where id = $1", [old.accountId])).rows[0].status).toBe("awaiting_owner");
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given a bulk approve where one account fails a check mid-way Then that account is excluded and named, the others are approved, and no account is half-approved (DB-46)."
+  // @spec: prompts/BP-09-owner-approval.md "Bulk where one account fails mid-way: it is excluded and named, others approved, none half-approved (DB-46)"
   it("an account that changes after the summary opens is excluded and named; no account is half-approved", async () => {
     db = await openMemoryDb();
     const a = await seedEligible(db, { domain: "keep1.example.com", steps: 3 });
@@ -222,7 +222,7 @@ describe("Approve all against the database (F-S3-17)", () => {
     expect(await count(db, "select * from approvals where subject_type = 'reply'")).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given \"Cancel\" or Esc in the bulk summary Then nothing is approved and focus returns to \"Approve all\" (BULK.cancel)."
+  // @spec: prompts/BP-09-owner-approval.md "Cancel or Esc in the summary approves nothing and returns focus."
   it("BULK.cancel approves nothing and closes the batch", async () => {
     db = await openMemoryDb();
     const a = await seedEligible(db, { domain: "c1.example.com" });
@@ -237,7 +237,7 @@ describe("Approve all against the database (F-S3-17)", () => {
     expect(await count(db, "select * from approvals")).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "| BULK.open | \"Approve all\" | Owner | 2+ eligible accounts | Presses it | Summary; focus on its heading | bulk_batches draft | 0 eligible: hidden |"
+  // @spec: prompts/BP-09-owner-approval.md "| BULK.open \"Approve all\" | summary, focus on heading; hidden with <2 eligible |"
   it("Approve all is available only with 2+ eligible accounts, and only to the Owner's click", async () => {
     db = await openMemoryDb();
     const a = await seedEligible(db, { domain: "only.example.com" });

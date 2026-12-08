@@ -17,7 +17,7 @@ const statuses = async (d: Db, seq: string) =>
   (await d.query<{ status: string }>("select status from sequence_steps where sequence_id = $1 order by step_no", [seq])).rows.map((r) => r.status);
 
 describe("an edit after approval voids it for every unsent step (GC-A2)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given an approved sequence with step 1 sent When step 3 is edited in any tab Then steps 2–4 are blocked until the Owner re-approves version n+1 with a diff (GC-A2)."
+  // @spec: prompts/BP-09-owner-approval.md "Sequence approved with step 1 sent, step 3 edited in any tab: steps 2–4 blocked until the Owner re-approves version n+1 with a diff (GC-A2)."
   it("step 1 sent, step 3 edited: steps 2–4 blocked, the approval voided with a reason, and re-approving v2 with a diff approves them", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db, { steps: 4 });
@@ -71,7 +71,7 @@ describe("an edit after approval voids it for every unsent step (GC-A2)", () => 
 });
 
 describe("Undo until the first send (GC-A9, UI-43, D410)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given an approval with the first send tomorrow When the Owner presses Undo Then nothing sends; after the first send there is no Undo (GC-A9)."
+  // @spec: prompts/BP-09-owner-approval.md "Undo before the first send: nothing sends; after the first send: no Undo (GC-A9)."
   it("Undo before the first send: steps back to ready, account back to awaiting_owner, approval undone; idempotent", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db, { steps: 3 });
@@ -89,7 +89,7 @@ describe("Undo until the first send (GC-A9, UI-43, D410)", () => {
     expect(await statuses(db, s.sequenceId)).toEqual(["ready", "ready", "ready"]);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "| DECK.undo | \"Undo\" in the toast or on the account | Owner | Approved, first send not yet out | Presses it | Back to \"Needs review\"; status line | approvals.undone_at; steps back; audit row | After first send: no Undo, plain reason |"
+  // @spec: prompts/BP-09-owner-approval.md "| DECK.undo \"Undo\" (Owner only) | approvals.undone_at, steps back; after first send: no Undo, plain reason |"
   it("after the first send Undo is refused with the plain reason and nothing changes", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db, { steps: 3 });
@@ -115,7 +115,7 @@ describe("Undo until the first send (GC-A9, UI-43, D410)", () => {
     expect(await count(db, "select * from approvals where undone_at is null")).toBe(1);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Undo before the first send moves the account back to awaiting_owner and its unsent steps approved/scheduled → ready, so the card shows \"Needs review\""
+  // @spec: prompts/BP-09-owner-approval.md "Undo before the first send returns the account to awaiting_owner and unsent steps to `ready` (\"Needs review\")."
   it("after Undo the view reads Needs review and canUndo is false", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db, { steps: 2 });

@@ -15,7 +15,7 @@ afterEach(async () => {
 });
 
 describe("only the signed-in Owner's click approves (GC-A1, GC-A6)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given an approval attempt from a job, an agent, or a page without the signed-in Owner's click Then it is refused and no row is written (GC-A1)."
+  // @spec: prompts/BP-09-owner-approval.md "Approval from a job, an agent, or a page without the signed-in Owner's click is refused and writes no row (GC-A1)"
   it("a job, an agent, no click, or no Google session is refused and writes no approval", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -35,7 +35,7 @@ describe("only the signed-in Owner's click approves (GC-A1, GC-A6)", () => {
     expect(steps.rows.every((x) => x.status === "ready")).toBe(true);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "v1 has one founder per workspace (D118): every control here is the Owner's"
+  // @spec: prompts/BP-09-owner-approval.md "One founder per workspace (D118)."
   it("an Admin, Member or Viewer role is forbidden (the permissions map keeps their rules for BP-32)", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -46,7 +46,7 @@ describe("only the signed-in Owner's click approves (GC-A1, GC-A6)", () => {
     expect(await count(db, "select * from approvals")).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given a background job When it calls the approval function or inserts an approval row directly Then the database rejects it (GC-A6)."
+  // @spec: prompts/BP-09-owner-approval.md "a background job calling the function or inserting an approval row directly is rejected by the database (GC-A6)."
   it("a direct insert into approvals is rejected by the database", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -60,7 +60,7 @@ describe("only the signed-in Owner's click approves (GC-A1, GC-A6)", () => {
     expect(await count(db, "select * from approvals")).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "| DECK.approve | \"Approve\" (A) | Owner | Card ready, not unusual or evidence opened | Presses it | Toast \"Approved. First email {day time} their time to {name}. Undo\"; next card | approvals row (single, content hash); steps approved; audit row |"
+  // @spec: prompts/BP-09-owner-approval.md "| DECK.approve \"Approve\" (A) | approvals row with content hash, steps approved, audit;"
   it("DECK.approve writes one single approval with the content hash, approves every step and the account, and audits", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db, { steps: 3, linkedin: 1 });
@@ -82,7 +82,7 @@ describe("only the signed-in Owner's click approves (GC-A1, GC-A6)", () => {
 });
 
 describe("the approval covers exactly what the Owner saw (UI-10, EM-16, DB-35, UI-15)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "Given the client sends altered content with an approval request Then the approval function ignores it and hashes the stored content (UI-10)."
+  // @spec: prompts/BP-09-owner-approval.md "altered client content is ignored and the stored content hashed (UI-10)."
   it("client-supplied body or hash is ignored; the worker hashes the stored content", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -96,7 +96,7 @@ describe("the approval covers exactly what the Owner saw (UI-10, EM-16, DB-35, U
     expect(bodies.rows).toEqual([]);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Content hash over the exact sequence shown, computed by the database worker"
+  // @spec: prompts/BP-09-owner-approval.md "Hash over the exact sequence shown, computed by the worker; the client sends only sequence id and version."
   it("a stale version is refused as stale_version and nothing is approved", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -107,7 +107,7 @@ describe("the approval covers exactly what the Owner saw (UI-10, EM-16, DB-35, U
     expect(await count(db, "select * from approvals")).toBe(0);
   });
 
-  // @spec: prompts/BP-09-owner-approval.md "Given two Owner tabs pressing Approve at the same moment Then exactly one approval exists (DB-35)."
+  // @spec: prompts/BP-09-owner-approval.md "Two Owner tabs approving at once: exactly one approval (DB-35)"
   it("two tabs approving at once make exactly one approval; the other gets already_approved", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
@@ -151,7 +151,7 @@ describe("the approval covers exactly what the Owner saw (UI-10, EM-16, DB-35, U
 });
 
 describe("account state machine guard (D410, DATA_MODEL §4)", () => {
-  // @spec: prompts/BP-09-owner-approval.md "add to BP-05a's account trigger the guards that need an approval (awaiting_owner → approved only with a live Owner approval"
+  // @spec: prompts/BP-09-owner-approval.md "State machine (D410): awaiting_owner → approved only with a live Owner approval"
   it("awaiting_owner → approved is rejected without a live Owner approval", async () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
