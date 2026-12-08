@@ -4,7 +4,7 @@
 // is BP-11's detectOptOut({ subject, body }) (tests-ahead alignment with origin/tests-ahead/bp-11).
 import { describe, expect, it, afterEach } from "vitest";
 import { handleReply } from "@/lib/replies/handle";
-import { detectOptOut } from "@/lib/compliance/optout";
+import { detectOptOut } from "../support/replies-upstream";
 import { openMemoryDb, type Db } from "../support/db";
 import { replyWorld, insertReply, replyDeps, happyModel, turnOnAi, stepStatus, type ReplyIntent } from "../support/replies";
 

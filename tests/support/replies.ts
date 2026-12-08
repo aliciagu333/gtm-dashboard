@@ -177,7 +177,16 @@ export function happyModel(intent: ReplyIntent, extra: Parameters<typeof triageA
 export async function wsOf(db: Db): Promise<string> {
   return (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
 }
-export const ownerCtx = (ws: string) => ({ role: "owner" as const, ws, actorId: null });
+/** The Owner's click while signed in with Google (GC-A1): approval needs the gesture and the
+ * session (BP-09's approval_gate); other actions ignore the extra fields (D145, D504). */
+export const ownerCtx = (ws: string) => ({
+  role: "owner" as const,
+  ws,
+  actorId: null,
+  actorKind: "user" as const,
+  gesture: "click" as const,
+  session: { signedIn: true, email: FOUNDER },
+});
 
 export interface ReplyWorld {
   ws: string;
@@ -199,7 +208,23 @@ export async function replyWorld(db: Db, opts: { domain?: string; status?: strin
   const ws = await wsOf(db);
   const domain = opts.domain ?? "brightwell.example.com";
   const q1 = async (sql: string, params: unknown[]) => (await db.query<{ id: string }>(sql, params)).rows[0].id;
-  const accountId = await q1("insert into accounts (workspace_id, domain_norm, name, status) values ($1, $2, 'Brightwell Freight', $3) returning id", [ws, domain, opts.status ?? "in_sequence"]);
+  // A new account starts in universe (BP-05a's guard); the move to in_sequence is BP-12b's
+  // "first step sent", recorded here with triggers off for this write only, as BP-12b will
+  // (same fixture pattern as tests/support/accounts.ts seedFirstTouch; D145, D504).
+  const accountId = await q1("insert into accounts (workspace_id, domain_norm, name) values ($1, $2, 'Brightwell Freight') returning id", [ws, domain]);
+  const status = opts.status ?? "in_sequence";
+  if (status !== "universe") {
+    await db.raw.query("set session_replication_role = replica");
+    try {
+      await db.raw.query("update accounts set status = $2 where id = $1", [accountId, status]);
+      await db.raw.query(
+        `insert into account_status_history (workspace_id, account_id, "from", "to", reason) values ($1, $2, 'approved', $3, 'first step sent (test fixture)')`,
+        [ws, accountId, status],
+      );
+    } finally {
+      await db.raw.query("set session_replication_role = origin");
+    }
+  }
   const personEmail = `dana@${domain}`;
   const colleagueEmail = `lee@${domain}`;
   const personId = await q1(

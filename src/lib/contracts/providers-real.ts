@@ -8,6 +8,7 @@
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
+import { createReplyIntentReader } from "../replies/read";
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -25,5 +26,9 @@ export function registerRealProviders(): void {
   // BP-05a (GC-D3): the real suppression check; no database yet = suppressed (fail closed).
   provide("suppression-check", {
     isSuppressed: async (ws, target) => (appDb ? createSuppressionChecker(appDb).isSuppressed(ws, target) : true),
+  });
+  // BP-15: triaged replies (BP-19, BP-26); no database yet = no replies.
+  provide("reply-intents", {
+    since: async (ws, fromIso) => (appDb ? createReplyIntentReader(appDb).since(ws, fromIso) : []),
   });
 }
