@@ -114,7 +114,8 @@ export function MeetingsScreen({
 
   const all = view?.days.flatMap((d) => d.cards) ?? [];
   const open = all.find((c) => c.meetingId === openId) ?? null;
-  const params = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+  const [params, setParams] = useState<URLSearchParams | null>(null);
+  useEffect(() => setParams(new URLSearchParams(window.location.search)), []);
   const pipeline = params?.get("filter") === "pipeline" || params?.get("view") === "pipeline";
 
   return (

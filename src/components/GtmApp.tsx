@@ -237,17 +237,17 @@ export function GtmApp({
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
   // BP-27 WINLOSS.icp: the rubric editor opens with the suggested change filled in (?icp=…).
-  const [icpEdit] = useState<DefaultsEdit | null>(() => {
-    if (typeof window === "undefined") return null;
+  const [icpEdit, setIcpEdit] = useState<DefaultsEdit | null>(null);
+  useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get("icp");
-    if (!raw) return null;
+    if (!raw) return;
     try {
       const e = JSON.parse(raw) as DefaultsEdit;
-      return e && typeof e === "object" && e.kind === "criterion" ? e : null;
+      if (e && typeof e === "object" && e.kind === "criterion") setIcpEdit(e);
     } catch {
-      return null;
+      // not a suggestion: the editor opens as usual
     }
-  });
+  }, []);
   // BP-31: the company sign-in rule and the data-location list on Settings.
   const [signinDomain, setSigninDomain] = useState<string | null>(null);
   const [showWhere, setShowWhere] = useState(false);

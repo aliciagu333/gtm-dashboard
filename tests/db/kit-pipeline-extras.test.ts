@@ -127,7 +127,12 @@ test("upgrade fixture: a database from before BP-27 upgrades cleanly and keeps i
       ?? (await client.query<{ id: string }>("insert into workspaces (name) values ('Old') returning id")).rows[0].id;
     const acct = (await client.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name) values ($1, 'old.example', 'Old') returning id", [ws])).rows[0].id;
     // A new account starts in universe (DATA_MODEL §4, D606); the old deal is what must survive.
-    await client.query("insert into deals (workspace_id, account_id, stage) values ($1, $2, 'won')", [ws, acct]);
+    // A decided deal carries its reason once BP-18's v58 is in the tree (deals_closed_has_reason).
+    const hasReason = (await client.query("select 1 from information_schema.columns where table_name = 'deals' and column_name = 'close_reason'")).rows.length > 0;
+    await client.query(
+      hasReason ? "insert into deals (workspace_id, account_id, stage, close_reason) values ($1, $2, 'won', 'champion')" : "insert into deals (workspace_id, account_id, stage) values ($1, $2, 'won')",
+      [ws, acct],
+    );
     const r = await runMigrations(client, MIGRATIONS);
     assert.equal(r.failed, undefined);
     assert.equal(r.readOnly, false);
