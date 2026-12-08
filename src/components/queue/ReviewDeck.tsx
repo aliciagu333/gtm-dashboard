@@ -198,7 +198,8 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
   if (error) return <p role="alert">{error}</p>;
   if (!view) return <p aria-busy="true">Loading your review list…</p>;
 
-  const total = Math.max(startTotal ?? 0, cards.length + view.reviewedToday);
+  // A "later" card stays in the peek but already counts as reviewed: count it once.
+  const total = Math.max(startTotal ?? 0, cards.filter((c) => !c.later).length + view.reviewedToday);
   return (
     <section
       aria-label="Review accounts"
