@@ -60,7 +60,7 @@ export async function setSeller(db: Db, ws: string, kind: "enterprise" | "regula
   const segment = kind === "enterprise" ? "enterprise" : "smb";
   await db.query(
     `update workspaces set regulated = $3,
-       product_profile = jsonb_set(coalesce(product_profile, '{}'::jsonb), '{customer_segment}', to_jsonb($2::text))
+       product_profile = jsonb_set(coalesce(product_profile, '{"offering_kind": "product"}'::jsonb), '{customer_segment}', to_jsonb($2::text))
      where id = $1`,
     [ws, segment, kind === "regulated"],
   );
@@ -68,10 +68,25 @@ export async function setSeller(db: Db, ws: string, kind: "enterprise" | "regula
 
 export async function seedAccount(db: Db, ws: string, domain: string, status = "meeting"): Promise<string> {
   const r = await db.query<{ id: string }>(
-    "insert into accounts (workspace_id, domain_norm, name, status) values ($1, $2, $3, $4) returning id",
-    [ws, domain, domain.split(".")[0], status],
+    "insert into accounts (workspace_id, domain_norm, name) values ($1, $2, $3) returning id",
+    [ws, domain, domain.split(".")[0]],
   );
+  if (status !== "universe") await setAccountStatus(db, r.rows[0].id, status);
   return r.rows[0].id;
+}
+
+/**
+ * State setup only (as tests/support/accounts.ts and booking-seed.ts): a new account starts in
+ * `universe` and the state machine guards each move, so the fixture writes the status with
+ * triggers off. Never product code (D606).
+ */
+export async function setAccountStatus(db: Db, accountId: string, status: string): Promise<void> {
+  await db.raw.query("set session_replication_role = replica");
+  try {
+    await db.raw.query("update accounts set status = $2 where id = $1", [accountId, status]);
+  } finally {
+    await db.raw.query("set session_replication_role = default");
+  }
 }
 
 /** One typed, already-quarantined fact (a source + an evidence claim) about `domain`. */
@@ -110,7 +125,8 @@ export async function seedMeeting(db: Db, ws: string, accountId: string, o: { st
 
 export async function seedKitRow(db: Db, ws: string, meetingId: string, stage: KitKey, content: unknown = {}): Promise<string> {
   const r = await db.query<{ id: string }>(
-    "insert into meeting_kits (workspace_id, meeting_id, stage, kit_version, content) values ($1, $2, $3, 1, $4::jsonb) returning id",
+    `insert into meeting_kits (workspace_id, meeting_id, stage, kit_version, content)
+     values ($1, $2, $3, (select coalesce(max(kit_version), 0) + 1 from meeting_kits where meeting_id = $2), $4::jsonb) returning id`,
     [ws, meetingId, stage, JSON.stringify(content)],
   );
   return r.rows[0].id;
@@ -162,7 +178,7 @@ export async function seedDecidedDeal(
   }
   const result = o.result ?? "won";
   const dealId = await seedDeal(db, ws, accountId, { stage: result, closedAtMs: o.decidedAtMs, lostReason: result === "lost" ? "no_budget" : null });
-  await db.query("update accounts set status = $2 where id = $1", [accountId, result]);
+  await setAccountStatus(db, accountId, result);
   return { accountId, dealId, meetingIds };
 }
 
@@ -182,7 +198,11 @@ export async function seedOpenDeal(db: Db, ws: string, o: { domain: string; last
 /** Spend today's whole daily cost cap (BP-03d cost_ledger), so every new run is refused. */
 export async function spendWholeCap(db: Db, ws: string, nowMs = T0): Promise<void> {
   await db.query("update workspaces set cost_cap_usd = 1 where id = $1", [ws]);
-  await db.query("insert into cost_ledger (workspace_id, day, usd) values ($1, $2, 1)", [ws, iso(nowMs).slice(0, 10)]);
+  // BP-03d's ledger columns: one settled row for the whole cap on that (UTC) day.
+  await db.query(
+    "insert into cost_ledger (workspace_id, day, job_kind, status, reserved_usd, settled_usd, price_version) values ($1, $2, 'research', 'settled', 1, 1, 'test')",
+    [ws, iso(nowMs).slice(0, 10)],
+  );
 }
 
 /** A whole-table fingerprint, to prove an action changed nothing in it. */

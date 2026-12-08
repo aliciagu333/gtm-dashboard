@@ -125,7 +125,8 @@ test("upgrade fixture: a database from before BP-27 upgrades cleanly and keeps i
     await runMigrations(client, MIGRATIONS.filter((m) => m.version < first!.version));
     const ws = (await client.query<{ id: string }>("select id from workspaces limit 1")).rows[0]?.id
       ?? (await client.query<{ id: string }>("insert into workspaces (name) values ('Old') returning id")).rows[0].id;
-    const acct = (await client.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name, status) values ($1, 'old.example', 'Old', 'won') returning id", [ws])).rows[0].id;
+    const acct = (await client.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name) values ($1, 'old.example', 'Old') returning id", [ws])).rows[0].id;
+    // A new account starts in universe (DATA_MODEL §4, D606); the old deal is what must survive.
     await client.query("insert into deals (workspace_id, account_id, stage) values ($1, $2, 'won')", [ws, acct]);
     const r = await runMigrations(client, MIGRATIONS);
     assert.equal(r.failed, undefined);
