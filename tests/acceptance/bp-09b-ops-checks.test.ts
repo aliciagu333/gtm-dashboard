@@ -126,7 +126,7 @@ describe("BP-09b post-deploy smoke (JOB-43 re-test)", () => {
   // @spec: prompts/BP-09b-static-site-ops.md "CI checks the deployed headers"
   it("passes when the page, status.json and headers are served", async () => {
     const r = await smokeCheck({
-      siteUrl: "https://gtm-dashboard.pages.dev",
+      siteUrl: "https://gtm-dashboard-df4.pages.dev",
       env: "production",
       fetch: fakeFetch({
         "/": { status: 200, body: "<!doctype html>", headers: goodHeaders },
@@ -163,14 +163,14 @@ describe("BP-09b post-deploy smoke (JOB-43 re-test)", () => {
   // @spec: prompts/BP-09b-static-site-ops.md "CI checks the deployed headers"
   it("fails with a plain line when status.json is missing or the headers are gone", async () => {
     const noStatus = await smokeCheck({
-      siteUrl: "https://gtm-dashboard.pages.dev",
+      siteUrl: "https://gtm-dashboard-df4.pages.dev",
       env: "production",
       fetch: fakeFetch({ "/": { status: 200, body: "<!doctype html>", headers: goodHeaders } }),
     });
     expect(noStatus.ok).toBe(false);
     expect(noStatus.line).toMatch(/status\.json/);
     const noHeaders = await smokeCheck({
-      siteUrl: "https://gtm-dashboard.pages.dev",
+      siteUrl: "https://gtm-dashboard-df4.pages.dev",
       env: "production",
       fetch: fakeFetch({ "/": { status: 200, body: "x" }, "/status.json": { status: 200, body: "{\"sending\":\"on\",\"message\":\"\"}" } }),
     });

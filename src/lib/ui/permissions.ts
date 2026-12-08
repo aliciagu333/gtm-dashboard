@@ -44,6 +44,10 @@ export const PERMISSIONS: Record<string, Partial<Record<Role, Perm>>> = {
   // BP-24: Settings and setup (the Viewer sees no Settings, SCREENS_SPEC §7).
   open_settings: { owner: true, admin: true, member: true, viewer: false },
   cost_cap: { owner: true, admin: true, member: false, viewer: false },
+  // BP-27 (PERMISSIONS "Settings: slip thresholds"): Owner and Admin in the map; v1 runs Owner only (D118).
+  edit_slip_thresholds: { owner: true, admin: true, member: false, viewer: false },
+  // BP-27: kit extras (Ask the kit, artifacts, lookalikes, win/loss, stage patterns) are the Owner's in v1.
+  kit_extras: { owner: true, admin: true, member: false, viewer: false },
   viewer_redaction: { owner: true, admin: false, member: false, viewer: false },
   // Available to every signed-in role (shell + reading).
   navigate: { owner: true, admin: true, member: true, viewer: true },

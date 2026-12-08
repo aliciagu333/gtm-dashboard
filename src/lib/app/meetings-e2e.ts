@@ -10,9 +10,13 @@ import { emptyUsage, type ModelResult } from "@/lib/ai/types";
 import type { Quarantine, QxFact } from "@/lib/contracts/qx";
 import type { SearchResult } from "@/lib/contracts/research";
 import type { MeetingsDeps } from "./meetings-view";
+import type { Transport } from "@/lib/ai/client";
+import { nowMs as clockNow } from "@/lib/clock";
 
 export interface MeetingsE2EConfig {
   seedMeeting?: { stage?: "pre_seed" | "seed" | "series_a_plus"; held?: boolean; kit?: boolean | "partial" };
+  /** BP-27: the fake answer Ask the kit gets (kit-extras-e2e.ts). */
+  seedBp27?: { askAnswer?: "cited" | "unanswerable" };
 }
 
 const HOUR = 3_600_000;
@@ -73,6 +77,14 @@ export function fakeMeetingsDeps(cfg: MeetingsE2EConfig): MeetingsDeps {
             questions: c("How long does a new hire take to handle tickets alone?"),
             objections: [],
             ask: c("A 30-minute working session with the support lead"),
+            // BP-27 later-stage kits (MEETING_KIT_SPEC 3–9) and the enterprise pack.
+            goal: c("Clear this step with a dated next step"),
+            proof: c("Their support team doubled this quarter"),
+            next_step: c("A dated sign-off meeting"),
+            prepares: c("Questionnaire answers and the document pack"),
+            security_objections: c("No SOC 2 yet: current controls and a dated plan"),
+            procurement_objections: [],
+            stakeholder_map: c("Dana Reyes, Head of Support (champion)"),
           },
           qualification: [{ field: "problem_with_cost", state: "known", refs: ref ? [ref] : [] }],
         }),
@@ -93,5 +105,23 @@ export function fakeMeetingsDeps(cfg: MeetingsE2EConfig): MeetingsDeps {
     },
   };
   const search = async (): Promise<SearchResult> => (cfg.seedMeeting?.kit === "partial" ? { status: "error", errorCode: "network" } : { status: "ok", results: [], dropped: 0 });
-  return { model, qx, search };
+  const askAi = { transport: fakeAskTransport(cfg.seedBp27?.askAnswer ?? "cited"), nowMs: clockNow, sleep: async () => {} };
+  return { model, qx, search, askAi };
+}
+
+/** The fake Anthropic for Ask the kit: cites the first claim id it was given, or can't answer. */
+export function fakeAskTransport(mode: "cited" | "unanswerable"): Transport {
+  return async (req) => {
+    const id = /\[([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]/.exec(JSON.stringify(req.body.messages))?.[1];
+    const reply = mode === "cited" && id ? { answer: "About 40 people: their support team doubled this quarter.", claim_ids: [id] } : { answer: null, claim_ids: [] };
+    return {
+      status: 200,
+      headers: { "request-id": "req_e2e_ask" },
+      body: {
+        id: "msg_e2e_ask", type: "message", role: "assistant", model: "claude-haiku-5-5",
+        content: [{ type: "text", text: JSON.stringify(reply) }], stop_reason: "end_turn", stop_sequence: null,
+        usage: { input_tokens: 400, output_tokens: 60 },
+      },
+    };
+  };
 }

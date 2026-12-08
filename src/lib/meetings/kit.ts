@@ -18,6 +18,8 @@ import type { ModelResult } from "../ai/types";
 import type { SearchResult } from "../contracts/research";
 import type { CompanyStage } from "../contracts/stage-config";
 import { commitmentRate, type CommitmentRate } from "./ladder";
+import { KIT_STAGE_LABELS, type KitStage } from "./kit-stages";
+import { isEnterpriseSeller } from "../kits/enterprise";
 
 export const NO_HISTORY = "No history yet";
 export const PARTIAL_LABEL = "partial — missing fresh news";
@@ -25,7 +27,8 @@ export const SAY_THIS_MAX_WORDS = 120;
 export const KIT_SCHEMA = "meeting_kit";
 export const KIT_MAX_TOKENS = 2_048;
 
-export type KitKind = "discovery" | "demo";
+/** BP-27 (D601): the nine MEETING_KIT_SPEC kit stages (BP-17 built discovery and demo). */
+export type KitKind = KitStage;
 
 export const SECTION_TITLES = {
   attendees: "Who is coming",
@@ -38,6 +41,43 @@ export const SECTION_TITLES = {
 } as const;
 export type SectionKey = keyof typeof SECTION_TITLES;
 export const SECTION_KEYS = Object.keys(SECTION_TITLES) as SectionKey[];
+
+/** MEETING_KIT_SPEC stages 3–9 (BP-27, F-S6-01): Goal, Talk track, Questions, Objections, Proof, Next step, Prepares. */
+export const LATER_SECTION_TITLES = {
+  goal: "Goal",
+  talk_track: "Talk track",
+  questions: "Questions to ask",
+  objections: "Objections and answers",
+  proof: "Proof",
+  next_step: "Next step",
+  prepares: "What to prepare",
+} as const;
+export const LATER_SECTION_KEYS = Object.keys(LATER_SECTION_TITLES) as Array<keyof typeof LATER_SECTION_TITLES>;
+
+/** The enterprise pack (F-S6-05, D605): in the stage 3 and 7 kits of an enterprise or regulated seller. */
+export const PACK_SECTION_TITLES = {
+  security_objections: "Security objections",
+  procurement_objections: "Procurement objections",
+  stakeholder_map: "Stakeholder map",
+} as const;
+export const PACK_SECTION_KEYS = Object.keys(PACK_SECTION_TITLES) as Array<keyof typeof PACK_SECTION_TITLES>;
+export const PACK_KIT_STAGES: readonly KitKind[] = ["technical_security", "procurement_legal"];
+
+/** One line per stage: what the meeting is for (MEETING_KIT_SPEC goals). */
+const STAGE_GOALS: Readonly<Record<KitKind, string>> = {
+  discovery: "Goal: agree the problem and its cost; qualify in or out. Problem first; budget before the end.",
+  demo: "Goal: their workflow solved and the decision process named. Demo only mapped pains.",
+  technical_security: "Goal: clear the security and technical review with a dated sign-off.",
+  pilot: "Goal: a pilot or design partnership with written success criteria and an end date.",
+  proposal: "Goal: a proposal they can sign, priced on the value they named.",
+  negotiation: "Goal: agree terms without giving away value; trade, never just discount.",
+  procurement_legal: "Goal: get through procurement and legal with a dated path to signature.",
+  close: "Goal: a signed agreement and a dated kickoff.",
+  handoff: "Goal: a clean handoff to onboarding, with the promises made written down.",
+};
+
+const sectionTitles = (kind: KitKind): Record<string, string> =>
+  kind === "discovery" || kind === "demo" ? SECTION_TITLES : LATER_SECTION_TITLES;
 
 export const QUALIFICATION_FIELDS = {
   problem_with_cost: "A problem with a cost",
@@ -67,9 +107,11 @@ export const INTERVIEW_GUIDE: ReadonlyArray<{ title: string; prompts: string[] }
 export interface KitItem {
   text: string;
   refs: string[];
+  /** The same refs, as BP-27's readers name them (set by getKit). */
+  claimIds?: string[];
 }
 export interface KitSection {
-  key: SectionKey;
+  key: string;
   title: string;
   items: KitItem[];
   emptyText: string | null;
@@ -89,13 +131,21 @@ export interface KitContent {
   commitmentRate: CommitmentRate | null;
   partial: boolean;
   label: string | null;
+  /** BP-27: the enterprise pack, or null (not stage 3 or 7, or not an enterprise seller). */
+  enterprisePack?: { sections: KitSection[] } | null;
 }
-export interface Kit extends KitContent {
+/** As read back (getKit): each item also names its refs as `claimIds` (BP-27 readers). */
+export interface ReadKitSection extends Omit<KitSection, "items"> {
+  items: Array<KitItem & { claimIds: string[] }>;
+}
+export interface Kit extends Omit<KitContent, "sections" | "enterprisePack"> {
+  sections: ReadKitSection[];
+  enterprisePack: { sections: ReadKitSection[] } | null;
   id: string;
   meetingId: string;
   stage: KitKind;
   kind: KitKind;
-  companyStage: CompanyStage;
+  companyStage: CompanyStage | null;
   version: number;
   builtAt: string;
 }
@@ -119,13 +169,18 @@ export function trimSayThis(text: string, max = SAY_THIS_MAX_WORDS): string {
   return end > 0 ? cut.slice(0, end + 1) : cut;
 }
 
-const SYSTEM = [
-  "You prepare a founder for a sales meeting. Write plainly and briefly.",
-  "Use only the numbered sources given. Every item must list the refs of the sources it rests on; an item with no source is dropped.",
-  "Qualification fields are known or unknown only: never a number, score or percentage.",
-  `Answer with JSON only: {"say_this": "...", "sections": {${SECTION_KEYS.map((k) => `"${k}": [{"text": "...", "refs": ["c1"]}]`).join(", ")}}, "qualification": [{"field": "problem_with_cost", "state": "known|unknown", "refs": []}]}.`,
-  `"say_this" is what the founder says first, ${SAY_THIS_MAX_WORDS} words or fewer.`,
-].join(" ");
+function systemFor(kind: KitKind, pack: boolean): string {
+  const keys = [...Object.keys(sectionTitles(kind)), ...(pack ? PACK_SECTION_KEYS : [])];
+  return [
+    "You prepare a founder for a sales meeting. Write plainly and briefly.",
+    "Use only the numbered sources given. Every item must list the refs of the sources it rests on; an item with no source is dropped.",
+    "Qualification fields are known or unknown only: never a number, score or percentage.",
+    `Answer with JSON only: {"say_this": "...", "sections": {${keys.map((k) => `"${k}": [{"text": "...", "refs": ["c1"]}]`).join(", ")}}, "qualification": [{"field": "problem_with_cost", "state": "known|unknown", "refs": []}]}.`,
+    `"say_this" is what the founder says first, ${SAY_THIS_MAX_WORDS} words or fewer.`,
+  ].join(" ");
+}
+/** BP-17's discovery prompt, kept as the reference text. */
+const SYSTEM = systemFor("discovery", false);
 
 interface MeetingRow {
   id: string;
@@ -177,13 +232,24 @@ function cleanItems(raw: unknown, known: Set<string>): KitItem[] {
   return out;
 }
 
-export function shapeKit(answer: Record<string, unknown>, sources: KitSource[]): Omit<KitContent, "interviewGuide" | "commitmentRate" | "partial" | "label"> {
+function shapeSections(titles: Record<string, string>, secRaw: Record<string, unknown>, known: Set<string>): KitSection[] {
+  return Object.entries(titles).map(([key, title]) => {
+    const items = cleanItems(secRaw[key], known);
+    return { key, title, items, emptyText: items.length ? null : NO_HISTORY };
+  });
+}
+
+export function shapeKit(
+  answer: Record<string, unknown>,
+  sources: KitSource[],
+  kind: KitKind = "discovery",
+  pack = false,
+): Omit<KitContent, "interviewGuide" | "commitmentRate" | "partial" | "label"> {
   const known = new Set(sources.map((s) => s.ref));
   const secRaw = (answer.sections ?? {}) as Record<string, unknown>;
-  const sections: KitSection[] = SECTION_KEYS.map((key) => {
-    const items = cleanItems(secRaw[key], known);
-    return { key, title: SECTION_TITLES[key], items, emptyText: items.length ? null : NO_HISTORY };
-  });
+  const titles = sectionTitles(kind);
+  const sections = shapeSections(titles, secRaw, known);
+  const enterprisePack = pack ? { sections: shapeSections(PACK_SECTION_TITLES, secRaw, known) } : null;
   const qRaw = Array.isArray(answer.qualification) ? (answer.qualification as Array<Record<string, unknown>>) : Array.isArray(answer.qualification_5) ? (answer.qualification_5 as Array<Record<string, unknown>>) : [];
   const qualification = QUALIFICATION_KEYS.map((field) => {
     const q = qRaw.find((x) => x && x.field === field);
@@ -192,17 +258,22 @@ export function shapeKit(answer: Record<string, unknown>, sources: KitSource[]):
     // Anything but a cited "known" is unknown: never a number (F-S6-01).
     return { field, label: QUALIFICATION_FIELDS[field], state: q?.state === "known" && cited ? ("known" as const) : ("unknown" as const) };
   });
-  return { sayThis: trimSayThis(typeof answer.say_this === "string" ? answer.say_this : ""), order: ["say_this", ...SECTION_KEYS], sections, qualification, sources };
+  return {
+    sayThis: trimSayThis(typeof answer.say_this === "string" ? answer.say_this : ""),
+    order: ["say_this", ...Object.keys(titles)],
+    sections,
+    qualification,
+    sources,
+    enterprisePack,
+  };
 }
 
 function promptFor(m: MeetingRow, kind: KitKind, sources: KitSource[]): string {
   const lines = sources.map((s) => `[${s.ref}] ${s.label}`).join("\n");
   return [
-    `Meeting: ${kind === "demo" ? "demo / solution" : "discovery"} with ${m.account_name ?? "an unknown company"}${m.domain ? ` (${m.domain})` : ""}.`,
+    `Meeting: ${kind === "demo" ? "demo / solution" : KIT_STAGE_LABELS[kind].toLowerCase()} with ${m.account_name ?? "an unknown company"}${m.domain ? ` (${m.domain})` : ""}.`,
     `Attendee: ${m.person_name ?? m.invitee_email ?? "unknown"}${m.person_title ? `, ${m.person_title}` : ""}.`,
-    kind === "demo"
-      ? "Goal: their workflow solved and the decision process named. Demo only mapped pains."
-      : "Goal: agree the problem and its cost; qualify in or out. Problem first; budget before the end.",
+    STAGE_GOALS[kind],
     `Sources:\n${lines || "(none)"}`,
   ].join("\n\n");
 }
@@ -228,6 +299,8 @@ export async function buildKit(
   if (!m) return { ok: false, code: "invalid", message: "That meeting isn't in this workspace." };
   const companyStage: CompanyStage = m.current_stage ?? "seed";
   const sources = await sourcesFor(db, ctx.ws, m);
+  const pack = PACK_KIT_STAGES.includes(input.kind) && (await isEnterpriseSeller(db, ctx.ws));
+  const system = input.kind === "discovery" && !pack ? SYSTEM : systemFor(input.kind, pack);
 
   // One fresh research call (agent 11 → agent 3). Its hits are sources the kit may cite.
   let partial = input.search === null;
@@ -241,7 +314,7 @@ export async function buildKit(
   for (let attempt = 0; attempt < 2 && shaped === null; attempt++) {
     const res = await input.model({
       tier: "large",
-      system: SYSTEM,
+      system,
       messages: [{ role: "user", content: promptFor(m, input.kind, sources) + (attempt ? `\n\nKeep "say_this" to ${SAY_THIS_MAX_WORDS} words or fewer.` : "") }],
       maxTokens: KIT_MAX_TOKENS,
       schemaName: KIT_SCHEMA,
@@ -250,7 +323,7 @@ export async function buildKit(
     if (!answer) continue;
     const said = typeof answer.say_this === "string" ? words(answer.say_this).length : 0;
     if (said > SAY_THIS_MAX_WORDS && attempt === 0) continue;
-    shaped = shapeKit(answer, sources);
+    shaped = shapeKit(answer, sources, input.kind, pack);
   }
   if (!shaped) return { ok: false, code: "invalid", message: "The prep kit couldn't be built this time. Try again." };
 
@@ -286,12 +359,27 @@ export async function buildKit(
 
 /** The newest kit for a meeting, or null. */
 export async function getKit(db: Db, ws: string, meetingId: string): Promise<Kit | null> {
-  const r = await db.query<{ id: string; stage: KitKind; kind: KitKind; company_stage: CompanyStage; kit_version: number; content: KitContent; built_at: string }>(
+  const r = await db.query<{ id: string; stage: KitKind; kind: KitKind | null; company_stage: CompanyStage | null; kit_version: number; content: KitContent; built_at: string }>(
     `select id, stage, kind, company_stage, kit_version, content, built_at::text from meeting_kits
       where workspace_id = $1 and meeting_id = $2 order by kit_version desc limit 1`,
     [ws, meetingId],
   );
   const k = r.rows[0];
   if (!k) return null;
-  return { ...k.content, id: k.id, meetingId, stage: k.stage, kind: k.kind, companyStage: k.company_stage, version: Number(k.kit_version), builtAt: k.built_at };
+  // Items carry their claim refs as `claimIds` too (BP-27 readers); old kits have no pack.
+  const withIds = (secs: KitSection[] | undefined): ReadKitSection[] =>
+    (secs ?? []).map((s) => ({ ...s, items: s.items.map((it) => ({ ...it, claimIds: it.refs })) }));
+  const c = k.content;
+  return {
+    ...c,
+    sections: withIds(c.sections),
+    enterprisePack: c.enterprisePack ? { sections: withIds(c.enterprisePack.sections) } : null,
+    id: k.id,
+    meetingId,
+    stage: k.stage,
+    kind: k.kind ?? k.stage,
+    companyStage: k.company_stage,
+    version: Number(k.kit_version),
+    builtAt: k.built_at,
+  };
 }

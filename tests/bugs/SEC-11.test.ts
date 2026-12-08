@@ -38,7 +38,7 @@ describe("SEC-11 Content-Security-Policy", () => {
 // chunk loader set a same-origin script src and nothing else. Without it the deployed app never
 // starts; with a policy that rewrites the URL it hangs for ever.
 describe("SEC-11 Trusted Types policy", () => {
-  function runPolicy(url: string, baseURI = "https://gtm-dashboard.pages.dev/"): string {
+  function runPolicy(url: string, baseURI = "https://gtm-dashboard-df4.pages.dev/"): string {
     const calls: Record<string, (v: string) => string> = {};
     const scope = {
       window: { trustedTypes: { createPolicy: (_n: string, p: Record<string, (v: string) => string>) => Object.assign(calls, p), defaultPolicy: null }, location: { origin: new URL(baseURI).origin } },
@@ -52,7 +52,7 @@ describe("SEC-11 Trusted Types policy", () => {
 
   it("vouches for a same-origin script URL and returns it unchanged", () => {
     expect(runPolicy("/_next/static/chunks/abc.js")).toBe("/_next/static/chunks/abc.js");
-    expect(runPolicy("https://gtm-dashboard.pages.dev/sw.js")).toBe("https://gtm-dashboard.pages.dev/sw.js");
+    expect(runPolicy("https://gtm-dashboard-df4.pages.dev/sw.js")).toBe("https://gtm-dashboard-df4.pages.dev/sw.js");
   });
 
   it("refuses a script URL on any other origin", () => {
@@ -62,8 +62,8 @@ describe("SEC-11 Trusted Types policy", () => {
 
   it("refuses blob:, data: and javascript: URLs, even when they report this origin (D194)", () => {
     // A blob: URL made by this page has the page's own origin; only the scheme tells it apart.
-    expect(new URL("blob:https://gtm-dashboard.pages.dev/1234").origin).toBe("https://gtm-dashboard.pages.dev");
-    for (const url of ["blob:https://gtm-dashboard.pages.dev/1234", "data:text/javascript,alert(1)", "javascript:alert(1)"]) {
+    expect(new URL("blob:https://gtm-dashboard-df4.pages.dev/1234").origin).toBe("https://gtm-dashboard-df4.pages.dev");
+    for (const url of ["blob:https://gtm-dashboard-df4.pages.dev/1234", "data:text/javascript,alert(1)", "javascript:alert(1)"]) {
       expect(() => runPolicy(url), url).toThrow(/blocked script URL/);
     }
   });

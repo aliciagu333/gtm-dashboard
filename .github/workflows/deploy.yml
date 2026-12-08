@@ -96,7 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://gtm-dashboard.pages.dev
+      url: https://gtm-dashboard-df4.pages.dev
     concurrency:
       group: pages-production
       cancel-in-progress: false
@@ -127,7 +127,7 @@ jobs:
         env:
           NEXT_PUBLIC_APP_ENV: production
           NEXT_PUBLIC_APP_VERSION: ${{ github.sha }}
-          NEXT_PUBLIC_SITE_ORIGIN: https://gtm-dashboard.pages.dev
+          NEXT_PUBLIC_SITE_ORIGIN: https://gtm-dashboard-df4.pages.dev
           NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.PRODUCTION_GOOGLE_OAUTH_CLIENT_ID || 'PRODUCTION_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com' }}
         run: pnpm run build
       - name: Check the built headers (CSP allowlist, Trusted Types, HSTS)
@@ -141,4 +141,4 @@ jobs:
         run: node tooling/ops/deploy.mjs --env production --out out --before "$BEFORE_SHA" --summary "$GITHUB_STEP_SUMMARY"
       - name: Smoke the live production site (page, status.json, headers, this version)
         if: steps.deploy.outputs.skipped != 'true'
-        run: node tooling/ops/smoke.mjs --url https://gtm-dashboard.pages.dev --env production --version "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
+        run: node tooling/ops/smoke.mjs --url https://gtm-dashboard-df4.pages.dev --env production --version "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"

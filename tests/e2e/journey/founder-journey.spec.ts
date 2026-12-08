@@ -49,6 +49,10 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  * After BP-18, pipeline (Meetings → Pipeline):
  *  10. a qualified outcome opens a deal; the founder closes it as won with a reason, and the deal and
  *      the account move together (the proof library step joins once BP-06's proof_items is on main)
+ * After BP-27, win/loss (Meetings → Pipeline):
+ *   10. a decided deal (its outcome confirmed) shows the win/loss call prompt; the founder answers
+ *       and confirms; the record is confirmed, "what nearly stopped it" joins the objection log once,
+ *       and nothing is sent
  * After BP-24 (onboarding extras):
  *  10. the guided first week saves today's task, Ctrl/⌘K finds an action and "?" lists the keys,
  *      the founder tries the sample company, where the tip of the day names the person who
@@ -373,6 +377,29 @@ test.describe("founder journey", () => {
     await deal.getByRole("button", { name: /^save as won$/i }).click();
     await expect.poll(() => dbQuery<{ stage: string; close_reason: string }>(page, "select stage, close_reason from deals")).toEqual([{ stage: "won", close_reason: "champion" }]);
     expect(await dbQuery<{ status: string }>(page, "select status from accounts")).toEqual([{ status: "won" }]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("pipeline: a decided deal's win/loss prompt is answered and confirmed, feeding the objection log (BP-27)", async ({ page, browserName }) => {
+    // 10: from the confirmed outcome to the win/loss call.
+    const clean = await gotoApp(page, "/meetings?filter=pipeline", {
+      ...founder,
+      setup: "complete",
+      stage: "seed",
+      seedBp27: { closedDeal: { daysAgo: 0 } },
+    } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    const card = page.getByRole("region", { name: /win\/loss/i });
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await card.getByLabel(/why now/i).fill("Their support team doubled");
+    await card.getByLabel(/nearly stopped/i).fill("Security review took three weeks");
+    expect((await scanAxe(page, browserName)).violations.map((v) => v.id)).toEqual([]);
+    await card.getByRole("button", { name: /confirm answers/i }).click();
+    await expect(page.getByRole("status")).toContainText(/win\/loss confirmed/i);
+    await expect.poll(async () => (await dbQuery<{ status: string }>(page, "select status from winloss_records"))[0]?.status).toBe("confirmed");
+    expect(await dbQuery<{ text: string }>(page, "select text from objections where source = 'winloss'")).toEqual([{ text: "Security review took three weeks" }]);
+    await expect(page.getByText(/seen 1 time/i).first()).toBeVisible();
     expect(await dbQuery(page, "select * from sends")).toEqual([]);
     expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
   });
