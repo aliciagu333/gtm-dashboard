@@ -43,7 +43,7 @@ export async function seedSampleCompany(db: Db): Promise<{ ws: string; replyFrom
     );
     if (a === replier) {
       await db.query(
-        `insert into replies (workspace_id, person_id, account_id, gmail_message_id, thread_id, from_address, received_at, intent)
+        `insert into replies (workspace_id, person_id, account_id, provider_message_id, thread_id, from_address, received_at, intent)
          values ($1, $2, $3, 'sample-reply-1', 'sample-thread-1', $4, now() - interval '2 hours', 'interested')`,
         [ws, person.rows[0].id, acc.rows[0].id, a.email],
       );
