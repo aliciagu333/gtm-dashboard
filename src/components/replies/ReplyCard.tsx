@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NameText } from "@/components/ds/NameText";
 import { shouldSubmitOnEnter } from "@/lib/ui/ime";
-import { ageLabel, INTENT_WORDS, type ReplyCardData, type ThreadItem } from "@/lib/replies/cards";
+import { replyAgeLabel as ageLabel, INTENT_WORDS, type ReplyCardData, type ThreadItem } from "@/lib/replies/cards";
 import { REPLY_INTENT, type ReplyIntent } from "@/lib/contracts/enums";
 
 export interface ReplyCardHandlers {

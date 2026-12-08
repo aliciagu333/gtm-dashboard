@@ -17,11 +17,12 @@ import { requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
+import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
 import { registerRealProviders, setRealProvidersDb, setRealSendGateDeps } from "@/lib/contracts/providers-real";
-import { LaunchNotes, type LaunchNotesView } from "./LaunchNotes";
+import type { LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
@@ -35,7 +36,6 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore, KvBackend } from "@/lib/ai/keystore";
-import type { DriveTransport } from "@/lib/backup/drive";
 import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
@@ -52,11 +52,9 @@ import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
-import { NotificationsPanel, type NotifPrefsView } from "./settings/NotificationsPanel";
-import { NotificationTogglesPanel } from "./settings/NotificationTogglesPanel";
+import type { NotifPrefsView } from "./settings/NotificationsPanel";
 import type { EnrichDeps } from "@/lib/enrich/actions";
 import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
-import { RightsPanel } from "./data/RightsPanel";
 import type { RightsApi } from "@/lib/app/rights-view";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import type { ActionContext } from "@/lib/db/action";
@@ -89,6 +87,11 @@ const UnconfirmedSendCard = dynamic(() => import("./ds/SendingPanel").then((m) =
 const LinkedInScreen = dynamic(() => import("./linkedin/LinkedInScreen").then((m) => m.LinkedInScreen), { ssr: false });
 const LinkedInCell = dynamic(() => import("./linkedin/LinkedInCell").then((m) => m.LinkedInCell), { ssr: false });
 const LinkedInSettings = dynamic(() => import("./linkedin/LinkedInSettings").then((m) => m.LinkedInSettings), { ssr: false });
+// UI-92: panels that only show on Settings, Data or after launch load on demand.
+const LaunchNotes = dynamic(() => import("./LaunchNotes").then((m) => m.LaunchNotes), { ssr: false });
+const NotificationTogglesPanel = dynamic(() => import("./settings/NotificationTogglesPanel").then((m) => m.NotificationTogglesPanel), { ssr: false });
+const NotificationsPanel = dynamic(() => import("./settings/NotificationsPanel").then((m) => m.NotificationsPanel), { ssr: false });
+const RightsPanel = dynamic(() => import("./data/RightsPanel").then((m) => m.RightsPanel), { ssr: false });
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
 // BP-19: the Last week card (Today) and Settings -> North star load on demand (UI-92).
 const LastWeekCard = dynamic(() => import("./learning/LastWeekCard").then((m) => m.LastWeekCard), { ssr: false });
@@ -96,6 +99,8 @@ const NorthStarSettings = dynamic(() => import("./learning/NorthStarSettings").t
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+// BP-12b send controls load on demand (UI-92).
+const SendControls = dynamic(() => import("./send/SendControls").then((m) => m.SendControls), { ssr: false });
 const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) => m.AccountScreen), { ssr: false });
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
@@ -565,6 +570,8 @@ export function GtmApp({
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
         // BP-19: learning fixtures (e2e only); the weekly job runs once storage is ready (below).
         if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
+        // BP-28: proposals, an applied change and variant counts (e2e only).
+        if (cfg?.seedBp28) await (await import("@/lib/app/learning-extras")).seedLearningExtrasForE2E(db, wsSetup, cfg.seedBp28);
         if (cfg?.rights === "seeded") await (await import("@/lib/app/rights-e2e")).seedRightsForE2E(db, wsSetup, transport);
         // BP-06: the account page seed (e2e only; real actions for the account and its people).
         if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
@@ -2155,6 +2162,17 @@ export function GtmApp({
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
+          ) : null}
+          {today ? (
+            <SendControls
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current ?? ""}
+              nowMs={nowMs}
+              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
+              deviceId={DEVICE_ID}
+              getDrive={() => driveRef.current}
+              getSession={() => (email ? { signedIn: true, email } : null)}
+            />
           ) : null}
           {sending?.unconfirmed.map((u) => (
             <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
