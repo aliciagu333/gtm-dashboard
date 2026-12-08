@@ -233,3 +233,18 @@ export async function saveCoachingNote(db: Db, ctx: ActionContext, o: { meetingI
 }
 
 export const ROLE_WORDS: Record<TeamMemberView["role"], string> = { owner: "Owner", admin: "Admin", member: "Member", viewer: "Viewer" };
+
+/** The Owner's own seat when working alone (no shared folder yet). */
+export async function ownerSeatContext(db: Db, ws: string): Promise<{ ctx: ActionContext; membershipId: string | null }> {
+  const r = await db.query<{ id: string; user_id: string | null }>(
+    "select id, user_id::text from memberships where workspace_id = $1 and role = 'owner' and status = 'active' limit 1",
+    [ws],
+  );
+  const me = r.rows[0];
+  if (!me) {
+    // The Owner seat is pending ("Someone else approves"): the person here set up the workspace as Admin.
+    const a = await db.query<{ id: string; user_id: string | null }>("select id, user_id::text from memberships where workspace_id = $1 and role = 'admin' and status = 'active' order by created_at limit 1", [ws]);
+    return { ctx: { role: "admin", ws, actorId: a.rows[0]?.user_id ?? null }, membershipId: a.rows[0]?.id ?? null };
+  }
+  return { ctx: { role: "owner", ws, actorId: me.user_id }, membershipId: me.id };
+}

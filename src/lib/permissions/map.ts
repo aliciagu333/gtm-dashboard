@@ -27,7 +27,7 @@ export interface MapRow {
   special?: Partial<Record<Role, "allow" | "deny" | "own">>;
 }
 
-export const PERMISSION_MAP: readonly MapRow[] = PERMISSION_ROWS;
+export const PERMISSION_MAP: MapRow[] = [...PERMISSION_ROWS];
 
 const BY_OP = new Map<string, MapRow>();
 for (const r of PERMISSION_MAP) {
