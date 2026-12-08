@@ -41,7 +41,7 @@ export async function seedPersonEverywhere(db: Db): Promise<Everywhere> {
   await db.query("update message_bodies set body = body || $2 where step_id = any($1::uuid[])", [s.stepIds, `\n\nHi ${ERASE.name.split(" ")[0]}, ${ERASE.marker}`]);
   const src = (
     await db.query<{ id: string }>("insert into sources (workspace_id, url, host, fetched_at, outcome, provenance, snapshot_text, content_hash) values ($1, $2, $3, now(), 'ok', 'search', $4, 'seed-erase') returning id",
-      [s.ws, `https://${ERASE.domain}/team`, ERASE.domain, "Team page snapshot."],
+      [s.ws, `https://${ERASE.domain}/team`, ERASE.domain, `Our team. ${ERASE.name} (${ERASE.email}) leads customer success. Priya Raman runs support.`],
     )
   ).rows[0].id;
   await db.query(
