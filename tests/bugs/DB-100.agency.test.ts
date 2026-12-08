@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { openMemoryDb } from "../support/db";
 import { ownerCtx, wsOf } from "../support/later";
-import { exportWorkspace } from "@/lib/agency/workspaces";
+import { exportAgencyWorkspace as exportWorkspace } from "@/lib/agency/workspaces";
 
 describe("DB-100 exports are per workspace", () => {
   it("another workspace's canary account is not in the export", async () => {

@@ -17,6 +17,7 @@ import { requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
+import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
@@ -35,7 +36,6 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore, KvBackend } from "@/lib/ai/keystore";
-import type { DriveTransport } from "@/lib/backup/drive";
 import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
@@ -90,9 +90,14 @@ const LinkedInScreen = dynamic(() => import("./linkedin/LinkedInScreen").then((m
 const LinkedInCell = dynamic(() => import("./linkedin/LinkedInCell").then((m) => m.LinkedInCell), { ssr: false });
 const LinkedInSettings = dynamic(() => import("./linkedin/LinkedInSettings").then((m) => m.LinkedInSettings), { ssr: false });
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
+// BP-19: the Last week card (Today) and Settings -> North star load on demand (UI-92).
+const LastWeekCard = dynamic(() => import("./learning/LastWeekCard").then((m) => m.LastWeekCard), { ssr: false });
+const NorthStarSettings = dynamic(() => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+// BP-12b send controls load on demand (UI-92).
+const SendControls = dynamic(() => import("./send/SendControls").then((m) => m.SendControls), { ssr: false });
 const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) => m.AccountScreen), { ssr: false });
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
@@ -141,6 +146,40 @@ const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions
 const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
+
+/**
+ * Loads the learning code before data-storage="ready" (BP-19). Only the engine modules and the
+ * Today card: preloading the Accounts or Settings panels alongside their own dynamic screen left
+ * WebKit never finishing storage opening in CI.
+ */
+async function preloadLearning(page: string): Promise<void> {
+  const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config")];
+  if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"));
+  await Promise.all(parts);
+}
+
+let alertsInstalled = false;
+
+/** Once per open: the SEC-35 alerts hook and the weekly learning job (keyed by week). */
+async function runLearningOnOpen(db: Db, ws: string): Promise<void> {
+  try {
+    if (!alertsInstalled) {
+      (await import("@/lib/security/alerts")).installSecurityAlerts(db);
+      alertsInstalled = true;
+    }
+    // Nothing to learn from yet (no events, no change at canary size): skip without writing, so
+    // opening the app on a fresh workspace changes nothing (D542 still runs it once a week after).
+    const { provider } = await import("@/lib/contracts/providers");
+    const events = await provider("events-append").list(ws).catch(() => []);
+    const running = await db.query("select 1 from learning_canaries where workspace_id = $1 and status = 'running' limit 1", [ws]);
+    if (events.length === 0 && running.rows.length === 0) return;
+    const [{ runWeeklyLearning }, { readCurrentStage }] = await Promise.all([import("@/lib/learning/weekly"), import("@/lib/stage/config")]);
+    const stage = await readCurrentStage(db, ws);
+    if (stage) await runWeeklyLearning(db, ws, { nowMs: nowMs(), tz: ZONE, stage });
+  } catch {
+    // The weekly job runs again at the next open; the app never waits on it.
+  }
+}
 
 export function GtmApp({
   page,
@@ -225,6 +264,14 @@ export function GtmApp({
   // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
   const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
   const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
+  // BP-18 (UI-06): the pipeline re-reads after each reply and booking check (every TICK_MS while open).
+  const [meetingsRefresh, setMeetingsRefresh] = useState(0);
+  const [dealsAttention, setDealsAttention] = useState<Array<{ dealId: string; company: string; stage: string; reason: string; link: string }>>([]);
+  useEffect(() => {
+    if (page !== "meetings") return;
+    const t = setInterval(() => setMeetingsRefresh((n) => n + 1), TICK_MS);
+    return () => clearInterval(t);
+  }, [page]);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
   // BP-14: the LinkedIn helper's bridge to the optional paste extension, and the Today cell count.
@@ -352,6 +399,9 @@ export function GtmApp({
             return;
           }
         }
+        // BP-19: fetch the learning code this page will use alongside storage opening and finish it
+        // before data-storage="ready", so leaving the page never cancels a half-loaded chunk.
+        const learningCode = preloadLearning(page).catch(() => undefined);
         const [{ initBrowserDb, restoreAndCount }, { DriveBackupStore }, { googleDriveTransport }, { BackupManager: BackupManagerCls }] =
           await Promise.all([
             import("@/lib/app/browser-db"),
@@ -515,6 +565,8 @@ export function GtmApp({
         }
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        // BP-19: learning fixtures (e2e only); the weekly job runs once storage is ready (below).
+        if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
         if (cfg?.rights === "seeded") await (await import("@/lib/app/rights-e2e")).seedRightsForE2E(db, wsSetup, transport);
         // BP-06: the account page seed (e2e only; real actions for the account and its people).
         if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
@@ -847,6 +899,9 @@ export function GtmApp({
           const reloadMeetingsToCheck = async () => {
             const m = await bv.loadMeetingsToCheck(db, wsIdRef.current ?? "", ZONE);
             if (!cancelled) setMeetingsToCheck(m);
+            // BP-18: Today's "Deals that need attention" (stalled only, at most 3), after each check.
+            const deals = await (await import("@/lib/pipeline/board")).dealsNeedingAttention(db, wsIdRef.current ?? "", nowMs());
+            if (!cancelled) setDealsAttention(deals);
           };
           // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
           setRealSendGateDeps(() => controller.gateDeps());
@@ -895,7 +950,12 @@ export function GtmApp({
         // Test-visible outcome of opening storage and loading this page's stored data (like
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
+        await learningCode;
         if (!cancelled) document.body.dataset.storage = "ready";
+        // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
+        // after the page is ready so they never slow opening (UI-92). Its code is already loaded,
+        // so leaving the page cancels no download. Never throws.
+        if (!cancelled) void runLearningOnOpen(db, wsSetup);
       } catch (e) {
         if (!cancelled) document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
@@ -1569,6 +1629,7 @@ export function GtmApp({
             {dbRef.current && wsIdRef.current ? <AiSortingSetting db={dbRef.current} ws={wsIdRef.current} /> : null}
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
+            {dbRef.current && wsIdRef.current ? <NorthStarSettings db={dbRef.current} ctx={ownerCtx()} /> : null}
             <CostPanel
               view={costView}
               value={capInput}
@@ -1714,6 +1775,8 @@ export function GtmApp({
                 nowMs={nowMs}
                 deps={meetingsDeps}
                 initialId={new URLSearchParams(window.location.search).get("id")}
+                initialView={new URLSearchParams(window.location.search).get("view")}
+                refreshKey={meetingsRefresh}
               />
             )}
             {showActivity ? <ActivityLog entries={[]} /> : null}
@@ -2095,6 +2158,17 @@ export function GtmApp({
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
           ) : null}
+          {today ? (
+            <SendControls
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current ?? ""}
+              nowMs={nowMs}
+              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
+              deviceId={DEVICE_ID}
+              getDrive={() => driveRef.current}
+              getSession={() => (email ? { signedIn: true, email } : null)}
+            />
+          ) : null}
           {sending?.unconfirmed.map((u) => (
             <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
           ))}
@@ -2126,6 +2200,21 @@ export function GtmApp({
           ) : null}
           {dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           {dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
+          {dealsAttention.length ? (
+            <section aria-labelledby="deals-attention-h">
+              <h2 id="deals-attention-h">Deals that need attention</h2>
+              <ul className="plain-list">
+                {dealsAttention.map((d) => (
+                  <li key={d.dealId} className="wrap">
+                    <NameText text={d.company} /> · {d.stage} · {d.reason}{" "}
+                    <a href={d.link} data-contract="SLIP.action">
+                      Suggest next step
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
             {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
@@ -2158,6 +2247,16 @@ export function GtmApp({
               redactNames={[name, email].filter((v): v is string => !!v)}
             />
           </section>
+          {ready && dbRef.current && wsIdRef.current ? (
+            <LastWeekCard
+              db={dbRef.current}
+              ws={wsIdRef.current}
+              role="owner"
+              nowMs={nowMs}
+              zone={ZONE}
+              force={cfgRef.current?.learning === "last_week"}
+            />
+          ) : null}
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {notice ? <StatusLine message={notice} /> : null}
         </main>

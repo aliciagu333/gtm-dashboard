@@ -21,7 +21,8 @@ dealsConformance("real reader (BP-17)", async (rows) => {
       accIds.set(key, (await db.raw.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name) values ($1, $2, 'Acme') returning id", [ws, `${r.ws.replace(/_/g, "")}.example.com`])).rows[0].id);
     }
     const d = await db.raw.query<{ id: string }>(
-      "insert into deals (workspace_id, account_id, stage, close_date, close_date_changes, lost_reason) values ($1, $2, $3, $4::date, $5, $6) returning id",
+      // A closed deal keeps its reason in the database (v58, D532); the contract row carries only lost_reason.
+      "insert into deals (workspace_id, account_id, stage, close_date, close_date_changes, lost_reason, close_reason) values ($1, $2, $3, $4::date, $5, $6, case when $3 in ('won','lost') then coalesce($6, 'other') end) returning id",
       [ws, accIds.get(key), r.stage, r.closeDate, r.closeDateChanges, r.lostReason],
     );
     nameOf.set(d.rows[0].id, r.dealId);

@@ -29,7 +29,7 @@ export function localDate(ms: number, zone: string): string {
 }
 
 /** Add days to a YYYY-MM-DD date (calendar arithmetic, no zone). */
-export function addDays(date: string, days: number): string {
+export function oooAddDays(date: string, days: number): string {
   return localDate(Date.parse(`${date}T00:00:00.000Z`) + days * DAY_MS, "UTC");
 }
 
@@ -76,15 +76,15 @@ export function returnDateFrom(text: string, receivedAtMs: number, zone: string)
     const want = WEEKDAYS[m[1]];
     const dow = (Math.floor(Date.parse(`${today}T00:00:00.000Z`) / DAY_MS) + 4) % 7; // 1970-01-01 was a Thursday
     const ahead = ((want - dow + 7) % 7) || 7;
-    return addDays(today, ahead);
+    return oooAddDays(today, ahead);
   }
-  if (/\btomorrow\b|\bmorgen\b|\bdemain\b|\bmañana\b/.test(t)) return addDays(today, 1);
-  if (/\bnext week\b/.test(t)) return addDays(today, 7);
+  if (/\btomorrow\b|\bmorgen\b|\bdemain\b|\bmañana\b/.test(t)) return oooAddDays(today, 1);
+  if (/\bnext week\b/.test(t)) return oooAddDays(today, 7);
   return null;
 }
 
 /** GC-C2: resume on the return date + 2 days, or 7 days after receipt without a date. */
 export function oooResumeDate(args: { receivedAtMs: number; returnDate: string | null; zone: string }): string {
-  if (args.returnDate) return addDays(args.returnDate, 2);
-  return addDays(localDate(args.receivedAtMs, args.zone), 7);
+  if (args.returnDate) return oooAddDays(args.returnDate, 2);
+  return oooAddDays(localDate(args.receivedAtMs, args.zone), 7);
 }

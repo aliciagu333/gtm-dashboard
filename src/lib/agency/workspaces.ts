@@ -57,7 +57,7 @@ export function createWorkspaceManager(o: { open: (id: string) => Promise<OpenWo
 }
 
 /** Every row of the open workspace's own tables, as JSON (DB-100: never another workspace's rows). */
-export async function exportWorkspace(db: Db, ctx: ActionContext): Promise<Record<string, unknown[]>> {
+export async function exportAgencyWorkspace(db: Db, ctx: ActionContext): Promise<Record<string, unknown[]>> {
   const t = await db.query<{ t: string }>(
     "select distinct table_name as t from information_schema.columns where table_schema = 'public' and column_name = 'workspace_id' order by 1",
   );

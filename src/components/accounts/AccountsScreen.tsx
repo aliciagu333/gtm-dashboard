@@ -7,6 +7,7 @@
  * estimate. Fit is only ever "Meets N of 10" (UI-59). Tab, sort and filters live in the URL
  * (UI-55); the scroll position is kept per URL for Back.
  */
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
@@ -23,6 +24,10 @@ import { NameText } from "@/components/ds/NameText";
 import type React from "react";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
+// BP-19: loaded on demand so lessons stay out of the Accounts first-load bundle (UI-92).
+const LessonsList = dynamic(() => import("@/components/learning/LessonsPanel").then((m) => m.LessonsList), { ssr: false });
+const Suggestions = dynamic(() => import("@/components/learning/LessonsPanel").then((m) => m.Suggestions), { ssr: false });
+import type { LessonsView } from "@/lib/app/learning-view";
 import { BulkTriage, SavedViews } from "./TriageBar";
 import { EnrichBar } from "./EnrichBar";
 import type { EnrichDeps } from "@/lib/enrich/actions";
@@ -92,6 +97,24 @@ export function AccountsScreen({
   const [undo, setUndo] = useState<{ segmentId: string; previous: SegmentState; message: string } | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [deciding, setDeciding] = useState(false);
+  // BP-19: lessons and decision-rule prompts (Suggestions), read after the list.
+  const [learning, setLearning] = useState<LessonsView | null>(null);
+  const loadLearning = useCallback(async () => {
+    try {
+      setLearning(await (await import("@/components/learning/LessonsPanel")).loadLessonsView(db, ws, nowMs, zone));
+    } catch {
+      setLearning(null);
+    }
+  }, [db, ws, nowMs, zone]);
+  useEffect(() => {
+    // After the list paints (UI-92): the lessons read never delays the first row.
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(() => void loadLearning(), { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(() => void loadLearning(), 300);
+    return () => clearTimeout(t);
+  }, [loadLearning]);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const skipBoardRef = useRef(!!initial);
   const skipListRef = useRef(!!initial);
@@ -217,6 +240,8 @@ export function AccountsScreen({
 
       {!board ? <p className="wrap">Loading your accounts…</p> : null}
 
+      {learning ? <Suggestions db={db} ctx={ctx} view={learning} onChanged={loadLearning} /> : null}
+
       {tabbed ? (
         <div role="tablist" aria-label="Customer types" className="tabs">
           {tabs.map((t) => (
@@ -247,7 +272,11 @@ export function AccountsScreen({
 
       <div id="accounts-panel" role={tabbed ? "tabpanel" : undefined} aria-labelledby={tabbed && selectedTab ? `tab-${selectedTab}` : undefined}>
         {lessons ? (
-          <p className="wrap">Lessons appear after your first replies</p>
+          learning ? (
+            <LessonsList view={learning} />
+          ) : (
+            <p className="wrap">Lessons appear after your first replies</p>
+          )
         ) : board ? (
           <>
             {current ? (

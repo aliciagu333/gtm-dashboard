@@ -5,8 +5,8 @@
  */
 import type { PgClient } from "../db/client";
 import type { ReplyIntentReader, TriagedReply } from "../contracts/replies";
-import { isoOf } from "./cards";
-import { toMs } from "./store";
+import { replyIsoOf as isoOf } from "./cards";
+import { replyToMs as toMs } from "./store";
 
 export function createReplyIntentReader(db: Pick<PgClient, "query">): ReplyIntentReader {
   return {
