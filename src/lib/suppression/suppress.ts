@@ -97,10 +97,11 @@ export async function suppressIn(
   const cancelledSends = sends.rows.length;
 
   if (added || cancelledSteps || cancelledSends) {
-    // No raw address in the audit log: it is kept by every deletion (DATA_MODEL §3d).
+    // No raw address in the audit log: it is kept by every deletion (DATA_MODEL §3d). Only the target's kind.
+    const kind = k.email ? "email" : "domain";
     await tx.query("select audit_append($1, 'system', null, 'suppression.add', null, $2::jsonb)", [
       ws,
-      JSON.stringify({ reason, kind: k.email ? "email" : "domain", added, cancelledSteps, cancelledSends, ...detail }),
+      JSON.stringify({ reason, kind, added, cancelledSteps, cancelledSends, ...detail }),
     ]);
   }
   return { added, cancelledSteps, cancelledSends };

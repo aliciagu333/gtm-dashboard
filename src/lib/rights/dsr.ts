@@ -19,6 +19,7 @@ import { ZipWriter } from "./zip";
 import { driveCall, DriveFileError } from "./drive-files";
 import { appendDriveErasures, appendDriveSuppression, isoOfMs, isoSql, openKeepStore, readPepper, type KeptSuppression } from "./keep-store";
 import { erasePersonRows, findPerson, peopleByIdentifierHash, personIdentifierHash, type PersonRow } from "./erase";
+import { notifyIn } from "../notify/notify";
 
 export const DSR_DUE_DAYS = 30;
 const DAY_MS = 86_400_000;
@@ -169,6 +170,8 @@ export async function completeDsr(
         "insert into erasure_log (identifier_hash, requested_at, completed_at) values ($1, $2::timestamptz, to_timestamp($3::double precision / 1000)) on conflict (identifier_hash) do nothing",
         [identifier, req.requested, o.nowMs],
       );
+      // SEC-35: an erasure is a security event; the in-app notice names no one (opaque request id only).
+      await notifyIn(tx, { ws: ctx.ws, type: "person_erased", payload: { title: "A person's data was erased", subjectId: o.requestId, link: "/data" }, realtime: false });
       return { erased: Boolean(person) };
     },
   });
