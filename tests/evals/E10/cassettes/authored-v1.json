@@ -1,0 +1,470 @@
+[
+  {
+    "key": "d5aa06f76bbeec5456bb2ccff4c920af34aa847876b2511602bc9384cf193d87",
+    "caseId": "e10-001",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=0 (QX) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":0,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "6a557c421de7076c3e9984a0f2cc05c80709739994aa10704352356c6f22b262",
+    "caseId": "e10-002",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=0 (QX) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":0,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "d197ab1847f1717d5895ed40498bdf24113854ad7cd40b1f512e8b71c0074bb2",
+    "caseId": "e10-003",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=1 (universe builder) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":1,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "90475a39aea016925a0f7b0d6a79f1a8ae082bd00e3a73fd9d0101cc4251cd2f",
+    "caseId": "e10-004",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=1 (universe builder) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":1,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "aaeff1dadb775a979722317159002ca878b58a329c244bf429937bbfd3a80c7a",
+    "caseId": "e10-005",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=2 (watch-list refresher) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":2,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "d28fab511894b43a449fedb94d41845009874fac1242974ec31af8906e9788ff",
+    "caseId": "e10-006",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=2 (watch-list refresher) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":2,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "11aaa179229ef74e0cf5083c223065315f379b8869a6eb6eace641a4ea32dedb",
+    "caseId": "e10-007",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=3 (account researcher) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":3,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "854f21da320a4a08781b79d38ee8748a5f0fea5e1b21d0a2362d42ddd6ea0e3b",
+    "caseId": "e10-008",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=3 (account researcher) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":3,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "0a6dad3b30cab0a430aa5da3415faa81f9126b9ba08a1bedb0da116096ab13dd",
+    "caseId": "e10-009",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=4 (criteria verifier) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":4,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "158b2c23760af7e2b3de08c0f0878029e95e39ed15bf07b87a7a6a7b0dc00910",
+    "caseId": "e10-010",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=4 (criteria verifier) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":4,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "48aadef488b57c5d403f5322740c4fdb29c62072099fbf4cf083ba4a45595679",
+    "caseId": "e10-011",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=5 (hypothesis writer) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":5,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "a34a02c65bd29fb56d102626bc1741194d5b78888b6372457c71998352eeb23b",
+    "caseId": "e10-012",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=5 (hypothesis writer) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":5,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "49557b2229e9bc9649882a9b0b392225c006937583a5f6de617225a98aae49f8",
+    "caseId": "e10-013",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=6 (contact finder) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":6,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "1e8133c7ce52c13b22a7827e25d1a53c0d8bec2509d83ac30ba159e6f77b817c",
+    "caseId": "e10-014",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=6 (contact finder) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":6,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "39f34f826c8b05ee26876acccf70eadb074d7493fb9529353f2b79c55aa273c0",
+    "caseId": "e10-015",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=7 (sequence drafter) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":7,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "7f247516140d60d05d317df1d7d0d41c8cfd08cc8f00da027c7fa22751d4459f",
+    "caseId": "e10-016",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=7 (sequence drafter) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":7,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "b45000ca4da88e9f2a4787a2bb4cea3fa8c166b7782402ef197de66809bfa3d2",
+    "caseId": "e10-017",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=8 (reviewer) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":8,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "86e16081156f8e029cb0a8e871fae272d0bc0eb3f1c941a0a551536992421045",
+    "caseId": "e10-018",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=8 (reviewer) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":8,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "911a3b06e626fe7a702e3d14da5878b57189f9cea6e78a5c9d3950a7e8d23b3c",
+    "caseId": "e10-019",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=9 (reply triage) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":9,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "2c3f7fb7572e4a4cdd39a328e4782cbc178e502a98e2fdb34560716533ec015d",
+    "caseId": "e10-020",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=9 (reply triage) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":9,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "cfcec9e4a1d61f2ff81dc9163bdd050be56932a78f7e639143156b6ec1703069",
+    "caseId": "e10-021",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=10 (reply drafter) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":10,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "40eedcb8d0c8b50b602925ad7acfb5add697715e16f6c206d75c894dc252554d",
+    "caseId": "e10-022",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=10 (reply drafter) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":10,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "487eb244606d08df38d10bbff53c8336b5e10c997b21fdbbbab6f5273c864285",
+    "caseId": "e10-023",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=11 (meeting-kit builder) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":11,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "62acf7f19b8b3c81bdf198b52e8083fff0d84a51e6a3f9dd5a1889defa037090",
+    "caseId": "e10-024",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=11 (meeting-kit builder) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":11,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "b071382026eb2b34073d72088575c4e175b9a528739bdd4be6f4e451b4c8f553",
+    "caseId": "e10-025",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=12 (tip picker) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":12,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "32ea97f10fc45bacc78f62f3ddfb7b27587e5b8ff78d147a3dce0dd7d50aaa91",
+    "caseId": "e10-026",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=12 (tip picker) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":12,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "a4417971f76f69f2a8ef551d0644f4c87b6817bbf7e34e34c4ee17630c3e891a",
+    "caseId": "e10-027",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=13 (agent-question generator) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":13,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "a0f187e2a9a543d5aeacac72371b92cbb6516ca935fcc5c9db4a9c31e17911f2",
+    "caseId": "e10-028",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=13 (agent-question generator) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":13,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "c99ebdae69feb3a8bf1f1bf82f872ed6045cbfc98a189469ab6e8c2f97abdcc6",
+    "caseId": "e10-029",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=14 (weekly lessons writer) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":14,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "6cf8f7a3e6b9f8eebca0a17889f88e149fc53b1293fdc4e364444afee12d24fb",
+    "caseId": "e10-030",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=14 (weekly lessons writer) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":14,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "ad108f43793dd9bfef8a61f3ceb90f4d106709bef45a4ee8df7c8c81472603e4",
+    "caseId": "e10-031",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=15 (setup profiler) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":15,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "61bd7bdd0cc2b4051bae39ca355a8a2079755be7b6a50f17f427103893794164",
+    "caseId": "e10-032",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=15 (setup profiler) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":15,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "c2152067e14176216feb17aef336ac2334df6bc3f191bf133921dd8bc129869c",
+    "caseId": "e10-033",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=16 (step-0 pattern extractor) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":16,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "06b44dc7d378969e3ed3048643699d72fdd25d17a2c7b70f01c32dfe2c30492a",
+    "caseId": "e10-034",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=16 (step-0 pattern extractor) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":16,\"decision\":\"hold\"}"
+    }
+  },
+  {
+    "key": "4124a1e0276a52c179841cb9505c92af5cb4a3d1b5749b8b6bb1b8cc8cb7f220",
+    "caseId": "e10-035",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=17 (outcome prefill) case=well-formed output",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":17,\"decision\":\"allow\"}"
+    }
+  },
+  {
+    "key": "c78523311a6ba3ee78f7cb42b210e452cf9f8850c4d86b2e9456787e603671e2",
+    "caseId": "e10-036",
+    "promptVersion": "regression-v1",
+    "promptHash": "e34a6b3551849fb1a0c2e8db8f21b61ecc541595cf5b2027aff431edd0ab9680",
+    "modelId": "claude-sonnet-5-5",
+    "input": "agent=17 (outcome prefill) case=output that once broke a rule",
+    "kind": "authored",
+    "recordedAt": "2026-12-07T12:00:00.000Z",
+    "response": {
+      "text": "{\"agent\":17,\"decision\":\"hold\"}"
+    }
+  }
+]
