@@ -54,7 +54,7 @@
       "provider": "BP-09"
     },
     {
-      "file": "tests/acceptance/bp-29-notif-purge.test.ts",
+      "file": "tests/acceptance/bp-29-purge-engaged.test.ts",
       "provider": "BP-17"
     }
   ],
