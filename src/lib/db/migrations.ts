@@ -2679,6 +2679,39 @@ create table rehearsal_turns (
 create index rehearsal_turns_session on rehearsal_turns (session_id, created_at);
 `;
 
+// v58 (BP-18, D530, DATA_MODEL §3d/§4): the pipeline board reads `deals` (BP-17). A closed deal keeps
+// its reason (won or lost); the board's indexes; and the D169 guard for opportunity -> won / lost
+// (a closed deal with a reason) patched into the live guard function in place.
+const PIPELINE_V58 = `
+alter table deals add column close_reason text;
+alter table deals add column closed_at timestamptz;
+update deals set close_reason = lost_reason where stage = 'lost' and close_reason is null;
+alter table deals add constraint deals_closed_has_reason check (stage not in ('won','lost') or coalesce(close_reason, lost_reason) is not null);
+create index deals_ws_activity on deals (workspace_id, last_activity_at);
+
+do $patch$
+declare
+  src text;
+  marker constant text := 'when old.status = ''opportunity'' and new.status in (''won'',''lost'') then ''BP-18 (close with a reason)''';
+  guard constant text := '  if old.status = ''opportunity'' and new.status in (''won'',''lost'') then
+    if new.status_reason is null or not exists (select 1 from deals d where d.account_id = new.id and d.stage = new.status and coalesce(d.close_reason, d.lost_reason) is not null) then
+      raise exception ''opportunity to % needs a closed deal with a reason (D169)'', new.status;
+    end if;
+    return new;
+  end if;
+  later := case';
+begin
+  src := pg_get_functiondef('_account_transition_guard'::regproc);
+  if position(marker in src) = 0 then
+    raise exception 'BP-18 guard patch: the waits-for-BP-18 line is missing from _account_transition_guard';
+  end if;
+  src := replace(src, marker, 'when false then null');
+  src := replace(src, '  later := case', guard);
+  execute src;
+end
+$patch$;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -2703,6 +2736,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
   { version: 61, name: "0061_learning", sql: LEARNING_V61 },
   { version: 62, name: "0062_sequence_arms", sql: SEQUENCE_ARMS_V62 },
+  { version: 58, name: "0058_pipeline", sql: PIPELINE_V58 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },

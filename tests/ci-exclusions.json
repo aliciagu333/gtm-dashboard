@@ -584,6 +584,10 @@
     {
       "file": "tests/e2e/bp-30-meetings.spec.ts",
       "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-18-proof.test.ts",
+      "provider": "BP-06"
     }
   ],
   "quarantine": []
