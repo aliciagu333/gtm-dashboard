@@ -70,3 +70,4 @@
 - Build ahead of an unmerged prompt: a local, git-excluded shim of its missing module lets your tests run; never commit it, and re-run against the real module once it lands.
 - "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
+- A prompt rewritten lean breaks `@spec:` tags in tests written ahead: re-tag with verbatim substrings of the new prompt first (record a D#), before chasing other failures.
