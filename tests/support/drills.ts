@@ -31,6 +31,10 @@ import { queueSend, processSend, reapStaleSending, reconcileSends, getSend } fro
 import { startSendSession } from "../../src/lib/send/session";
 import { runReplyCheck } from "../../src/lib/mail/reply-check";
 import { createSuppressionChecker } from "../../src/lib/suppression/check";
+import { gateChecks, runGate, GATE_ORDER, GATE_REASONS, type GateChecks, type GateDeps } from "../../src/lib/send/gate";
+import { withCode } from "../../src/lib/send/can-send";
+import { readSendReadiness, backupSendBlocked } from "../../src/lib/backup/send-readiness";
+import { OPERATOR_ON } from "./gate";
 import { openApp, resumeRecovery, restoreVersion, headerStatus, type RestoreHold } from "../../src/lib/recovery/launch";
 import type { DriveTransport as SuppressionDrive } from "../../src/lib/backup/drive";
 
@@ -55,9 +59,6 @@ interface RestoreHoldMod {
     o: { searchReplies: (q: { afterMs: number }) => Promise<unknown[]>; drive: SuppressionDrive; nowMs: number },
   ): Promise<{ cleared: boolean }>;
 }
-type CanSendMod = {
-  canSend(db: Db, item: { stepId?: string; sendId?: string; deviceId?: string; nowMs: number }): Promise<{ ok: true } | { ok: false; code: string; reason?: string; message?: string }>;
-};
 
 /** BP-13's restore hold behind the launch's RestoreRecovery seam (the app wires the same three calls). */
 function restoreRecovery(drive: SuppressionDrive): RestoreHold {
@@ -280,6 +281,36 @@ interface Shared {
   googleDisabled: { on: boolean };
 }
 
+/**
+ * Raw-send gate adapter (D213). The drills queue a send with no sequence step (queueSend), but
+ * BP-12a's canSend gates a step: loading the step is part of most checks. For a raw send this
+ * runs, in GATE_ORDER, the checks that do not read the step, through BP-12a's own gateChecks and
+ * runGate: operator, sending device (lease, session, verified backup DB-112/113) and restore hold
+ * (BP-13, DB-101); then BP-13's suppression checker on the send's recipient, as the gate's
+ * suppression check does for a step. The gate itself is unchanged; step-bound checks are BP-12a's
+ * and BP-13's own tests. A backup refusal names its reason in the code (refusedForBackup).
+ */
+const RAW_SEND_CHECKS = ["operator", "sending_device", "restore_hold"] as const;
+async function rawSendGate(db: Db, sendId: string, deps: GateDeps): Promise<GateResult> {
+  const all = gateChecks(db, `raw-send:${sendId}`, deps);
+  const checks = Object.fromEntries(
+    GATE_ORDER.map((c) => [c, (RAW_SEND_CHECKS as readonly string[]).includes(c) ? all[c] : () => ({ pass: true as const })]),
+  ) as GateChecks;
+  const g = await runGate(checks);
+  if (!g.ok) {
+    const block = g.check === "sending_device" ? backupSendBlocked(deps.backup, deps.nowMs) : { blocked: false };
+    const coded = withCode(g);
+    const code = block.blocked && block.reason ? `${g.check}:${block.reason}` : coded.ok ? g.check : coded.code;
+    return { ok: false, code, message: g.reason };
+  }
+  const send = (await db.query<{ ws: string; to: string }>("select workspace_id as ws, recipient as to from sends where id = $1", [sendId])).rows[0];
+  if (!send) return { ok: false, code: "unknown_send", message: "This email is not in the outbox." };
+  if (await createSuppressionChecker(db).isSuppressed(send.ws, { email: send.to })) {
+    return { ok: false, code: "suppressed", message: GATE_REASONS.suppression };
+  }
+  return { ok: true };
+}
+
 async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillWorld> {
   const { rig, drive, store, clock } = shared;
   const sessions = new Map<string, unknown>();
@@ -369,8 +400,17 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
     header: async () => (await headerStatus(w.db, { nowMs: clock.now })) as HeaderStatus,
     restoreHold: async () => (await later<RestoreHoldMod>("suppression/restore-hold.ts")).restoreHoldActive(w.db),
     async canSend(sendId) {
-      const g = await (await later<CanSendMod>("send/can-send.ts")).canSend(w.db, { sendId, deviceId, nowMs: clock.now });
-      return g.ok ? { ok: true } : { ok: false, code: g.code, message: g.reason ?? g.message ?? "" };
+      return rawSendGate(w.db, sendId, {
+        operator: OPERATOR_ON(clock.now),
+        deviceId,
+        lease: shared.lease ?? null,
+        session: ((await session(w.db, deviceId)) ?? null) as GateDeps["session"],
+        token: shared.googleDisabled.on ? null : (rig.token as GateDeps["token"]),
+        backup: await readSendReadiness(w.db),
+        zone: ZONE,
+        signedInEmail: FOUNDER,
+        nowMs: clock.now,
+      });
     },
     async queue(to, sendKey) {
       const q = await queueSend(w.db, { ws: rig.ws, mailboxId: rig.mailboxId, to, subject: "Hello", text: "Hi there", sendKey }, { nowMs: clock.now });

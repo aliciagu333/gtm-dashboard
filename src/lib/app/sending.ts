@@ -25,7 +25,7 @@ import { reapStaleSending, reconcileSends, unconfirmedSends, type SendRow } from
 import { decideUnknownSend, type DispatchDeps } from "@/lib/send/dispatch";
 import { sendBlockers, type SendBlocker } from "@/lib/send/gate";
 import { lowerDailyCap, rampCap, HARD_CAP } from "@/lib/send/caps";
-import type { SendReadiness } from "@/lib/backup/send-readiness";
+import { readSendReadiness, type SendReadiness } from "@/lib/backup/send-readiness";
 
 export interface SendingState {
   mailbox: MailboxRow | null;
@@ -115,13 +115,9 @@ export class SendingController {
     return { cap: Math.min(Number(r.rows[0].cap), max), max };
   }
 
-  /** The latest verified backup (DB-113): sending waits without one in the last 24 h. */
+  /** The latest verified backup (DB-113) and any pending attempt (DB-112): sending waits for both. */
   private async backupReadiness(): Promise<SendReadiness> {
-    const r = await this.d.db.query<{ ms: number | null }>(
-      "select (extract(epoch from max(verified_at)) * 1000)::float8 as ms from backups where verified_at is not null",
-    );
-    const ms = r.rows[0]?.ms;
-    return { lastVerifiedAtMs: ms === null || ms === undefined ? null : Number(ms), pendingUpload: false };
+    return readSendReadiness(this.d.db);
   }
 
   /** Who holds the sending lock now, without taking it (DB-114). */
