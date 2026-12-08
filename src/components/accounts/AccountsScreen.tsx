@@ -24,6 +24,8 @@ import type React from "react";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
 import { BulkTriage, SavedViews } from "./TriageBar";
+import { EnrichBar } from "./EnrichBar";
+import type { EnrichDeps } from "@/lib/enrich/actions";
 import { OwnerPicker, type Teammate } from "@/components/team/OwnerPicker";
 
 const PAGE = 200;
@@ -61,6 +63,7 @@ export function AccountsScreen({
   zone,
   nowMs,
   initial,
+  enrich,
   team,
   headExtra,
 }: {
@@ -74,6 +77,8 @@ export function AccountsScreen({
   team?: { ctx: ActionContext; teammates: Teammate[] } | null;
   /** What the app read before it marked storage ready, so the first paint is the real list. */
   initial?: AccountsInitial | null;
+  /** BP-30: data vendors with the founder's own key (none in production). */
+  enrich?: EnrichDeps | null;
 }) {
   const ctx: ActionContext = useMemo(() => ({ role: "owner", ws, actorId: null }), [ws]);
   const locale = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
@@ -257,6 +262,17 @@ export function AccountsScreen({
               />
             ) : null}
             <SavedViews db={db} ctx={ctx} state={state} onApply={setUrlState} onStatus={setStatus} />
+            {enrich ? (
+              <EnrichBar
+                db={db}
+                ctx={ctx}
+                deps={enrich}
+                nowMs={nowMs}
+                accountIds={selected.size ? [...selected] : (data?.items ?? []).slice(0, shown).map((r) => r.row.accountId)}
+                onDone={() => void loadList()}
+                onStatus={setStatus}
+              />
+            ) : null}
             <BulkTriage
               db={db}
               ctx={ctx}

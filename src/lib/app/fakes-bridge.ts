@@ -74,6 +74,9 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-30 also uses seedAccounts (below): plain accounts for the Enrich button. */
+  /** BP-30: tests/e2e/_support.ts injects the test-only fixture vendor (D630). */
+  fixtureVendor?: boolean;
   /** BP-23: "Lane Demo" with one person (Mirela Okonkwo-Vance), an opted-out address and two Drive backups. */
   rights?: "seeded";
   /** BP-23: minutes since the last "Sign in with Google" click (step-up, SEC-45). */

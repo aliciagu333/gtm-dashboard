@@ -576,6 +576,14 @@
     {
       "file": "tests/acceptance/bp-29-purge-engaged.test.ts",
       "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-30-recording-kit.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/e2e/bp-30-meetings.spec.ts",
+      "provider": "BP-17"
     }
   ],
   "quarantine": []

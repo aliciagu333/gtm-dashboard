@@ -54,6 +54,7 @@ import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
 import { NotificationsPanel, type NotifPrefsView } from "./settings/NotificationsPanel";
 import { NotificationTogglesPanel } from "./settings/NotificationTogglesPanel";
+import type { EnrichDeps } from "@/lib/enrich/actions";
 import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
 import { RightsPanel } from "./data/RightsPanel";
 import type { RightsApi } from "@/lib/app/rights-view";
@@ -96,6 +97,8 @@ const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) 
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const DataSourcesPanel = dynamic(() => import("./later/LaterPanels").then((m) => m.DataSourcesPanel), { ssr: false });
+const RecordingSettingPanel = dynamic(() => import("./later/LaterPanels").then((m) => m.RecordingSettingPanel), { ssr: false });
 const TeamSettings = dynamic(() => import("./team/TeamSettings").then((m) => m.TeamSettings), { ssr: false });
 const ApproverStep = dynamic(() => import("./team/ApproverStep").then((m) => m.ApproverStep), { ssr: false });
 const AgencyHome = dynamic(() => import("./agency/AgencyScreens").then((m) => m.AgencyHome), { ssr: false });
@@ -163,6 +166,9 @@ export function GtmApp({
   const [notif, setNotif] = useState<NotifPrefsView | null>(null);
   const [typePrefs, setTypePrefs] = useState<TypePrefs | null>(null);
   const [purgeLine, setPurgeLine] = useState<string | null>(null);
+  // BP-30: data vendors (none in production) with keys in the local key store, and the Settings section shown alone.
+  const [enrichDeps, setEnrichDeps] = useState<EnrichDeps | null>(null);
+  const [laterSection, setLaterSection] = useState<"data-sources" | "meetings" | null>(null);
   const [wsDeleted, setWsDeleted] = useState(false);
   const [ready, setReady] = useState(false);
   const [replyCount, setReplyCount] = useState(0);
@@ -674,6 +680,13 @@ export function GtmApp({
             setNotif({ ...p, nextLabel: digestLabel(nextDigestAt(p, nowMs()), p.tz) });
             setTypePrefs(livePause(types, nowMs()));
           }
+        }
+        if (cfg?.seedAccounts) await (await import("@/lib/app/later-e2e")).seedLaterForE2E(db, wsSetup, cfg);
+        if (page === "settings" || page === "accounts") {
+          const [{ appVendors }, { idbBackend }] = await Promise.all([import("@/lib/app/vendors-e2e"), import("@/lib/ai/keystore")]);
+          if (!cancelled) setEnrichDeps({ vendors: appVendors(APP_ENV, !!cfg), keyBackend: idbBackend() });
+          const sec = new URLSearchParams(window.location.search).get("section");
+          if (!cancelled) setLaterSection(sec === "data-sources" || sec === "meetings" ? sec : null);
         }
         // BP-14: e2e LinkedIn fixture (BP-07 tables only), then the extension bridge.
         if (page === "linkedin" || page === "home" || page === "settings") {
@@ -1500,6 +1513,16 @@ export function GtmApp({
           )
         ) : !ready ? (
           <StatusLine message="Loading your settings…" />
+        ) : laterSection && dbRef.current && wsIdRef.current ? (
+          <>
+            {laterSection === "data-sources" && enrichDeps ? (
+              <DataSourcesPanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} deps={enrichDeps} />
+            ) : null}
+            {laterSection === "meetings" ? <RecordingSettingPanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} /> : null}
+            <p>
+              <a href="/settings">All settings</a>
+            </p>
+          </>
         ) : (
           <>
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
@@ -1519,6 +1542,17 @@ export function GtmApp({
               </button>
               {showWhere ? <DataLocationList /> : null}
               {purgeLine ? <p className="wrap">{purgeLine}</p> : null}
+            </section>
+            <section aria-labelledby="later-links-h">
+              <h2 id="later-links-h">More data and meetings</h2>
+              <ul className="plain-list">
+                <li>
+                  <a href="/settings?section=data-sources">Data sources</a>
+                </li>
+                <li>
+                  <a href="/settings?section=meetings">Call recordings</a>
+                </li>
+              </ul>
             </section>
             {dbRef.current ? <KeysPanel db={dbRef.current} ctx={ownerCtx()} /> : null}
             <AiKeyPanel
@@ -1723,6 +1757,7 @@ export function GtmApp({
                   zone={ZONE}
                   nowMs={nowMs}
                   initial={accountsInitial}
+                  enrich={enrichDeps}
                   team={team && (team.ctx.role === "owner" || team.ctx.role === "admin") ? { ctx: team.ctx, teammates } : null}
                   headExtra={(onStatus) => (
                     <BulkApprove db={dbRef.current!} ws={accountsWs} ctx={ownerCtx()} nowMs={nowMs} session={email ? { signedIn: true, email } : null} onStatus={onStatus} />

@@ -2518,6 +2518,69 @@ update backups set status = case when verified_at is null then 'failed' else 've
 alter table backups alter column status set default 'pending';
 `;
 
+const LATER_DATA_V88 = `
+alter table sources drop constraint if exists sources_provenance_check;
+alter table sources add constraint sources_provenance_check
+  check (provenance in ('user', 'search', 'qx_followable', 'founder_input') or provenance ~ '^vendor:[a-z0-9_-]{1,40}$');
+
+create table enrichment_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  vendor_id text not null check (vendor_id ~ '^[a-z0-9_-]{1,40}$'),
+  kind text not null default 'company' check (kind in ('company')),
+  outcome text not null check (outcome in ('ok', 'key_rejected', 'failed')),
+  ran_at timestamptz not null default now(),
+  unique (account_id, vendor_id, kind)
+);
+
+alter table workspaces add column recording_enabled boolean not null default false;
+
+create table call_consents (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  confirmed_at timestamptz not null,
+  script_version integer not null check (script_version >= 1),
+  unique (meeting_id)
+);
+
+create table meeting_recordings (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  kind text not null check (kind in ('transcript', 'media')),
+  name text not null check (length(btrim(name)) between 1 and 200),
+  size bigint not null check (size >= 0 and size <= 524288000),
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  file_key text not null unique,
+  stored_at timestamptz not null,
+  consent_id uuid not null references call_consents(id) on delete cascade,
+  check (kind <> 'transcript' or size <= 2097152)
+);
+create index meeting_recordings_meeting on meeting_recordings (meeting_id);
+
+create table rehearsal_sessions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete cascade,
+  meeting_id uuid references meetings(id) on delete cascade,
+  kit_version integer not null check (kit_version >= 0),
+  started_at timestamptz not null,
+  finished_at timestamptz
+);
+
+create table rehearsal_turns (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references rehearsal_sessions(id) on delete cascade,
+  speaker text not null check (speaker in ('founder', 'buyer')),
+  text text not null check (length(text) <= 4000),
+  kit_item_id text,
+  created_at timestamptz not null default now()
+);
+create index rehearsal_turns_session on rehearsal_turns (session_id, created_at);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -2549,4 +2612,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
   { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
   { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
+  { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
 ];

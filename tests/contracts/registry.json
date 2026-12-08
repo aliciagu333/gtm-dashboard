@@ -1567,6 +1567,48 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "ENRICH.key",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ENRICH.run",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.setting",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.consent",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REC.upload",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REHEARSE.start",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }
