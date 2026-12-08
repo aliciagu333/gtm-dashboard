@@ -1562,6 +1562,13 @@
       ]
     },
     {
+      "id": "BULK.triage.cancel",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "NOTIF.toggle",
       "route": "/settings",
       "roles": [
