@@ -73,6 +73,7 @@ The tests-ahead branches written before lean mode (bp-23 3f87547, bp-24 a279c9f,
 
 ## BP-14 LinkedIn helper (D491)
 - BP-14: LinkedIn layout change breaking the extension's focused-box detection; extension installed but notice not accepted (covered by the "Paste for me" error cell); an opt-out arriving while the list is open on a second tab (was: BP-14 "Be ambitious"; the stale-tab Copy refusal stays an acceptance test)
+- BP-14 build (D493, D498): canCopy's "Owner away" stop reads false until an away/no-review signal exists (no owner_away table in the migration plan yet); cross-tab freshness is LinkedIn-only (BroadcastChannel "gtm-linkedin"), other screens still show a stale copy of the database until reload.
 
 ## BP-15 replies (D501)
 - BP-15: a reply forwarded by a colleague; a one-word "stop" in other languages beyond the ≥8 non-English set; an auto-reply that quotes the email in an unusual encoding; two replies in a minute; a model outage mid-triage beyond the AI-70 re-test (was: BP-15 "Be ambitious")
