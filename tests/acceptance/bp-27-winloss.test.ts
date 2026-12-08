@@ -52,7 +52,7 @@ describe("the win/loss prompt (F-S6-16)", () => {
     for (const q of WINLOSS_QUESTIONS) expect(q.text.length).toBeGreaterThan(5);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Win/loss call prompt (F-S6-16): shown on the deal at decision, again at day 14, auto-marked \"skipped\" at day 30"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Win/loss call prompt: shown on the deal at decision and day 14, auto-marked \"skipped\" at day 30"
   it("shown at decision, again at day 14; a pending record is due at decision + 30 days", async () => {
     db = await openMemoryDb();
     const k = await decided(db);
@@ -64,7 +64,7 @@ describe("the win/loss prompt (F-S6-16)", () => {
     expect(await winLossPrompt(db, k.ctx.ws, k.dealId, T0 + 14 * DAY)).toMatchObject({ show: true, when: "day_14" });
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Given every closed deal Then it shows a win/loss record or \"skipped\", including after the app was closed for more than 30 days"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Every closed deal shows a win/loss record or \"skipped\", also after the app was closed for over 30 days"
   it("a laptop closed past day 30: the next open marks it skipped, once; a newer deal stays pending", async () => {
     db = await openMemoryDb();
     const old = await decided(db, { decidedAtMs: T0 });
@@ -80,7 +80,7 @@ describe("the win/loss prompt (F-S6-16)", () => {
     expect(await count(db, "select 1 from deals d where d.stage in ('won','lost') and not exists (select 1 from winloss_records w where w.deal_id = d.id)")).toBe(0);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "| WINLOSS.answer | Win/loss answers + \"Confirm\" or \"Skip\" | Owner | Deal closed | Answers or skips | Record shows on the deal | Confirmed answers feed criteria and objection log; audit row | – |"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "5 questions; confirmed answers add objection rows once"
   it("Skip marks it skipped with an audit row and adds no objection", async () => {
     db = await openMemoryDb();
     const k = await decided(db);
@@ -94,7 +94,7 @@ describe("the win/loss prompt (F-S6-16)", () => {
 });
 
 describe("confirmed answers feed the objection log and the ICP, never silently (F-S6-16, D603)", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Win/loss answers feed ICP criteria and the objection log only after the founder confirms them."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Win/loss answers feed ICP criteria and the objection log only after the founder confirms"
   it("answered but not confirmed: no objection row, no criteria change", async () => {
     db = await openMemoryDb();
     const k = await decided(db);
@@ -106,7 +106,7 @@ describe("confirmed answers feed the objection log and the ICP, never silently (
     expect(await tableDump(db, "icp_criteria")).toBe(criteria0);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Given a confirmed answer Then it adds objection rows once and never edits criteria without the Owner's save (F-S6-16)."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "a confirmed answer adds objection rows once and never edits criteria without the Owner's save."
   it("confirm adds the objection rows once (a second confirm adds none) and leaves the criteria and config version as they were", async () => {
     db = await openMemoryDb();
     const k = await decided(db);
@@ -125,7 +125,7 @@ describe("confirmed answers feed the objection log and the ICP, never silently (
     expect((await readActiveConfig(db, k.ctx.ws))!.version).toBe(v0);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "| WINLOSS.icp | \"Apply to ICP\" on a confirmed answer | Owner | Confirmed answer with a suggestion | Presses it | Opens BP-04b's rubric editor with the change filled in | New config version only after the Owner saves there | – |"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "criteria change only when the Owner saves in BP-04b's rubric editor."
   it("Apply to ICP opens the rubric editor with the change filled in; only the Owner's save there makes a new config version", async () => {
     db = await openMemoryDb();
     const k = await decided(db);
@@ -147,7 +147,7 @@ describe("confirmed answers feed the objection log and the ICP, never silently (
 });
 
 describe("the objection log (D600): read from BP-17 outcomes, no second capture", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "BP-17's outcome card already stores objections: this prompt reads them and does not add a second capture."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "BP-17's outcome card already stores objections: read them, add no second capture."
   it("confirmed outcomes' objections appear with \"seen N times\"; unconfirmed ones do not", async () => {
     db = await openMemoryDb();
     const ctx = await setUpWorkspace(db, { stage: "seed" });

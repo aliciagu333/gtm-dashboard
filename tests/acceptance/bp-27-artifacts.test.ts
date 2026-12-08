@@ -65,7 +65,7 @@ describe("each artifact is linked from its stage kit (F-S6-11)", () => {
     for (const l of await artifactLinks(db, pilot.ctx.ws, pilot.kitId)) expect(l.href).toBeTruthy();
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "| ART.open | Artifact links (MAP, AI-perception, consent script, lookalikes) | Same | Stage kit | Opens one | Artifact view; drafts are editable | Edits saved | – |"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Each artifact is linked from its kit; the consent script shows its source and date."
   it("an artifact opens as an editable draft; an edit is saved with an audit row and nothing is sent", async () => {
     db = await openMemoryDb();
     const k = await kitAt(db, "pilot");
@@ -81,7 +81,7 @@ describe("each artifact is linked from its stage kit (F-S6-11)", () => {
 });
 
 describe("consent script (F-S6-11, D604)", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "The consent script's state list is a dated reference file with its source and \"check current law\", never legal advice"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "consent script (state list is a dated reference with source and \"check current law\", never legal advice)"
   it("shows its source and date and says check current law; it is a draft, never sent", async () => {
     expect(CONSENT_REFERENCE.source.name).toBeTruthy();
     expect(CONSENT_REFERENCE.source.url).toMatch(/^https:\/\//);
@@ -116,7 +116,7 @@ describe("lookalikes fed back to prospecting (F-S6-11, D604)", () => {
     { domain: "fabrikam.example.com", name: "Fabrikam" },
   ];
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "| LOOKALIKE.send | \"Add lookalikes to research\" | Owner | Lookalike artifact | Confirms | Accounts queued for research | Research run with estimate | Cost cap: refused with reason |"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Lookalikes enter as universe accounts only after the estimate is confirmed and a suppressed domain is skipped; no artifact is ever sent."
   it("over the cost cap the confirm is refused with the reason and nothing is added or queued", async () => {
     db = await openMemoryDb();
     const k = await kitAt(db, "handoff");

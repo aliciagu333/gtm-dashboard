@@ -39,7 +39,7 @@ async function kitWithFacts(d: Db) {
 }
 
 describe("Ask the kit (F-S6-12)", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Given any Ask-the-kit answer Then it links at least one source or says it can't answer, and a question over the cost cap is refused with the reason (F-S6-12)."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Ask-the-kit answers cite at least one typed source or say it can't answer; a question over the cost cap is refused with the reason"
   it("an answer cites its source with a link; the question is a run row and a kit_questions row", async () => {
     db = await openMemoryDb();
     const k = await kitWithFacts(db);
@@ -57,7 +57,7 @@ describe("Ask the kit (F-S6-12)", () => {
     expect(q[0].run_id).toBeTruthy();
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Ask the kit (F-S6-12): answers built from typed facts with source links, or \"I can't answer that from your sources\""
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Ask the kit: answer with source links or \"I can't answer that from your sources\"."
   it("a question the sources can't answer gets the fixed sentence, marked unanswerable", async () => {
     db = await openMemoryDb();
     const k = await kitWithFacts(db);
@@ -86,7 +86,7 @@ describe("Ask the kit (F-S6-12)", () => {
     expect(await count(db, "select 1 from kit_questions where not unanswerable")).toBe(0);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Ask-the-kit answers come only from typed, already-quarantined facts (claims, kit content, confirmed outcomes), never from raw page or reply text, and a model call never holds a send tool (AI-73)."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Ask-the-kit answers come only from typed, already-quarantined facts (claims, kit content, confirmed outcomes), never raw page or reply text, and a model call never holds a send tool (AI-73)."
   it("the model sees typed facts only: no raw reply text, no tools", async () => {
     db = await openMemoryDb();
     const k = await kitWithFacts(db);
@@ -100,7 +100,7 @@ describe("Ask the kit (F-S6-12)", () => {
     expect(fake.requests[0].tools ?? []).toEqual([]);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "| KIT.ask | \"Ask the kit\" box | Owner | Kit open | Asks a question | Answer with source links, or \"I can't answer that from your sources\" | Run row | Over the cost cap: refused with reason |"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Each question is a run under the daily cost cap and is refused with the reason when over it."
   it("over the cost cap the question is refused with the reason before any model call", async () => {
     db = await openMemoryDb();
     const k = await kitWithFacts(db);
@@ -115,7 +115,7 @@ describe("Ask the kit (F-S6-12)", () => {
     expect(await count(db, "select 1 from kit_questions where not unanswerable")).toBe(0);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "a question the sources can't answer"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Ask the kit: answer with source links or \"I can't answer that from your sources\"."
   it("an empty question is refused as invalid and calls nothing", async () => {
     db = await openMemoryDb();
     const k = await kitWithFacts(db);

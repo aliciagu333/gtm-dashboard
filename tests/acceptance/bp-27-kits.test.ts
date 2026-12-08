@@ -57,7 +57,7 @@ function expectFilledOrNoHistory(sections: Array<{ key: string; items: Array<{ t
 }
 
 describe("kit-stage keys and the one mapping table (D601)", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "`meeting_kits.stage` takes the nine MEETING_KIT_SPEC keys (discovery, demo, technical_security, pilot, proposal, negotiation, procurement_legal, close, handoff) while `deals.stage` keeps its six board values, with the mapping in one code table (D601)"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "`meeting_kits.stage` takes the nine MEETING_KIT_SPEC keys (discovery, demo, technical_security, pilot, proposal, negotiation, procurement_legal, close, handoff) while `deals.stage` keeps its six board values, mapped in one code table (D601)."
   it("nine kit keys in MEETING_KIT_SPEC order; every key maps to one of the six deal stages, never lost, in board order", () => {
     expect([...KIT_STAGES]).toEqual([...KIT_KEYS]);
     expect(Object.keys(KIT_TO_DEAL_STAGE).sort()).toEqual([...KIT_KEYS].sort());
@@ -75,7 +75,7 @@ describe("kit-stage keys and the one mapping table (D601)", () => {
     expect(KIT_TO_DEAL_STAGE.proposal).toBe("proposal");
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "the founder picks the next meeting's kit stage on the meeting (default: the stage after the last confirmed outcome)"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "the founder picks the next meeting's stage (default: the stage after the last confirmed outcome)."
   it("default is the stage after the last confirmed outcome; discovery with no outcome; an unconfirmed outcome does not count", async () => {
     db = await openMemoryDb();
     const ctx = await setUpWorkspace(db);
@@ -94,7 +94,7 @@ describe("kit-stage keys and the one mapping table (D601)", () => {
     expect(await defaultKitStage(db, ctx.ws, acct)).toBe("technical_security");
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "a deal that skips stages"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "deal that skips stages"
   it("the founder may pick any later stage (a deal that skips stages); handoff stays last; an unknown key is refused", async () => {
     db = await openMemoryDb();
     const ctx = await setUpWorkspace(db);
@@ -117,7 +117,7 @@ describe("kit-stage keys and the one mapping table (D601)", () => {
 
 describe("later-stage kits, handoff included (F-S6-01 Should)", () => {
   for (const stage of LATER_KITS) {
-    // @spec: prompts/BP-27-kit-pipeline-extras.md "every later-stage kit, handoff included, has every section filled or says \"No history yet\" (F-S6-01)"
+    // @spec: prompts/BP-27-kit-pipeline-extras.md "every later-stage kit, handoff included, has every section filled or \"No history yet\"."
     it(`${stage}: kind is the stage, every MEETING_KIT_SPEC section present, filled with cited facts or "No history yet"`, async () => {
       db = await openMemoryDb();
       const { kit } = await kitFor(db, stage, { empty: ["proof"], uncited: "They are about to sign with a rival" });
@@ -133,7 +133,7 @@ describe("later-stage kits, handoff included (F-S6-01 Should)", () => {
 
 describe("enterprise packs (F-S6-05, D605)", () => {
   for (const stage of PACK_STAGES) {
-    // @spec: prompts/BP-27-kit-pipeline-extras.md "Given stage 3 and stage 7 meetings (technical/security, procurement/legal) of an enterprise seller Then their kits include the enterprise pack (F-S6-05)"
+    // @spec: prompts/BP-27-kit-pipeline-extras.md "Stage 3 and 7 kits of an enterprise seller include the enterprise pack"
     it(`${stage} kit of an enterprise seller includes the pack: security and procurement objections, stakeholder map`, async () => {
       db = await openMemoryDb();
       const { kit, ctx } = await kitFor(db, stage, { seller: "enterprise" });
@@ -144,7 +144,7 @@ describe("enterprise packs (F-S6-05, D605)", () => {
     });
   }
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "an enterprise pack with no history yet"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "enterprise pack with no history"
   it("an enterprise pack with no history yet says so in every pack section, and the kit still opens", async () => {
     db = await openMemoryDb();
     const { kit } = await kitFor(db, "procurement_legal", { seller: "enterprise", empty: [...PACK_SECTIONS] });
@@ -163,7 +163,7 @@ describe("enterprise packs (F-S6-05, D605)", () => {
     expect(kit.enterprisePack).toBeTruthy();
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "included in the technical/security (3) and procurement/legal (7) kits, for enterprise sellers only."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Enterprise packs (security and procurement objections, stakeholder map) in kit stages 3 and 7, enterprise sellers only."
   it("a seller to startups and SMBs gets no pack in the stage 3 or stage 7 kit", async () => {
     db = await openMemoryDb();
     const { kit, ctx } = await kitFor(db, "technical_security", { seller: "smb" });

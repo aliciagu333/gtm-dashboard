@@ -16,7 +16,7 @@ afterEach(async () => {
 const NOW = T0;
 
 describe("slip-threshold editing recomputes the flags (F-S6-08 Should)", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "saving recomputes flags from the stored deals without changing them"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "saving recomputes flags from stored deals without changing them"
   it("a shorter window flags a quiet deal at once, a longer one clears it; the deals themselves never change", async () => {
     db = await openMemoryDb();
     const ctx = await setUpWorkspace(db, { cycle: "3_6m" }); // no-meeting window 14 days

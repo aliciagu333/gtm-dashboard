@@ -103,7 +103,7 @@ export async function listPatternFlags(db: Reader, ws: string): Promise<PatternF
   });
 }
 
-export const PATTERN_MESSAGES = {
+export const STAGE_PATTERN_MESSAGES = {
   action: "Pick Write the playbook or Dismiss.",
   acted: "Saved. Your playbook draft is below.",
   dismissed: "Dismissed. It won't show again for these deals.",
@@ -120,7 +120,7 @@ export async function actOnPatternFlag(
     idempotencyId: input.idempotencyId,
     input: input.action,
     subject: input.flagId,
-    validate: (a) => (a === "write_playbook" || a === "dismiss" ? true : PATTERN_MESSAGES.action),
+    validate: (a) => (a === "write_playbook" || a === "dismiss" ? true : STAGE_PATTERN_MESSAGES.action),
     run: async (tx) => {
       const status = input.action === "dismiss" ? "dismissed" : "acted";
       await tx.query("update stage_pattern_flags set status = $3, updated_at = now() where id = $1 and workspace_id = $2 and status = 'shown'", [

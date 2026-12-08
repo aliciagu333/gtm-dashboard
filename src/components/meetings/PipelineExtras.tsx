@@ -46,7 +46,7 @@ export function PipelineExtras({ db, ctx, nowMs, playbookId, onStatus }: { db: D
     const m = await import("@/lib/pipeline/stage-patterns");
     const r = await m.actOnPatternFlag(db, ctx, { flagId: flag.id, action, idempotencyId: idem("pattern") });
     if (!r.ok) return onStatus(r.message);
-    onStatus(action === "dismiss" ? m.PATTERN_MESSAGES.dismissed : m.PATTERN_MESSAGES.acted);
+    onStatus(action === "dismiss" ? m.STAGE_PATTERN_MESSAGES.dismissed : m.STAGE_PATTERN_MESSAGES.acted);
     if (action === "write_playbook") setPlaybook(flag.id);
     await reload();
   };

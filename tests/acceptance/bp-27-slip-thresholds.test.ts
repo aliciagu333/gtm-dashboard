@@ -32,7 +32,7 @@ const rulesOf = async (d: Db, ws: string) => {
 };
 
 describe("slip-threshold editing (F-S6-08 Should)", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "whole days, 1–90 for the no-meeting window and 1–5 for close-date moves (our estimate, shown as such)"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "whole days, 1–90 for the no-meeting window and 1–5 for close-date moves (shown as our estimate)"
   it("limits are the prompt's; a saved value is stored as our estimate", async () => {
     expect(SLIP_LIMITS).toMatchObject({ slip_no_meeting_days: { min: 1, max: 90 }, slip_close_date_moves: { min: 1, max: 5 } });
     db = await openMemoryDb();
@@ -55,7 +55,7 @@ describe("slip-threshold editing (F-S6-08 Should)", () => {
     { key: "slip_close_date_moves", value: 6, range: /1[^0-9]+5/ },
     { key: "slip_close_date_moves", value: 0, range: /1[^0-9]+5/ },
   ] as const) {
-    // @spec: prompts/BP-27-kit-pipeline-extras.md "Given an edited slip threshold Then the flags recompute from the stored deals and an invalid value is refused with a field message (F-S6-08)."
+    // @spec: prompts/BP-27-kit-pipeline-extras.md "An edited slip threshold recomputes flags from stored deals; invalid values are refused with a field message."
     it(`${bad.key} = ${bad.value} is refused with a field message; nothing changes`, async () => {
       db = await openMemoryDb();
       const ctx = await setUpWorkspace(db, { cycle: "3_6m" });
@@ -69,7 +69,7 @@ describe("slip-threshold editing (F-S6-08 Should)", () => {
     });
   }
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "| SLIP.reset | \"Reset to defaults\" | Owner | Settings → Pipeline | Presses it | Defaults for the sales cycle shown | stage_rules reset; audit row | – |"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "\"Reset to defaults\""
   it("Reset to defaults restores the sales cycle's values with an audit row", async () => {
     for (const cycle of ["lt_1m", "6m_plus"] as const) {
       db = await openMemoryDb();

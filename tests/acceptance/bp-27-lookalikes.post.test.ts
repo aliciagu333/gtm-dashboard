@@ -35,7 +35,7 @@ describe("lookalikes fed back to prospecting (F-S6-11, D604)", () => {
     { domain: "fabrikam.test", name: "Fabrikam" },
   ];
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Given each artifact Then it is linked from its stage kit, the consent script shows its source and date, and lookalikes enter as universe accounts only after the estimate is confirmed (F-S6-11)."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Lookalikes enter as `universe` accounts only through BP-25's insert path (dedupe by domain, `is_suppressed()` first) and are researched only after the founder confirms the estimate."
   it("the estimate writes no account; confirming adds universe accounts (deduped, suppressed skipped) and queues research", async () => {
     db = await openMemoryDb();
     const k = await kitAt(db, "handoff");

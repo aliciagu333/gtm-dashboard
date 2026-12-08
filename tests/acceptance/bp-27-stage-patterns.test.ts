@@ -34,7 +34,7 @@ async function deals(d: Db, ws: string, paths: Array<KitKey[] | { path: KitKey[]
 }
 
 describe("stage-pattern tracker (F-S6-17, D602)", () => {
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Given 4 of the last 5 decided deals sharing the same ordered stages Then the flag appears with the text for the workspace's stage, and not at pre-seed (F-S6-17)."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "Stage-pattern flag when at least 4 of the last 5 decided deals with confirmed outcomes passed the same ordered kit stages"
   it("seed: 4 of the last 5 share the path -> one flag, 'write the playbook', naming those 4 deals", async () => {
     db = await openMemoryDb();
     const ctx = await setUpWorkspace(db, { stage: "seed" });
@@ -52,7 +52,7 @@ describe("stage-pattern tracker (F-S6-17, D602)", () => {
     expect(await count(db, "select 1 from stage_pattern_flags where status = 'shown'")).toBe(1);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "text by workspace stage: seed \"write the playbook\" (STAGE_PLAYBOOKS exit signal), Series A+ \"consider a first sales hire\"; nothing at pre-seed (D602)."
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "seed \"write the playbook\" (STAGE_PLAYBOOKS exit signal), Series A+ \"consider a first sales hire\", nothing at pre-seed (D602)."
   it("Series A+: the same data reads 'consider a first sales hire'; pre-seed: no flag", async () => {
     db = await openMemoryDb();
     const a = await setUpWorkspace(db, { stage: "series_a_plus" });
@@ -91,7 +91,7 @@ describe("stage-pattern tracker (F-S6-17, D602)", () => {
     expect(await listPatternFlags(db, ctx.ws)).toEqual([]);
   });
 
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "| PATTERN.ack | Stage-pattern flag actions | Owner | Flag shown | Picks \"Write the playbook\" or \"Dismiss\" | Next step or closed | Saved | – |"
+  // @spec: prompts/BP-27-kit-pipeline-extras.md "The stage-pattern flag appears with text for the workspace stage and not at pre-seed."
   it("Write the playbook marks it acted and returns the next step; Dismiss closes it and it does not come back for the same deals", async () => {
     db = await openMemoryDb();
     const ctx = await setUpWorkspace(db, { stage: "seed" });
