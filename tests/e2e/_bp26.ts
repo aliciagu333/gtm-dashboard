@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { gotoApp, waitForStorage, type CleanPage, type E2EConfig } from "./_support";
+import { dbQuery, gotoApp, waitForStorage, type CleanPage, type E2EConfig } from "./_support";
 
 // BP-26 e2e helpers. The app seeds this state into the browser database only when Playwright set
 // window.__GTM_E2E__ (never in production), and Outlook runs against the in-browser fake Graph and
@@ -36,13 +36,9 @@ export async function openBp26(page: Page, path: string, seedBp26: Bp26Seed = {}
   return clean;
 }
 
-/** Read the browser database (the SELECT-only e2e hook BP-03e adds; the same hook as its dbQuery). */
+/** Read the browser database (BP-03e's SELECT-only e2e hook, the same one as _support's dbQuery). */
 export async function readDb<T = Record<string, unknown>>(page: Page, sql: string, params: unknown[] = []): Promise<T[]> {
-  await page.waitForFunction(() => typeof (window as unknown as { __GTM_E2E_QUERY__?: unknown }).__GTM_E2E_QUERY__ === "function", null, { timeout: 15000 });
-  return page.evaluate(
-    ([q, p]) => (window as unknown as { __GTM_E2E_QUERY__: (s: string, p: unknown[]) => Promise<unknown[]> }).__GTM_E2E_QUERY__(q as string, p as unknown[]),
-    [sql, params] as const,
-  ) as Promise<T[]>;
+  return dbQuery<T>(page, sql, params);
 }
 
 export async function n(page: Page, sql: string, params: unknown[] = []): Promise<number> {

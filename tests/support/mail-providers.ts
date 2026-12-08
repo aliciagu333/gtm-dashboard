@@ -28,6 +28,12 @@ export const ZONE = "America/Los_Angeles";
 /** Monday 2026-12-07 09:00 Los Angeles. */
 export const RIG_T0 = Date.parse("2026-12-07T17:00:00.000Z");
 
+/**
+ * The rigs model a founder who keeps a fresh sign-in (renewal is BP-03e's own flow, tested there):
+ * suites that jump a week ahead (EM-73) need a token that is still valid then (D597).
+ */
+const TOKEN_LIFE_MS = 30 * 24 * 3600_000;
+
 export type MailFault = "accept_then_drop" | "policy_403" | "revoked" | "throttle" | "down" | "checkpoint_expired";
 
 export interface SentMail {
@@ -107,9 +113,10 @@ function common(base: {
         gmail: base.mail,
         mailboxId: base.mailboxId,
       } as never);
-      if (!s.ok) throw new Error(`startSendSession: ${s.message}`);
-      current = s.session;
-      return s.session;
+      // A refused start (paused or disconnected mailbox) leaves no session; processSend then
+      // refuses the send, which is what the assertions check.
+      current = s.ok ? s.session : null;
+      return current;
     },
     async queue(o: { to?: string; subject?: string; text?: string; sendKey: string }) {
       const { outbox } = await upstream();
@@ -118,7 +125,9 @@ function common(base: {
     async process(sendId: string, over: { appEnv?: string; session?: unknown } = {}) {
       const { outbox } = await upstream();
       if (!current && over.session === undefined) await rig.session();
-      return outbox.processSend(base.db, sendId, {
+      // BP-03e names the "found in Sent before sending, no send call" outcome already_sent; the
+      // suite's provider-neutral word for it is sent (the row is sent, proof sent_folder; D597).
+      const out = await outbox.processSend(base.db, sendId, {
         mail: base.mail,
         gmail: base.mail,
         session: over.session ?? current,
@@ -128,6 +137,7 @@ function common(base: {
         nowMs: base.clock.now,
         zone: ZONE,
       } as never);
+      return out.result === "already_sent" ? { ...out, result: "sent" } : out;
     },
     async reconcile(sendId: string) {
       const { outbox } = await upstream();
@@ -139,7 +149,8 @@ function common(base: {
     },
     async health() {
       const { capture } = await upstream();
-      return capture.captureHealth(base.db, base.mailboxId, { nowMs: base.clock.now });
+      const v = await capture.getCaptureView(base.db, base.mailboxId, { nowMs: base.clock.now });
+      return { status: v.state, line: v.words };
     },
     async sendRow(sendId: string) {
       const r = await base.db.query<{ status: string; proof_source: string | null; provider_message_id: string | null; provider_thread_id: string | null }>(
@@ -163,7 +174,7 @@ export async function outlookRig(): Promise<ProviderRig & { fake: FakeOutlook }>
   const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
   const clock = { now: RIG_T0 };
   const fake = new FakeOutlook({ address: OUTLOOK_FOUNDER, nowMs: () => clock.now });
-  const token = { accessToken: OUTLOOK_TEST_TOKEN, scopes: ["Mail.Send", "Mail.Read"], email: OUTLOOK_FOUNDER, expiresAtMs: RIG_T0 + 3600_000 };
+  const token = { accessToken: OUTLOOK_TEST_TOKEN, scopes: ["Mail.Send", "Mail.Read"], email: OUTLOOK_FOUNDER, expiresAtMs: RIG_T0 + TOKEN_LIFE_MS };
   const mail = new OutlookAdapter({
     transport: (req: { method: string; url: string; headers?: Record<string, string>; body?: unknown }) => fake.transport(req),
     getToken: () => token,
@@ -192,34 +203,59 @@ export async function outlookRig(): Promise<ProviderRig & { fake: FakeOutlook }>
   };
 }
 
-/** The Gmail rig: BP-03e's mailRig over its fake Gmail (builder: map the fault names). */
+/**
+ * The Gmail rig: BP-03e's mailRig over its fake Gmail (src/fakes/gmail.ts). The fault names map
+ * onto that fake's own API (failNext / revoke / expireHistory / sentSearchLag / putSent).
+ */
 async function gmailRig(): Promise<ProviderRig> {
   const m = await import("./mail");
   const r = await m.mailRig();
+  r.token = { ...r.token, expiresAtMs: r.clock.now + TOKEN_LIFE_MS };
   const fake = r.fake;
   const base = common({ provider: "gmail", db: r.db, ws: r.ws, mailboxId: r.mailboxId, founder: m.FOUNDER, recipient: m.TEST_RECIPIENT, allowlist: m.ALLOWLIST, clock: r.clock, mail: r.gmail, token: r.token });
+  const READS = ["messages.list", "history.list", "messages.get"] as const;
+  const b64url = (t: string) => Buffer.from(t, "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return {
     ...base,
     sent: () =>
-      fake.sent().map((s: { to: string[] | string; subject: string; headers: Record<string, string>; threadId: string }) => ({
-        to: Array.isArray(s.to) ? s.to : [s.to],
-        subject: s.subject,
-        gtmId: s.headers["x-gtm-id"],
-        ref: s,
-      })),
-    sendCalls: () => fake.sendCalls(),
-    fault: (f) => fake.fail(f === "checkpoint_expired" ? "history_404" : f),
-    clear: () => fake.clearFaults(),
-    lagSentSearch: (n) => fake.lagSentSearch(n),
-    putInSent: (o) => fake.putInSent(o),
-    deliverReply: (o) =>
+      fake.messages
+        .filter((x) => x.labelIds.includes("SENT"))
+        .map((x) => ({ to: (x.headers.to ?? "").split(",").map((a) => a.trim()), subject: x.headers.subject ?? "", gtmId: x.headers["x-gtm-id"], ref: x })),
+    sendCalls: () => fake.callCount("messages.send"),
+    fault: (f) => {
+      switch (f) {
+        case "accept_then_drop":
+          return fake.failNext("messages.send", { kind: "accept_then_throw" });
+        case "policy_403":
+          return fake.failNext("messages.send", { status: 403, body: { error: { code: 403, message: "Message rejected by your organization's sending policy.", errors: [{ reason: "forbidden" }] } } });
+        case "revoked":
+          return fake.revoke();
+        case "throttle":
+          for (const op of READS) fake.failNext(op, { status: 429, body: { error: { code: 429, message: "Too many requests", errors: [{ reason: "rateLimitExceeded" }] } } }, 20);
+          return;
+        case "down":
+          for (const op of READS) fake.failNext(op, { status: 503 }, 20);
+          return;
+        case "checkpoint_expired":
+          return fake.expireHistory();
+      }
+    },
+    clear: () => (fake as unknown as { faults: Map<string, unknown> }).faults.clear(),
+    lagSentSearch: (n) => {
+      fake.sentSearchLag = n;
+    },
+    putInSent: (o) => {
+      fake.putSent(b64url(`From: ${m.FOUNDER}\r\nTo: ${o.to}\r\nSubject: ${o.subject}\r\nMessage-ID: ${o.messageId}\r\nX-GTM-Id: ${o.messageId}\r\n\r\nHi\r\n`));
+    },
+    deliverReply: (o) => {
       fake.deliver({
         from: o.from,
         subject: o.subject ?? "Re: Support onboarding",
         body: o.body,
         folder: o.folder === "junk" ? "SPAM" : "INBOX",
         inReplyTo: o.to?.gtmId,
-      }),
+      });
+    },
   };
 }
 

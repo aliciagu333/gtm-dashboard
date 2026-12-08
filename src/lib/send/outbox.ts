@@ -13,6 +13,10 @@
  *  4. a definite refusal is failed_not_sent with its reason (EM-06), never retried; an auth or
  *     rate refusal means Gmail did not take it, so the row goes back to queued and waits.
  * canSend's other checks (caps, suppression, approval) arrive with BP-12a and run before step 2.
+ *
+ * Provider-neutral (BP-26, SEC-48): the worker talks to the founder's mailbox only through the
+ * mail adapter interface (Gmail or Outlook). Every email carries `X-GTM-Id: <our Message-ID>`
+ * (D595), so the Sent-folder proof works even when the provider rewrites Message-ID (D592).
  */
 import type { Db } from "@/lib/db/open";
 import type { PgClient } from "@/lib/db/client";
@@ -20,7 +24,7 @@ import { runAction, type ActionContext, type ActionResult } from "@/lib/db/actio
 import type { GoogleToken } from "@/lib/auth/token";
 import type { AppEnv } from "@/lib/env";
 import { assertAllowedRecipient, RecipientNotAllowedError } from "@/lib/send-guard";
-import type { GmailAdapter, GmailErrorCode } from "@/lib/mail/gmail";
+import type { MailAdapter, MailErrorCode } from "@/lib/mail/adapter";
 import { buildRawMessage, newMessageId, MailHeaderError } from "@/lib/mail/mime";
 import { getMailbox, pauseMailbox } from "@/lib/mail/mailbox";
 import { captureHealth, replyGate, type ReplyGateCode } from "@/lib/mail/capture";
@@ -43,7 +47,13 @@ export interface SendRow {
   status: SendStatus;
   sendKey: string;
   messageId: string;
+  /** The provider's id for the sent message (Gmail id / Graph id), once known. */
+  providerMessageId: string | null;
+  /** The provider's thread (Gmail threadId / Graph conversationId). */
+  providerThreadId: string | null;
+  /** @deprecated BP-03e name; the same value as providerMessageId. */
   gmailMessageId: string | null;
+  /** @deprecated BP-03e name; the same value as providerThreadId. */
   threadId: string | null;
   inReplyTo: string | null;
   recipient: string;
@@ -69,8 +79,10 @@ function toRow(r: Record<string, unknown>): SendRow {
     status: r.status as SendStatus,
     sendKey: String(r.send_key),
     messageId: String(r.message_id),
-    gmailMessageId: (r.gmail_message_id as string | null) ?? null,
-    threadId: (r.thread_id as string | null) ?? null,
+    providerMessageId: (r.provider_message_id as string | null) ?? null,
+    providerThreadId: (r.provider_thread_id as string | null) ?? null,
+    gmailMessageId: (r.provider_message_id as string | null) ?? null,
+    threadId: (r.provider_thread_id as string | null) ?? null,
     inReplyTo: (r.in_reply_to as string | null) ?? null,
     recipient: String(r.recipient),
     sessionId: (r.session_id as string | null) ?? null,
@@ -128,7 +140,7 @@ export async function queueSend(db: Db, input: QueueSendInput, o: { nowMs: numbe
   const messageId = newMessageId(mailbox.address, id);
   const r = await db.writeOnce(`send.queue:${input.ws}:${input.sendKey}`, async (tx) => {
     await tx.query(
-      `insert into sends (id, workspace_id, mailbox_id, kind, status, send_key, message_id, recipient, thread_id, in_reply_to, created_at)
+      `insert into sends (id, workspace_id, mailbox_id, kind, status, send_key, message_id, recipient, provider_thread_id, in_reply_to, created_at)
        values ($1, $2, $3, $4, 'queued', $5, $6, $7, $8, $9, ${ts("$10")})`,
       [id, input.ws, input.mailboxId, input.kind ?? "first_touch", input.sendKey, messageId, input.to.trim().toLowerCase(), input.threadId ?? null, input.inReplyTo ?? null, o.nowMs],
     );
@@ -176,8 +188,20 @@ async function setFields(db: Db, id: string, set: Record<string, unknown>): Prom
   });
 }
 
+/** The mail adapter a caller passed (`mail`, or BP-03e's `gmail`). */
+export function mailOf(deps: { mail?: MailAdapter; gmail?: MailAdapter }): MailAdapter {
+  const m = deps.mail ?? deps.gmail;
+  if (!m) throw new Error("no mail adapter given");
+  return m;
+}
+
+const nonEmpty = (v: string | null | undefined): string | null => (v ? v : null);
+
 export interface WorkerDeps {
-  gmail: GmailAdapter;
+  /** The founder's mailbox (Gmail or Outlook) through the one adapter interface. */
+  mail?: MailAdapter;
+  /** BP-03e name for `mail`, kept for existing callers. */
+  gmail?: MailAdapter;
   session: SendSession | null;
   token: GoogleToken | null;
   appEnv: AppEnv;
@@ -210,6 +234,7 @@ function failureOutcome(code: string): SendOutcome {
 
 /** Process one queued outbox row. Safe to call again at any time: it never sends twice. */
 export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Promise<SendOutcome> {
+  const mail = mailOf(deps);
   const row = await getSend(db, sendId);
   switch (row.status) {
     case "sent":
@@ -244,7 +269,7 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
   if (!pre.ok && pre.code !== "REPLY_CAPTURE_UNHEALTHY") return { result: "blocked", code: pre.code, message: pre.message };
 
   // GC-C1 / EM-69: a fresh reply check immediately before the send.
-  const check = await runReplyCheck(db, row.mailboxId, { gmail: deps.gmail, nowMs: deps.nowMs, notify: deps.notify });
+  const check = await runReplyCheck(db, row.mailboxId, { mail, nowMs: deps.nowMs, notify: deps.notify });
   const afterCheck = await getSend(db, sendId);
   if (afterCheck.status === "cancelled") return { result: "cancelled", reason: afterCheck.cancelReason ?? "reply" };
   if (afterCheck.status !== "queued") return processSend(db, sendId, deps);
@@ -256,7 +281,7 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
   }
 
   // DB-114 / ARCHITECTURE §1 item 5: already in Sent? Then it was sent; never send it again.
-  const inSent = await deps.gmail.findSentByMessageId(row.messageId);
+  const inSent = await mail.findSentByMessageId(row.messageId);
   if (!inSent.ok) return { result: "blocked", code: "SENT_CHECK_FAILED", message: "Couldn't check your Sent folder first. We'll try again." };
   if (inSent.data) {
     await transition(
@@ -264,7 +289,7 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
       afterCheck,
       ["queued"],
       "sent",
-      { proof_source: "sent_folder", gmail_message_id: inSent.data.id, thread_id: inSent.data.threadId, sent_at: deps.nowMs, needs_owner: false },
+      { proof_source: "sent_folder", provider_message_id: nonEmpty(inSent.data.id), provider_thread_id: nonEmpty(inSent.data.threadId), sent_at: deps.nowMs, needs_owner: false },
       "send.found_in_sent",
     );
     return { result: "already_sent" };
@@ -292,7 +317,7 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
       subject: content.rows[0].subject,
       text: content.rows[0].body_text,
       messageId: row.messageId,
-      gtmId: row.id,
+      gtmId: row.messageId,
       dateMs: deps.nowMs,
       inReplyTo: row.inReplyTo,
     });
@@ -302,21 +327,21 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
     return failureOutcome("GMAIL_REFUSED");
   }
 
-  // The ONE Gmail send call for this row. Never retried here.
-  const res = await deps.gmail.sendRaw(raw, row.threadId);
+  // The ONE provider send call for this row. Never retried here.
+  const res = await mail.sendRaw(raw, row.providerThreadId);
   if (res.ok) {
     await transition(
       db,
       sending,
       ["sending"],
       "sent",
-      { gmail_message_id: res.data.id, thread_id: res.data.threadId, sent_at: deps.nowMs, proof_source: "none" },
+      { provider_message_id: nonEmpty(res.data.id), provider_thread_id: nonEmpty(res.data.threadId) ?? row.providerThreadId, sent_at: deps.nowMs, proof_source: "none" },
       "send.sent",
     );
     // EM-62: prove it by finding our Message-ID in Sent; the reconcile retries if it lags.
-    const proof = await deps.gmail.findSentByMessageId(row.messageId);
+    const proof = await mail.findSentByMessageId(row.messageId);
     if (proof.ok && proof.data) {
-      await setFields(db, row.id, { proof_source: "sent_folder" });
+      await setFields(db, row.id, proofFields(proof.data));
       return { result: "sent", proof: "sent_folder" };
     }
     return { result: "sent", proof: "none" };
@@ -324,7 +349,15 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
   return handleSendError(db, sending, res.code);
 }
 
-async function handleSendError(db: Db, row: SendRow, code: GmailErrorCode): Promise<SendOutcome> {
+/** Proof found in Sent: the source, and the provider's ids when the send call gave none (Outlook). */
+function proofFields(found: { id: string; threadId: string }): Record<string, unknown> {
+  const set: Record<string, unknown> = { proof_source: "sent_folder" };
+  if (found.id) set.provider_message_id = found.id;
+  if (found.threadId) set.provider_thread_id = found.threadId;
+  return set;
+}
+
+async function handleSendError(db: Db, row: SendRow, code: MailErrorCode): Promise<SendOutcome> {
   switch (code) {
     case "admin_blocked":
       await transition(db, row, ["sending"], "failed_not_sent", { failure_reason: "MAILBOX_BLOCKED_BY_ADMIN" }, "send.failed");
@@ -378,7 +411,7 @@ export async function reapStaleSending(db: Db, o: { currentSessionId: string | n
  * become sent (sent_folder); rows Gmail accepted get their proof. Not found after 10 minutes:
  * the row waits for the Owner ("Couldn't confirm this sent"). Never sends anything.
  */
-export async function reconcileSends(db: Db, gmail: GmailAdapter, o: { nowMs: number }): Promise<{ confirmed: number; waiting: number; needsOwner: number }> {
+export async function reconcileSends(db: Db, mail: MailAdapter, o: { nowMs: number }): Promise<{ confirmed: number; waiting: number; needsOwner: number }> {
   const rows = await db.query<Record<string, unknown>>(
     `select * from sends where (status = 'send_unknown' and not needs_owner) or (status = 'sent' and proof_source = 'none')
       order by attempted_at nulls first limit 50`,
@@ -387,41 +420,58 @@ export async function reconcileSends(db: Db, gmail: GmailAdapter, o: { nowMs: nu
   let waiting = 0;
   let needsOwner = 0;
   for (const raw of rows.rows) {
-    const row = toRow(raw);
-    const found = await gmail.findSentByMessageId(row.messageId);
-    if (!found.ok) {
-      if (found.code === "needs_sign_in") await pauseMailbox(db, row.mailboxId, "needs_sign_in");
+    const r = await reconcileRow(db, mail, toRow(raw), o.nowMs);
+    if (r === "confirmed") confirmed++;
+    else if (r === "needs_owner") needsOwner++;
+    else {
       waiting++;
-      if (found.code === "needs_sign_in" || found.code === "token_expired" || found.code === "rate_limited") break;
-      continue;
-    }
-    if (found.data) {
-      if (row.status === "send_unknown") {
-        await transition(
-          db,
-          row,
-          ["send_unknown"],
-          "sent",
-          { proof_source: "sent_folder", gmail_message_id: found.data.id, thread_id: found.data.threadId, sent_at: o.nowMs, needs_owner: false },
-          "send.confirmed",
-        );
-      } else {
-        await setFields(db, row.id, { proof_source: "sent_folder" });
-      }
-      confirmed++;
-      continue;
-    }
-    const since = row.attemptedAtMs ?? 0;
-    const overdue = o.nowMs - since >= RECONCILE_WINDOW_MS;
-    if (row.status === "send_unknown" && overdue) {
-      await setFields(db, row.id, { reconcile_attempts: row.reconcileAttempts + 1, last_reconcile_at: o.nowMs, needs_owner: true });
-      needsOwner++;
-    } else {
-      await setFields(db, row.id, { reconcile_attempts: row.reconcileAttempts + 1, last_reconcile_at: o.nowMs });
-      waiting++;
+      if (r === "stop") break;
     }
   }
   return { confirmed, waiting, needsOwner };
+}
+
+/** One row of the reconcile: confirmed from Sent, still waiting, waiting for the Owner, or stop (auth / rate). */
+async function reconcileRow(db: Db, mail: MailAdapter, row: SendRow, nowMs: number): Promise<"confirmed" | "waiting" | "needs_owner" | "stop"> {
+  const found = await mail.findSentByMessageId(row.messageId);
+  if (!found.ok) {
+    if (found.code === "needs_sign_in") await pauseMailbox(db, row.mailboxId, "needs_sign_in");
+    return found.code === "needs_sign_in" || found.code === "token_expired" || found.code === "rate_limited" ? "stop" : "waiting";
+  }
+  if (found.data) {
+    if (row.status === "send_unknown") {
+      await transition(
+        db,
+        row,
+        ["send_unknown"],
+        "sent",
+        { ...proofFields(found.data), sent_at: nowMs, needs_owner: false },
+        "send.confirmed",
+      );
+    } else {
+      await setFields(db, row.id, proofFields(found.data));
+    }
+    return "confirmed";
+  }
+  const since = row.attemptedAtMs ?? 0;
+  const overdue = nowMs - since >= RECONCILE_WINDOW_MS;
+  if (row.status === "send_unknown" && overdue) {
+    await setFields(db, row.id, { reconcile_attempts: row.reconcileAttempts + 1, last_reconcile_at: nowMs, needs_owner: true });
+    return "needs_owner";
+  }
+  await setFields(db, row.id, { reconcile_attempts: row.reconcileAttempts + 1, last_reconcile_at: nowMs });
+  return "waiting";
+}
+
+/**
+ * Reconcile ONE send (BP-26 mail suite): a send_unknown row, or a sent row still without proof,
+ * is looked for in Sent; any other row is left as it is. Never sends anything.
+ */
+export async function reconcileSend(db: Db, sendId: string, deps: { mail?: MailAdapter; gmail?: MailAdapter; nowMs: number }): Promise<{ status: SendStatus }> {
+  const row = await getSend(db, sendId);
+  const open = (row.status === "send_unknown" && !row.needsOwner) || (row.status === "sent" && row.proofSource === "none");
+  if (open) await reconcileRow(db, mailOf(deps), row, deps.nowMs);
+  return { status: (await getSend(db, sendId)).status };
 }
 
 /** Sends waiting for the Owner's "Couldn't confirm this sent" decision. */
@@ -439,13 +489,13 @@ export async function decideUnknown(
   db: Db,
   ctx: ActionContext,
   input: { sendId: string; choice: "sent" | "send_again" },
-  deps: { gmail: GmailAdapter; nowMs: number },
+  deps: { mail?: MailAdapter; gmail?: MailAdapter; nowMs: number },
 ): Promise<ActionResult<{ status: SendStatus; closedBy: "sent_folder" | "owner" }>> {
   const row = await getSend(db, input.sendId);
   if (row.status !== "send_unknown") {
     return { ok: false, code: "invalid", message: "This email is no longer waiting for you." };
   }
-  const found = await deps.gmail.findSentByMessageId(row.messageId);
+  const found = await mailOf(deps).findSentByMessageId(row.messageId);
   if (!found.ok && input.choice === "send_again") {
     return { ok: false, code: "invalid", message: "Couldn't check your Sent folder first. Try again in a minute." };
   }
@@ -459,9 +509,10 @@ export async function decideUnknown(
     run: async (tx) => {
       if (inSent) {
         await tx.query(
-          `update sends set status = 'sent', proof_source = 'sent_folder', gmail_message_id = $2, thread_id = $3, sent_at = ${ts("$4")}, needs_owner = false
+          `update sends set status = 'sent', proof_source = 'sent_folder', provider_message_id = coalesce($2, provider_message_id),
+             provider_thread_id = coalesce($3, provider_thread_id), sent_at = ${ts("$4")}, needs_owner = false
             where id = $1 and status = 'send_unknown'`,
-          [row.id, inSent.id, inSent.threadId, deps.nowMs],
+          [row.id, nonEmpty(inSent.id), nonEmpty(inSent.threadId), deps.nowMs],
         );
         return { status: "sent" as SendStatus, closedBy: "sent_folder" as const };
       }

@@ -16,6 +16,10 @@ export const CONNECT_SRC: string[] = [
   "https://oauth2.googleapis.com",
   "https://www.googleapis.com",
   "https://dns.google",
+  // D591 (BP-26): Outlook. MSAL's popup sign-in (src/lib/auth/microsoft.ts) and the Outlook
+  // adapter (src/lib/mail/outlook.ts) only; exactly these two hosts, no wildcard.
+  "https://login.microsoftonline.com",
+  "https://graph.microsoft.com",
 ];
 
 export interface CspOptions {

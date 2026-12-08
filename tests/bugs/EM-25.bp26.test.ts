@@ -27,7 +27,9 @@ describe("EM-25 (BP-26): Outlook scopes and the single adapter", () => {
   });
 
   it("only src/lib/mail/outlook.ts names graph.microsoft.com, and only src/lib/auth/microsoft.ts names login.microsoftonline.com", () => {
-    const graph = SRC.filter((f) => readFileSync(f, "utf8").includes("graph.microsoft.com")).map(rel);
+    // D596 (D140 test fix): the CSP list in security-headers.ts must name both hosts (D591, the
+    // bp-26-csp and SEC-50 tests), so it is excluded for Graph exactly as it already is for sign-in.
+    const graph = SRC.filter((f) => readFileSync(f, "utf8").includes("graph.microsoft.com")).map(rel).filter((f) => f !== "src/lib/app/security-headers.ts");
     expect(graph).toEqual(["src/lib/mail/outlook.ts"]);
     const login = SRC.filter((f) => readFileSync(f, "utf8").includes("login.microsoftonline.com")).map(rel).filter((f) => f !== "src/lib/app/security-headers.ts");
     expect(login).toEqual(["src/lib/auth/microsoft.ts"]);

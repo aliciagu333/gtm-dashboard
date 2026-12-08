@@ -1,3 +1,6 @@
+// Moved from bp-26-slots.test.ts (tests-first d26e19e), tests verbatim: BP-26 part 2 (D596), needs BP-15 (reply_drafts), BP-09 (approvals) and BP-12b (people.time_zone).
+// Listed in tests/ci-exclusions.json needsProvider. Modules not on main yet load through a path tsc
+// does not follow (top-level await), so typecheck passes before they exist.
 // BP-26 acceptance (tests-first, tests-ahead draft): two proposed slots in a meeting-request draft
 // (F-S5-04 Should, D594): the founder picks 2 times; they are shown and written in the prospect's
 // zone as confirmed on the person (people.time_zone, BP-12b D461); a missing zone shows the founder's
@@ -16,7 +19,7 @@ import path from "node:path";
 import { ROOT } from "../support/helpers";
 import { openMemoryDb, type Db } from "../support/db";
 import { FOUNDER_ZONE, draftBody, idem, liveApprovals, ownerCtx, seedAccount, seedMeetingRequestDraft, wallParts } from "../support/bp26";
-import { proposeSlots, pickSlots } from "@/lib/meetings/slots";
+const { proposeSlots, pickSlots } = (await import(/* @vite-ignore */ "../../src/lib/meetings/" + "slots")) as any;
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -34,7 +37,7 @@ const TEN = /\b10(?::00)?\s?(?:AM|a\.m\.)?(?!\d)/i;
 
 describe("BP-26 proposed slots (F-S5-04)", () => {
   it("two slots across a DST change are both shown at 10:00 in the prospect's zone", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Given a meeting request Then the draft offers 2 slots in the prospect's time zone across a DST change, and says so when the zone is unknown (F-S5-04)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "Slots appear in the prospect's zone across a DST change and say so when the zone is unknown"
     expect(wallParts(FRI_10_LONDON, LONDON).hm).toBe("10:00"); // fixture sanity
     expect(wallParts(MON_10_LONDON, LONDON).hm).toBe("10:00");
     const r = proposeSlots({ slotsMs: [FRI_10_LONDON, MON_10_LONDON], prospectZone: LONDON, founderZone: FOUNDER_ZONE, nowMs: NOW });
@@ -55,7 +58,7 @@ describe("BP-26 proposed slots (F-S5-04)", () => {
   });
 
   it("an unknown zone shows the slots in the founder's zone and says their zone unknown", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "a missing zone shows the slots in the founder's zone with \"their zone unknown\", never guessed from region"
+    // @spec: prompts/BP-26-sending-reply-extras.md "unknown zone shows founder's zone with \"their zone unknown\""
     const founderTen1 = Date.parse("2027-03-23T17:00:00Z"); // Tue 10:00 Los Angeles (PDT)
     const founderTen2 = Date.parse("2027-03-24T17:00:00Z"); // Wed 10:00 Los Angeles
     const r = proposeSlots({ slotsMs: [founderTen1, founderTen2], prospectZone: null, founderZone: FOUNDER_ZONE, nowMs: NOW });
@@ -68,7 +71,7 @@ describe("BP-26 proposed slots (F-S5-04)", () => {
   });
 
   it("exactly 2 times, in the future, inside the prospect's work hours (Mon–Fri 08:00–18:00)", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "inside the prospect's work hours (BP-12b rules)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "DST-safe, inside work hours"
     const base = { prospectZone: LONDON, founderZone: FOUNDER_ZONE, nowMs: NOW };
     const codeOf = (slotsMs: number[]) => {
       const r = proposeSlots({ ...base, slotsMs });
@@ -84,7 +87,7 @@ describe("BP-26 proposed slots (F-S5-04)", () => {
   });
 
   it("Pick 2 times writes both into the draft in the prospect's zone and voids any approval of that draft", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "| SLOTS.pick |"
+    // @spec: prompts/BP-26-sending-reply-extras.md "A proposed-slots edit that changes the draft body voids any approval"
     db = await openMemoryDb();
     const w = await seedAccount(db, { people: [{ region: "uk", timeZone: LONDON }] });
     const { draftId } = await seedMeetingRequestDraft(db, w, { approved: true });
@@ -99,7 +102,7 @@ describe("BP-26 proposed slots (F-S5-04)", () => {
   });
 
   it("a UK person with no confirmed zone is never given London time: the draft says their zone unknown", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Zone unknown: shown with \"their zone unknown\""
+    // @spec: prompts/BP-26-sending-reply-extras.md "unknown zone shows founder's zone with \"their zone unknown\""
     db = await openMemoryDb();
     const w = await seedAccount(db, { people: [{ region: "uk", timeZone: null }] });
     const { draftId } = await seedMeetingRequestDraft(db, w);
@@ -110,7 +113,7 @@ describe("BP-26 proposed slots (F-S5-04)", () => {
   });
 
   it("uses no availability API, host or token: the slots module imports no network or calendar client", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "No availability API, no new host or token."
+    // @spec: prompts/BP-26-sending-reply-extras.md "picked from the founder's own calendar"
     const src = readFileSync(path.join(ROOT, "src", "lib", "meetings", "slots.ts"), "utf8");
     expect(src).not.toMatch(/\bfetch\s*\(|https?:\/\/|googleapis|graph\.microsoft|freeBusy|calendar\/v3/i);
   });

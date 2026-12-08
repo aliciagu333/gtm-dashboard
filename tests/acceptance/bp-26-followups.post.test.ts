@@ -1,3 +1,6 @@
+// Moved from bp-26-followups.test.ts (tests-first d26e19e), tests verbatim: BP-26 part 2 (D596), needs BP-25 (accounts.top_priority_reason) and BP-07/09/11/15/17 tables and seams.
+// Listed in tests/ci-exclusions.json needsProvider. Modules not on main yet load through a path tsc
+// does not follow (top-level await), so typecheck passes before they exist.
 // BP-26 acceptance (tests-first, tests-ahead draft): every reply type gets a sensible next step that
 // respects the prospect: not-now (F-S5-05), out-of-office delegate (F-S5-06), no-show (F-S5-07),
 // referral (F-S5-08) and re-engagement (F-S5-11), on the `tasks` table (D590) with the timing and
@@ -46,13 +49,13 @@ import {
   tasks,
   wallParts,
 } from "../support/bp26";
-import { listAccounts, markNoShow } from "../support/seams-bp26";
-import { NOT_NOW_DAYS, onNotNowReply, setNotNowDate } from "@/lib/followups/not-now";
-import { checkRecontact, recordRecontact } from "@/lib/followups/recontact";
-import { findDelegate, onOutOfOffice, confirmDelegate } from "@/lib/followups/ooo-delegate";
-import { NO_SHOW_SCAN_PERIOD_MS, runNoShowScan } from "@/lib/followups/no-show";
-import { acceptReferral } from "@/lib/followups/referral";
-import { reEngage } from "@/lib/followups/re-engage";
+import { listAccounts, markNoShow } from "../support/seams-bp26.post";
+const { NOT_NOW_DAYS, onNotNowReply, setNotNowDate } = (await import(/* @vite-ignore */ "../../src/lib/followups/" + "not-now")) as any;
+const { checkRecontact, recordRecontact } = (await import(/* @vite-ignore */ "../../src/lib/followups/" + "recontact")) as any;
+const { findDelegate, onOutOfOffice, confirmDelegate } = (await import(/* @vite-ignore */ "../../src/lib/followups/" + "ooo-delegate")) as any;
+const { NO_SHOW_SCAN_PERIOD_MS, runNoShowScan } = (await import(/* @vite-ignore */ "../../src/lib/followups/" + "no-show")) as any;
+const { acceptReferral } = (await import(/* @vite-ignore */ "../../src/lib/followups/" + "referral")) as any;
+const { reEngage } = (await import(/* @vite-ignore */ "../../src/lib/followups/" + "re-engage")) as any;
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -62,7 +65,7 @@ afterEach(async () => {
 
 describe("BP-26 not-now (F-S5-05)", () => {
   it("a not-now reply makes one dated task 30 days out (window 30–45); a re-run makes no second task", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Not-now (F-S5-05): a `tasks` row with a window of 30–45 days (default 30)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Not-now: a task with a 30–45 day window (default 30)"
     expect(NOT_NOW_DAYS).toEqual({ min: 30, max: 45, default: 30 });
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "replied" });
@@ -78,7 +81,7 @@ describe("BP-26 not-now (F-S5-05)", () => {
   });
 
   it("the Owner can move the date inside 30–45 days only", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "| NOTNOW.task |"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Not-now: a task with a 30–45 day window (default 30)"
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "replied" });
     const replyId = await seedReply(db, w, { text: "Ping me later.", intent: "not_now" });
@@ -92,7 +95,7 @@ describe("BP-26 not-now (F-S5-05)", () => {
   });
 
   it("inside the window re-contact is refused; a new funding round a week later allows it once, a second signal in the same window does not", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Given a not-now reply Then re-contact is blocked inside 30–45 days unless a new dated signal fires, and then only once per window (F-S5-05)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "re-contact only on a new dated signal, once per window"
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "replied" });
     await seedSignal(db, w, { publishedAtMs: T0 - 20 * DAY }); // an OLD signal never counts
@@ -114,7 +117,7 @@ describe("BP-26 not-now (F-S5-05)", () => {
   });
 
   it("a suppressed person is never re-contacted, whatever the signal", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Re-contact happens only on a new dated signal and never to a suppressed person."
+    // @spec: prompts/BP-26-sending-reply-extras.md "Re-contact happens only on a new dated signal and never to a suppressed person (GC-C5)."
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "replied" });
     const replyId = await seedReply(db, w, { text: "Not now.", intent: "not_now" });
@@ -130,7 +133,7 @@ describe("BP-26 out-of-office delegate (F-S5-06)", () => {
   const OOO = "I'm out of the office until Monday 14 December with limited access to email. For anything urgent please contact Sam Ortiz at sam.ortiz@brightwell.example.com.";
 
   it("finds the delegate by code; an out-of-office without one names nobody", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "this prompt adds delegate capture as a suggested new contact"
+    // @spec: prompts/BP-26-sending-reply-extras.md "this adds the delegate as a suggestion only, created after the Owner confirms, suppression checked"
     expect(findDelegate(OOO)).toEqual({ name: "Sam Ortiz", email: "sam.ortiz@brightwell.example.com" });
     expect(findDelegate("I'm away until Monday with no access to email.")).toBeNull();
     const src = readFileSync(path.join(ROOT, "src", "lib", "followups", "ooo-delegate.ts"), "utf8");
@@ -138,7 +141,7 @@ describe("BP-26 out-of-office delegate (F-S5-06)", () => {
   });
 
   it("the sequence pauses to the return date and the delegate is suggested, not created and not emailed", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Given an out-of-office with a delegate named Then the sequence pauses to the return date and the delegate is suggested, not created (F-S5-06)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "Out-of-office pauses to the return date and suggests the delegate"
     db = await openMemoryDb();
     const w = await seedAccount(db);
     await seedSteps(db, w, ["sent", "scheduled"]);
@@ -157,7 +160,7 @@ describe("BP-26 out-of-office delegate (F-S5-06)", () => {
   });
 
   it("an out-of-office label without auto-reply headers is a human reply: the account stops, it is not just paused (GC-C2 re-test)", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Guardrail IDs enforced: none (re-tests GC-A3, GC-C2, GC-C5, GC-D3)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "Out-of-office: BP-15 pauses"
     db = await openMemoryDb();
     const w = await seedAccount(db);
     await seedSteps(db, w, ["sent", "scheduled"]);
@@ -167,7 +170,7 @@ describe("BP-26 out-of-office delegate (F-S5-06)", () => {
   });
 
   it("confirming adds the people row with an audit row; a suppressed delegate is refused with the reason and nothing is created", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "| OOO.delegate |"
+    // @spec: prompts/BP-26-sending-reply-extras.md "an out-of-office delegate is suggested, never created without the Owner's confirmation"
     db = await openMemoryDb();
     const w = await seedAccount(db);
     const replyId = await seedReply(db, w, { text: OOO, intent: "out_of_office", auto: true });
@@ -196,7 +199,7 @@ describe("BP-26 no-show (F-S5-07)", () => {
   const PROSPECT_ZONE = "America/New_York";
 
   it("a missed meeting gets a task within 1 hour while the app is open, with a draft of 2 new slots within 48 hours needing approval; a re-run makes no second task", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Given a missed meeting Then a task with 2 new slots within 48 hours appears within 1 hour while the app is open (otherwise at the next open, before any send), as a draft needing approval, and a re-run makes no second task (F-S5-07)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "within 1 hour of the missed start while the app is open, otherwise at next open before any send (JOB-44); re-run makes no second task"
     expect(NO_SHOW_SCAN_PERIOD_MS).toBeLessThanOrEqual(HOUR);
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "meeting", people: [{ timeZone: PROSPECT_ZONE }] });
@@ -216,7 +219,7 @@ describe("BP-26 no-show (F-S5-07)", () => {
   });
 
   it("the 2 offered slots fall within 48 hours, in the prospect's work hours, written in their zone", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "the app creates a task and a draft offering 2 new slots within 48 hours, for approval"
+    // @spec: prompts/BP-26-sending-reply-extras.md "No-show: a task plus a draft offering 2 new slots within 48 hours, for approval"
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "meeting", people: [{ timeZone: PROSPECT_ZONE }] });
     const meetingId = await seedMeeting(db, w, { startsAtMs: T0 - HOUR });
@@ -238,7 +241,7 @@ describe("BP-26 no-show (F-S5-07)", () => {
 
 describe("BP-26 referral (F-S5-08)", () => {
   it("the referred person becomes a top-priority account the same day and appears at the top of Accounts", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Given a referral Then the referred person appears at the top of Accounts the same day, and a suppressed referral creates nothing (F-S5-08)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "a referral tops Accounts the same day"
     db = await openMemoryDb();
     const other = await seedAccount(db, { name: "Already Strong", domain: "strong.example.com", status: "watch" });
     const w = await seedAccount(db, { status: "replied" });
@@ -259,7 +262,7 @@ describe("BP-26 referral (F-S5-08)", () => {
   });
 
   it("permission must have been asked first; without it nothing is created", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Referral (F-S5-08): thank, ask permission, and the referred person becomes a top-priority account the same day"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Referral: thank, ask permission, referred person becomes a top-priority account the same day (`top_priority_reason = referral`)"
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "replied" });
     const replyId = await seedReply(db, w, { text: "Talk to Jo Kim, jo@northwind.example.com.", intent: "referral" });
@@ -270,7 +273,7 @@ describe("BP-26 referral (F-S5-08)", () => {
   });
 
   it("a referred person already suppressed is refused with the reason and nothing is created", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "a referred person already suppressed is refused with the reason and nothing is created"
+    // @spec: prompts/BP-26-sending-reply-extras.md "a suppressed referral is refused with the reason"
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "replied" });
     const replyId = await seedReply(db, w, { text: "Talk to Jo Kim, jo@northwind.example.com.", intent: "referral" });
@@ -288,7 +291,7 @@ describe("BP-26 referral (F-S5-08)", () => {
 
 describe("BP-26 re-engagement (F-S5-11, GC-C5)", () => {
   it("a closed-lost account re-enters watch only with a dated new signal at least 90 days on, with the reason in history and an audit row", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Given a closed-lost account Then it re-enters the queue only with a dated new signal at least 90 days on, never if suppressed (F-S5-11)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "closed-lost re-enters only with a dated signal at least 90 days on, never if suppressed"
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "opportunity" });
     const lostAt = T0 - 120 * DAY;
@@ -310,7 +313,7 @@ describe("BP-26 re-engagement (F-S5-11, GC-C5)", () => {
   });
 
   it("a finished sequence follows the same rule; a suppressed contact is never re-engaged", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Re-engagement (F-S5-11) for closed-lost and finished sequences on a new dated signal only (GC-C5)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Re-engagement: closed-lost or finished sequences, new dated signal only, at least 90 days, never if suppressed"
     db = await openMemoryDb();
     const w = await seedAccount(db);
     await seedSteps(db, w, ["sent", "sent"]);
@@ -324,7 +327,7 @@ describe("BP-26 re-engagement (F-S5-11, GC-C5)", () => {
   });
 
   it("the 30–45 day not-now window and the 90-day rule are separate checks and both must pass", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "the 30–45 day not-now window and the 90-day rule are separate checks and both must pass"
+    // @spec: prompts/BP-26-sending-reply-extras.md "the 30–45 day and 90-day checks are separate and both must pass"
     db = await openMemoryDb();
     const w = await seedAccount(db, { status: "opportunity" });
     const lostAt = T0 - 200 * DAY;

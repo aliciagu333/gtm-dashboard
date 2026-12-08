@@ -39,7 +39,7 @@ function tree(files: Record<string, string>): string {
 
 describe("BP-26 CSP and allowlists (D591, SEC-50 re-test)", () => {
   it("connect-src is the earlier list plus exactly the two Microsoft hosts, no wildcard", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Given the CSP and the CI allowlist Then they contain exactly the two Microsoft hosts added, no wildcard"
+    // @spec: prompts/BP-26-sending-reply-extras.md "CSP and CI allowlist contain exactly the two Microsoft hosts, no wildcard"
     expect([...CONNECT_SRC].sort()).toEqual([...BEFORE, ...MICROSOFT].sort());
     const joined = cspDirectives()["connect-src"].join(" ");
     expect(joined).not.toContain("*");
@@ -47,7 +47,7 @@ describe("BP-26 CSP and allowlists (D591, SEC-50 re-test)", () => {
   });
 
   it("the popup flow needs no frame-src change: frame-src stays none, and Trusted Types stay on", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "the popup flow needs no `frame-src` change"
+    // @spec: prompts/BP-26-sending-reply-extras.md "MSAL.js, authorization code with PKCE, popup"
     const d = cspDirectives();
     expect(d["frame-src"]).toEqual(["'none'"]);
     expect(d["require-trusted-types-for"]).toEqual(["'script'"]);
@@ -55,7 +55,7 @@ describe("BP-26 CSP and allowlists (D591, SEC-50 re-test)", () => {
   });
 
   it("the CI request allowlist accepts the two hosts from the Outlook adapter only, and still refuses other Microsoft hosts", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "The scope lint allows only the Outlook adapter to call those hosts."
+    // @spec: prompts/BP-26-sending-reply-extras.md "the scope lint lets only the Outlook adapter call them"
     const call = (host: string) => `export const go = () => fetch("https://${host}/v1.0/me/sendMail");\n`;
     const okDir = tree({
       "src/lib/mail/outlook.ts": call("graph.microsoft.com"),
@@ -73,7 +73,7 @@ describe("BP-26 CSP and allowlists (D591, SEC-50 re-test)", () => {
   });
 
   it("MSAL is one pinned, approved dependency (CC-07, D127)", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "MSAL is a new dependency: pinned, release-age and allowlist rules apply (CC-07, D127)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "MSAL is a new pinned dependency (release-age and allowlist rules, CC-07, D127)."
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { dependencies: Record<string, string> };
     const v = pkg.dependencies["@azure/msal-browser"];
     expect(v).toMatch(/^\d+\.\d+\.\d+$/);

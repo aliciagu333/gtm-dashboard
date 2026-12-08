@@ -8,7 +8,8 @@ import { scanText } from "./secret-scan.mjs";
 
 const CODE_EXTS = [".ts", ".tsx", ".mts", ".js", ".mjs"];
 
-// Network allowlist (CSP connect-src): self + Anthropic + Google sign-in/APIs + DNS.
+// Network allowlist (CSP connect-src): self + Anthropic + Google sign-in/APIs + DNS, plus the
+// two Microsoft hosts below (D591), each scoped to one file.
 const ALLOWED_HOST = (host) =>
   host === "api.anthropic.com" ||
   host === "dns.google" ||
@@ -18,6 +19,17 @@ const ALLOWED_HOST = (host) =>
   host === "www.googleapis.com" ||
   host === "googleapis.com" ||
   host.endsWith(".googleapis.com");
+
+// D591 (BP-26): the two Microsoft hosts Outlook needs, each callable from ONE file only: Graph
+// from the Outlook adapter, the sign-in host from the Microsoft sign-in module. No wildcard.
+const SCOPED_HOSTS = {
+  "graph.microsoft.com": "src/lib/mail/outlook.ts",
+  "login.microsoftonline.com": "src/lib/auth/microsoft.ts",
+};
+const scopedOk = (host, file) => {
+  const only = SCOPED_HOSTS[host];
+  return !!only && file.replace(/\\/g, "/").endsWith("/" + only);
+};
 
 const ROUTE_EXPORT = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)\b/;
 const USE_SERVER = /["']use server["']/;
@@ -51,7 +63,9 @@ export function scanHosts(paths) {
     const text = read(file);
     for (const m of text.matchAll(CALL)) {
       const host = m[1].toLowerCase();
-      if (!ALLOWED_HOST(host)) {
+      if (SCOPED_HOSTS[host]) {
+        if (!scopedOk(host, file)) violations.push(`${file}:${lineOf(text, m.index)}: ${host} may be called only from ${SCOPED_HOSTS[host]} (D591)`);
+      } else if (!ALLOWED_HOST(host)) {
         violations.push(`${file}:${lineOf(text, m.index)}: network call to off-allowlist host ${host}`);
       }
     }

@@ -159,7 +159,9 @@ export async function seedSignal(db: Db, w: World, o: { kind?: "news" | "hiring"
 
 /** Suppress an address through BP-11's suppress() (CT-1 suppression-write). */
 export async function suppress(db: Db, ws: string, email: string): Promise<void> {
-  const { createSuppressor } = await import("../../src/lib/suppression/suppress");
+  // BP-11's module is not on main yet: a path tsc does not follow (D596).
+  const mod = "../../src/lib/suppression/" + "suppress";
+  const { createSuppressor } = (await import(/* @vite-ignore */ mod)) as { createSuppressor: (db: Db) => { suppress(ws: string, t: { email: string }, reason: string): Promise<void> } };
   await createSuppressor(db).suppress(ws, { email }, "reply_opt_out");
 }
 

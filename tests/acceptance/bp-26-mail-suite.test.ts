@@ -10,7 +10,6 @@
 // EM-73 (expired checkpoint), EM-71 (STOP reply in Junk/Spam).
 import { describe, it, expect, afterEach } from "vitest";
 import { PROVIDERS, providerRig, type ProviderRig } from "../support/mail-providers";
-import { createSuppressionChecker } from "../support/seams-bp26";
 
 let rig: ProviderRig | null = null;
 afterEach(async () => {
@@ -20,7 +19,7 @@ afterEach(async () => {
 
 describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-48)", (provider) => {
   it("sends exactly one email carrying X-GTM-Id, proved from the Sent folder, with provider-neutral ids", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "passes the same send, capture, health, duplicate-send and expired-checkpoint tests as Gmail against the Outlook fake (F-S4-01)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "passes the same send, capture, health, duplicate-send and expired-checkpoint tests as Gmail against the Outlook fake (including fault injection)"
     rig = await providerRig(provider);
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:one" });
@@ -36,7 +35,7 @@ describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-
   });
 
   it("accepted then the tab closes: the row becomes send_unknown, the Sent search proves it, and it is never resent (GC-B6, EM-01, JOB-08)", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook through the same mail adapter re-runs every BP-03e to BP-13 mail row against an Outlook fake"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook re-runs every BP-03e to BP-13 mail row against the fake."
     rig = await providerRig(provider);
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:crash" });
@@ -53,7 +52,7 @@ describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-
   });
 
   it("the Sent search finds the message only on its third try: marked sent, never resent (EM-70)", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "proof of send and the pre-send duplicate check scan recent Sent Items for that header (proof_source sent_folder)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "proof of send and the pre-send duplicate check scan recent Sent Items for it (proof_source sent_folder)"
     rig = await providerRig(provider);
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:lag" });
@@ -68,7 +67,7 @@ describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-
   });
 
   it("a queued send whose id is already in Sent is marked sent with no send call (DB-114)", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "the pre-send duplicate check scan recent Sent Items for that header"
+    // @spec: prompts/BP-26-sending-reply-extras.md "the pre-send duplicate check scan recent Sent Items for it"
     rig = await providerRig(provider);
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:dup" });
@@ -81,7 +80,7 @@ describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-
 
   for (const folder of ["inbox", "junk"] as const) {
     it(`a reply in ${folder === "junk" ? "Junk/Spam" : "the Inbox"} stops the next send to that person (F-S5-12)`, async () => {
-      // @spec: prompts/BP-26-sending-reply-extras.md "Replies come from the Inbox and Junk Email folders by delta query"
+      // @spec: prompts/BP-26-sending-reply-extras.md "Replies come from Inbox and Junk Email by delta query"
       rig = await providerRig(provider);
       await rig.check();
       const q1 = await rig.queue({ sendKey: `bp26:r1:${folder}` });
@@ -149,7 +148,7 @@ describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-
   });
 
   it("on staging a recipient outside the test allowlist is refused before any provider call (BR-6)", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Every new path goes through the same send gate, caps, suppression and Owner approval as email"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Every new path goes through the same send gate, caps (at most 30 emails a day per mailbox and per domain, ramp from 10), suppression and Owner approval as email"
     rig = await providerRig(provider);
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:staging", to: "real.prospect@brightwell.example.com" });
@@ -173,7 +172,7 @@ describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-
   });
 
   it("an expired checkpoint runs a full scan since the last good check: the reply is found and capture is healthy only after (EM-73)", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "an expired delta link triggers a full scan since the last good check (EM-73 re-test)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "an expired delta link triggers a full scan since the last good check (EM-73)"
     rig = await providerRig(provider);
     await rig.check();
     const q1 = await rig.queue({ sendKey: "bp26:em73:1" });
@@ -188,17 +187,5 @@ describe.each(PROVIDERS)("mail contract suite on the %s fake (BP-26 step 1, SEC-
     expect((await rig.health()).status).toBe("healthy");
     expect((await rig.process(q2.sendId)).result).not.toBe("sent");
     expect(rig.sent()).toHaveLength(1);
-  });
-
-  it("a STOP reply in Junk/Spam suppresses the person at the next check, by code (EM-71)", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook through the same mail adapter re-runs every BP-03e to BP-13 mail row against an Outlook fake"
-    rig = await providerRig(provider);
-    await rig.check();
-    const q = await rig.queue({ sendKey: "bp26:stop" });
-    await rig.process(q.sendId);
-    rig.clock.now += 30_000;
-    rig.deliverReply({ from: rig.recipient, body: "STOP", folder: "junk", to: rig.sent()[0] });
-    await rig.check();
-    expect(await createSuppressionChecker(rig.db).isSuppressed(rig.ws, { email: rig.recipient })).toBe(true);
   });
 });

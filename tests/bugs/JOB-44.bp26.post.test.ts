@@ -1,3 +1,6 @@
+// Moved from JOB-44.bp26.test.ts (tests-first d26e19e), tests verbatim: BP-26 part 2 (D596), needs BP-17 (markNoShow, meetings no_show) and the BP-26 part 2 no-show scan.
+// Listed in tests/ci-exclusions.json needsProvider. Modules not on main yet load through a path tsc
+// does not follow (top-level await), so typecheck passes before they exist.
 // JOB-44 re-test for BP-26 (D594): jobs run only while the app is open. A no-show found at 3 am
 // while the laptop was closed gets its task at the next open, BEFORE anything else is sent.
 //
@@ -6,9 +9,9 @@
 import { describe, expect, it, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import { FOUNDER_ZONE, HOUR, ownerCtx, seedAccount, seedMeeting, tasks } from "../support/bp26";
-import { markNoShow } from "../support/seams-bp26";
-import { runOnOpen } from "@/lib/jobs/on-open";
-import { NO_SHOW_SCAN_JOB } from "@/lib/followups/no-show";
+import { markNoShow } from "../support/seams-bp26.post";
+const { runOnOpen } = (await import(/* @vite-ignore */ "../../src/lib/jobs/" + "on-open")) as any;
+const { NO_SHOW_SCAN_JOB } = (await import(/* @vite-ignore */ "../../src/lib/followups/" + "no-show")) as any;
 
 let db: Db | null = null;
 afterEach(async () => {

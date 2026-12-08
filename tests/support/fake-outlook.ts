@@ -285,8 +285,10 @@ export class FakeOutlook {
   }
 
   private folderOf(p: string): OutlookFolder | null {
-    const m = /^\/me\/mailfolders\/(?:\('?)?(inbox|junkemail|sentitems)(?:'?\))?\/messages(?:\/delta)?$/.exec(p);
-    return (m?.[1] as OutlookFolder | undefined) ?? null;
+    // Both Graph spellings: /me/mailFolders/inbox/... and /me/mailFolders('inbox')/... (the form
+    // this fake's own @odata.deltaLink uses).
+    const m = /^\/me\/mailfolders(?:\/(inbox|junkemail|sentitems)|\('(inbox|junkemail|sentitems)'\))\/messages(?:\/delta)?$/.exec(p);
+    return ((m?.[1] ?? m?.[2]) as OutlookFolder | undefined) ?? null;
   }
 
   private list(folder: OutlookFolder, u: URL): GraphResponse {

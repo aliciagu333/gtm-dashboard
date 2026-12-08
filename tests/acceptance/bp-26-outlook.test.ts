@@ -34,13 +34,13 @@ const SIGN_IN_BASICS = ["openid", "profile", "offline_access", "email"];
 
 describe("BP-26 Outlook sign-in (F-S4-01, EM-25 re-test)", () => {
   it("asks for exactly Mail.Send and Mail.Read; never Mail.ReadWrite, drafts or settings", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook requests exactly `Mail.Send` and `Mail.Read` (plus the sign-in basics MSAL adds, which grant no mail access); never `Mail.ReadWrite`, drafts or settings (EM-25 re-test)."
+    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook requests exactly `Mail.Send` and `Mail.Read` (plus sign-in basics MSAL adds); never `Mail.ReadWrite`, drafts or settings (EM-25)."
     expect([...OUTLOOK_SCOPES].sort()).toEqual(["Mail.Read", "Mail.Send"]);
     for (const s of OUTLOOK_SCOPES) expect(s).not.toMatch(/ReadWrite|MailboxSettings|Shared|\.All$/);
   });
 
   it("MSAL uses authority common (work and personal accounts), the popup flow, and a token cache in memory only", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Microsoft sign-in with MSAL.js (authorization code with PKCE, popup flow, authority `common` so work and personal accounts both work, token cache in memory)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "MSAL.js, authorization code with PKCE, popup, authority `common`, token in memory, Mail.Send + Mail.Read"
     expect(MS_AUTHORITY).toBe("https://login.microsoftonline.com/common");
     const cfg = msalConfig("00000000-0000-0000-0000-00000000c1d0");
     expect(cfg.auth.authority).toBe(MS_AUTHORITY);
@@ -50,7 +50,7 @@ describe("BP-26 Outlook sign-in (F-S4-01, EM-25 re-test)", () => {
   });
 
   it("Connect Outlook: popup only, scopes as fixed, a mailbox row with mail_provider outlook, an audit row, and the token stored nowhere", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "| INBOX.outlook |"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook connects with Mail.Send + Mail.Read only, token in memory only"
     db = await openMemoryDb();
     const ws = await wsOf(db);
     const msal = fakeMsal({ address: "Founder@Outlook.example", nowMs: () => T0 });
@@ -71,7 +71,7 @@ describe("BP-26 Outlook sign-in (F-S4-01, EM-25 re-test)", () => {
 
   for (const mode of ["consent_required", "admin_approval"] as const) {
     it(`a tenant that ${mode === "admin_approval" ? "needs admin approval" : "blocks apps"} gets a plain message and the manual path; nothing is written`, async () => {
-      // @spec: prompts/BP-26-sending-reply-extras.md "Tenant blocks apps or needs admin approval: plain message and the manual path offered"
+      // @spec: prompts/BP-26-sending-reply-extras.md "A tenant that blocks apps gives a plain message and the manual path."
       db = await openMemoryDb();
       const ws = await wsOf(db);
       const r = await connectOutlook(db, ownerCtx(ws), { msal: fakeMsal({ mode, nowMs: () => T0 }), idempotencyId: idem("connect"), nowMs: T0 });
@@ -85,7 +85,7 @@ describe("BP-26 Outlook sign-in (F-S4-01, EM-25 re-test)", () => {
   }
 
   it("Disconnect Outlook pauses the mailbox, blocks its queued sends and writes an audit row", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "| INBOX.outlook.off |"
+    // @spec: prompts/BP-26-sending-reply-extras.md ""Disconnect Outlook": mailbox paused, queued sends blocked, audit row; back to the inbox step."
     rig = await outlookRig();
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:off" });
@@ -101,7 +101,7 @@ describe("BP-26 Outlook sign-in (F-S4-01, EM-25 re-test)", () => {
 
 describe("BP-26 Outlook adapter on Graph (D592)", () => {
   it("sends MIME through /me/sendMail on graph.microsoft.com, with X-GTM-Id and at most 5 x- headers", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Graph assigns the Internet Message-ID and accepts only `x-` custom headers (at most 5), so Outlook sends MIME through `sendMail`"
+    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook sends MIME through `sendMail` and every send carries our `X-GTM-Id` (Graph accepts only `x-` headers)"
     expect(GRAPH_API_BASE).toBe("https://graph.microsoft.com/v1.0/");
     rig = await outlookRig();
     await rig.check();
@@ -116,7 +116,7 @@ describe("BP-26 Outlook adapter on Graph (D592)", () => {
   });
 
   it("Exchange rewrites Message-ID: proof still comes from Sent Items by X-GTM-Id, and the reply to the rewritten id is matched", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "whatever Exchange does to Message-ID, every send carries our `X-GTM-Id`"
+    // @spec: prompts/BP-26-sending-reply-extras.md "proof of send and the pre-send duplicate check scan recent Sent Items for it (proof_source sent_folder)"
     rig = await outlookRig();
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:rewrite" });
@@ -135,7 +135,7 @@ describe("BP-26 Outlook adapter on Graph (D592)", () => {
   });
 
   it("never calls anything beyond Mail.Send + Mail.Read: no drafts, no createReply, no PATCH, no settings", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "never `Mail.ReadWrite`, drafts or settings (EM-25 re-test)"
+    // @spec: prompts/BP-26-sending-reply-extras.md "never `Mail.ReadWrite`, drafts or settings (EM-25)"
     rig = await outlookRig();
     await rig.check();
     const q = await rig.queue({ sendKey: "bp26:surface" });
@@ -149,7 +149,7 @@ describe("BP-26 Outlook adapter on Graph (D592)", () => {
   });
 
   it("each check stores Graph's delta links in reply_checks (kind outlook) for Inbox and Junk Email; an expired link is replaced after the full scan", async () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "a `reply_checks` kind `outlook` carrying Graph's delta link"
+    // @spec: prompts/BP-26-sending-reply-extras.md "`reply_checks` kind `outlook` carrying Graph's delta link"
     rig = await outlookRig();
     await rig.check();
     const links = async () =>
@@ -169,7 +169,7 @@ describe("BP-26 Outlook adapter on Graph (D592)", () => {
   });
 
   it("there is no app-closed Reply watcher for Outlook, and the app says so in plain words", () => {
-    // @spec: prompts/BP-26-sending-reply-extras.md "Outlook has no app-closed Reply watcher in v1: the app says so in plain words"
+    // @spec: prompts/BP-26-sending-reply-extras.md "No app-closed Reply watcher on Outlook in v1: the app says so"
     expect(OUTLOOK_NO_WATCHER_NOTE).toMatch(/open/i);
     expect(OUTLOOK_NO_WATCHER_NOTE).not.toMatch(/Graph|delta|API|webhook|subscription/i);
     expect(OUTLOOK_NO_WATCHER_NOTE.split(/\s+/).length).toBeLessThanOrEqual(30);
