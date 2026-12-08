@@ -30,6 +30,7 @@ export function RepliesSection({
   getKey,
   e2e = null,
   onCount,
+  initialOpen = null,
 }: {
   db: Db;
   ws: string;
@@ -39,11 +40,16 @@ export function RepliesSection({
   /** Playwright's reply fixtures (never set in normal use). */
   e2e?: ReplySeedConfig | null;
   onCount?: (n: number) => void;
+  /** A reply to open first (the /replies?id= page, an alert link). */
+  initialOpen?: string | null;
 }) {
   const [cards, setCards] = useState<ReplyCardData[]>([]);
   const [alerts, setAlerts] = useState<ReplyAlert[]>([]);
   const [optOuts, setOptOuts] = useState<HandledOptOut[]>([]);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initialOpen);
+  // The version of each card the Owner is looking at. Another tab's change refreshes the list but
+  // not an open card, so "Approve reply" checks what was shown ("Review again" otherwise, GC-A2).
+  const [shown, setShown] = useState<Record<string, ReplyCardData>>({});
   const [showOptOuts, setShowOptOuts] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -77,11 +83,24 @@ export function RepliesSection({
     ]);
     const list = await replyCards(db);
     setCards(list);
+    setShown((prev) => {
+      const next: Record<string, ReplyCardData> = {};
+      for (const c of list) next[c.replyId] = prev[c.replyId] ?? c;
+      return next;
+    });
     onCount?.(list.length);
     setAlerts(await pendingReplyAlerts(db));
     setOptOuts(await optOutsHandledToday(db, nowMs(), zone));
     setNow(nowMs());
+    return list;
   }, [db, zone, onCount]);
+
+  /** After the Owner's own change (or a "Review again"), the card shows the current version. */
+  const reshow = useCallback(async (replyId: string) => {
+    const list = await refresh();
+    const c = list.find((x) => x.replyId === replyId);
+    if (c) setShown((prev) => ({ ...prev, [replyId]: c }));
+  }, [refresh]);
 
   const process = useCallback(async () => {
     if (running.current) return;
@@ -118,7 +137,8 @@ export function RepliesSection({
     };
   }, [process, refresh]);
 
-  const card = cards.find((c) => c.replyId === open) ?? null;
+  const latest = cards.find((c) => c.replyId === open) ?? null;
+  const card = latest ? (shown[latest.replyId] ?? latest) : null;
   const act = async (fn: () => Promise<{ ok: boolean; message?: string }>, after?: (ok: boolean) => void) => {
     setBusy(true);
     setMessage(null);
@@ -205,7 +225,7 @@ export function RepliesSection({
 
       {card ? (
         <ReplyCard
-          key={`${card.replyId}:${card.contentHash}`}
+          key={card.replyId}
           card={card}
           nowMs={now}
           busy={busy}
@@ -219,13 +239,13 @@ export function RepliesSection({
                 if (r.ok) {
                   setDone(r.data ? `Reply approved. Sends ${r.data.sendsAtLabel}.` : "Reply approved.");
                   nextAfter(card.replyId);
-                }
+                } else await reshow(card.replyId);
                 return r;
               }),
             onSaveDraft: async (body) => {
               const { editReplyDraft } = await import("@/lib/replies/actions");
               const r = await editReplyDraft(db, ctx, { replyId: card.replyId, body });
-              await refresh();
+              await reshow(card.replyId);
               return r.ok;
             },
             onDont: () =>
@@ -236,7 +256,11 @@ export function RepliesSection({
                 }
               }),
             onChangeIntent: (intent: ReplyIntent) =>
-              void act(async () => (await import("@/lib/replies/actions")).changeIntent(db, ctx, { replyId: card.replyId, intent }, await deps())),
+              void act(async () => {
+                const r = await (await import("@/lib/replies/actions")).changeIntent(db, ctx, { replyId: card.replyId, intent }, await deps());
+                await reshow(card.replyId);
+                return r;
+              }),
             onShowThread: async () => (await import("@/lib/replies/cards")).replyThread(db, card.replyId),
           }}
         />

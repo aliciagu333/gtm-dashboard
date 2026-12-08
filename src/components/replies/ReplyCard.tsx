@@ -7,7 +7,7 @@
  * control is the Owner's (D118). The editor never approves: Enter makes a new line, Ctrl or Cmd +
  * Enter saves, and never while an IME is composing (UI-40).
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NameText } from "@/components/ds/NameText";
 import { shouldSubmitOnEnter } from "@/lib/ui/ime";
 import { ageLabel, INTENT_WORDS, type ReplyCardData, type ThreadItem } from "@/lib/replies/cards";
@@ -41,6 +41,10 @@ export function ReplyCard({
   const [thread, setThread] = useState<ThreadItem[] | null>(null);
   const lastCompositionEnd = useRef<number | null>(null);
   const id = `reply-${card.replyId}`;
+  // A regenerated or re-shown draft replaces the editor text unless the Owner is typing.
+  useEffect(() => {
+    if (!editing) setText(card.draft);
+  }, [card.draft, editing]);
 
   const save = async () => {
     if (!handlers.onSaveDraft || text === card.draft || !text.trim()) return;

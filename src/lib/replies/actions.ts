@@ -31,7 +31,7 @@ async function settle<T>(p: Promise<ActionResult<T>>): Promise<ActionResult<T>> 
 }
 
 export const AI_NOTICE =
-  "When this is on, the text of each reply is sent to Claude with your own AI key to sort it and suggest an answer. Opt-outs are still handled by code first. You can turn it off any time.";
+  "When this is on, the full reply text from each person who answers is sent to Claude with your own AI key to sort it and suggest an answer. Opt-outs are still handled by code first. You can turn it off any time.";
 
 export function setAiSorting(db: Db, ctx: ActionContext, input: { on: boolean; noticeSeen: boolean }): Promise<ActionResult<{ on: boolean }>> {
   return runAction(db, ctx, {

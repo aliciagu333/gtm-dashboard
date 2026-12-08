@@ -88,7 +88,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
-export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
+export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "replies" }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -283,7 +283,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         // The key store exists before the page is ready, so "Save and test" never silently
         // no-ops when pressed right after the page shows (D142, D341).
         // Setup needs it too: step 0's shared-facts agent uses the founder's key (BP-05a).
-        if (page === "home" || page === "settings" || page === "setup") {
+        if (page === "home" || page === "settings" || page === "setup" || page === "replies") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
           keyStoreRef.current = keyStore;
@@ -1058,6 +1058,50 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             {showActivity ? <ActivityLog entries={[]} /> : null}
           </main>
           <TabBar role="owner" current="accounts" />
+        </div>
+      </div>
+    );
+  }
+
+  // BP-15: one reply's card (`/replies?id=`), e.g. from an alert; the same section as Today.
+  if (page === "replies") {
+    const replyId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") : null;
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="today"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            <h1>Replies</h1>
+            {ready && dbRef.current && wsIdRef.current ? (
+              <RepliesSection
+                db={dbRef.current}
+                ws={wsIdRef.current}
+                zone={ZONE}
+                getKey={async () => (await keyStoreRef.current?.get()) ?? null}
+                e2e={cfgRef.current}
+                initialOpen={replyId}
+              />
+            ) : (
+              <StatusLine message="Loading your replies…" />
+            )}
+            <p>
+              <a href="/">Back to Today</a>
+            </p>
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="today" />
         </div>
       </div>
     );
