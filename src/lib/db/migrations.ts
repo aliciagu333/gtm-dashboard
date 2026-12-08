@@ -1338,6 +1338,118 @@ end
 $patch$;
 `;
 
+// v55 (BP-17, D523, DATA_MODEL §3d/§4): meeting kits (agent 11), the after-call outcome card and
+// deals. A confirmed outcome needs a next step with its date or a close reason; a re-sync never
+// overwrites a confirmed or founder-edited field (code, outcome.ts). The account guard for
+// meeting -> opportunity / lost (D169, D520) is patched into the live guard function in place.
+const MEETING_KITS_V55 = `
+create table meeting_kits (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete restrict,
+  stage text not null check (stage in ('discovery','demo')),
+  kind text not null check (kind in ('discovery','demo')),
+  company_stage text not null check (company_stage in ('pre_seed','seed','series_a_plus')),
+  kit_version integer not null check (kit_version >= 1),
+  content jsonb not null,
+  partial boolean not null default false,
+  built_at timestamptz not null default now(),
+  unique (meeting_id, kit_version)
+);
+create index meeting_kits_meeting on meeting_kits (workspace_id, meeting_id, kit_version desc);
+
+create table meeting_outcomes (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete restrict,
+  prefill jsonb not null default '{}',
+  notes text,
+  confirmed boolean not null default false,
+  confirmed_by uuid,
+  confirmed_at timestamptz,
+  stage_reached text check (stage_reached is null or stage_reached in ('discovery','demo','evaluation','proposal')),
+  qualification jsonb not null default '{}',
+  qualified boolean not null default false,
+  next_step text,
+  next_step_date date,
+  objections text[] not null default '{}',
+  ladder_rung text check (ladder_rung is null or ladder_rung in ('none','user_call','intro','artifact','design_partner','paid_pilot')),
+  close_reason text check (close_reason is null or close_reason in ('no_budget','no_need','bad_timing','chose_other','no_decision','not_a_fit','other')),
+  amount_est numeric check (amount_est is null or amount_est >= 0),
+  close_date date,
+  edited_fields text[] not null default '{}',
+  edit_history jsonb not null default '[]',
+  kit_version integer,
+  followup_draft text,
+  followup_status text check (followup_status is null or followup_status in ('awaiting_review','approved','dismissed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (meeting_id),
+  check (not confirmed or close_reason is not null or (next_step is not null and btrim(next_step) <> '' and next_step_date is not null))
+);
+
+create table deals (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  meeting_id uuid references meetings(id) on delete restrict,
+  stage text not null check (stage in ('discovery','qualified','evaluation','proposal','won','lost')),
+  amount_est numeric check (amount_est is null or amount_est >= 0),
+  close_date date,
+  close_date_changes integer not null default 0 check (close_date_changes >= 0),
+  lost_reason text,
+  owner_user_id uuid,
+  last_activity_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (stage <> 'lost' or lost_reason is not null)
+);
+create unique index deals_one_open_per_account on deals (account_id) where stage not in ('won','lost');
+create index deals_ws on deals (workspace_id, stage);
+
+alter table meetings add column prep_digest_at timestamptz;
+alter table meetings add column prep_alert_at timestamptz;
+
+create function _bp17_touch() returns trigger language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  return new;
+end $fn$;
+create trigger meeting_outcomes_touch before update on meeting_outcomes for each row execute function _bp17_touch();
+create trigger deals_touch before update on deals for each row execute function _bp17_touch();
+
+-- D169, D520 guard for meeting -> opportunity / lost, patched into the live function in place.
+do $patch$
+declare
+  src text;
+  marker constant text := 'when old.status = ''meeting'' and new.status in (''opportunity'',''lost'') then ''BP-17 (outcome confirmed)''';
+  guard constant text := '  if old.status = ''meeting'' and new.status = ''opportunity'' then
+    if not exists (select 1 from meeting_outcomes o join meetings m on m.id = o.meeting_id
+                    where m.account_id = new.id and o.confirmed and o.qualified) then
+      raise exception ''meeting to opportunity needs a confirmed qualified outcome (D520)'';
+    end if;
+    return new;
+  end if;
+  if old.status = ''meeting'' and new.status = ''lost'' then
+    if new.status_reason is null or not exists (select 1 from meeting_outcomes o join meetings m on m.id = o.meeting_id
+                    where m.account_id = new.id and o.confirmed and o.close_reason is not null) then
+      raise exception ''meeting to lost needs a confirmed outcome with a close reason (D520)'';
+    end if;
+    return new;
+  end if;
+  later := case';
+begin
+  src := pg_get_functiondef('_account_transition_guard'::regproc);
+  if position(marker in src) = 0 then
+    raise exception 'BP-17 guard patch: the waits-for-BP-17 line is missing from _account_transition_guard';
+  end if;
+  src := replace(src, marker, 'when false then null');
+  src := replace(src, '  later := case', guard);
+  execute src;
+end
+$patch$;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1352,4 +1464,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
+  { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
 ];

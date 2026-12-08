@@ -94,6 +94,7 @@ The Batch API halves the cost of non-urgent jobs. Web search costs $10 per 1,000
   | github | github | org_name, repo_name, repo_description, primary_language, release_tag, release_date, topic |
   | web_page | launch, docs, changelog | company_name, product_name, product_category, change_title, change_date, integration_named, pricing_note, customer_named |
   | reply (input kind only, never a source row) | – | asks_to_stop, mentions_date, names_referral_role, says_out_of_office |
+  | meeting_notes (input kind only, never a source row; BP-17, D523) | meeting notes or a pasted transcript | stage_reached, next_step, next_step_date, objection, problem_with_cost, second_stakeholder, budget_range, timeline, commitment |
 
   founder_input and crm_import are trusted founder data and do not go through QX. Unknown fields, extra keys and map objects are rejected (AI-09).
 

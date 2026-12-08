@@ -8,6 +8,7 @@
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
+import { createDealsReader } from "../pipeline/deals";
 import { createMeetingsReader } from "../meetings/read";
 
 let registeredOnce = false;
@@ -31,5 +32,10 @@ export function registerRealProviders(): void {
   provide("meetings-read", {
     between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
     forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
+  });
+  // BP-17: the deals created when an outcome is confirmed as qualified; no database yet = no deals.
+  provide("deals-read", {
+    open: async (ws) => (appDb ? createDealsReader(appDb).open(ws) : []),
+    forAccount: async (ws, accountId) => (appDb ? createDealsReader(appDb).forAccount(ws, accountId) : []),
   });
 }
