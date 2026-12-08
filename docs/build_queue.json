@@ -780,7 +780,7 @@
       "id": "BP-32",
       "title": "Shared workspaces 1 (was BP-21): design spike for multi-person sync through a shared Drive folder, then roles, proposals, Viewer, ownership and hand-off, coaching notes, sharing levels, Owner away and recovery, audit export",
       "prompt": "prompts/BP-32-shared-workspaces-roles.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-31"
       ],
