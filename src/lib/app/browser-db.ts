@@ -11,6 +11,21 @@ import { openDatabase, type Db } from "@/lib/db/open";
 import type { MigrateOptions } from "@/lib/db/migrate";
 import { forceBufferedWasm } from "./buffered-wasm";
 
+/**
+ * PGlite's worker client makes three extra round trips to the database worker around every
+ * query to hand a Blob in or out (COPY ... FROM/TO '/dev/blob'). The app never does that, so a
+ * query's blob steps are no-ops here, and a caller that passes a blob fails loudly instead of
+ * being silently ignored. About a sixth of the messages per query (issue 128, UI-92).
+ */
+function skipBlobRoundTrips(pg: object): void {
+  const lite = pg as { _handleBlob: (blob?: unknown) => Promise<void>; _cleanupBlob: () => Promise<void>; _getWrittenBlob: () => Promise<undefined> };
+  lite._handleBlob = async (blob) => {
+    if (blob) throw new Error("blob transfer is not supported by the shared database worker");
+  };
+  lite._cleanupBlob = async () => {};
+  lite._getWrittenBlob = async () => undefined;
+}
+
 export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: MigrateOptions }): Promise<Db> {
   forceBufferedWasm();
   const dataDir = opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard";
@@ -19,6 +34,7 @@ export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: Migra
   // tab's queries to it, so tabs never hold separate copies (issue 128, DB-107).
   const worker = new Worker("/db/worker.js", { type: "module" });
   const pg = await PGliteWorker.create(worker, { dataDir, id: dataDir });
+  skipBlobRoundTrips(pg);
   return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
 }
 

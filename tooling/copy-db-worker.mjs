@@ -14,5 +14,5 @@ mkdirSync(path.join(dest, "worker"), { recursive: true });
 const keep = (f) => /\.(js|wasm|data)$/.test(f);
 for (const f of readdirSync(dist)) if (keep(f)) copyFileSync(path.join(dist, f), path.join(dest, f));
 copyFileSync(path.join(dist, "worker", "index.js"), path.join(dest, "worker", "index.js"));
-for (const f of ["worker.js", "flush.js"]) copyFileSync(path.join(ROOT, "tooling", "db-worker", f), path.join(dest, f));
+for (const f of ["worker.js", "flush.js", "quiet.js"]) copyFileSync(path.join(ROOT, "tooling", "db-worker", f), path.join(dest, f));
 console.log("copy-db-worker: public/db ready");
