@@ -42,7 +42,7 @@ async function duePeople(tx: Q, ws: string, cutoffMs: number, limit: number): Pr
     keep.push(`exists (select 1 from replies r where r.person_id = p.id and r.received_at >= to_timestamp($2 / 1000.0) ${human})`);
   }
   if (has("meetings", "account_id", "starts_at")) {
-    const viaPeople = has("meetings", "people") ? "or m.people @> jsonb_build_array(p.id::text)" : "";
+    const viaPeople = has("meetings", "people") ? "or p.id = any(m.people)" : "";
     keep.push(`exists (select 1 from meetings m where (m.account_id = p.account_id ${viaPeople}) and m.starts_at >= to_timestamp($2 / 1000.0))`);
   }
   if (has("deals", "account_id", "stage")) {

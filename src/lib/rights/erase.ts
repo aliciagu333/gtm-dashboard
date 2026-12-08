@@ -70,14 +70,14 @@ export async function erasePersonRows(tx: Q, person: PersonRow): Promise<number>
   // Meeting kits for meetings they attended; then drop them from the attendee list.
   if (has("meetings", "people") && has("meeting_kits", "meeting_id")) {
     await run(
-      "delete from meeting_kits where meeting_id in (select id from meetings where people @> jsonb_build_array($1::text))",
+      "delete from meeting_kits where meeting_id in (select id from meetings where $1::uuid = any(people))",
       [id],
     );
   }
   if (has("meetings", "people")) {
     await run(
-      `update meetings set people = coalesce((select jsonb_agg(x) from jsonb_array_elements(people) x where x <> to_jsonb($1::text)), '[]'::jsonb)
-        where people @> jsonb_build_array($1::text)`,
+      `update meetings set people = array_remove(people, $1::uuid)
+        where $1::uuid = any(people)`,
       [id],
     );
   }
