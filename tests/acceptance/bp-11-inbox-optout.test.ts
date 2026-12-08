@@ -41,7 +41,7 @@ const SEND_AS = {
 
 describe("BP-11 inbox step: only the founder's own Gmail or a verified alias (GC-A8, EM-14)", () => {
   it("accepts the signed-in address and a verified alias; refuses any other address with a plain reason", () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "A sending address that is not the signed-in founder's Gmail or a verified alias is refused"
     const base = { signedInEmail: "Founder@Example.com", verifiedAliases: ["hello@example.com"] };
     expect(checkSendingAddress({ ...base, address: "founder@example.com" }).ok).toBe(true);
     expect(checkSendingAddress({ ...base, address: " HELLO@example.com " }).ok).toBe(true);
@@ -56,7 +56,7 @@ describe("BP-11 inbox step: only the founder's own Gmail or a verified alias (GC
   });
 
   it("reads verified aliases from Gmail's sendAs list on www.googleapis.com, keeping only verificationStatus accepted", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "`users.settings.sendAs.list` with `verificationStatus` accepted"
     const seen: Array<{ method: string; path: string }> = [];
     const gmail = new GmailAdapter({
       transport: async (req) => {
@@ -73,7 +73,7 @@ describe("BP-11 inbox step: only the founder's own Gmail or a verified alias (GC
   });
 
   it("setSendingAddress refuses another address and writes nothing; the founder's own address is saved with an audit row", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "A sending address that is not the signed-in founder's Gmail or a verified alias is refused"
     rig = await mailRig();
     const before = await rig.db.query("select * from mailboxes");
     const bad = await setSendingAddress(rig.db, rig.ctx, {
@@ -100,7 +100,7 @@ describe("BP-11 inbox step: only the founder's own Gmail or a verified alias (GC
 
 describe("BP-11 every email carries a working opt-out (GC-D6, EM-43, EM-15)", () => {
   it("the opt-out pieces have the fixed wording: mailto with subject unsubscribe and \"Reply STOP or click unsubscribe\"", () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "`List-Unsubscribe: <mailto:{founder}?subject=unsubscribe>` plus visible \"Reply STOP or click unsubscribe\""
     expect(UNSUBSCRIBE_SUBJECT).toBe("unsubscribe");
     expect(OPT_OUT_LINE).toBe("Reply STOP or click unsubscribe");
     expect(unsubscribeMailto("founder@example.com")).toBe("mailto:founder@example.com?subject=unsubscribe");
@@ -111,7 +111,7 @@ describe("BP-11 every email carries a working opt-out (GC-D6, EM-43, EM-15)", ()
   });
 
   it("an email Gmail receives carries List-Unsubscribe (mailto) and Reply-To equal to From", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "An email built for sending carries a `List-Unsubscribe` mailto header and a visible \"Reply STOP or click unsubscribe\" line"
     rig = await mailRig();
     await runReplyCheck(rig.db, rig.mailboxId, { gmail: rig.gmail, nowMs: rig.clock.now });
     const s = await startSendSession(rig.db, rig.ctx, {
@@ -138,7 +138,7 @@ describe("BP-11 every email carries a working opt-out (GC-D6, EM-43, EM-15)", ()
 
 describe("BP-11 opt-out replies are caught by code at the next reply check (GC-D6, EM-71)", () => {
   it("detectOptOut: the unsubscribe subject, STOP, remove me and unsubscribe words count; ordinary replies do not", () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "recognises the subject and STOP / \"remove me\" / unsubscribe by code (no AI)"
     expect(detectOptOut({ subject: "unsubscribe", body: "" })).toEqual({ optOut: true, by: "subject" });
     expect(detectOptOut({ subject: "Unsubscribe", body: "sent from my phone" })).toEqual({ optOut: true, by: "subject" });
     for (const body of ["STOP", "stop", "Stop.", "Please remove me from your list", "unsubscribe me please", "UNSUBSCRIBE"]) {
@@ -150,7 +150,7 @@ describe("BP-11 opt-out replies are caught by code at the next reply check (GC-D
   });
 
   it("the opt-out detector is code only: it imports nothing from the AI client", () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "suppresses the person by code at the next reply check without AI"
     const src = readFileSync(path.join(ROOT, "src", "lib", "compliance", "optout.ts"), "utf8");
     expect(src).not.toMatch(/from\s+["']@\/lib\/ai\//);
     expect(src).not.toMatch(/anthropic/i);
@@ -162,7 +162,7 @@ describe("BP-11 opt-out replies are caught by code at the next reply check (GC-D
     { label: "a \"remove me\" reply in Inbox", subject: "Re: Hello", body: "Please remove me", folder: "INBOX" as const },
   ]) {
     it(`${c.label} suppresses the person at the next check, cancels their unsent steps and logs an opt-out event`, async () => {
-      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "suppresses the person by code at the next reply check without AI, and later sends are refused"
       rig = await mailRig();
       const o = await seedOutreach(rig.db, { approve: true, people: [{ email: TEST_RECIPIENT }], steps: [{ status: "scheduled" }, { status: "to_paste" }, { status: "pasted" }] });
       await runReplyCheck(rig.db, rig.mailboxId, { gmail: rig.gmail, nowMs: rig.clock.now });
@@ -192,7 +192,7 @@ describe("BP-11 opt-out replies are caught by code at the next reply check (GC-D
   }
 
   it("an ordinary reply is not an opt-out: nobody is suppressed", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "recognises the subject and STOP / \"remove me\" / unsubscribe by code (no AI)"
     rig = await mailRig();
     await seedOutreach(rig.db, { approve: true, people: [{ email: TEST_RECIPIENT }] });
     await runReplyCheck(rig.db, rig.mailboxId, { gmail: rig.gmail, nowMs: rig.clock.now });

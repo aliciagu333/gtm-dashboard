@@ -364,9 +364,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-11"
-      ],
+      "merges_after": [],
       "why": "canSend reads the operator flag, approval hash and legal identity through CT-2",
       "wave": "P6a",
       "beta_ready": true,

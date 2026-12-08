@@ -37,7 +37,7 @@ async function manualWorld(steps: StepSeed[]) {
 
 describe("BP-11 manual path: Copy email (F-S4-01, GC-D7)", () => {
   it("the copied text carries sender identity, postal address, privacy line, opt-out line and the mailto unsubscribe link", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "the first copied email has sender identity, postal address, privacy line, opt-out line and unsubscribe link, with no Google Cloud steps"
     const w = await manualWorld([{ status: "to_paste", subject: "Quick question", body: "Hi Dana, saw your onboarding docs. Worth a call?" }]);
     db = w.db;
     const r = await copyEmail(db, w.ctx, { stepId: w.o.steps[0].id, idempotencyId: idem("copy"), nowMs: T0 });
@@ -58,7 +58,7 @@ describe("BP-11 manual path: Copy email (F-S4-01, GC-D7)", () => {
   });
 
   it("copying moves the step to_paste -> pasted with one audit row; a replay of the same press changes nothing", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "`to_paste` → `pasted` (\"Copy email\")"
     const w = await manualWorld([{ status: "to_paste" }]);
     db = w.db;
     const key = idem("copy");
@@ -71,7 +71,7 @@ describe("BP-11 manual path: Copy email (F-S4-01, GC-D7)", () => {
   });
 
   it("an approved manual step becomes to_paste only once it is due, and Copy is refused before then", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "approved and due → `to_paste`"
     const w = await manualWorld([{ dayOffset: 0 }, { dayOffset: 4 }]);
     db = w.db;
     expect(await refreshManualQueue(db, { ws: w.ctx.ws, nowMs: T0 })).toBe(1);
@@ -102,7 +102,7 @@ describe("BP-11 manual path: Copy email (F-S4-01, GC-D7)", () => {
 
 describe("BP-11 manual path: Mark sent and They replied (F-S4-01)", () => {
   it("Mark sent moves pasted -> marked_sent with its time and an audit row; it is refused before the email was copied", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "\"Mark sent\" shows Sent with its time and an audit row"
     const w = await manualWorld([{ status: "to_paste" }, { status: "to_paste" }]);
     db = w.db;
     const notCopied = await markSent(db, w.ctx, { stepId: w.o.steps[1].id, idempotencyId: idem("sent"), nowMs: T0 });
@@ -118,7 +118,7 @@ describe("BP-11 manual path: Mark sent and They replied (F-S4-01)", () => {
   });
 
   it("They replied stores a manual reply (body kept apart) and cancels the account's unsent steps", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "\"They replied\" with pasted text stores a manual reply and cancels the account's unsent steps"
     const w = await manualWorld([{ status: "to_paste" }, {}, {}]);
     db = w.db;
     await copyEmail(db, w.ctx, { stepId: w.o.steps[0].id, idempotencyId: idem("copy"), nowMs: T0 });
@@ -136,7 +136,7 @@ describe("BP-11 manual path: Mark sent and They replied (F-S4-01)", () => {
   });
 
   it("an empty paste is refused with \"Paste their reply so we can read it\" and nothing changes", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "MANUAL.replied (empty paste: \"Paste their reply so we can read it\")"
     const w = await manualWorld([{ status: "to_paste" }, {}]);
     db = w.db;
     await copyEmail(db, w.ctx, { stepId: w.o.steps[0].id, idempotencyId: idem("copy"), nowMs: T0 });
@@ -148,7 +148,7 @@ describe("BP-11 manual path: Mark sent and They replied (F-S4-01)", () => {
   });
 
   it("choosing \"Copy and send yourself\" stores send mode manual with an audit row", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "\"Copy and send yourself\""
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     expect((await chooseSendMode(db, ctx, { mode: "manual", idempotencyId: idem("mode") })).ok).toBe(true);
@@ -159,7 +159,7 @@ describe("BP-11 manual path: Mark sent and They replied (F-S4-01)", () => {
 
 describe("BP-11 opt-out cancels copied-but-unsent manual emails (GC-D6, GC-J2, D440)", () => {
   it("suppress() cancels scheduled, preflight, to_paste and pasted steps for that person and leaves sent ones alone", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "calls `suppress()`, which cancels scheduled, preflight, to_paste and pasted steps"
     const w = await manualWorld([{ status: "pasted" }, { status: "to_paste" }, { status: "scheduled" }, { status: "preflight" }, { status: "marked_sent" }]);
     db = w.db;
     await createSuppressor(db).suppress(w.ctx.ws, { email: w.o.people[0].email }, "reply_opt_out");

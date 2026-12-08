@@ -24,7 +24,7 @@ async function columnType(d: Db, table: string, column: string): Promise<string 
 
 describe("BP-11 migrations (DATA_MODEL §3c, §3d; D440)", () => {
   it("creates opt_out_events with the DATA_MODEL §3d columns, instants as timestamptz", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Migrations (with upgrade fixtures): `opt_out_events`"
     db = await openMemoryDb();
     expect(await columns(db, "opt_out_events")).toEqual(
       expect.arrayContaining(["id", "workspace_id", "person_id", "source", "received_at", "confirm_due_at", "confirmed_at", "leftover_found"]),
@@ -47,7 +47,7 @@ describe("BP-11 migrations (DATA_MODEL §3c, §3d; D440)", () => {
   });
 
   it("creates sending_domains with a verdict and a plain reason per record, the DKIM selector and signing time", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "`sending_domains` (domain, spf, dkim, dmarc verdicts with plain reason, dkim_selector, signing_confirmed_at, checked_at; D440)"
     db = await openMemoryDb();
     expect(await columns(db, "sending_domains")).toEqual(
       expect.arrayContaining([
@@ -76,7 +76,7 @@ describe("BP-11 migrations (DATA_MODEL §3c, §3d; D440)", () => {
   });
 
   it("people carry region (DATA_MODEL enum), its source, uk_sole_trader and casl_proof_claim_id", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "confirm `people` has region, uk_sole_trader, casl_proof_claim_id"
     db = await openMemoryDb();
     expect(await columns(db, "people")).toEqual(expect.arrayContaining(["region", "region_source", "uk_sole_trader", "casl_proof_claim_id"]));
     const o = await seedOutreach(db);
@@ -96,7 +96,7 @@ describe("BP-11 migrations (DATA_MODEL §3c, §3d; D440)", () => {
   });
 
   it("workspaces record the chosen send mode (gmail or manual), unset until the inbox step", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Inbox step: \"Connect Gmail\" (BP-03e consent) or \"Copy and send yourself\""
     db = await openMemoryDb();
     const ws = await wsOf(db);
     expect((await db.query<{ m: string | null }>("select send_mode as m from workspaces where id = $1", [ws])).rows[0].m).toBeNull();
@@ -105,7 +105,7 @@ describe("BP-11 migrations (DATA_MODEL §3c, §3d; D440)", () => {
   });
 
   it("replies accept source = manual (the \"They replied\" paste)", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "\"They replied\" stores a manual reply"
     db = await openMemoryDb();
     const ws = await wsOf(db);
     await db.raw.query(

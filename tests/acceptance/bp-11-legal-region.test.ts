@@ -33,7 +33,7 @@ const codes = (r: { blocks: Array<{ code: string }> }) => r.blocks.map((b) => b.
 
 describe("BP-11 legal identity (F-S4-08, GC-F2)", () => {
   it("saving the form writes legal_identity with an audit row; the tracker item turns done", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Legal identity form (GC-F2) and a setup tracker"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     expect((await legalIdentityStatus(db, ctx.ws)).complete).toBe(false);
@@ -51,7 +51,7 @@ describe("BP-11 legal identity (F-S4-08, GC-F2)", () => {
     ["privacyUrl", "privacy_url", /privacy/i],
   ] as const) {
     it(`a missing ${key} is refused with a message tied to that field, and nothing is written`, async () => {
-      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "LEGAL.save (missing field message)"
       db = await openMemoryDb();
       const ctx = await ownerCtx(db);
       const cc = await changeCounter(db);
@@ -73,7 +73,7 @@ describe("BP-11 legal identity (F-S4-08, GC-F2)", () => {
   });
 
   it("with no legal identity every send check is blocked and the block links to the fix", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "Missing legal identity blocks anything checked for sending and the tracker links to the fix"
     db = await openMemoryDb();
     const o = await seedOutreach(db, { approve: true });
     const r = await sendReadiness(db, { ws: o.ws, stepId: o.steps[0].id });
@@ -90,7 +90,7 @@ describe("BP-11 legal identity (F-S4-08, GC-F2)", () => {
 
 describe("BP-11 setup tracker (F-S4-08)", () => {
   it("lists domain, authentication, reply capture, voice, ICP, region rules, identity, Claude key and backup, each with a fix link", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "a setup tracker (domain, authentication, reply capture, voice, ICP, region rules, identity, Claude key, backup), each blocker linking to its fix"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const items = await readSetupTracker(db, { ws: ctx.ws, nowMs: T0 });
@@ -102,7 +102,7 @@ describe("BP-11 setup tracker (F-S4-08)", () => {
   });
 
   it("offers the separate-domain warm-up as a 14–28-day task", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "14–28-day warm-up task"
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     const warm = (await readSetupTracker(db, { ws: ctx.ws, nowMs: T0 })).find((i) => i.key === "warmup");
@@ -114,7 +114,7 @@ describe("BP-11 setup tracker (F-S4-08)", () => {
 describe("BP-11 first touch never starts with Re: or Fwd: (GC-F2)", () => {
   for (const subject of ["Re: quick q", "RE: quick q", "Fwd: intro", "FW: intro", "  re:quick"]) {
     it(`a first touch "${subject}" is blocked; a follow-up may thread with Re:`, async () => {
-      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+      // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "A first touch with a subject starting \"Re:\" or \"Fwd:\" is blocked"
       db = await openMemoryDb();
       await seedLegalIdentity(db);
       const o = await seedOutreach(db, { approve: true, steps: [{ subject }, { subject: "Re: quick q" }] });
@@ -133,7 +133,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
   }
 
   it("a US recipient passes with no notice", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "A US recipient passes with no notice"
     const { r } = await readiness({ region: "us" });
     expect(r.ok).toBe(true);
     expect(r.notice).toBeNull();
@@ -141,7 +141,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
   });
 
   it("a Canadian recipient without CASL proof is blocked; with a recorded proof claim it passes", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "A Canadian recipient without CASL proof is blocked"
     const { o, r } = await readiness({ region: "ca" });
     expect(codes(r)).toEqual(["region_ca_no_proof"]);
     const ctx = await ownerCtx(db!);
@@ -151,7 +151,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
   });
 
   it("a UK sole trader without consent is blocked; a UK company contact passes with the UK notice", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "a UK sole trader without consent is blocked"
     const sole = await readiness({ region: "uk", ukSoleTrader: true });
     expect(codes(sole.r)).toEqual(["region_uk_sole_trader"]);
     await db?.close();
@@ -162,7 +162,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
   });
 
   it("Portugal and Germany are both EU: the EU notice and no pixel, exactly the same (every member state)", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "a recipient in Portugal gets the EU notice and no pixel, exactly as Germany"
     const EU = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"];
     for (const c of EU) expect({ c, r: regionForCountry(c) }).toEqual({ c, r: "eu" });
     expect(regionForCountry("GB")).toBe("uk");
@@ -182,7 +182,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
   });
 
   it("an unknown region blocks and asks the Owner \"Where is {name}?\" (US / UK / EU / Canada / Other); the answer is stored with source owner", async () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "an unknown region is blocked and asks \"Where is {name}?\""
     const { o, r } = await readiness({ region: "unknown" });
     expect(codes(r)).toEqual(["region_unknown"]);
     expect(r.blocks[0].message).toBe(regionQuestion("Dana Reyes"));
@@ -208,7 +208,7 @@ describe("BP-11 region gate (F-S4-09, GC-F3, D108)", () => {
 
 describe("BP-11 privacy text and data-use notice (SEC-49)", () => {
   it("both name Anthropic and Google, say what each processes, and say the makers receive nothing", () => {
-    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md
+    // @spec: prompts/BP-11-inbox-manual-optout-domain-legal-region.md "The privacy text and data-use notice name Anthropic and Google and what each processes, and say the makers receive nothing"
     for (const [name, text] of [
       ["privacy", PRIVACY_TEXT],
       ["notice", DATA_USE_NOTICE],
