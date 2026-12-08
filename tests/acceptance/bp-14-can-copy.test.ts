@@ -7,7 +7,7 @@ import { seedLinkedIn, ownerCtx, idem, stepStatus, liActions, T0 } from "../supp
 import { canCopy, type CopyState } from "@/lib/linkedin/can-copy";
 import { linkedinToSend } from "@/lib/linkedin/list";
 import { markCopied } from "@/lib/linkedin/actions";
-import { createSuppressor } from "@/lib/suppression/suppress";
+import { createSuppressor } from "../support/bp14-upstream"; // BP-11 by path until it merges (D494)
 
 let db: Db | null = null;
 afterEach(async () => {

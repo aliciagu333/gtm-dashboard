@@ -9,6 +9,8 @@
  * settings_local and diagnostics. Product tables arrive in their own prompts.
  */
 
+import { LINKEDIN_V46 } from "./sql/linkedin-v46";
+
 export interface Migration {
   version: number;
   name: string;
@@ -1206,4 +1208,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: "0010_setup_profile", sql: SETUP_PROFILE_V10 },
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
+  { version: 46, name: "0046_linkedin_helper", sql: LINKEDIN_V46 },
 ];

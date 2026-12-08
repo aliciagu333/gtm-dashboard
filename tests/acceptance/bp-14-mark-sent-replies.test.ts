@@ -9,7 +9,7 @@ import { seedLinkedIn, ownerCtx, idem, stepStatus, accountStatus, liActions, aud
 import { markCopied, markSent, theyReplied } from "@/lib/linkedin/actions";
 import { linkedinToSend } from "@/lib/linkedin/list";
 import { createSuppressionChecker } from "@/lib/suppression/check";
-import { detectOptOut } from "@/lib/compliance/optout";
+import { detectOptOut } from "../support/bp14-upstream"; // BP-11 by path until it merges (D494)
 
 let db: Db | null = null;
 afterEach(async () => {
