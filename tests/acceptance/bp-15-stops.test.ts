@@ -79,7 +79,7 @@ describe("BP-15 auto-replies pause only with headers (GC-C2)", () => {
     expect(model.requests).toHaveLength(0); // AI is off; the header rule is code
   });
 
-  // @spec: prompts/BP-15-replies.md "OOO pauses only with auto-reply headers until the return date + 2 days, or 7 days without a date (GC-C2)"
+  // @spec: prompts/BP-15-replies.md "Out-of-office pauses only with auto-reply headers until return date + 2 days, or 7 days without a date (GC-C2)"
   it("an auto-reply with no date pauses for 7 days", () => {
     expect(returnDateFrom("I'm on parental leave and not checking email.", T0, ZONE)).toBeNull();
     expect(oooResumeDate({ receivedAtMs: T0, returnDate: null, zone: ZONE })).toBe("2026-12-11");
@@ -170,7 +170,7 @@ describe("BP-15 opt-outs are code, first, always (AI-33, AI-70)", () => {
     expect(model.requests).toHaveLength(0);
   });
 
-  // @spec: prompts/BP-15-replies.md "a model outage"
+  // @spec: prompts/BP-15-replies.md "the code opt-out keyword net and stop rule always run first"
   it("during a model outage (529 on every call) 'please remove me' is still suppressed and nothing is drafted (AI-70)", async () => {
     db = await openMemoryDb();
     const w = await replyWorld(db);

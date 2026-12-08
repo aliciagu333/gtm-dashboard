@@ -235,7 +235,7 @@ export async function replyWorld(db: Db, opts: { domain?: string; status?: strin
     "insert into people (workspace_id, account_id, name, title, email, email_status) values ($1, $2, 'Lee Park', 'Support Operations', $3, 'valid') returning id",
     [ws, accountId, colleagueEmail],
   );
-  const sequenceId = await q1("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'live') returning id", [ws, accountId]);
+  const sequenceId = await q1("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'active') returning id", [ws, accountId]);
   const step = (personId: string, no: number, status: string, scheduledFor: number | null, sentAt: number | null) =>
     q1(
       "insert into sequence_steps (workspace_id, sequence_id, person_id, step_no, day_offset, channel, status, scheduled_for, sent_at, idempotency_key) values ($1, $2, $3, $4, $5, 'email', $6, to_timestamp($7::double precision / 1000), to_timestamp($8::double precision / 1000), $9) returning id",

@@ -87,7 +87,7 @@ describe("BP-15 a rule per intent (F-S5-02)", () => {
     expect(await count(db, "select count(*)::int as n from approvals where subject_type = 'reply'")).toBe(0);
   });
 
-  // @spec: prompts/BP-15-replies.md "meeting requests insert the founder's booking link (set up in BP-16; until then the draft marks \"add your booking link\")"
+  // @spec: prompts/BP-15-replies.md "meeting requests insert the booking link (BP-16; until then \"add your booking link\")"
   it("a meeting request draft carries the booking link, or marks 'add your booking link' when there is none", async () => {
     const withLink = await draftReply(
       { intent: "meeting_request", fields, lastSent, cards: [], bookingUrl: BOOKING_URL },

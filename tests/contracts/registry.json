@@ -791,6 +791,14 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "REPLY.open",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }

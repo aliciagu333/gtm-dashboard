@@ -67,6 +67,12 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-15: replies captured as BP-03e stores them (person, company, text, fake triage intent and draft). */
+  seedReplies?: Array<{ person: string; company: string; email: string; text: string; intent?: string; draft?: string; minutesAgo?: number; auto?: boolean }>;
+  /** BP-15: "Sort replies with AI" already on (through the real action). */
+  aiSorting?: boolean;
+  /** BP-15: our step 1 to the first seeded person, for "Show the thread" (needs BP-07's tables). */
+  seedThread?: boolean;
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

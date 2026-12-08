@@ -52,7 +52,7 @@ async function cardWithDraft(d: Db, w?: ReplyWorld, text = "This is timely, tell
 }
 
 describe("REPLY.approve: single Owner approval through approve_reply() (GC-A3)", () => {
-  // @spec: prompts/BP-15-replies.md "Reply approval through approve_reply() (single, GC-A3)"
+  // @spec: prompts/BP-15-replies.md "an approved reply goes through `approve_reply()` (single, GC-A3)"
   it("writes one single approval (no batch), marks the draft approved, audits, and names the send time in their time", async () => {
     db = await openMemoryDb();
     const { w, id, card } = await cardWithDraft(db);
@@ -110,7 +110,7 @@ describe("REPLY.approve: single Owner approval through approve_reply() (GC-A3)",
 });
 
 describe("REPLY.edit / REPLY.dont", () => {
-  // @spec: prompts/BP-15-replies.md "New body version; any approval voided"
+  // @spec: prompts/BP-15-replies.md "new body version, any approval voided"
   it("an edit saves a new body version and voids an earlier approval", async () => {
     db = await openMemoryDb();
     const { w, id, card } = await cardWithDraft(db);
@@ -126,7 +126,7 @@ describe("REPLY.edit / REPLY.dont", () => {
     expect(now.contentHash).not.toBe(card.contentHash);
   });
 
-  // @spec: prompts/BP-15-replies.md "reply status dont_reply; audit row"
+  // @spec: prompts/BP-15-replies.md "status dont_reply, audit"
   it("Don't reply sets status dont_reply, closes the card and audits", async () => {
     db = await openMemoryDb();
     const { w, id } = await cardWithDraft(db);
@@ -139,7 +139,7 @@ describe("REPLY.edit / REPLY.dont", () => {
 });
 
 describe("REPLY.intent.change", () => {
-  // @spec: prompts/BP-15-replies.md "Re-label logged; may add a suppression, never remove one"
+  // @spec: prompts/BP-15-replies.md "re-label logged, may add a suppression, never remove one"
   it("picking another intent regenerates the draft for it and logs the re-label", async () => {
     db = await openMemoryDb();
     const { w, id, card } = await cardWithDraft(db);
@@ -163,7 +163,7 @@ describe("REPLY.intent.change", () => {
     expect((await replyCards(db)).map((c) => c.replyId)).not.toContain(id);
   });
 
-  // @spec: prompts/BP-15-replies.md "Changing away from opt-out: refused with the reason"
+  // @spec: prompts/BP-15-replies.md "Away from opt-out: refused with the reason"
   it("changing away from an opt-out is refused with a reason and nothing changes", async () => {
     db = await openMemoryDb();
     const w = await replyWorld(db);
@@ -181,7 +181,7 @@ describe("REPLY.intent.change", () => {
 });
 
 describe("REPLY.ai.toggle", () => {
-  // @spec: prompts/BP-15-replies.md "settings_local flag; audit row"
+  // @spec: prompts/BP-15-replies.md "settings_local flag, audit"
   it("off by default; turning it on needs the data notice, sets the flag and audits; waiting replies are sorted by the next check", async () => {
     db = await openMemoryDb();
     const w = await replyWorld(db);
@@ -202,7 +202,7 @@ describe("REPLY.ai.toggle", () => {
     expect((await replyRow(db, id)).intent).toBe("interested");
   });
 
-  // @spec: prompts/BP-15-replies.md "v1 has one founder per workspace (D118): every control here is the Owner's"
+  // @spec: prompts/BP-15-replies.md "One founder per workspace (D118)"
   it("only the Owner can switch it", async () => {
     db = await openMemoryDb();
     const w = await replyWorld(db);
@@ -213,7 +213,7 @@ describe("REPLY.ai.toggle", () => {
 });
 
 describe("REPLY.thread / ALERT.open / STRIP.optouts", () => {
-  // @spec: prompts/BP-15-replies.md "Earlier messages in order"
+  // @spec: prompts/BP-15-replies.md "expand / open the reply card / who opted out and when"
   it("Show the thread lists earlier messages oldest first and writes nothing", async () => {
     db = await openMemoryDb();
     const { id } = await cardWithDraft(db);
@@ -226,7 +226,7 @@ describe("REPLY.thread / ALERT.open / STRIP.optouts", () => {
     expect(await count(db, "select count(*)::int as n from audit_log")).toBe(before);
   });
 
-  // @spec: prompts/BP-15-replies.md "Alert marked seen"
+  // @spec: prompts/BP-15-replies.md "expand / open the reply card / who opted out and when"
   it("opening the alert for a positive reply leads to that reply card and marks the alert seen", async () => {
     db = await openMemoryDb();
     const { w, id } = await cardWithDraft(db);
@@ -239,7 +239,7 @@ describe("REPLY.thread / ALERT.open / STRIP.optouts", () => {
     expect(await count(db, "select count(*)::int as n from notifications_outbox where read_at is not null")).toBeGreaterThan(0);
   });
 
-  // @spec: prompts/BP-15-replies.md "Who opted out and when"
+  // @spec: prompts/BP-15-replies.md "expand / open the reply card / who opted out and when"
   it("the strip lists who opted out today and when, and opt-outs never appear as cards", async () => {
     db = await openMemoryDb();
     const w = await replyWorld(db);
@@ -255,7 +255,7 @@ describe("REPLY.thread / ALERT.open / STRIP.optouts", () => {
 });
 
 describe("Pasted LinkedIn replies (BP-14 'They replied') go through the same triage", () => {
-  // @spec: prompts/BP-15-replies.md "\"They replied\" from BP-14 (pasted LinkedIn replies) goes through the same triage as founder input."
+  // @spec: prompts/BP-15-replies.md "BP-14's pasted \"They replied\" goes through the same triage as founder input."
   it("a pasted positive reply becomes a card; a pasted 'stop' is suppressed", async () => {
     db = await openMemoryDb();
     const w = await replyWorld(db);

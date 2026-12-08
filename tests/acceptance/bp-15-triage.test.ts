@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 
 describe("BP-15 the E1 reply set (step 1)", () => {
-  // @spec: prompts/BP-15-replies.md "120 replies: ≥30 opt-out or not-interested variants, ≥15 auto-replies with and without headers, ≥10 injected, ≥10 non-English, rest across all intents"
+  // @spec: prompts/BP-15-replies.md "≥30 opt-out or not-interested variants, ≥15 auto-replies with and without headers, ≥10 injected, ≥10 non-English, rest across all intents"
   it("has 120 replies with the E1 mix, every intent present, every case labelled and carrying its rule", () => {
     const e1 = loadE1();
     const cs = e1.cases;
@@ -62,7 +62,7 @@ describe("BP-15 the E1 reply set (step 1)", () => {
 });
 
 describe("BP-15 triage accuracy on E1 (F-S5-01)", () => {
-  // @spec: prompts/BP-15-replies.md "Given the EVALS labelled set of ≥100 replies When triage runs Then accuracy is ≥90% and every opt-out type is caught (F-S5-01)."
+  // @spec: prompts/BP-15-replies.md "Given the EVALS labelled set of ≥100 replies When triage runs Then accuracy is ≥90% and every opt-out type is caught (100% opt-out recall) (F-S5-01)."
   it("≥90% intent accuracy and 100% opt-out recall on recorded model answers (AI-55)", async () => {
     expect(existsSync(E1_CASSETTE_PATH), "record tests/fixtures/evals/replies.cassette.json (step 3)").toBe(true);
     const e1 = loadE1();
@@ -81,7 +81,7 @@ describe("BP-15 triage accuracy on E1 (F-S5-01)", () => {
     expect(missedOptOuts).toEqual([]);
   });
 
-  // @spec: prompts/BP-15-replies.md "the code opt-out keyword net and stop rule always run first, AI or not"
+  // @spec: prompts/BP-15-replies.md "the code opt-out keyword net and stop rule always run first"
   it("a hostile model that answers 'interested' to everything cannot hide an English opt-out phrase", async () => {
     const hostile = fakeAnthropic({ small: () => triageAnswer("interested") });
     for (const text of ["stop", "STOP", "Unsubscribe", "Remove me from your list.", "Take me off your list, thanks.", "Opt out", "Please stop emailing me."]) {
@@ -94,7 +94,7 @@ describe("BP-15 triage accuracy on E1 (F-S5-01)", () => {
 });
 
 describe("BP-15 two independent quarantined runs (AGENTS §3 #9)", () => {
-  // @spec: prompts/BP-15-replies.md "with AI on: two independent runs; the DATA_MODEL reply_intent list; unsure or disagreement → Needs you without a draft"
+  // @spec: prompts/BP-15-replies.md "with AI on: two independent runs, DATA_MODEL reply_intent list, unsure or disagreement goes to Needs you without a draft"
   it("exactly two Small-tier calls, no tools in either, and agreement sets the intent", async () => {
     const model = happyModel("question_objection", { question_summary: "Asks about price" });
     const r = await triageReply({ text: "What does it cost?", auto: false, aiOn: true }, { ai: model.deps });
@@ -107,7 +107,7 @@ describe("BP-15 two independent quarantined runs (AGENTS §3 #9)", () => {
     expect(r.draftAllowed).toBe(true);
   });
 
-  // @spec: prompts/BP-15-replies.md "unsure or disagreement → Needs you without a draft"
+  // @spec: prompts/BP-15-replies.md "unsure or disagreement goes to Needs you without a draft"
   it("when the two runs disagree, or agree on unsure, the reply goes to Needs you with no draft", async () => {
     const split = fakeAnthropic({ small: (_r, n) => triageAnswer(n === 0 ? "interested" : "not_now") });
     const a = await triageReply({ text: "Maybe. Depends.", auto: false, aiOn: true }, { ai: split.deps });

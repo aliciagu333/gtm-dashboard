@@ -74,6 +74,9 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
+// BP-15: replies on Today and "Sort replies with AI" in Settings load on demand (UI-92).
+const RepliesSection = dynamic(() => import("./replies/RepliesSection").then((m) => m.RepliesSection), { ssr: false });
+const AiSortingSetting = dynamic(() => import("./replies/AiSortingSetting").then((m) => m.AiSortingSetting), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -96,6 +99,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
   const [ready, setReady] = useState(false);
+  const [replyCount, setReplyCount] = useState(0);
   const [showActivity, setShowActivity] = useState(false);
   const [moved, setMoved] = useState(false);
   const [permanentOrigin, setPermanentOrigin] = useState("");
@@ -975,6 +979,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onRemove={onRemoveKey}
               onHelp={() => setKeyHelp((v) => !v)}
             />
+            {dbRef.current && wsIdRef.current ? <AiSortingSetting db={dbRef.current} ws={wsIdRef.current} /> : null}
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
             <CostPanel
@@ -1241,8 +1246,22 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
-            <p className="empty-status">All clear</p>
-            <p className="wrap">New replies and approvals will appear here.</p>
+            {dbRef.current && wsIdRef.current ? (
+              <RepliesSection
+                db={dbRef.current}
+                ws={wsIdRef.current}
+                zone={ZONE}
+                getKey={async () => (await keyStoreRef.current?.get()) ?? null}
+                e2e={cfgRef.current}
+                onCount={setReplyCount}
+              />
+            ) : null}
+            {replyCount === 0 ? (
+              <>
+                <p className="empty-status">All clear</p>
+                <p className="wrap">New replies and approvals will appear here.</p>
+              </>
+            ) : null}
             <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">
               <a href="/data">Where your data lives</a>
