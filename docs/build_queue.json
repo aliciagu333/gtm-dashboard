@@ -548,7 +548,7 @@
       "id": "BP-19",
       "title": "Event log, stats rule, lessons + thresholds, north star, stage rules",
       "prompt": "prompts/BP-19-learning-loop.md",
-      "status": "in_progress",
+      "status": "todo",
       "depends_on": [
         "BP-18"
       ],
@@ -572,7 +572,7 @@
       "id": "BP-20",
       "title": "LLM judges + eval and red-team suite in CI (eval sets)",
       "prompt": "prompts/BP-20-judges-evals-ci.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-19"
       ],

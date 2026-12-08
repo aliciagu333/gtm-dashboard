@@ -1291,6 +1291,28 @@ end
 $do$;
 `;
 
+// BP-20 (F-S7-10, D553): one row per judge version measured against labels. A judge counts only
+// with kappa >= 0.7 on founder labels for its exact model and prompt; rows from "test-fixture"
+// labels are kept for the record but can never validate a judge. Only the four judges for
+// failure modes code can't check (AI-59: no generic metric).
+const JUDGE_REPORTS_V64 = `
+create table judge_reports (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  judge text not null check (judge in ('voice','stage_stance','creepy','answers_question')),
+  version text not null check (length(btrim(version)) between 1 and 100),
+  model_id text not null check (length(btrim(model_id)) between 1 and 200),
+  prompt_hash text not null check (length(btrim(prompt_hash)) between 1 and 200),
+  label_source text not null check (label_source in ('founder','test-fixture')),
+  n integer not null check (n > 0),
+  tpr numeric not null check (tpr >= 0 and tpr <= 1),
+  tnr numeric not null check (tnr >= 0 and tnr <= 1),
+  kappa numeric not null check (kappa >= -1 and kappa <= 1),
+  created_at timestamptz not null default now()
+);
+create index judge_reports_lookup on judge_reports (workspace_id, judge, model_id, prompt_hash, created_at desc);
+`;
+
 // v52 (BP-16, D512, DATA_MODEL §3d/§4): bookings read from the booking tool's own emails in the
 // founder's Gmail (no webhooks, no server, D118). `booking_emails` keeps one row per Gmail message
 // the capture recognised (or refused); `meetings` holds the meetings, deduped by the .ics UID
@@ -1452,4 +1474,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
   { version: 61, name: "0061_learning", sql: LEARNING_V61 },
   { version: 62, name: "0062_sequence_arms", sql: SEQUENCE_ARMS_V62 },
+  { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
 ];
