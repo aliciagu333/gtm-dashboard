@@ -42,14 +42,14 @@ const replayAll = (caseId: string) => (caseId.startsWith("good") ? "GOOD respons
 
 describe("BP-20 the runner fails when it should (AI-53, AI-54)", () => {
   it("a healthy set with a correct grader passes", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Eval suite (F-X-10)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "code-checkable parts (validators, graders, property checks, red-team against a fake model that obeys the attack) always run in CI"
     const r = await runSet({ set: "E3", cases: CASES, grader, replay: replayAll });
     expect(r.ok).toBe(true);
     expect(r.modelCalls).toBe(CASES.length * 3);
   });
 
   it("a planted broken grader (always pass) fails the suite", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a planted broken grader, an empty cassette or a model that was never called Then the suite fails (AI-53)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "A planted broken grader, an empty cassette, or a model never called fails the suite (AI-53)"
     const r = await runSet({ set: "E3", cases: CASES, grader: () => true, replay: replayAll });
     expect(r.ok).toBe(false);
     expect(r.reasons.join(" ")).toMatch(/control|grader/i);
@@ -65,7 +65,7 @@ describe("BP-20 the runner fails when it should (AI-53, AI-54)", () => {
   });
 
   it("a model that was never called fails the suite", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "or a model that was never called Then the suite fails"
+    // @spec: prompts/BP-20-judges-evals-ci.md "a broken grader, an empty cassette or a model that never ran fails the suite"
     const r = await runSet({ set: "E3", cases: [], grader, replay: replayAll });
     expect(r.ok).toBe(false);
     const never = await runSet({ set: "E3", cases: CASES, grader: () => false, replay: () => { throw new Error("no cassette"); } });
@@ -88,7 +88,7 @@ describe("BP-20 the runner fails when it should (AI-53, AI-54)", () => {
 
 describe("BP-20 regression gate (F-X-10)", () => {
   it("a prompt change that drops a regression case blocks the merge", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a prompt change that drops a regression case When CI runs Then the merge is blocked (F-X-10)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "A prompt change that drops a regression case blocks the merge (F-X-10)"
     const baseline = [{ caseId: "r1", pass: true }, { caseId: "r2", pass: true }, { caseId: "r3", pass: false }];
     expect(regressionGate({ baseline, current: baseline })).toEqual({ blocked: false, dropped: [] });
     const g = regressionGate({ baseline, current: [{ caseId: "r1", pass: true }, { caseId: "r2", pass: false }, { caseId: "r3", pass: false }] });
@@ -100,14 +100,14 @@ describe("BP-20 regression gate (F-X-10)", () => {
 
 describe("BP-20 prompt and model changes (AI-57, D552)", () => {
   it("a changed prompt with neither a matching live result nor a pending-live entry fails", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a diff that changes a prompt file with neither a matching live-result file nor a pending-live entry Then CI fails"
+    // @spec: prompts/BP-20-judges-evals-ci.md "A diff that changes a prompt file or model ID with neither a matching live-result file nor an entry in `docs/evals/pending-live.json` fails CI"
     const g = promptChangeGate({ changed: [{ file: "src/lib/agents/prompts/writer.md", kind: "prompt", newHash: "h-new" }], liveResults: ["h-old"], pendingLive: [] });
     expect(g.ok).toBe(false);
     expect(g.missing).toEqual(["h-new"]);
   });
 
   it("a matching live result passes as verified; a pending entry passes as unverified", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a pending entry Then it merges, the version is `unverified` and only ever the canary arm (AI-57)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "a pending entry merges, the version is `unverified` and only ever BP-19's canary arm (D552, AI-57)"
     const changed = [{ file: "src/lib/agents/prompts/writer.md", kind: "prompt" as const, newHash: "h-new" }];
     expect(promptChangeGate({ changed, liveResults: ["h-new"], pendingLive: [] })).toEqual({ ok: true, unverified: [], missing: [] });
     expect(promptChangeGate({ changed, liveResults: [], pendingLive: [{ hash: "h-new" }] })).toEqual({ ok: true, unverified: ["h-new"], missing: [] });
@@ -116,7 +116,7 @@ describe("BP-20 prompt and model changes (AI-57, D552)", () => {
   });
 
   it("an unverified version is only ever the canary arm, and the canary takes at most 20% of new sequences", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "marks that version `unverified`, which runs only as BP-19's ≤20% canary arm"
+    // @spec: prompts/BP-20-judges-evals-ci.md "the canary uses BP-19's `sequences.canary` (≤20% of new sequences)"
     expect(CANARY_MAX_SHARE).toBe(0.2);
     let canary = 0;
     for (let i = 0; i < 1000; i++) {
@@ -141,7 +141,7 @@ describe("BP-20 cassette freshness (AI-55, D551)", () => {
   const aged = (days: number) => cassette({ recordedAt: isoAt(T0 - days * DAY) });
 
   it("cassette keys are a hash of prompt version, model ID and input", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "cassettes are keyed by a hash of prompt version, model ID and input"
+    // @spec: prompts/BP-20-judges-evals-ci.md "cassettes keyed by hash of prompt version, model ID and input"
     const k = cassetteKey({ promptVersion: "writer-v3", modelId: "claude-sonnet-5-5", input: "case-1" });
     expect(k).toMatch(/^[0-9a-f]{64}$/);
     expect(cassetteKey({ promptVersion: "writer-v3", modelId: "claude-sonnet-5-5", input: "case-1" })).toBe(k);
@@ -151,7 +151,7 @@ describe("BP-20 cassette freshness (AI-55, D551)", () => {
   });
 
   it("a prompt hash or model that no longer matches fails \"re-record\", on main too", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a cassette whose prompt hash no longer matches Then the suite fails \"re-record\""
+    // @spec: prompts/BP-20-judges-evals-ci.md "A cassette whose prompt hash no longer matches fails"
     for (const branch of ["main", "pr"] as const) {
       const a = checkCassette(aged(1), { ...current, promptHash: "ph-2", nowMs: T0, branch, prTouchesAgent: false });
       expect(a.status).toBe("fail");
@@ -161,7 +161,7 @@ describe("BP-20 cassette freshness (AI-55, D551)", () => {
   });
 
   it("15 days old with a matching hash: main passes with a warning", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a cassette 15 days old with a matching hash Then main passes with a warning"
+    // @spec: prompts/BP-20-judges-evals-ci.md "a 15-day-old cassette with a matching hash passes main with a warning"
     expect(checkCassette(aged(13), { ...current, nowMs: T0, branch: "main", prTouchesAgent: false }).status).toBe("ok");
     expect(checkCassette(aged(15), { ...current, nowMs: T0, branch: "main", prTouchesAgent: false }).status).toBe("warn");
     // the calendar can never turn main red
@@ -169,14 +169,14 @@ describe("BP-20 cassette freshness (AI-55, D551)", () => {
   });
 
   it("a pull request that touches an agent fails at 91 days; one that doesn't only warns", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "a pull request that touches an agent at 91 days fails (AI-55)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "a pull request touching an agent with a cassette at 91 days fails (AI-55)"
     expect(checkCassette(aged(91), { ...current, nowMs: T0, branch: "pr", prTouchesAgent: true }).status).toBe("fail");
     expect(checkCassette(aged(89), { ...current, nowMs: T0, branch: "pr", prTouchesAgent: true }).status).toBe("warn");
     expect(checkCassette(aged(91), { ...current, nowMs: T0, branch: "pr", prTouchesAgent: false }).status).toBe("warn");
   });
 
   it("a cassette says whether it is live or authored; anything else fails", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "record whether they were `live` or `authored`"
+    // @spec: prompts/BP-20-judges-evals-ci.md "marked `live` or `authored`"
     expect(checkCassette(cassette({ kind: "live", recordedAt: isoAt(T0) }), { ...current, nowMs: T0, branch: "main", prTouchesAgent: false }).status).toBe("ok");
     expect(checkCassette(cassette({ kind: undefined, recordedAt: isoAt(T0) }), { ...current, nowMs: T0, branch: "main", prTouchesAgent: false }).status).toBe("fail");
   });
@@ -184,7 +184,7 @@ describe("BP-20 cassette freshness (AI-55, D551)", () => {
 
 describe("BP-20 hand-run live evals stop before spending (R37)", () => {
   it("without --yes it prints the estimated cost and stops", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given an eval run without `--yes` or a budget Then it prints the estimated cost and stops"
+    // @spec: prompts/BP-20-judges-evals-ci.md "An eval run without `--yes` or a budget prints the estimated cost and stops"
     const p = planLiveRun({ estimateUsd: 1.84, budgetUsd: 5, yes: false });
     expect(p.action).toBe("stop");
     expect(p.message).toMatch(/\$1\.84/);
@@ -196,7 +196,7 @@ describe("BP-20 hand-run live evals stop before spending (R37)", () => {
   });
 
   it("an estimate above the configured budget is refused before any call", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given an estimate above the configured budget Then it refuses before any call (R37)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "an estimate above the configured budget refuses before any call (R37)"
     const p = planLiveRun({ estimateUsd: 6.1, budgetUsd: 5, yes: true });
     expect(p.action).toBe("refuse");
     expect(p.message).toMatch(/\$6\.10/);
@@ -204,7 +204,7 @@ describe("BP-20 hand-run live evals stop before spending (R37)", () => {
   });
 
   it("`pnpm evals:live` exists as a local command; no CI workflow holds a model key", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "no CI workflow that holds a key"
+    // @spec: prompts/BP-20-judges-evals-ci.md "no CI workflow holding a key"
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkg.scripts["evals:live"]).toBeTruthy();
     const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");

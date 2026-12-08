@@ -3,7 +3,9 @@
  * `sequences.canary` and the LG-5 rollback; this is the evals-side rule only: an unverified
  * version runs only as the canary arm, on at most 20% of new sequences, drawn per new sequence.
  */
-export const CANARY_MAX_SHARE = 0.2;
+import { CANARY_MAX_SHARE } from "../contracts/learning-canary";
+
+export { CANARY_MAX_SHARE };
 
 export type Arm = "canary" | "control";
 

@@ -9,7 +9,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { sha256Hex } from "./hash";
+import { sha256Text } from "./hash";
 import { EVALS_DIR } from "./paths";
 
 export const DAY_MS = 86_400_000;
@@ -31,7 +31,7 @@ export type Cassette = {
 };
 
 export function cassetteKey({ promptVersion, modelId, input }: { promptVersion: string; modelId: string; input: string }): string {
-  return sha256Hex(JSON.stringify([promptVersion, modelId, input]));
+  return sha256Text(JSON.stringify([promptVersion, modelId, input]));
 }
 
 export interface CassetteCheck {

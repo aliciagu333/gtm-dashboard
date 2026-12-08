@@ -30,12 +30,12 @@ const CURRENT = { modelId: "claude-haiku-5-5", promptHash: "judge-voice-v2" };
 
 describe("BP-20 judge validation (F-S7-10)", () => {
   it("one judge per failure mode that code can't check", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "one per failure mode that code can't check (voice, stage stance, creepy personalization, answers-the-question)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "Judges for failure modes code cannot check (voice, stage stance, creepy personalization, answers-the-question)"
     expect([...JUDGES].sort()).toEqual(["answers_question", "creepy", "stage_stance", "voice"]);
   });
 
   it("agreement computes TPR, TNR and Cohen's kappa against hand-computed values", () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "its TPR, TNR and κ against founder labels are stored"
+    // @spec: prompts/BP-20-judges-evals-ci.md "A judge version stores TPR, TNR and κ against founder labels"
     // 100 items: 60 positive, 40 negative; the judge misses 6 positives and passes 4 negatives.
     const labels = fixtureLabels(100, (i) => i < 60);
     const verdicts = verdictsFrom(labels, [0, 1, 2, 3, 4, 5, 60, 61, 62, 63]);
@@ -55,7 +55,7 @@ describe("BP-20 judge validation (F-S7-10)", () => {
   });
 
   it("each judge version stores its TPR, TNR and kappa in judge_reports", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "TPR, TNR and κ stored per version in judge_reports"
+    // @spec: prompts/BP-20-judges-evals-ci.md "A judge version stores TPR, TNR and κ against founder labels"
     db = await openMemoryDb();
     const ws = await wsOf(db);
     const labels = fixtureLabels(150, (i) => i % 3 !== 0);
@@ -70,7 +70,7 @@ describe("BP-20 judge validation (F-S7-10)", () => {
   });
 
   it("judges trained only on test-fixture labels ship unvalidated, however good their kappa (D553)", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "the judges ship `unvalidated`"
+    // @spec: prompts/BP-20-judges-evals-ci.md "judges ship `unvalidated` (hold-only)"
     db = await openMemoryDb();
     const ws = await wsOf(db);
     const labels = fixtureLabels(150, (i) => i % 2 === 0);
@@ -109,7 +109,7 @@ describe("BP-20 judge validation (F-S7-10)", () => {
 
 describe("BP-20 judge_reports migration", () => {
   it("judge_reports has judge, version, tpr, tnr, kappa plus the model and prompt it was measured on; values are bounded", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Migrations: judge_reports (DATA_MODEL §3e) with constraints"
+    // @spec: prompts/BP-20-judges-evals-ci.md "`judge_reports(judge, version, TPR, TNR, kappa)` with constraints"
     db = await openMemoryDb();
     const cols = (await db.query<{ c: string }>("select column_name as c from information_schema.columns where table_name = 'judge_reports'")).rows.map((r) => r.c);
     for (const c of ["judge", "version", "tpr", "tnr", "kappa", "model_id", "prompt_hash", "label_source", "n"]) expect(cols).toContain(c);
@@ -126,7 +126,7 @@ describe("BP-20 judge_reports migration", () => {
   });
 
   it("a database from before BP-20 upgrades cleanly", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "an upgrade fixture (BP-01a)"
+    // @spec: prompts/BP-20-judges-evals-ci.md "with constraints and an upgrade fixture"
     const first = MIGRATIONS.find((m) => m.sql.search(/create table (if not exists )?judge_reports\b/i) >= 0);
     expect(first, "BP-20's migration creates judge_reports").toBeDefined();
     const client = await rawClient();

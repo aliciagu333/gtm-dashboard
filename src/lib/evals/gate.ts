@@ -5,7 +5,7 @@
  *    matching live-result file, or a docs/evals/pending-live.json entry (then it is `unverified`
  *    and runs only as the canary arm).
  */
-import { sha256Hex } from "./hash";
+import { sha256Text } from "./hash";
 
 export interface CaseResult {
   caseId: string;
@@ -37,10 +37,10 @@ export function changedPromptsAndModels(diffFiles: readonly { path: string; befo
   for (const f of diffFiles) {
     const p = f.path.replace(/\\/g, "/");
     if (p.startsWith(PROMPT_DIR) && f.before !== f.after && f.after !== null) {
-      out.push({ file: p, kind: "prompt", newHash: sha256Hex(f.after) });
+      out.push({ file: p, kind: "prompt", newHash: sha256Text(f.after) });
     } else if (p === MODEL_REGISTRY_FILE && f.after !== null) {
       const ids = modelIds(f.after);
-      if (ids.join(",") !== modelIds(f.before).join(",")) out.push({ file: p, kind: "model", newHash: sha256Hex(ids.join("\n")) });
+      if (ids.join(",") !== modelIds(f.before).join(",")) out.push({ file: p, kind: "model", newHash: sha256Text(ids.join("\n")) });
     }
   }
   return out;
