@@ -51,6 +51,7 @@ import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
 import { NotificationsPanel, type NotifPrefsView } from "./settings/NotificationsPanel";
 import { NotificationTogglesPanel } from "./settings/NotificationTogglesPanel";
+import type { EnrichDeps } from "@/lib/enrich/actions";
 import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
 import { RightsPanel } from "./data/RightsPanel";
 import type { RightsApi } from "@/lib/app/rights-view";
@@ -79,6 +80,8 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const DataSourcesPanel = dynamic(() => import("./later/LaterPanels").then((m) => m.DataSourcesPanel), { ssr: false });
+const RecordingSettingPanel = dynamic(() => import("./later/LaterPanels").then((m) => m.RecordingSettingPanel), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
@@ -112,6 +115,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [notif, setNotif] = useState<NotifPrefsView | null>(null);
   const [typePrefs, setTypePrefs] = useState<TypePrefs | null>(null);
   const [purgeLine, setPurgeLine] = useState<string | null>(null);
+  // BP-30: data vendors (none in production) with keys in the local key store, and the Settings section shown alone.
+  const [enrichDeps, setEnrichDeps] = useState<EnrichDeps | null>(null);
+  const [laterSection, setLaterSection] = useState<"data-sources" | "meetings" | null>(null);
   const [wsDeleted, setWsDeleted] = useState(false);
   const [ready, setReady] = useState(false);
   const [showActivity, setShowActivity] = useState(false);
@@ -443,6 +449,13 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             setNotif({ ...p, nextLabel: digestLabel(nextDigestAt(p, nowMs()), p.tz) });
             setTypePrefs(livePause(types, nowMs()));
           }
+        }
+        if (cfg?.seedAccounts) await (await import("@/lib/app/later-e2e")).seedLaterForE2E(db, wsSetup, cfg);
+        if (page === "settings" || page === "accounts") {
+          const [{ appVendors }, { idbBackend }] = await Promise.all([import("@/lib/app/vendors-e2e"), import("@/lib/ai/keystore")]);
+          if (!cancelled) setEnrichDeps({ vendors: appVendors(APP_ENV, !!cfg), keyBackend: idbBackend() });
+          const sec = new URLSearchParams(window.location.search).get("section");
+          if (!cancelled) setLaterSection(sec === "data-sources" || sec === "meetings" ? sec : null);
         }
         setReady(true);
         await refreshChip();
@@ -1145,6 +1158,16 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         <h1>Settings</h1>
         {!ready ? (
           <StatusLine message="Loading your settings…" />
+        ) : laterSection && dbRef.current && wsIdRef.current ? (
+          <>
+            {laterSection === "data-sources" && enrichDeps ? (
+              <DataSourcesPanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} deps={enrichDeps} />
+            ) : null}
+            {laterSection === "meetings" ? <RecordingSettingPanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} /> : null}
+            <p>
+              <a href="/settings">All settings</a>
+            </p>
+          </>
         ) : (
           <>
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
@@ -1164,6 +1187,17 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               </button>
               {showWhere ? <DataLocationList /> : null}
               {purgeLine ? <p className="wrap">{purgeLine}</p> : null}
+            </section>
+            <section aria-labelledby="later-links-h">
+              <h2 id="later-links-h">More data and meetings</h2>
+              <ul className="plain-list">
+                <li>
+                  <a href="/settings?section=data-sources">Data sources</a>
+                </li>
+                <li>
+                  <a href="/settings?section=meetings">Call recordings</a>
+                </li>
+              </ul>
             </section>
             <AiKeyPanel
               keyMasked={keyMasked}
@@ -1252,7 +1286,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                   <StatusLine message="Loading your accounts…" />
                 </>
               ) : (
-                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
+                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} enrich={enrichDeps} />
               )
             ) : (
               <>

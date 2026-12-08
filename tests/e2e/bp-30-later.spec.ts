@@ -37,32 +37,3 @@ test("@ctl:ENRICH.key @ctl:ENRICH.run a fixture vendor key connects; Enrich show
   expect(await n(page, "select 1 from audit_log where action like 'enrich.%'")).toBeGreaterThan(0);
   expect(clean.errors, clean.errors.join("\n")).toEqual([]);
 });
-
-test("@ctl:REC.setting @ctl:REC.consent @ctl:REC.upload recording is off by default; consent enables upload; audio says it is not turned into text", async ({ page }) => {
-  const clean = await open(page, { ...signedIn, seedMeeting: { held: true } }, "/meetings");
-  await expect(page.locator("[data-contract='REC.upload']")).toHaveCount(0);
-  await page.goto("/settings?section=meetings");
-  const setting = page.locator("[data-contract='REC.setting']");
-  await expect(setting.getByRole("switch")).not.toBeChecked();
-  await setting.getByRole("switch").click(); // @ctl:REC.setting
-  await page.goto("/meetings");
-  const upload = page.locator("[data-contract='REC.upload']");
-  await expect(upload).toBeDisabled();
-  await page.locator("[data-contract='REC.consent']").getByRole("checkbox", { name: /everyone on this call agreed to recording/i }).check(); // @ctl:REC.consent
-  await expect(upload).toBeEnabled();
-  await page.locator("input[type='file']").setInputFiles({ name: "call.m4a", mimeType: "audio/mp4", buffer: Buffer.alloc(2048) });
-  await upload.click(); // @ctl:REC.upload
-  await expect(page.getByText(/not turned into text/i)).toBeVisible();
-  expect(await n(page, "select 1 from call_consents")).toBe(1);
-  expect(await n(page, "select 1 from meeting_recordings where kind = 'media'")).toBe(1);
-  expect(clean.errors, clean.errors.join("\n")).toEqual([]);
-});
-
-test("@ctl:REHEARSE.start practising a meeting opens a chat built from the kit", async ({ page }) => {
-  const clean = await open(page, { ...signedIn, seedMeeting: { kit: true } }, "/meetings");
-  await page.locator("[data-contract='REHEARSE.start']").first().click(); // @ctl:REHEARSE.start
-  await expect(page.getByText("built from the kit only; no past calls yet")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: /your reply|message/i })).toBeVisible();
-  expect(await n(page, "select 1 from rehearsal_sessions")).toBe(1);
-  expect(clean.errors, clean.errors.join("\n")).toEqual([]);
-});

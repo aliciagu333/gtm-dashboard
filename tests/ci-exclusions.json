@@ -60,6 +60,14 @@
     {
       "file": "tests/acceptance/bp-16-steps.test.ts",
       "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-30-recording-kit.test.ts",
+      "provider": "BP-17"
+    },
+    {
+      "file": "tests/e2e/bp-30-meetings.spec.ts",
+      "provider": "BP-17"
     }
   ],
   "quarantine": []

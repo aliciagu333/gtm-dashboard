@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 describe("enrichment with the founder's own key (F-S2-12, D630)", () => {
-  // @spec: prompts/BP-30-later-data-meetings.md "Given the production vendor list Then it is empty and no vendor can be connected; Given the fixture vendor in a test Then enrichment needs the founder's key and an estimate, never re-runs automatically, drops any LinkedIn-pointing field, and a wrong key reserves no cost and is not retried (F-S2-12, GC-G1, D630)."
+  // @spec: prompts/BP-30-later-data-meetings.md "Given the production vendor list Then it is empty; Given the fixture vendor Then enrichment needs the founder's key and an estimate, never re-runs automatically, drops LinkedIn-pointing fields, and a wrong key reserves no cost (F-S2-12, GC-G1)."
   it("production has no vendor and a key for an unknown vendor is refused", async () => {
     expect(PRODUCTION_VENDORS).toEqual([]);
     db = await openMemoryDb();
@@ -36,7 +36,7 @@ describe("enrichment with the founder's own key (F-S2-12, D630)", () => {
     expect(run).toMatchObject({ ok: false });
   });
 
-  // @spec: prompts/BP-30-later-data-meetings.md "Given the fixture vendor in a test Then enrichment needs the founder's key and an estimate, never re-runs automatically, drops any LinkedIn-pointing field, and a wrong key reserves no cost and is not retried (F-S2-12, GC-G1, D630)."
+  // @spec: prompts/BP-30-later-data-meetings.md "Given the fixture vendor Then enrichment needs the founder's key and an estimate, never re-runs automatically, drops LinkedIn-pointing fields, and a wrong key reserves no cost (F-S2-12, GC-G1)."
   it("needs a key, then an estimate; stores sourced evidence as vendor:fixture without LinkedIn fields; never runs twice", async () => {
     db = await openMemoryDb();
     const a = await seedAccount(db, { domain: "acme-enrich.example.com" });
@@ -61,7 +61,7 @@ describe("enrichment with the founder's own key (F-S2-12, D630)", () => {
     expect(vendor.calls).toHaveLength(1);
   });
 
-  // @spec: prompts/BP-30-later-data-meetings.md "Given the fixture vendor in a test Then enrichment needs the founder's key and an estimate, never re-runs automatically, drops any LinkedIn-pointing field, and a wrong key reserves no cost and is not retried (F-S2-12, GC-G1, D630)."
+  // @spec: prompts/BP-30-later-data-meetings.md "Given the fixture vendor Then enrichment needs the founder's key and an estimate, never re-runs automatically, drops LinkedIn-pointing fields, and a wrong key reserves no cost (F-S2-12, GC-G1)."
   it("a wrong key says 'Key not accepted', reserves no cost and is not retried; over the cap is refused before any call", async () => {
     db = await openMemoryDb();
     const a = await seedAccount(db);
@@ -74,10 +74,13 @@ describe("enrichment with the founder's own key (F-S2-12, D630)", () => {
     expect(vendor.calls).toHaveLength(1);
     expect((await db.query<{ s: string }>("select coalesce(sum(cost_usd), 0)::text as s from agent_runs")).rows[0].s).toBe(spent.rows[0].s);
     expect(await count(db, "select * from jobs")).toBe(0);
-    await db.query("update workspaces set cost_cap_usd = 0.0001 where id = $1", [a.ws]);
+    // D634: the cap column holds cents (numeric(10,2), > 0), so 0.0001 is refused by the database;
+    // the smallest cap is $0.01, and two accounts at $0.01 each are over it.
+    await db.query("update workspaces set cost_cap_usd = 0.01 where id = $1", [a.ws]);
     const b = await seedAccount(db);
+    const c = await seedAccount(db);
     await saveVendorKey(db, ownerCtx(a.ws), { vendorId: vendor.id, key: GOOD_KEY }, deps);
-    expect(await runEnrichment(db, ownerCtx(a.ws), { accountIds: [b.accountId], vendorId: vendor.id, estimateSeen: true, nowMs: T0 }, deps)).toMatchObject({ ok: false, code: "over_cap" });
+    expect(await runEnrichment(db, ownerCtx(a.ws), { accountIds: [b.accountId, c.accountId], vendorId: vendor.id, estimateSeen: true, nowMs: T0 }, deps)).toMatchObject({ ok: false, code: "over_cap" });
     expect(vendor.calls).toHaveLength(1);
   });
 

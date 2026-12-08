@@ -13,6 +13,7 @@ import type { PgClient } from "../db/client";
 import { writeOnce } from "../db/write";
 import { reevaluateOverdue } from "../jobs/queue";
 import { columnsOf, erasePersonRows, findPerson, personIdentifierHash } from "../rights/erase";
+import { deleteFiles, sweepOrphanFiles, type PrivateFiles } from "../meetings/private-files";
 import { appendDriveErasures, isoOfMs, openKeepStore, readPepper, type KeptErasure } from "../rights/keep-store";
 import { dropOlderBackups } from "../rights/dsr";
 import type { DriveTransport } from "../backup/drive";
@@ -42,7 +43,7 @@ async function duePeople(tx: Q, ws: string, cutoffMs: number, limit: number): Pr
     keep.push(`exists (select 1 from replies r where r.person_id = p.id and r.received_at >= to_timestamp($2 / 1000.0) ${human})`);
   }
   if (has("meetings", "account_id", "starts_at")) {
-    const viaPeople = has("meetings", "people") ? "or m.people @> jsonb_build_array(p.id::text)" : "";
+    const viaPeople = has("meetings", "people") ? "or p.id = any(m.people)" : "";
     keep.push(`exists (select 1 from meetings m where (m.account_id = p.account_id ${viaPeople}) and m.starts_at >= to_timestamp($2 / 1000.0))`);
   }
   if (has("deals", "account_id", "stage")) {
@@ -72,7 +73,8 @@ async function cancelSteps(tx: Q, personIds: string[]): Promise<string[]> {
   return r.rows.map((x) => x.id).sort();
 }
 
-export async function runRetentionPurge(db: Db, a: { ws: string; nowMs: number; zone?: string }): Promise<PurgeResult> {
+export async function runRetentionPurge(db: Db, a: { ws: string; nowMs: number; zone?: string }, deps: { files?: PrivateFiles } = {}): Promise<PurgeResult> {
+  const fileKeys: string[] = [];
   // 1. Overdue work is re-evaluated first, so nothing due fires for a person about to go.
   await reevaluateOverdue(db, { nowMs: a.nowMs, zone: a.zone ?? "UTC" });
   const cutoff = a.nowMs - RETENTION_MS;
@@ -91,7 +93,7 @@ export async function runRetentionPurge(db: Db, a: { ws: string; nowMs: number; 
         const p = await findPerson(tx, id);
         if (!p) continue;
         const hash = await personIdentifierHash(tx, p);
-        await erasePersonRows(tx, p);
+        await erasePersonRows(tx, p, { fileKeys });
         await tx.query(
           "insert into erasure_log (identifier_hash, requested_at, completed_at) values ($1, to_timestamp($2 / 1000.0), to_timestamp($2 / 1000.0)) on conflict (identifier_hash) do nothing",
           [hash, a.nowMs],
@@ -106,6 +108,9 @@ export async function runRetentionPurge(db: Db, a: { ws: string; nowMs: number; 
     removed += r.result.n;
     for (const s of r.result.steps) cancelled.push({ stepId: s, reason: RETENTION_REASON });
   }
+  // Their recordings and transcripts leave the device too (D631).
+  await deleteFiles(deps.files, fileKeys);
+  if (removed > 0) await sweepOrphanFiles(db, deps.files);
   // Only a purge that removed someone is recorded ("Your data" shows it), so a quiet open writes nothing.
   if (removed > 0) await db.writeInfra(`retention.last:${a.ws}:${a.nowMs}:${crypto.randomUUID()}`, (tx) =>
     tx.query(

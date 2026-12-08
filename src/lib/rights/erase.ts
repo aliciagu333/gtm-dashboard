@@ -52,7 +52,7 @@ export async function peopleByIdentifierHash(tx: Q, hashes: Set<string>): Promis
 }
 
 /** Erases one person's rows. Returns how many statements changed something. */
-export async function erasePersonRows(tx: Q, person: PersonRow): Promise<number> {
+export async function erasePersonRows(tx: Q, person: PersonRow, out?: { fileKeys: string[] }): Promise<number> {
   const cols = await columnsOf(tx);
   const has = (t: string, ...c: string[]) => cols.has(t) && c.every((x) => cols.get(t)!.has(x));
   const id = person.id;
@@ -63,6 +63,19 @@ export async function erasePersonRows(tx: Q, person: PersonRow): Promise<number>
     if ((r as { affectedRows?: number }).affectedRows) changed++;
   };
 
+  // BP-30 (D631, D632): recordings, consents and rehearsals of their meetings. The private files
+  // are named in `out` for the caller to delete after the commit; any left behind are swept.
+  if (has("meeting_recordings", "file_key") && has("meetings", "person_id", "people")) {
+    // Their meetings: named as the person or an attendee, or at their account with no one named.
+    const mine = `select id from meetings where person_id = $1 or $1::uuid = any(people)
+      or (person_id is null and cardinality(people) = 0 and account_id = (select account_id from people where id = $1))`;
+    const keys = await tx.query<{ k: string }>(`select file_key as k from meeting_recordings where meeting_id in (${mine})`, [id]);
+    out?.fileKeys.push(...keys.rows.map((r) => r.k));
+    await run(`delete from meeting_recordings where meeting_id in (${mine})`, [id]);
+    await run(`delete from call_consents where meeting_id in (${mine})`, [id]);
+    if (has("rehearsal_sessions", "meeting_id")) await run(`delete from rehearsal_sessions where meeting_id in (${mine})`, [id]);
+  }
+
   // Claims and evidence that name the person (claims carry the domain as subject, so match by name).
   if (name && has("evidence_claims", "claim_text", "quote")) {
     await run("delete from evidence_claims where claim_text ilike $1 or quote ilike $1", [`%${name}%`]);
@@ -70,14 +83,14 @@ export async function erasePersonRows(tx: Q, person: PersonRow): Promise<number>
   // Meeting kits for meetings they attended; then drop them from the attendee list.
   if (has("meetings", "people") && has("meeting_kits", "meeting_id")) {
     await run(
-      "delete from meeting_kits where meeting_id in (select id from meetings where people @> jsonb_build_array($1::text))",
+      "delete from meeting_kits where meeting_id in (select id from meetings where $1::uuid = any(people))",
       [id],
     );
   }
   if (has("meetings", "people")) {
     await run(
-      `update meetings set people = coalesce((select jsonb_agg(x) from jsonb_array_elements(people) x where x <> to_jsonb($1::text)), '[]'::jsonb)
-        where people @> jsonb_build_array($1::text)`,
+      // meetings.people is uuid[] (BP-16); the attendee leaves the list, the meeting stays.
+      "update meetings set people = array_remove(people, $1::uuid) where $1::uuid = any(people)",
       [id],
     );
   }

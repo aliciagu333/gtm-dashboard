@@ -11,6 +11,7 @@
  */
 import type { KvBackend } from "../ai/keystore";
 import type { DriveTransport } from "../backup/drive";
+import type { PrivateFiles } from "../meetings/private-files";
 import type { Db } from "../db/open";
 import { recentSignIn, NEEDS_SIGN_IN_MESSAGE, type SignInMoment } from "../auth/step-up";
 import { nowMs } from "../clock";
@@ -35,6 +36,8 @@ export interface DeleteWorkspaceDeps {
   keep: KvBackend;
   closeOtherTabs(): Promise<void>;
   dropDatabase(): Promise<void>;
+  /** BP-30 (D631): this device's private recording files, removed before the database goes. */
+  files?: PrivateFiles;
   signOut(): Promise<void>;
   nowMs?: number;
 }
@@ -107,6 +110,7 @@ async function run(d: DeleteWorkspaceDeps): Promise<DeleteResult> {
   }
   // 5. The other tab, then the database last; 6. sign-out, then the marker.
   await d.closeOtherTabs();
+  if (d.files) for (const name of await d.files.list()) await d.files.del(name);
   await d.dropDatabase();
   await d.signOut();
   await keep.setDeleting(null);
