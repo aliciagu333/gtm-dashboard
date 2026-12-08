@@ -25,6 +25,7 @@ import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
 // BP-19: loaded on demand so lessons stay out of the Accounts first-load bundle (UI-92).
 const LessonsList = dynamic(() => import("@/components/learning/LessonsPanel").then((m) => m.LessonsList), { ssr: false });
+const LearningExtras = dynamic(() => import("@/components/learning/LearningExtras").then((m) => m.LearningExtras), { ssr: false });
 const Suggestions = dynamic(() => import("@/components/learning/LessonsPanel").then((m) => m.Suggestions), { ssr: false });
 import type { LessonsView } from "@/lib/app/learning-view";
 
@@ -256,11 +257,11 @@ export function AccountsScreen({
 
       <div id="accounts-panel" role={tabbed ? "tabpanel" : undefined} aria-labelledby={tabbed && selectedTab ? `tab-${selectedTab}` : undefined}>
         {lessons ? (
-          learning ? (
-            <LessonsList view={learning} />
-          ) : (
-            <p className="wrap">Lessons appear after your first replies</p>
-          )
+          <>
+            {learning ? <LessonsList view={learning} /> : <p className="wrap">Lessons appear after your first replies</p>}
+            {/* BP-28: suggestions, What changed and variant detail. */}
+            <LearningExtras db={db} ctx={ctx} nowMs={nowMs} />
+          </>
         ) : board ? (
           <>
             {current ? (

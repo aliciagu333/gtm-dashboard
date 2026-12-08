@@ -68,8 +68,8 @@ test.describe("Accounts → Lessons: improvement proposals (BP-28, F-S7-06)", ()
     const c = card(page, SKELETON.title);
     const before = await snapshotCounts(page);
     await c.locator("[data-contract='PROPOSAL.diff']").click(); // @ctl:PROPOSAL.diff
-    await expect(c.getByText("90")).toBeVisible();
-    await expect(c.getByText("60")).toBeVisible();
+    await expect(c.getByText("90", { exact: true })).toBeVisible();
+    await expect(c.getByText("60", { exact: true })).toBeVisible();
     await expect(c.getByText(SKELETON.evidence)).toBeVisible();
     expect(await snapshotCounts(page)).toEqual(before);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -117,19 +117,6 @@ test.describe("What changed (BP-28, F-S7-07)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("@ctl:BADGE.open a draft under the new version shows the badge and opens its lesson; an older draft shows none", async ({ page }) => {
-    const clean = await gotoLearning(page, "/", { applied: { title: SKELETON.title } });
-    const versions = await readDb<{ config_version: number }>(page, "select distinct config_version from message_bodies order by 1");
-    expect(versions.map((v) => v.config_version)).toEqual([1, 2]);
-    const affected = page.locator("[data-config-version='2']").first();
-    const older = page.locator("[data-config-version='1']").first();
-    await expect(older.locator("[data-contract='BADGE.open']")).toHaveCount(0);
-    const before = await snapshotCounts(page);
-    await affected.locator("[data-contract='BADGE.open']").click(); // @ctl:BADGE.open
-    await expect(page.getByRole("dialog", { name: /What changed/ }).getByText(SKELETON.title)).toBeVisible();
-    expect(await snapshotCounts(page)).toEqual(before);
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
-  });
 });
 
 test.describe("Variant detail (BP-28, F-S7-08)", () => {

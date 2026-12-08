@@ -180,9 +180,14 @@ export async function wsOf(db: Db): Promise<string> {
 
 /** BP-04b's versioned agent config row (unique (workspace_id, stage, version)). */
 export async function seedAgentConfig(db: Db, ws: string, opts: { stage?: string; version?: number } = {}) {
+  // D616: agent_configs.rubric_id is required (BP-04b), so the seed reuses or makes the stage's rubric.
+  const stage = opts.stage ?? "seed";
+  const rubric =
+    (await db.query<{ id: string }>("select id from icp_rubrics where workspace_id = $1 and stage = $2 order by created_at limit 1", [ws, stage])).rows[0]?.id ??
+    (await db.query<{ id: string }>("insert into icp_rubrics (workspace_id, stage) values ($1, $2) returning id", [ws, stage])).rows[0].id;
   const r = await db.query<{ id: string }>(
-    "insert into agent_configs (workspace_id, stage, version, skeletons, query_templates) values ($1, $2, $3, $4::jsonb, $5::jsonb) returning id",
-    [ws, opts.stage ?? "seed", opts.version ?? 1, JSON.stringify({ A: { first_email_words: 90 } }), JSON.stringify({ hiring: "\"{company}\" careers support" })],
+    "insert into agent_configs (workspace_id, stage, version, rubric_id, skeletons, query_templates) values ($1, $2, $3, $4, $5::jsonb, $6::jsonb) returning id",
+    [ws, stage, opts.version ?? 1, rubric, JSON.stringify({ A: { first_email_words: 90 } }), JSON.stringify({ hiring: "\"{company}\" careers support" })],
   );
   return { configId: r.rows[0].id, version: opts.version ?? 1 };
 }
@@ -213,7 +218,8 @@ export async function insertProposal(
 
 /**
  * Variant outcomes for the stats rung (BP-06 events + BP-05a accounts). `trials` accounts contacted
- * on the variant (the unit, LEARNING §1), `positives` of them with a positive human reply. A builder
+ * on the variant (the unit, LEARNING §1), `positives` of them with a positive human reply. Accounts
+ * start in `universe` (BP-05a guard, D616); the approve event is what counts them as contacted. A builder
  * writes whatever BP-19 counts as a trial and a success; the numbers the tests compare stay the same.
  */
 export async function seedVariantOutcomes(
@@ -223,7 +229,7 @@ export async function seedVariantOutcomes(
 ) {
   for (let i = 0; i < o.trials; i++) {
     const acc = (
-      await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, status) values ($1, $2, 'contacted') returning id", [
+      await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name) values ($1, $2, $2) returning id", [
         ws,
         `${o.variantId.toLowerCase()}-${o.segmentId}-${i}.example.com`,
       ])

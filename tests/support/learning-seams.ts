@@ -17,16 +17,27 @@
 //   posteriorSummary({ trials, events }) -> { n, events, mean, low90, high90, display: "too_early" | "counts_range" | "percent_range" }
 //   lastWeekDigest(db, ws, { nowMs }) -> { variants: Array<{ variantId, segment, n, events, mean, low90, high90 }> }
 // BP-20's regression runner is injected as `deps.regression` (shape in tests/support/learning.ts).
+// Pointed at the real exports (D616): BP-19's canary works per bucket and per lesson, so BP-28
+// ties a proposal to it in src/lib/proposals/canary-link.ts (BP-19 bucket `config:<key>`); BP-19
+// has no digest function by that name, so the digest rows come from BP-28's variantDigest, which
+// uses BP-19's posteriorSummary. BP-19's display tiers range/percent read counts_range/percent_range here.
+import { posteriorSummary as bp19Summary } from "@/lib/learning/stats";
+export { CANARY_MAX_SHARE } from "@/lib/learning/canary";
 export {
-  CANARY_MAX_SHARE,
-  canaryStatus,
-  checkRollback,
-  keepChange,
-  undoChange,
-  versionForNewSequence,
-} from "@/lib/learning/canary";
-export { posteriorSummary } from "@/lib/learning/stats";
-export { lastWeekDigest } from "@/lib/learning/digest";
+  configCanaryStatus as canaryStatus,
+  proposalRollbackCheck as checkRollback,
+  keepProposalChange as keepChange,
+  undoProposalChange as undoChange,
+  configVersionForNewSequence as versionForNewSequence,
+} from "@/lib/proposals/canary-link";
+import { variantDigest } from "@/lib/learning/variant-detail";
+/** The digest rows; typed loosely as the tests-first draft read them (`row[k]` after a find). */
+export const lastWeekDigest = variantDigest as (...a: Parameters<typeof variantDigest>) => Promise<{ variants: any[] }>;
+const TIER = { too_early: "too_early", range: "counts_range", percent: "percent_range" } as const;
+export function posteriorSummary(input: { trials: number; events: number }) {
+  const s = bp19Summary(input);
+  return { ...s, display: TIER[s.display.tier] };
+}
 
 /** Where BP-19's canary lives: BP-28's proposal code must import it (CC-09 static check). */
 export const CANARY_MODULE = "@/lib/learning/canary";

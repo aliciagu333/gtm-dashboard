@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { gotoApp, waitForStorage, type CleanPage, type E2EConfig } from "./_support";
+import { dbQuery, gotoApp, waitForStorage, type CleanPage, type E2EConfig } from "./_support";
 
 // BP-28 e2e helpers (tests-ahead draft). The app seeds this state into the browser database only
 // when Playwright set window.__GTM_E2E__ (never in production): the builder adds `seedBp28` next to
@@ -35,18 +35,17 @@ export interface LearningConfig extends E2EConfig {
 export const signedIn = { signin: "success" as const, autoSignedIn: true, email: "founder@example.com", name: "Avery Founder" };
 
 export async function gotoLearning(page: Page, path: string, seedBp28: Bp28Seed): Promise<CleanPage> {
-  const clean = await gotoApp(page, path, { ...signedIn, seedBp28 } as E2EConfig);
+  // D616: the Lessons tab shows once there are two customer types, so the seed is BP-05b's
+  // three-segment Accounts fixture on a complete seed-stage setup.
+  const cfg = { ...signedIn, setup: "complete", stage: "seed", accounts: "three_segments", seedBp28 } as unknown as E2EConfig;
+  const clean = await gotoApp(page, path, cfg);
   await waitForStorage(page);
   return clean;
 }
 
-/** Read the browser database (the SELECT-only e2e hook BP-03e adds; same hook as its dbQuery). */
+/** Read the browser database (BP-03e's SELECT-only e2e hook, dbQuery). */
 export async function readDb<T = Record<string, unknown>>(page: Page, sql: string, params: unknown[] = []): Promise<T[]> {
-  await page.waitForFunction(() => typeof (window as unknown as { __GTM_E2E_QUERY__?: unknown }).__GTM_E2E_QUERY__ === "function", null, { timeout: 15000 });
-  return page.evaluate(
-    ([q, p]) => (window as unknown as { __GTM_E2E_QUERY__: (s: string, p: unknown[]) => Promise<unknown[]> }).__GTM_E2E_QUERY__(q as string, p as unknown[]),
-    [sql, params] as const,
-  ) as Promise<T[]>;
+  return dbQuery<T>(page, sql, params);
 }
 
 export async function n(page: Page, sql: string): Promise<number> {

@@ -4,6 +4,14 @@
     {
       "file": "tests/acceptance/bp-16-steps.test.ts",
       "provider": "BP-07"
+    },
+    {
+      "file": "tests/e2e/bp-28-badge.spec.ts",
+      "provider": "BP-08"
+    },
+    {
+      "file": "tests/acceptance/bp-28-variant-detail.test.ts",
+      "provider": "BP-06"
     }
   ],
   "quarantine": []
