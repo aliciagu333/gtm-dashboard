@@ -60,7 +60,8 @@ test.describe("Ask the kit (F-S6-12)", () => {
     const runs0 = await n(page, "select 1 from agent_runs");
     await page.getByRole("textbox", { name: /ask the kit/i }).fill("How big is their support team?");
     await page.locator("[data-contract='KIT.ask']").click();
-    await expect(page.getByRole("alert")).toContainText(/cost cap|daily (spending )?(cap|limit)/i);
+    // Scoped to <main>: Next.js always renders an empty role="alert" route announcer (D606).
+    await expect(page.locator("main").getByRole("alert")).toContainText(/cost cap|daily (spending )?(cap|limit)/i);
     expect(await n(page, "select 1 from agent_runs")).toBe(runs0);
   });
 });
@@ -105,7 +106,8 @@ test.describe("Stage artifacts (F-S6-11)", () => {
     const universe0 = await n(page, "select 1 from accounts where status = 'universe'");
     await page.locator("[data-contract='LOOKALIKE.send']").click();
     await page.getByRole("dialog", { name: /estimate/i }).getByRole("button", { name: /start|confirm/i }).click();
-    await expect(page.getByRole("alert")).toContainText(/cost cap|daily (spending )?(cap|limit)/i);
+    // Scoped to <main>: Next.js always renders an empty role="alert" route announcer (D606).
+    await expect(page.locator("main").getByRole("alert")).toContainText(/cost cap|daily (spending )?(cap|limit)/i);
     expect(await n(page, "select 1 from accounts where status = 'universe'")).toBe(universe0);
   });
 });
