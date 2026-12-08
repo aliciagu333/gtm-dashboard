@@ -19,8 +19,9 @@ import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
-import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
+import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
 import { registerRealProviders, setRealProvidersDb, setRealSendGateDeps } from "@/lib/contracts/providers-real";
+import { LaunchNotes, type LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
@@ -117,6 +118,8 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
   const [adminGuide, setAdminGuide] = useState(false);
   const [chip, setChip] = useState<ChipStatus | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // BP-13b: what the app found when it opened (restore, post-restore hold, backup problem, Google paused).
+  const [launchNotes, setLaunchNotes] = useState<LaunchNotesView | null>(null);
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
   const [ready, setReady] = useState(false);
@@ -230,6 +233,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
     setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
+    if (cfg?.drill) applyDrillClock();
     sharedRef.current = new SharedToken(browserTokenChannel());
 
     // DB-115: browser data belongs to one exact address. The e2e sets forceMove to exercise
@@ -284,7 +288,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
             import("@/lib/backup/drive-transport"),
             import("@/lib/backup/manager"),
           ]);
-        const db = await initBrowserDb({ e2e: !!cfg });
+        let db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
         dbRef.current = db;
         setRealProvidersDb(db);
@@ -295,9 +299,74 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           domainMod.writeMirror(restriction);
           if (!cancelled) setSigninDomain(restriction);
         }
-        const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
-        const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
+        // BP-13b drills: fakes of Drive and Gmail that outlive a purged browser (test-only, never in production).
+        const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
+        const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
+        if (drillMod && cfg?.drillNewestBackupFromDevice) await drillMod.stageOlderBackupFrom(cfg.drillNewestBackupFromDevice);
+        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
+        const store = new DriveBackupStore({
+          transport,
+          getToken: () => (fakes?.googleDisabled() ? null : tokenRef.current),
+          nowMs,
+        });
+        // BP-13b launch (D482): restore from Drive when this browser is empty, the post-restore
+        // hold, an interrupted backup, Google pausing our client. Runs before anything reads data.
+        if (tokenRef.current) {
+          const lv = await import("@/lib/app/launch-view");
+          const { GmailAdapter, gmailFetchTransport } = await import("@/lib/mail/gmail");
+          const gmailT = fakes ? fakes.gmail : cfg ? (await import("@/lib/app/fakes-gmail")).fakeGmailTransport({ address: cfg.email ?? "founder@example.com", nowMs }).transport : gmailFetchTransport();
+          const gmail = new GmailAdapter({ transport: gmailT, getToken: () => gmailTokenRef.current ?? (fakes ? fakes.gmailToken() : null), nowMs });
+          const wsL = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+          const launchDeps = {
+            ws: wsL,
+            e2e: !!cfg,
+            store,
+            gmail,
+            mailboxId: "",
+            deviceId: "this-device",
+            nowMs,
+            requestToken: async () =>
+              fakes?.googleDisabled() ? { ok: false as const, error: "invalid_client" } : { ok: true as const, token: tokenRef.current },
+          };
+          const out = await lv.launchInBrowser({ ...launchDeps, db });
+          if (cancelled) return;
+          db = out.db;
+          dbRef.current = db;
+          setRealProvidersDb(db);
+          setLaunchNotes(out.notes);
+          if (out.result.recovery === "pending") {
+            // Keep trying the post-restore check; the hold line goes when it finishes.
+            const timer = setInterval(async () => {
+              const r = await lv.resumeInBrowser({ ...launchDeps, db: dbRef.current! }).catch(() => null);
+              if (!r || r.result.recovery === "pending") return;
+              clearInterval(timer);
+              setLaunchNotes((prev) => (prev ? { ...prev, hold: null } : prev));
+            }, 3000);
+          }
+        }
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
+        if (drillMod && fakes) {
+          const wsD = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+          await drillMod.installDrillBridge({
+            fakes,
+            getDb: () => dbRef.current!,
+            ws: wsD,
+            address: cfg?.email ?? "founder@example.com",
+            manager: () => managerRef.current,
+            refresh: async () => {
+              await refreshChip();
+              const db0 = dbRef.current;
+              if (!db0) return;
+              const { headerStatus } = await import("@/lib/recovery/launch");
+              const h = await headerStatus(db0, { nowMs: nowMs() });
+              setLaunchNotes((prev) => ({ restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem }));
+            },
+            renewTokens: () => {
+              if (tokenRef.current) tokenRef.current = { ...tokenRef.current, expiresAtMs: nowMs() + 3_600_000 };
+              if (gmailTokenRef.current) gmailTokenRef.current = { ...gmailTokenRef.current, expiresAtMs: nowMs() + 3_600_000 };
+            },
+          });
+        }
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
 
         // BP-04a + BP-04b: e2e setup state (real actions only), then what this page shows. Loaded
@@ -684,8 +753,23 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
   const onBackupNow = useCallback(async () => {
     if (!managerRef.current) return;
     setNotice("Backing up…");
-    const out = await managerRef.current.backupNow();
+    let out: { ok: boolean };
+    try {
+      out = await managerRef.current.backupNow();
+    } catch (e) {
+      // The device's storage is full: nothing was written; say so plainly (ARCHITECTURE_V2_INTEGRITY §3).
+      const { isQuotaExceededError } = await import("@/lib/db/client");
+      const { QUOTA_MESSAGE } = await import("@/lib/db/write");
+      setNotice(null);
+      setLaunchNotes((prev) => ({ restored: null, hold: null, problem: null, paused: null, comparison: null, ...prev, alert: isQuotaExceededError(e) ? QUOTA_MESSAGE : "The backup couldn't start. Please try again." }));
+      return;
+    }
     await refreshChip();
+    if (dbRef.current) {
+      const { headerStatus } = await import("@/lib/recovery/launch");
+      const h = await headerStatus(dbRef.current, { nowMs: nowMs() });
+      setLaunchNotes((prev) => (prev || h.problem ? { restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem } : prev));
+    }
     setNotice(out.ok ? "Your work is backed up to your Google Drive." : "Backup didn't finish — see the status above.");
   }, [refreshChip]);
 
@@ -1144,6 +1228,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           <span className="appbar-name wrap">{name}</span>
           <StatusChip status={chip} onFix={onBackupNow} />
         </header>
+        <LaunchNotes view={launchNotes} />
       <main>
         <h1>Settings</h1>
         {!ready ? (
@@ -1292,6 +1377,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
             <span className="appbar-name wrap">{name}</span>
             <StatusChip status={chip} onFix={onBackupNow} />
           </header>
+          <LaunchNotes view={launchNotes} />
           <main>
             {page === "accounts" ? (
               !ready || !accountsWs || !dbRef.current ? (
@@ -1378,6 +1464,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         <p>
           <StatusChip status={chip} onFix={onBackupNow} />
         </p>
+        <LaunchNotes view={launchNotes} />
         <dl>
           <dt>Connected Google account</dt>
           <dd className="wrap">{email ?? "Not connected"}</dd>
@@ -1521,6 +1608,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
             </div>
           </div>
         </header>
+        <LaunchNotes view={launchNotes} />
         <main>
           <h1 className="sr-only">Today</h1>
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}

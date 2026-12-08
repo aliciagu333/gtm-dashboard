@@ -8,6 +8,7 @@ import { handle as fakeSignin } from "@/fakes/signin";
 import { handle as fakeAnthropic, type FakeRequest } from "@/fakes/anthropic";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { Transport } from "@/lib/ai/client";
+import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
@@ -103,6 +104,11 @@ export interface E2EConfig {
   seedApproved?: { accounts?: number; stageSwitchTo?: string };
   /** BP-09: the deck's approve call fails with this code (UI-16 / CC-31 e2e only). */
   approveFails?: string;
+  /** BP-13b: the data-safety drill bridge (window.__GTM_DRILL__) with fakes that outlive a purge. */
+  drill?: boolean;
+  /** BP-13b drill 2: before opening, the newest Drive backup is re-uploaded as made on this device from an older version. */
+  drillNewestBackupFromDevice?: string;
+  drillNewestBackupBehindBy?: number;
 }
 
 /** BP-11 e2e outreach fixture (the shapes mirror tests/support/outreach.ts). */
@@ -111,6 +117,19 @@ export interface E2EOutreachSeed {
   people?: Array<{ name?: string; email?: string; region?: string }>;
   steps?: Array<{ status?: string; subject?: string; body?: string; dayOffset?: number }>;
   approve?: boolean;
+
+}
+
+/** BP-13b drills: run the app's clock as far ahead as the drills moved it (kept in localStorage
+ * "gtm-drill:clock" across reloads). Called before anything reads the time; drill mode only. */
+export function applyDrillClock(): void {
+  let ms = 0;
+  try {
+    ms = Number(JSON.parse(localStorage.getItem("gtm-drill:clock") ?? "0")) || 0;
+  } catch {
+    ms = 0;
+  }
+  shiftClock(ms);
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

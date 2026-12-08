@@ -850,7 +850,8 @@
         "meetings-read",
         "deals-read",
         "reply-intents",
-        "learning-canary"
+        "learning-canary",
+        "restore-hold"
       ],
       "also": [
         "src/lib/contracts/providers.ts (fail-closed defaults)",

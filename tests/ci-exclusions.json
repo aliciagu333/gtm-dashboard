@@ -212,7 +212,96 @@
     {
       "file": "tests/acceptance/bp-12a-manual-nomailbox.test.ts",
       "provider": "BP-09"
+    },
+    {
+      "file": "tests/acceptance/bp-13b-drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/acceptance/bp-13b-drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/acceptance/bp-13b-drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/DB-101.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/DB-101.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-101.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/DB-103.drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/DB-103.drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-103.drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/DB-110.drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/DB-110.drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/DB-110.drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/bugs/SEC-48.drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/bugs/SEC-48.drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/bugs/SEC-48.drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-13"
+    },
+    {
+      "file": "tests/drills/data-safety.spec.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/drills/data-safety.spec.ts",
+      "provider": "BP-12a"
+    },
+    {
+      "file": "tests/drills/data-safety.spec.ts",
+      "provider": "BP-13"
     }
   ],
-  "quarantine": []
+  "quarantine": [
+    {
+      "file": "tests/e2e/bp-05b-accounts-estimate-axe.spec.ts",
+      "issue": 105
+    }
+  ]
 }

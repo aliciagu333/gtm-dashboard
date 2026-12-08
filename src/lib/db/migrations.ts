@@ -2290,6 +2290,20 @@ begin
 end $fn$;
 `;
 
+/**
+ * BP-13b (D482): every backup attempt is a row from the start, so a tab closed mid-upload leaves
+ * a `pending` row that blocks sending until a new backup verifies (DB-112), and a failed attempt
+ * keeps its reason so the header can say what to do (DB-113, DB-111). Rows written before this
+ * version are already verified or failed: they get their status from verified_at.
+ */
+const BACKUP_ATTEMPTS_V43 = `
+alter table backups add column status text not null default 'verified'
+  check (status in ('pending', 'verified', 'failed'));
+alter table backups add column failure_code text;
+update backups set status = case when verified_at is null then 'failed' else 'verified' end;
+alter table backups alter column status set default 'pending';
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -2312,4 +2326,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
   { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
+  { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
 ];
