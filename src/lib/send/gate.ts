@@ -28,7 +28,7 @@ import { sendReadiness, type Readiness, type ReadinessCode } from "@/lib/complia
 import { legalIdentityStatus } from "@/lib/legal/identity";
 import { domainSendGate, fromDomain } from "@/lib/health/domain";
 import { mailboxCap, capDay, HARD_CAP } from "@/lib/send/caps";
-import { currentSequenceHash as storedSequenceHash } from "@/lib/send/content-hash";
+import { sendStoredSequenceHash } from "@/lib/send/content-hash";
 
 export type GateCheck = GateCheckId;
 export type GateResult = GateDecision;
@@ -316,7 +316,7 @@ export function gateChecks(db: Db, stepId: string, deps: GateDeps, expectedWs?: 
       const live = await reader.live(c.ws, subject);
       if (!live) return fail();
       if (Number(live.subjectVersion) !== c.version) return fail();
-      const hash = await storedSequenceHash(db, c.sequenceId);
+      const hash = await sendStoredSequenceHash(db, c.sequenceId);
       if (!hash) return unknown();
       if (!(await reader.coversCurrentContent(c.ws, subject, hash))) return fail();
       approval = live;

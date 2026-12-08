@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy scheduling software growing this year",
+   "hits": [
+    {
+     "url": "https://maple-insurance-cal-com.example/news",
+     "title": "Maple Insurance",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-accounting-cal-com.example/news",
+     "title": "Harbor Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-healthcare-cal-com.example/news",
+     "title": "Bluefin Healthcare",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy scheduling software hiring",
+   "hits": [
+    {
+     "url": "https://bluefin-healthcare-cal-com.example/news",
+     "title": "Bluefin Healthcare",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-travel-cal-com.example/news",
+     "title": "Quarry Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy scheduling software less manual work with scheduling software",
+   "hits": [
+    {
+     "url": "https://maple-retail-cal-com.example/news",
+     "title": "Maple Retail",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://cal.com",
+   "text": "Cal.com builds scheduling software for growing companies of every size today. Our customers are teams that buy scheduling software who want less manual work with scheduling software every week. Teams choose Cal.com because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-insurance-cal-com.example/news",
+   "text": "Maple Insurance serves insurance companies across North America from three regional offices. This spring Maple Insurance opened a new support team in Denver to handle growth. Maple Insurance now works with Cal.com style tools for its insurance customers every day. Customers like Acme insurance use Maple Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-accounting-cal-com.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://bluefin-healthcare-cal-com.example/news",
+   "text": "Bluefin Healthcare serves healthcare companies across North America from three regional offices. This spring Bluefin Healthcare opened a new support team in Denver to handle growth. Bluefin Healthcare now works with Cal.com style tools for its healthcare customers every day. Customers like Acme healthcare use Bluefin Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-travel-cal-com.example/news",
+   "text": "Quarry Travel serves travel companies across North America from three regional offices. This spring Quarry Travel opened a new support team in Denver to handle growth. Quarry Travel now works with Cal.com style tools for its travel customers every day. Customers like Acme travel use Quarry Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-retail-cal-com.example/news",
+   "text": "Maple Retail serves retail companies across North America from three regional offices. This spring Maple Retail opened a new support team in Denver to handle growth. Maple Retail now works with Cal.com style tools for its retail customers every day. Customers like Acme retail use Maple Retail for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://cal.com": 2760,
+  "search:teams that buy scheduling software growing this year": 4140,
+  "search:teams that buy scheduling software hiring": 4600,
+  "search:teams that buy scheduling software less manual work with scheduling software": 5060,
+  "https://maple-insurance-cal-com.example/news": 2070,
+  "https://harbor-accounting-cal-com.example/news": 2070,
+  "https://bluefin-healthcare-cal-com.example/news": 2070,
+  "https://quarry-travel-cal-com.example/news": 2070,
+  "https://maple-retail-cal-com.example/news": 2070
+ }
+}

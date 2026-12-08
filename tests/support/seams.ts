@@ -20,7 +20,7 @@ interface ApprovalModule {
 }
 import { isProvided, provider, setProviderForTest } from "../../src/lib/contracts/providers";
 import type { ApprovalsReader, LiveApproval } from "../../src/lib/contracts/approvals";
-import { currentSequenceHash as storedSequenceHash } from "../../src/lib/send/content-hash";
+import { sendStoredSequenceHash } from "../../src/lib/send/content-hash";
 const APPROVAL_MODULE = "../../src/lib/approval/approve";
 async function approvalModule(): Promise<ApprovalModule> {
   return (await import(/* @vite-ignore */ APPROVAL_MODULE)) as ApprovalModule;
@@ -33,14 +33,12 @@ function asOwnerClick<C extends object>(ctx: C): C {
   return { actorKind: "user", gesture: "click", session: SEED_SESSION, ...ctx };
 }
 export async function approveSequence(...a: Parameters<ApprovalModule["approveSequence"]>): Promise<ApprovalResult> {
-  a[1] = asOwnerClick(a[1]);
-  const r = await (await approvalModule()).approveSequence(...a);
+  const r = await (await approvalModule()).approveSequence(a[0], asOwnerClick(a[1]), a[2]);
   if (r.ok) await recordTestApproval(a[0] as Reader, a[1].ws, a[2].sequenceId, a[2].version);
   return r;
 }
 export async function undoApproval(...a: Parameters<ApprovalModule["undoApproval"]>): Promise<ApprovalResult> {
-  a[1] = asOwnerClick(a[1]);
-  const r = await (await approvalModule()).undoApproval(...a);
+  const r = await (await approvalModule()).undoApproval(a[0], asOwnerClick(a[1]), a[2]);
   if (r.ok) testApprovals.delete(`${a[1].ws}|${a[2].sequenceId}`);
   return r;
 }
@@ -52,7 +50,7 @@ export async function undoApproval(...a: Parameters<ApprovalModule["undoApproval
 // follows), and served by a test reader. Any later edit of subject, body, recipient or version
 // no longer matches, so the gate's approval check is exercised for real. When BP-09 merges,
 // register its real reader for the test database instead (setRealProvidersDb + registerRealProviders).
-type Reader = Parameters<typeof storedSequenceHash>[0];
+type Reader = Parameters<typeof sendStoredSequenceHash>[0];
 const testApprovals = new Map<string, LiveApproval>();
 const testReader: ApprovalsReader = {
   async live(ws, subject) {
@@ -64,7 +62,7 @@ const testReader: ApprovalsReader = {
 };
 async function recordTestApproval(db: Reader, ws: string, sequenceId: string, version: number): Promise<void> {
   if (isProvided("approvals-read") && provider("approvals-read") !== testReader) return;
-  const hash = await storedSequenceHash(db, sequenceId);
+  const hash = await sendStoredSequenceHash(db, sequenceId);
   if (!hash) return;
   testApprovals.set(`${ws}|${sequenceId}`, {
     approvalId: `ap_test_${sequenceId}`,

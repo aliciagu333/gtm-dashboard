@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy go-to-market software growing this year",
+   "hits": [
+    {
+     "url": "https://maple-travel-lane.example/news",
+     "title": "Maple Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-retail-lane.example/news",
+     "title": "Harbor Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-logistics-lane.example/news",
+     "title": "Bluefin Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy go-to-market software hiring",
+   "hits": [
+    {
+     "url": "https://bluefin-logistics-lane.example/news",
+     "title": "Bluefin Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-education-lane.example/news",
+     "title": "Quarry Education",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy go-to-market software less manual work with go-to-market software",
+   "hits": [
+    {
+     "url": "https://maple-insurance-lane.example/news",
+     "title": "Maple Insurance",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://docs.getonlane.com",
+   "text": "Lane builds go-to-market software for growing companies of every size today. Our customers are teams that buy go-to-market software who want less manual work with go-to-market software every week. Teams choose Lane because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-travel-lane.example/news",
+   "text": "Maple Travel serves travel companies across North America from three regional offices. This spring Maple Travel opened a new support team in Denver to handle growth. Maple Travel now works with Lane style tools for its travel customers every day. Customers like Acme travel use Maple Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-retail-lane.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://bluefin-logistics-lane.example/news",
+   "text": "Bluefin Logistics serves logistics companies across North America from three regional offices. This spring Bluefin Logistics opened a new support team in Denver to handle growth. Bluefin Logistics now works with Lane style tools for its logistics customers every day. Customers like Acme logistics use Bluefin Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-education-lane.example/news",
+   "text": "Quarry Education serves education companies across North America from three regional offices. This spring Quarry Education opened a new support team in Denver to handle growth. Quarry Education now works with Lane style tools for its education customers every day. Customers like Acme education use Quarry Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-insurance-lane.example/news",
+   "text": "Maple Insurance serves insurance companies across North America from three regional offices. This spring Maple Insurance opened a new support team in Denver to handle growth. Maple Insurance now works with Lane style tools for its insurance customers every day. Customers like Acme insurance use Maple Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://docs.getonlane.com": 2568,
+  "search:teams that buy go-to-market software growing this year": 3852,
+  "search:teams that buy go-to-market software hiring": 4280,
+  "search:teams that buy go-to-market software less manual work with go-to-market software": 4708,
+  "https://maple-travel-lane.example/news": 1926,
+  "https://harbor-retail-lane.example/news": 1926,
+  "https://bluefin-logistics-lane.example/news": 1926,
+  "https://quarry-education-lane.example/news": 1926,
+  "https://maple-insurance-lane.example/news": 1926
+ }
+}

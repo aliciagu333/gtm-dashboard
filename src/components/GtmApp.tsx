@@ -36,6 +36,7 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
+import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
@@ -78,6 +79,10 @@ const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.Sen
 const UnconfirmedSendCard = dynamic(() => import("./ds/SendingPanel").then((m) => m.UnconfirmedSendCard), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
+// BP-14: the LinkedIn helper (list, Today cell, Settings → LinkedIn), loaded on demand (UI-92).
+const LinkedInScreen = dynamic(() => import("./linkedin/LinkedInScreen").then((m) => m.LinkedInScreen), { ssr: false });
+const LinkedInCell = dynamic(() => import("./linkedin/LinkedInCell").then((m) => m.LinkedInCell), { ssr: false });
+const LinkedInSettings = dynamic(() => import("./linkedin/LinkedInSettings").then((m) => m.LinkedInSettings), { ssr: false });
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
@@ -99,6 +104,9 @@ const ComplianceToggle = dynamic(() => import("./agency/AgencyScreens").then((m)
 const ManualToday = dynamic(() => import("./today/ManualToday").then((m) => m.ManualToday), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
+// BP-15: replies on Today and "Sort replies with AI" in Settings load on demand (UI-92).
+const RepliesSection = dynamic(() => import("./replies/RepliesSection").then((m) => m.RepliesSection), { ssr: false });
+const AiSortingSetting = dynamic(() => import("./replies/AiSortingSetting").then((m) => m.AiSortingSetting), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
 const BookingPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookingPanel), { ssr: false });
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
@@ -114,6 +122,7 @@ const StageQuestions = dynamic(() => import("./approval/StageQuestions").then((m
 const NotificationsList = dynamic(() => import("./approval/NotificationsList").then((m) => m.NotificationsList), { ssr: false });
 const BulkApprove = dynamic(() => import("./approval/BulkApprove").then((m) => m.BulkApprove), { ssr: false });
 const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
+const FirstValue = dynamic(() => import("./setup/FirstValue").then((m) => m.FirstValue), { ssr: false });
 const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
@@ -131,7 +140,7 @@ export function GtmApp({
   page,
   accountId = null,
 }: {
-  page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" | "agency" | "billing" | "signoff";
+  page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" | "agency" | "billing" | "signoff" | "linkedin" | "replies";
   accountId?: string | null;
 }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -146,6 +155,7 @@ export function GtmApp({
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
   const [ready, setReady] = useState(false);
+  const [replyCount, setReplyCount] = useState(0);
   const [showActivity, setShowActivity] = useState(false);
   const [moved, setMoved] = useState(false);
   const [permanentOrigin, setPermanentOrigin] = useState("");
@@ -183,6 +193,8 @@ export function GtmApp({
   // Stage, setup, plain language, agent card and blockers (BP-04b).
   const [plain, setPlain] = useState(false);
   const [today, setToday] = useState<TodayView | null>(null);
+  // BP-10: first value on Today, between setup step 2 and step 3.
+  const [firstValueApi, setFirstValueApi] = useState<FirstValueApi | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [blockerFailed, setBlockerFailed] = useState<Partial<Record<BlockerId, string>>>({});
@@ -199,6 +211,9 @@ export function GtmApp({
   const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
+  // BP-14: the LinkedIn helper's bridge to the optional paste extension, and the Today cell count.
+  const [liBridge, setLiBridge] = useState<import("@/lib/linkedin/extension-bridge").ExtensionBridge | null>(null);
+  const [liCount, setLiCount] = useState(0);
   // BP-16: booking settings, Today's meetings to check, and the account's meetings.
   const [bookingView, setBookingView] = useState<BookingSettingsView | null>(null);
   const [meetingsToCheck, setMeetingsToCheck] = useState<MeetingsToCheck | null>(null);
@@ -480,7 +495,7 @@ export function GtmApp({
         // The key store exists before the page is ready, so "Save and test" never silently
         // no-ops when pressed right after the page shows (D142, D341).
         // Setup needs it too: step 0's shared-facts agent uses the founder's key (BP-05a).
-        if (page === "home" || page === "settings" || page === "setup" || page === "meetings") {
+        if (page === "home" || page === "settings" || page === "setup" || page === "meetings" || page === "replies") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
           keyStoreRef.current = keyStore;
@@ -492,6 +507,11 @@ export function GtmApp({
           setToday(view);
           setPlain(view.plain);
           setCardOpen(!view.agentCardSeen);
+          const fv = await import("@/lib/app/first-value-view");
+          if (await fv.firstValueDue(db, wsSetup)) {
+            if (cancelled) return;
+            setFirstValueApi(fv.createFirstValueApi(db, wsSetup, cfg, keyStoreRef.current));
+          }
           // BP-11: the manual path and region questions (loaded on demand, UI-92).
           const mv = await import("@/lib/app/manual-view");
           const m = await mv.loadManualToday(db, wsSetup, {
@@ -551,6 +571,15 @@ export function GtmApp({
               failRead: !!cfg?.failAccountsRead,
             });
             if (!cancelled) setAccountsInitial(initial);
+          }
+          if (!cancelled) setAccountsWs(wsSetup);
+        }
+        // BP-14: e2e LinkedIn fixture (BP-07 tables only), then the extension bridge.
+        if (page === "linkedin" || page === "home" || page === "settings") {
+          if (cfg?.seedLinkedIn) await (await import("@/lib/app/linkedin-e2e")).seedLinkedInForE2E(db, wsSetup, cfg.seedLinkedIn, nowMs());
+          if (page === "linkedin") {
+            const eb = await import("@/lib/linkedin/extension-bridge");
+            if (!cancelled) setLiBridge(cfg?.fakeExtension ? eb.fakeBridge(cfg.fakeExtension) : eb.chromeBridge());
           }
           if (!cancelled) setAccountsWs(wsSetup);
         }
@@ -1367,6 +1396,7 @@ export function GtmApp({
               onHelp={() => setKeyHelp((v) => !v)}
             />
             <VoicePanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} />
+            {dbRef.current && wsIdRef.current ? <AiSortingSetting db={dbRef.current} ws={wsIdRef.current} /> : null}
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
             <CostPanel
@@ -1397,6 +1427,7 @@ export function GtmApp({
               onLimitChange={setLimitInput}
               onLimitSave={onLimitSave}
             />
+            {accountsWs && dbRef.current ? <LinkedInSettings db={dbRef.current} ws={accountsWs} /> : null}
             {bookingView && dbRef.current ? (
               <BookingPanel
                 db={dbRef.current}
@@ -1443,6 +1474,44 @@ export function GtmApp({
     </div>
     );
   }
+
+  if (page === "linkedin") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="today"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            {!ready || !accountsWs || !dbRef.current || !liBridge ? (
+              <>
+                <h1>LinkedIn to send</h1>
+                <StatusLine message="Loading your LinkedIn list…" />
+              </>
+            ) : (
+              <LinkedInScreen db={dbRef.current} ws={accountsWs} nowMs={nowMs} bridge={liBridge} />
+            )}
+            <p>
+              <a href="/">Back to Today</a>
+            </p>
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="today" />
+        </div>
+      </div>
+    );
+  }
+
 
   if (page === "meetings") {
     return (
@@ -1606,6 +1675,49 @@ export function GtmApp({
             {showActivity ? <ActivityLog entries={[]} /> : null}
           </main>
           <TabBar role="owner" current="settings" />
+        </div>
+      </div>
+    );
+  }
+
+  // BP-15: one reply's card (`/replies?id=`), e.g. from an alert; the same section as Today.
+  if (page === "replies") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="today"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            <h1>Replies</h1>
+            {ready && dbRef.current && wsIdRef.current ? (
+              <RepliesSection
+                db={dbRef.current}
+                ws={wsIdRef.current}
+                zone={ZONE}
+                getKey={async () => (await keyStoreRef.current?.get()) ?? null}
+                e2e={cfgRef.current}
+                openParam="id"
+              />
+            ) : (
+              <StatusLine message="Loading your replies…" />
+            )}
+            <p>
+              <a href="/">Back to Today</a>
+            </p>
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="today" />
         </div>
       </div>
     );
@@ -1826,6 +1938,7 @@ export function GtmApp({
               onChanged={() => void reloadMeetings()}
             />
           ) : null}
+          {firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
           {dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
           {dbRef.current && wsIdRef.current ? (
             <ReviewDeck
@@ -1841,12 +1954,25 @@ export function GtmApp({
           {dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
+            {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
             {dbRef.current && wsIdRef.current ? (
-              <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} />
-            ) : (
-              <p className="empty-status">All clear</p>
-            )}
-            <p className="wrap">New replies and approvals will appear here.</p>
+              <RepliesSection
+                db={dbRef.current}
+                ws={wsIdRef.current}
+                zone={ZONE}
+                getKey={async () => (await keyStoreRef.current?.get()) ?? null}
+                e2e={cfgRef.current}
+                onCount={setReplyCount}
+                openParam="reply"
+              />
+            ) : null}
+            {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+            {replyCount === 0 && liCount === 0 ? (
+              <>
+                <p className="empty-status">All clear</p>
+                <p className="wrap">New replies and approvals will appear here.</p>
+              </>
+            ) : null}
             <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">
               <a href="/data">Where your data lives</a>

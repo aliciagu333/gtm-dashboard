@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy web analytics growing this year",
+   "hits": [
+    {
+     "url": "https://orbit-accounting-plausible.example/news",
+     "title": "Orbit Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://cedar-travel-plausible.example/news",
+     "title": "Cedar Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://cedar-education-plausible.example/news",
+     "title": "Cedar Education",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy web analytics hiring",
+   "hits": [
+    {
+     "url": "https://cedar-education-plausible.example/news",
+     "title": "Cedar Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://orbit-logistics-plausible.example/news",
+     "title": "Orbit Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy web analytics less manual work with web analytics",
+   "hits": [
+    {
+     "url": "https://orbit-insurance-plausible.example/news",
+     "title": "Orbit Insurance",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://plausible.io",
+   "text": "Plausible Analytics builds web analytics for growing companies of every size today. Our customers are teams that buy web analytics who want less manual work with web analytics every week. Teams choose Plausible Analytics because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://orbit-accounting-plausible.example/news",
+   "text": "Orbit Accounting serves accounting companies across North America from three regional offices. This spring Orbit Accounting opened a new support team in Denver to handle growth. Orbit Accounting now works with Plausible Analytics style tools for its accounting customers every day. Customers like Acme accounting use Orbit Accounting for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://cedar-travel-plausible.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://cedar-education-plausible.example/news",
+   "text": "Cedar Education serves education companies across North America from three regional offices. This spring Cedar Education opened a new support team in Denver to handle growth. Cedar Education now works with Plausible Analytics style tools for its education customers every day. Customers like Acme education use Cedar Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://orbit-logistics-plausible.example/news",
+   "text": "Orbit Logistics serves logistics companies across North America from three regional offices. This spring Orbit Logistics opened a new support team in Denver to handle growth. Orbit Logistics now works with Plausible Analytics style tools for its logistics customers every day. Customers like Acme logistics use Orbit Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://orbit-insurance-plausible.example/news",
+   "text": "Orbit Insurance serves insurance companies across North America from three regional offices. This spring Orbit Insurance opened a new support team in Denver to handle growth. Orbit Insurance now works with Plausible Analytics style tools for its insurance customers every day. Customers like Acme insurance use Orbit Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://plausible.io": 2880,
+  "search:teams that buy web analytics growing this year": 4320,
+  "search:teams that buy web analytics hiring": 4800,
+  "search:teams that buy web analytics less manual work with web analytics": 5280,
+  "https://orbit-accounting-plausible.example/news": 2160,
+  "https://cedar-travel-plausible.example/news": 2160,
+  "https://cedar-education-plausible.example/news": 2160,
+  "https://orbit-logistics-plausible.example/news": 2160,
+  "https://orbit-insurance-plausible.example/news": 2160
+ }
+}

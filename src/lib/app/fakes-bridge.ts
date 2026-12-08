@@ -11,6 +11,9 @@ import type { Transport } from "@/lib/ai/client";
 import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
+  /** BP-10: step 2 done and first value starting (setupAt), what the first-value fakes find, and the founder-day smoke's extra seeds. */
+  firstValue?: "three" | "two" | "blocked";
+  founderDay?: boolean;
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
   email?: string;
   name?: string;
@@ -80,6 +83,16 @@ export interface E2EConfig {
   agency?: { as?: "admin" | "owner"; clients?: number; signoff?: "active" | "expired"; complianceReviewer?: boolean; month?: boolean };
   /** BP-33: a sign-off file shared with this address, opened as the signed-in account. */
   guest?: { sharedWith?: string };
+  /** BP-14: approved accounts with LinkedIn steps due now (statuses in order), pause, notice, pastes today. */
+  seedLinkedIn?: import("./linkedin-e2e").LinkedInSeed;
+  /** BP-14: an in-page stand-in for the optional paste extension. */
+  fakeExtension?: { installed: boolean; paste?: "inserted" | "not_focused" };
+  /** BP-15: replies captured as BP-03e stores them (person, company, text, fake triage intent and draft). */
+  seedReplies?: Array<{ person: string; company: string; email: string; text: string; intent?: string; draft?: string; minutesAgo?: number; auto?: boolean }>;
+  /** BP-15: "Sort replies with AI" already on (through the real action). */
+  aiSorting?: boolean;
+  /** BP-15: our step 1 to the first seeded person, for "Show the thread" (needs BP-07's tables). */
+  seedThread?: boolean;
   /** BP-06: the account page seed (src/lib/app/account-e2e.ts): "researched" = Acme with cards,
    *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
    *  SEC-10 payloads in the company name, a quote and a person name. */
@@ -91,7 +104,7 @@ export interface E2EConfig {
   /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
   drafts?: "unverified";
   /** BP-11: open setup at this step, with every earlier step done (src/lib/app/bp11-e2e.ts). */
-  setupAt?: "inbox" | "health" | "legal";
+  setupAt?: "first_value" | "inbox" | "health" | "legal";
   /** BP-11: the inbox choice is already made. */
   sendMode?: "manual" | "gmail";
   /** BP-11: a complete legal_identity row exists. */
