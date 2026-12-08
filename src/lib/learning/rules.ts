@@ -128,9 +128,9 @@ export function evaluateStageRules(input: {
 export async function thresholdsInForce(db: Reader, ws: string, stage: CompanyStage, weekStartMs: number): Promise<Thresholds> {
   const r = await db.query<{ decision_rules: Thresholds }>(
     `select decision_rules from agent_configs
-      where workspace_id = $1 and stage = $2 and created_at < $3
+      where workspace_id = $1 and stage = $2 and created_at < to_timestamp($3::double precision / 1000)
       order by version desc limit 1`,
-    [ws, stage, new Date(weekStartMs).toISOString()],
+    [ws, stage, weekStartMs],
   );
   if (r.rows.length) return { ...SEEDS[stage], ...r.rows[0].decision_rules };
   const first = await db.query<{ decision_rules: Thresholds }>(

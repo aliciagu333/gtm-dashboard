@@ -22,6 +22,8 @@ import { Button } from "@/components/ds/Button";
 import { NameText } from "@/components/ds/NameText";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
+import { LessonsList, Suggestions, loadLessonsView } from "@/components/learning/LessonsPanel";
+import type { LessonsView } from "@/lib/app/learning-view";
 
 const PAGE = 200;
 const LESSONS = "lessons";
@@ -78,6 +80,24 @@ export function AccountsScreen({
   const [undo, setUndo] = useState<{ segmentId: string; previous: SegmentState; message: string } | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [deciding, setDeciding] = useState(false);
+  // BP-19: lessons and decision-rule prompts (Suggestions), read after the list.
+  const [learning, setLearning] = useState<LessonsView | null>(null);
+  const loadLearning = useCallback(async () => {
+    try {
+      setLearning(await loadLessonsView(db, ws, nowMs, zone));
+    } catch {
+      setLearning(null);
+    }
+  }, [db, ws, nowMs, zone]);
+  useEffect(() => {
+    // After the list paints (UI-92): the lessons read never delays the first row.
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(() => void loadLearning(), { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(() => void loadLearning(), 300);
+    return () => clearTimeout(t);
+  }, [loadLearning]);
   const skipBoardRef = useRef(!!initial);
   const skipListRef = useRef(!!initial);
   const restoredRef = useRef(false);
@@ -201,6 +221,8 @@ export function AccountsScreen({
 
       {!board ? <p className="wrap">Loading your accounts…</p> : null}
 
+      {learning ? <Suggestions db={db} ctx={ctx} view={learning} onChanged={loadLearning} /> : null}
+
       {tabbed ? (
         <div role="tablist" aria-label="Customer types" className="tabs">
           {tabs.map((t) => (
@@ -231,7 +253,11 @@ export function AccountsScreen({
 
       <div id="accounts-panel" role={tabbed ? "tabpanel" : undefined} aria-labelledby={tabbed && selectedTab ? `tab-${selectedTab}` : undefined}>
         {lessons ? (
-          <p className="wrap">Lessons appear after your first replies</p>
+          learning ? (
+            <LessonsList view={learning} />
+          ) : (
+            <p className="wrap">Lessons appear after your first replies</p>
+          )
         ) : board ? (
           <>
             {current ? (

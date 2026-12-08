@@ -9,7 +9,6 @@ import type { Db } from "../db/open";
 import { auditAppend } from "../db/audit";
 import { onActionDenied, type ActionContext } from "../db/action";
 import { provider } from "../contracts/providers";
-import { nowMs } from "../clock";
 
 export const SECURITY_EVENTS = [
   "google.connect",
@@ -55,18 +54,16 @@ export async function recordSecurityEvent(db: Db, ws: string, kind: SecurityEven
 
 async function onDenied(db: Db, ctx: ActionContext, action: string): Promise<void> {
   if (db.readOnly) return;
-  const t = nowMs();
   let alert = false;
   await db.writeOnce(`security.denied:${ctx.ws}:${globalThis.crypto.randomUUID()}`, async (tx) => {
     await auditAppend(tx, { ws: ctx.ws, actorKind: "user", actorId: ctx.actorId ?? null, action: "action.denied", subject: action, detail: { role: ctx.role } });
-    const since = new Date(t - DENIAL_ALERT.windowMs).toISOString();
     const recent = await tx.query<{ n: number }>(
-      "select count(*)::int as n from audit_log where ws = $1 and action = 'action.denied' and at >= $2",
-      [ctx.ws, since],
+      "select count(*)::int as n from audit_log where ws = $1 and action = 'action.denied' and at >= now() - make_interval(secs => $2)",
+      [ctx.ws, DENIAL_ALERT.windowMs / 1000],
     );
     const alerted = await tx.query<{ n: number }>(
-      "select count(*)::int as n from audit_log where ws = $1 and action = 'security.denials' and at >= $2",
-      [ctx.ws, since],
+      "select count(*)::int as n from audit_log where ws = $1 and action = 'security.denials' and at >= now() - make_interval(secs => $2)",
+      [ctx.ws, DENIAL_ALERT.windowMs / 1000],
     );
     if (Number(recent.rows[0].n) >= DENIAL_ALERT.count && Number(alerted.rows[0].n) === 0) {
       alert = true;

@@ -8,6 +8,9 @@
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
+import type { Db } from "../db/open";
+import { createLearningCanary } from "../learning/canary";
+import { NOT_BUILT } from "./providers";
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -18,6 +21,11 @@ export function setRealProvidersDb(db: Pick<PgClient, "query"> | null): void {
   appDb = db;
 }
 
+/** The open app database when it can write (a Db), else null: writers stay fail-closed. */
+function writableDb(): Db | null {
+  return appDb && typeof (appDb as Partial<Db>).writeOnce === "function" ? (appDb as Db) : null;
+}
+
 export function registerRealProviders(): void {
   if (registeredOnce) return;
   registeredOnce = true;
@@ -25,5 +33,26 @@ export function registerRealProviders(): void {
   // BP-05a (GC-D3): the real suppression check; no database yet = suppressed (fail closed).
   provide("suppression-check", {
     isSuppressed: async (ws, target) => (appDb ? createSuppressionChecker(appDb).isSuppressed(ws, target) : true),
+  });
+  // BP-19 (LG-4, LG-5): the real canary; no database yet = the fail-closed default (nothing
+  // starts, share 0, every health check says roll back).
+  const off = NOT_BUILT["learning-canary"];
+  provide("learning-canary", {
+    start: (ws, change, share) => {
+      const db = writableDb();
+      return db ? createLearningCanary(db).start(ws, change, share) : off.start(ws, change, share);
+    },
+    share: (ws, bucket) => {
+      const db = writableDb();
+      return db ? createLearningCanary(db).share(ws, bucket) : off.share(ws, bucket);
+    },
+    shouldRollback: (h) => {
+      const db = writableDb();
+      return db ? createLearningCanary(db).shouldRollback(h) : off.shouldRollback(h);
+    },
+    rollback: (ws, changeId, reason) => {
+      const db = writableDb();
+      return db ? createLearningCanary(db).rollback(ws, changeId, reason) : off.rollback(ws, changeId, reason);
+    },
   });
 }

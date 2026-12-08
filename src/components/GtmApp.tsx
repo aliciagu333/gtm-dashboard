@@ -65,6 +65,9 @@ const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.Sen
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
+// BP-19: the Last week card (Today) and Settings -> North star load on demand (UI-92).
+const LastWeekCard = dynamic(() => import("./learning/LastWeekCard").then((m) => m.LastWeekCard), { ssr: false });
+const NorthStarSettings = dynamic(() => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings), { ssr: false });
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
@@ -80,6 +83,29 @@ const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions
 const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
+
+/** Runs `fn` once the browser is idle (after the first paint), so background work never slows it. */
+function whenIdle(fn: () => void): void {
+  if (typeof window !== "undefined" && "requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 3000 });
+  else setTimeout(fn, 500);
+}
+
+let alertsInstalled = false;
+
+/** Once per open: the SEC-35 alerts hook and the weekly learning job (keyed by week). */
+async function runLearningOnOpen(db: Db, ws: string): Promise<void> {
+  try {
+    if (!alertsInstalled) {
+      (await import("@/lib/security/alerts")).installSecurityAlerts(db);
+      alertsInstalled = true;
+    }
+    const [{ runWeeklyLearning }, { readCurrentStage }] = await Promise.all([import("@/lib/learning/weekly"), import("@/lib/stage/config")]);
+    const stage = await readCurrentStage(db, ws);
+    if (stage) await runWeeklyLearning(db, ws, { nowMs: nowMs(), tz: ZONE, stage });
+  } catch {
+    // The weekly job runs again at the next open; the app never waits on it.
+  }
+}
 
 export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -255,6 +281,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        // BP-19: learning fixtures (e2e only); the weekly job runs once storage is ready (below).
+        if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -442,6 +470,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
         if (!cancelled) document.body.dataset.storage = "ready";
+        // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
+        // after the page is ready so they never slow the first paint (UI-92). Never throws.
+        if (!cancelled) whenIdle(() => void runLearningOnOpen(db, wsSetup));
       } catch (e) {
         if (!cancelled) document.body.dataset.storage = "failed";
         if (!cancelled) setNotice(`Couldn't open local storage: ${(e as Error)?.message ?? String(e)}`);
@@ -906,6 +937,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             />
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
+            {dbRef.current && wsIdRef.current ? <NorthStarSettings db={dbRef.current} ctx={ownerCtx()} /> : null}
             <CostPanel
               view={costView}
               value={capInput}
@@ -1182,6 +1214,16 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               redactNames={[name, email].filter((v): v is string => !!v)}
             />
           </section>
+          {ready && dbRef.current && wsIdRef.current ? (
+            <LastWeekCard
+              db={dbRef.current}
+              ws={wsIdRef.current}
+              role="owner"
+              nowMs={nowMs}
+              zone={ZONE}
+              force={cfgRef.current?.learning === "last_week"}
+            />
+          ) : null}
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {notice ? <StatusLine message={notice} /> : null}
         </main>

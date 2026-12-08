@@ -14,7 +14,7 @@ import type { CompanyStage } from "../contracts/stage-config";
 import type { StoredEvent } from "../contracts/events";
 import { provider } from "../contracts/providers";
 import { countOf, LABEL_WORDS, lessonLabel, posteriorSummary, probBetter, type EvidenceLabel } from "./stats";
-import { previousWeekKey, inRange, localWeekday, shortDate, weekKey, weekRange } from "./period";
+import { isoOf, previousWeekKey, inRange, localWeekday, shortDate, weekKey, weekRange } from "./period";
 import { countsForMessageQuality, proposeLesson } from "./guardrails";
 import { evaluateStageRules, thresholdsInForce } from "./rules";
 import { accountsContacted, northStarSettings } from "./north-star";
@@ -110,13 +110,17 @@ function view(row: LessonRow, locale: string, tz: string): LessonView {
   const words = METRIC_WORDS[row.metric] ?? { what: row.metric.replace(/_/g, " "), unit: "accounts" };
   const s = posteriorSummary({ trials: row.n, events: row.events, locale });
   const period = `${shortDate(Date.parse(row.period_start), tz, locale)} to ${shortDate(Date.parse(row.period_end) - 1, tz, locale)}`;
-  const base =
-    row.baseline_n != null && row.baseline_events != null ? ` vs ${countOf(row.baseline_events, row.baseline_n, locale)} before` : "";
+  const nf = new Intl.NumberFormat(locale);
   let sentence: string;
   if (row.kind === "rule_prompt") {
     sentence = `${RULE_MESSAGES[row.rule_key ?? ""] ?? "Check this week's numbers"}: ${countOf(row.events, row.n, locale)} ${words.unit} had ${words.what} (${period}).`;
   } else {
-    sentence = `${words.what[0].toUpperCase()}${words.what.slice(1)}: ${countOf(row.events, row.n, locale)} ${words.unit}${base} (${period}).`;
+    // LEARNING §4: "3 meetings from 60 accounts vs 1 from 58 before (Nov 30 to Dec 6)."
+    const base =
+      row.baseline_n != null && row.baseline_events != null
+        ? ` vs ${nf.format(row.baseline_events)} from ${nf.format(row.baseline_n)} before`
+        : "";
+    sentence = `${nf.format(row.events)} ${words.what} from ${nf.format(row.n)} ${words.unit}${base} (${period}).`;
   }
   let suggestion: string | null = null;
   if (row.change) {
@@ -193,7 +197,8 @@ export async function composeWeeklyEmail(
   opts: { founderEmail: string; nowMs: number; tz: string; locale?: string },
 ): Promise<WeeklyEmail> {
   if (!opts.founderEmail || !EMAIL_RE.test(opts.founderEmail)) throw new Error("the weekly email needs the signed-in founder's address");
-  const card = await lastWeekCard(db, ws, { nowMs: opts.nowMs, tz: opts.tz, locale: opts.locale, force: true });
+  const locale = opts.locale ?? "en-US";
+  const card = await lastWeekCard(db, ws, { nowMs: opts.nowMs, tz: opts.tz, locale, force: true });
   const lines: string[] = ["Did last week's change work?"];
   if (card.change) {
     lines.push(`${card.change.sentence} ${card.change.label}.${card.change.suggestion ? ` (${card.change.suggestion})` : ""}`);
@@ -204,7 +209,9 @@ export async function composeWeeklyEmail(
   lines.push("", "Lessons");
   if (card.lessons.length === 0) lines.push("Too early to tell: nothing new this week.");
   for (const l of card.lessons) {
-    lines.push(`- ${l.sentence} ${l.label}${l.ourEstimate ? " (our estimate)" : ""}.${l.suggestion ? ` Suggest: ${l.suggestion}.` : ""}`);
+    lines.push(
+      `- ${l.sentence} ${l.label}${l.ourEstimate ? " (our estimate)" : ""} (${countOf(l.events, l.n, locale)}).${l.suggestion ? ` Suggest: ${l.suggestion}.` : ""}`,
+    );
   }
   if (card.rulePrompts.length) {
     lines.push("", "Decisions");
@@ -287,8 +294,8 @@ export async function runWeeklyLearning(
     healthOf: async (c) => canaryHealth(all, c.changeId),
   });
 
-  const periodStart = new Date(range.startMs).toISOString();
-  const periodEnd = new Date(range.endMs).toISOString();
+  const periodStart = isoOf(range.startMs);
+  const periodEnd = isoOf(range.endMs);
   const cmp = variantLesson(inWeek);
   if (cmp) {
     const label = lessonLabel({ probBetter: cmp.p, perArmMin: Math.min(cmp.n, cmp.bn), preRegistered: false, replicated: false });

@@ -35,7 +35,7 @@ const status = async (d: Db, id: string) => (await d.query<{ status: string }>("
 
 describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls back by itself", () => {
   it("a proposed change does nothing until the Owner presses Keep; then it runs at ≤20% with the Owner as approver", async () => {
-    // @spec: prompts/BP-19-learning-loop.md AT3 "A proposed change waits for the Owner's Keep, runs at canary ≤20%"
+    // @spec: prompts/BP-19-learning-loop.md "A proposed change waits for the Owner's Keep, runs at canary ≤20%"
     db = await openMemoryDb();
     const { ctx, ws } = await learningWorkspace(db);
     const id = await proposed(db, ws);
@@ -54,6 +54,7 @@ describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls bac
   });
 
   it("only the Owner can Keep or Undo (LG-4); an Admin, Member or Viewer is refused and nothing changes", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ctx, ws } = await learningWorkspace(db);
     const id = await proposed(db, ws);
@@ -67,6 +68,7 @@ describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls bac
   });
 
   it("the proposer is never the applier (LG-4)", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ctx, ws } = await learningWorkspace(db);
     const r0 = await proposeLesson(db, ws, sampleProposal({ proposedBy: OWNER_ID, bucket: "cta" }));
@@ -77,6 +79,7 @@ describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls bac
   });
 
   it("one change per bucket per cycle (LG-4): a second Keep in the same bucket is refused", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ctx, ws } = await learningWorkspace(db);
     const a = await proposed(db, ws, "subject");
@@ -88,7 +91,7 @@ describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls bac
   });
 
   it("Keep again after the canary week applies it fully; Undo reverts and stops the canary", async () => {
-    // @spec: docs/spec/LEARNING.md §4 "Keep applies the change beyond the canary. Undo reverts to the last known-good version"
+    // @spec: docs/spec/LEARNING.md
     db = await openMemoryDb();
     const { ctx, ws } = await learningWorkspace(db);
     const a = await proposed(db, ws, "subject");
@@ -110,7 +113,7 @@ describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls bac
     ["P(worse) at 0.9", { probWorse: 0.9 }],
   ];
   it.each(breaches)("rolls back by itself on %s, records it and tells the Owner (LG-5)", async (_label, breach) => {
-    // @spec: prompts/BP-19-learning-loop.md AT3 "rolls back by itself if bounces >1%, complaints reach 0.1%, the reject rate rises 15 points, or P(worse) ≥0.9; the Owner is told"
+    // @spec: prompts/BP-19-learning-loop.md "rolls back by itself if bounces >1%, complaints reach 0.1%, the reject rate rises 15 points, or P(worse) ≥0.9; the Owner is told"
     db = await openMemoryDb();
     const { ctx, ws, notifier } = await learningWorkspace(db);
     const id = await proposed(db, ws, "subject");
@@ -127,7 +130,7 @@ describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls bac
   });
 
   it("a healthy canary is left running at its size and is never expanded without the Owner", async () => {
-    // @spec: docs/spec/LEARNING.md §4 "No answer within 7 days: the change stays at canary size and is never expanded"
+    // @spec: docs/spec/LEARNING.md
     db = await openMemoryDb();
     const { ctx, ws, notifier } = await learningWorkspace(db);
     const id = await proposed(db, ws, "subject");
@@ -141,6 +144,7 @@ describe("AT3 a change waits for the Owner, runs at canary ≤20%, and rolls bac
   });
 
   it("a rollback still happens when telling the Owner fails (the safety step comes first)", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ctx, ws } = await learningWorkspace(db);
     const id = await proposed(db, ws, "subject");

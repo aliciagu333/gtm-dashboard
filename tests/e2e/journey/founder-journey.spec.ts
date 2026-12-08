@@ -24,6 +24,9 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-19, the weekly learning loop:
+ *   7. Today shows the Last week card (fixture learning: "last_week", a change running at canary
+ *      size); the founder presses Keep and the database holds the kept lesson and its decision
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
@@ -147,6 +150,23 @@ test.describe("founder journey", () => {
     expect(step0[0].facts).toContain("Our best customers run support teams of 10 to 50 people");
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]));
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("Last week card → Keep: the change is kept and the database records the decision (BP-19)", async ({ page }) => {
+    // 7: a change from last week is running at canary size; the founder keeps it from Today.
+    const cfg = { ...founder, setup: "complete", stage: "seed", learning: "last_week" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/", cfg);
+    await waitForStorage(page);
+    const card = page.getByRole("region", { name: /last week/i });
+    await expect(card.getByText(/did last week's change work/i)).toBeVisible();
+    await card.getByRole("button", { name: /^keep$/i }).click();
+    await expect(card.getByText(/kept/i).first()).toBeVisible();
+    const rows = await dbQuery<{ status: string }>(page, "select status from lessons where bucket = 'first_email_length'");
+    expect(rows.map((r) => r.status)).toEqual(["kept"]);
+    const decisions = await dbQuery<{ decision: string }>(page, "select decision from lesson_decisions");
+    expect(decisions.map((r) => r.decision)).toContain("keep");
 
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });

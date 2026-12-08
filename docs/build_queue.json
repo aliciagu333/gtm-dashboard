@@ -550,7 +550,7 @@
       "id": "BP-19",
       "title": "Event log, stats rule, lessons + thresholds, north star, stage rules",
       "prompt": "prompts/BP-19-learning-loop.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-18"
       ],

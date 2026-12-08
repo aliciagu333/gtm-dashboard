@@ -56,7 +56,7 @@ const refusedAudits = (d: Db) => count(d, "select 1 from audit_log where action 
 
 describe("AT1 events: source, version, timestamp; what counts toward message quality (LG-2, LG-3)", () => {
   it("an event is appended with its source, version and timestamp; one without a source or version is refused", async () => {
-    // @spec: prompts/BP-19-learning-loop.md AT1 "Every event has source, version and timestamp"
+    // @spec: prompts/BP-19-learning-loop.md "Every event has source, version and timestamp"
     db = await openMemoryDb();
     const { ws, events } = await learningWorkspace(db);
     await appendLearningEvent(ws, { ...ev("reply", { intent: "interested", human: true }), data: { intent: "interested", human: true } }, { source: "gmail", version: 2 });
@@ -71,7 +71,7 @@ describe("AT1 events: source, version, timestamp; what counts toward message qua
   });
 
   it("auto-replies, out-of-office, bounces, opt-outs and LinkedIn data never count toward message quality", () => {
-    // @spec: docs/spec/LEARNING.md LG-2 "Auto-replies, OOO, bounces and opt-outs are never message-quality signals"; LG-3
+    // @spec: docs/spec/LEARNING.md "Auto-replies, OOO, bounces and opt-outs are never message-quality signals"
     expect(countsForMessageQuality(ev("reply", { intent: "interested", human: true }))).toBe(true);
     expect(countsForMessageQuality(ev("meeting", { status: "held" }))).toBe(true);
     expect(countsForMessageQuality(ev("reply", { intent: "interested", human: false }))).toBe(false); // auto-reply
@@ -86,7 +86,7 @@ describe("AT1 events: source, version, timestamp; what counts toward message qua
   });
 
   it("LG-2/LG-3: a lesson built on auto-replies or LinkedIn data is refused and logged", async () => {
-    // @spec: docs/spec/LEARNING.md §7 "given a lesson that violates it, when it is proposed, then it is refused and logged"
+    // @spec: docs/spec/LEARNING.md "given a lesson that violates it, when it is proposed, then it is refused and logged"
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     const a = await proposeLesson(db, ws, sampleProposal({ sources: ["gmail", "auto_reply"] }));
@@ -110,19 +110,20 @@ describe("AT2 learning never raises volume or touches a cap, window, gate or the
     { field: "min_meetings_per_100", from: 2, to: 1 }, // a decision threshold
   ];
   it.each(locked)("a change to $field is refused under LG-1", (c) => {
-    // @spec: prompts/BP-19-learning-loop.md AT2 "A lesson that would raise volume or change a cap, window, gate or the bulk-approve bar is refused"
+    // @spec: prompts/BP-19-learning-loop.md "A lesson that would raise volume or change a cap, window, gate or the bulk-approve bar is refused"
     const r = refuseChange(c);
     expect(r?.rule).toBe("LG-1");
   });
 
   it("a change that raises volume is refused even on an unlocked field; a reallocation within caps is allowed", () => {
+    // @spec: prompts/BP-19-learning-loop.md
     expect(refuseChange({ field: "segment_share", from: 0.3, to: 0.7, volumeDelta: 10 })?.rule).toBe("LG-1");
     expect(refuseChange({ field: "segment_share", from: 0.3, to: 0.7, volumeDelta: 0 })).toBeNull();
     expect(refuseChange({ field: "first_email_length", from: "long", to: "short" })).toBeNull();
   });
 
   it("LG-1: the refused lesson is stored as refused, audited, and nothing is applied", async () => {
-    // @spec: prompts/BP-19-learning-loop.md AT2 "is refused and logged (LG-1)"
+    // @spec: prompts/BP-19-learning-loop.md "is refused and logged (LG-1)"
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     const r = await proposeLesson(db, ws, sampleProposal({ change: { field: "mailbox_daily_max", from: 30, to: 40 } }));
@@ -134,7 +135,7 @@ describe("AT2 learning never raises volume or touches a cap, window, gate or the
   });
 
   it("LG-9: a suppressed person is never a lookalike seed; a lesson seeded with one is refused", async () => {
-    // @spec: prompts/BP-19-learning-loop.md AT2 "A suppressed person is never a lookalike seed (LG-9)"
+    // @spec: prompts/BP-19-learning-loop.md "A suppressed person is never a lookalike seed (LG-9)"
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     setProviderForTest("suppression-check", { isSuppressed: async (_w, t) => t.email === "gone@optout.example" });
@@ -146,6 +147,7 @@ describe("AT2 learning never raises volume or touches a cap, window, gate or the
   });
 
   it("LG-9 fails closed: with the suppression check not built every seed counts as suppressed", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     expect(await lookalikeSeeds(ws, [{ email: "a@b.example" }])).toEqual([]);
@@ -154,7 +156,7 @@ describe("AT2 learning never raises volume or touches a cap, window, gate or the
 
 describe("AT5a the evidence gate (F-S7-05)", () => {
   it("labels: below P 0.90 or below 40 per arm = Too early; P ≥ 0.90 = Directional; P ≥ 0.95 pre-registered or replicated = Lesson", () => {
-    // @spec: prompts/BP-19-learning-loop.md AT5a "A comparison below P 0.90 or below 40 per arm cannot be applied"
+    // @spec: prompts/BP-19-learning-loop.md "A comparison below P 0.90 or below 40 per arm cannot be applied"
     expect(lessonLabel({ probBetter: 0.89, perArmMin: 200, preRegistered: true, replicated: true })).toBe("too_early");
     expect(lessonLabel({ probBetter: 0.99, perArmMin: 39, preRegistered: true, replicated: true })).toBe("too_early");
     expect(lessonLabel({ probBetter: 0.9, perArmMin: 40, preRegistered: false, replicated: false })).toBe("directional");
@@ -164,7 +166,7 @@ describe("AT5a the evidence gate (F-S7-05)", () => {
   });
 
   it("a Too-early comparison is refused as a change; a Lesson-grade one is offered", async () => {
-    // @spec: prompts/BP-19-learning-loop.md AT5a "at P 0.95 with a pre-registered comparison or a second-segment replication it can be offered as a lesson"
+    // @spec: prompts/BP-19-learning-loop.md "at P 0.95 with a pre-registered comparison or a second-segment replication it can be offered as a lesson"
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     const weak = await proposeLesson(db, ws, sampleProposal({ evidence: { probBetter: 0.8, perArmMin: 60, preRegistered: true, replicated: false } }));
@@ -179,7 +181,7 @@ describe("AT5a the evidence gate (F-S7-05)", () => {
 
 describe("AT5b no-reply evidence (LG-6), Owner preference (LG-7), habituation (LG-8)", () => {
   it("LG-6: 'no reply' counts against a message only from about 50 in the segment and with clean deliverability", () => {
-    // @spec: prompts/BP-19-learning-loop.md AT5b "\"No reply\" does not count against a message below about 50 in the segment or with deliverability not clean (LG-6)"
+    // @spec: prompts/BP-19-learning-loop.md
     expect(noReplyIsEvidence({ segmentSize: 49, deliverabilityClean: true })).toBe(false);
     expect(noReplyIsEvidence({ segmentSize: 50, deliverabilityClean: false })).toBe(false);
     expect(noReplyIsEvidence({ segmentSize: 50, deliverabilityClean: null })).toBe(false); // unknown is not clean
@@ -187,6 +189,7 @@ describe("AT5b no-reply evidence (LG-6), Owner preference (LG-7), habituation (L
   });
 
   it("LG-6: a lesson that counts 'no reply' against a message in a small or unhealthy segment is refused and logged", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     const r = await proposeLesson(db, ws, sampleProposal({ usesNoReply: { segmentSize: 30, deliverabilityClean: true } }));
@@ -195,7 +198,7 @@ describe("AT5b no-reply evidence (LG-6), Owner preference (LG-7), habituation (L
   });
 
   it("LG-7: skips teach targeting only; edits count as Owner preference only when the Owner made them", async () => {
-    // @spec: prompts/BP-19-learning-loop.md AT5b "non-Owner edits never count as Owner preference (LG-7)"
+    // @spec: prompts/BP-19-learning-loop.md "non-Owner edits never count as Owner preference (LG-7)"
     expect(countsAsOwnerPreference(ev("edit", { editor_role: "owner", field: "subject" }))).toBe(true);
     expect(countsAsOwnerPreference(ev("edit", { editor_role: "admin", field: "subject" }))).toBe(false);
     expect(countsAsOwnerPreference(ev("edit", { field: "subject" }))).toBe(false); // unknown role
@@ -204,6 +207,7 @@ describe("AT5b no-reply evidence (LG-6), Owner preference (LG-7), habituation (L
   });
 
   it("LG-7: a message lesson built on non-Owner edits is refused and logged", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     const r = await proposeLesson(db, ws, sampleProposal({ editorRoles: ["owner", "member"] }));
@@ -212,7 +216,7 @@ describe("AT5b no-reply evidence (LG-6), Owner preference (LG-7), habituation (L
   });
 
   it("LG-8: a long run of 100% approvals with zero edits asks for a spot-check", () => {
-    // @spec: prompts/BP-19-learning-loop.md AT5b "a long run of 100% approvals with zero edits prompts a spot-check (LG-8)"
+    // @spec: prompts/BP-19-learning-loop.md "a long run of 100% approvals with zero edits prompts a spot-check (LG-8)"
     const clean = Array.from({ length: 30 }, () => ({ approved: true, edited: false }));
     expect(spotCheckDue(clean)).toBe(true);
     expect(spotCheckDue(clean.slice(0, 10))).toBe(false); // not a long run yet
@@ -221,7 +225,7 @@ describe("AT5b no-reply evidence (LG-6), Owner preference (LG-7), habituation (L
   });
 
   it("LG-4: a proposal that applies itself (no Owner step) is refused and logged", async () => {
-    // @spec: docs/spec/LEARNING.md LG-4 "No self-applied change. The proposer is not the applier"
+    // @spec: docs/spec/LEARNING.md "No self-applied change. The proposer is not the applier"
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     const r = await proposeLesson(db, ws, sampleProposal({ autoApply: true }));
@@ -230,6 +234,7 @@ describe("AT5b no-reply evidence (LG-6), Owner preference (LG-7), habituation (L
   });
 
   it("LG-5: a proposal that switches off auto-rollback is refused and logged", async () => {
+    // @spec: prompts/BP-19-learning-loop.md
     db = await openMemoryDb();
     const { ws } = await learningWorkspace(db);
     const r = await proposeLesson(db, ws, sampleProposal({ change: { field: "rollback_bounce_rate", from: 0.01, to: 0.05 } }));

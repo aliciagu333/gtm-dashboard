@@ -69,7 +69,7 @@ export function dayRange(atMs: number, tz: string): Range {
 
 /** ISO weekday 1 (Mon) … 7 (Sun) of a calendar date. */
 function isoDow(y: number, m: number, d: number): number {
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const dow = (((Math.floor(Date.UTC(y, m - 1, d) / DAY_MS) + 4) % 7) + 7) % 7; // 1970-01-01 was a Thursday
   return dow === 0 ? 7 : dow;
 }
 
@@ -78,7 +78,7 @@ export function weekKey(atMs: number, tz: string): string {
   const p = localParts(atMs, tz);
   const dayUtc = Date.UTC(p.y, p.m - 1, p.d);
   const thursday = dayUtc + (4 - isoDow(p.y, p.m, p.d)) * DAY_MS;
-  const isoYear = new Date(thursday).getUTCFullYear();
+  const isoYear = localParts(thursday, "UTC").y;
   const week = 1 + Math.floor((thursday - Date.UTC(isoYear, 0, 1)) / (7 * DAY_MS));
   return `${isoYear}-W${String(week).padStart(2, "0")}`;
 }
@@ -97,6 +97,14 @@ export function weekRange(key: string, tz: string): Range {
 /** The week before the given one. */
 export function previousWeekKey(key: string, tz: string): string {
   return weekKey(weekRange(key, tz).startMs - 1, tz);
+}
+
+/** ISO-8601 UTC string for an instant (no Date constructor outside the clock, CC-25). */
+export function isoOf(ms: number): string {
+  const p = localParts(ms, "UTC");
+  const two = (n: number) => String(n).padStart(2, "0");
+  const milli = String(((ms % 1000) + 1000) % 1000).padStart(3, "0");
+  return `${String(p.y).padStart(4, "0")}-${two(p.m)}-${two(p.d)}T${two(p.h)}:${two(p.mi)}:${two(p.s)}.${milli}Z`;
 }
 
 export function inRange(tMs: number, r: Range): boolean {
