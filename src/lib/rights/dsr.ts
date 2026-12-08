@@ -246,7 +246,7 @@ export async function exportPerson(db: Db, o: { ws: string; personId: string; si
     parts.push(["reply_bodies", "select * from reply_bodies where reply_id in (select id from replies where person_id = $1)", [p.id]]);
   }
   if (has("meeting_kits", "meeting_id") && has("meetings", "people")) {
-    parts.push(["meeting_kits", "select * from meeting_kits where meeting_id in (select id from meetings where people @> jsonb_build_array($1::text))", [p.id]]);
+    parts.push(["meeting_kits", "select * from meeting_kits where meeting_id in (select id from meetings where $1::uuid = any(people))", [p.id]]);
   }
   const chunks: Uint8Array[] = [];
   const zip = new ZipWriter({ write: async (b) => void chunks.push(b.slice()), close: async () => {} });
