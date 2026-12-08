@@ -46,6 +46,7 @@ export function registerRealProviders(): void {
   provide("legal-identity-read", {
     current: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).current(ws) : null),
     missing: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).missing(ws) : NOT_BUILT["legal-identity-read"].missing(ws)),
+  });
   // BP-16: the meetings captured from booking emails; no database yet = no meetings.
   provide("meetings-read", {
     between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),

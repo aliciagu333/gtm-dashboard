@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage } from "../_support";
+import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS } from "../_support";
 
 /**
  * The founder journey (two-tier testing, D197, docs/TESTING_TIERS.md).
@@ -201,6 +201,8 @@ test.describe("founder journey", () => {
     await page.goto(`/accounts/view?id=${acct.id}`);
     await waitForStorage(page);
     await expect(page.getByRole("heading", { name: /draft sequence/i })).toBeVisible();
+    // D394: WebKit reads the drafts in 6-20 s on a loaded runner; wait on the database-open budget.
+    await expect(page.getByText("Loading drafts…")).toHaveCount(0, { timeout: STORAGE_OPEN_TIMEOUT_MS });
     await expect(page.getByRole("heading", { name: /first email/i })).toBeVisible();
     await expect(page.getByText(/month-end close/).first()).toBeVisible();
     await expect(page.getByText("Unverified").first()).toBeVisible();
