@@ -7,27 +7,27 @@
     },
     {
       "file": "tests/acceptance/bp-26-mail-suite.post.test.ts",
-      "provider": "BP-11"
+      "provider": "BP-26"
     },
     {
       "file": "tests/acceptance/bp-26-tracker-region.post.test.ts",
-      "provider": "BP-11"
+      "provider": "BP-26"
     },
     {
       "file": "tests/acceptance/bp-26-slots.post.test.ts",
-      "provider": "BP-15"
+      "provider": "BP-26"
     },
     {
       "file": "tests/acceptance/bp-26-followups.post.test.ts",
-      "provider": "BP-25"
+      "provider": "BP-26"
     },
     {
       "file": "tests/bugs/JOB-44.bp26.post.test.ts",
-      "provider": "BP-17"
+      "provider": "BP-26"
     },
     {
       "file": "tests/e2e/bp-26-sending-extras.post.spec.ts",
-      "provider": "BP-25"
+      "provider": "BP-26"
     }
   ],
   "quarantine": []
