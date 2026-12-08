@@ -96,6 +96,8 @@ test.describe("LinkedIn to send (BP-14)", () => {
     const btn = page.locator("[data-contract='LI.copy_open']").first();
     await expect(btn).toHaveText("Copy message");
     await btn.click();
+    // D498: the copy runs after the on-click canCopy re-check, so wait for it before reading the record.
+    await expect.poll(async () => (await recorded(page)).length).toBeGreaterThan(0);
     expect((await recorded(page)).map((e) => e.kind)).toEqual(["clipboard"]);
   });
 
@@ -279,7 +281,15 @@ test.describe("GC-H1 network proof (BP-14)", () => {
     const requests: Array<{ url: string; type: string; app: boolean }> = [];
     context.on("request", (r) => {
       const host = new URL(r.url()).hostname;
-      if (LI_HOST.test(host)) requests.push({ url: r.url(), type: r.resourceType(), app: r.frame().page() === page });
+      if (!LI_HOST.test(host)) return;
+      // D498: a navigation that creates a new tab has no frame yet (Playwright throws): it is not the app's.
+      let app = false;
+      try {
+        app = r.frame().page() === page;
+      } catch {
+        app = false;
+      }
+      requests.push({ url: r.url(), type: r.resourceType(), app });
     });
     await instrument(page, { popup: "real" });
     await openList(page, { ...signedIn, seedLinkedIn: { statuses: ["approved", "approved"], people: 2 } });

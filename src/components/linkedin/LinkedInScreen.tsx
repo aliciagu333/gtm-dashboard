@@ -29,6 +29,8 @@ async function openNoopener(url: string): Promise<boolean | null> {
   return document.visibilityState === "hidden" || !document.hasFocus() ? true : null;
 }
 
+const STALE_TAB = "This list changed in another tab, so this was refused. Reload the page to see the latest.";
+
 const idem = (label: string) => `li-${label}-${crypto.randomUUID()}`;
 
 interface Loaded {
@@ -56,6 +58,25 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
   const [waiting, setWaiting] = useState<string | null>(null);
   const [handedOver, setHandedOver] = useState<Record<string, boolean>>({});
   const busy = useRef(false);
+  // Another tab of the app changed the list (an opt-out, a reply, a copy): this tab's copy of the
+  // database is stale, so its buttons refuse until it reloads (GC-J2 "refused from a stale tab").
+  const stale = useRef(false);
+  const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const ch = new BroadcastChannel("gtm-linkedin");
+    ch.onmessage = () => {
+      stale.current = true;
+    };
+    channel.current = ch;
+    return () => ch.close();
+  }, []);
+  const notifyOtherTabs = () => channel.current?.postMessage({ type: "changed" });
+  const refusedIfStale = (): boolean => {
+    if (!stale.current) return false;
+    setStatus(STALE_TAB);
+    return true;
+  };
 
   const load = useCallback(async () => {
     if (!(await linkedinTablesReady(db))) {
@@ -114,6 +135,7 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
 
   const onCopyOpen = (item: LinkedInItem) =>
     guard(async () => {
+      if (refusedIfStale()) return;
       // Re-check on click (GC-J2): a stale tab never copies for someone who opted out.
       const fresh = (await linkedinToSend(db, ws, { nowMs: nowMs() })).find((i) => i.stepId === item.stepId);
       if (!fresh || !fresh.verdict.ok) {
@@ -127,7 +149,10 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
         clipboard: navigator.clipboard,
         open: openNoopener,
       });
-      if (out.copied) await markCopied(db, owner(ws), { stepId: item.stepId, method: "copy_open", idempotencyId: idem("copy"), nowMs: nowMs() });
+      if (out.copied) {
+        await markCopied(db, owner(ws), { stepId: item.stepId, method: "copy_open", idempotencyId: idem("copy"), nowMs: nowMs() });
+        notifyOtherTabs();
+      }
       setFallback(out.fallback.copyButton || out.fallback.openButton ? { stepId: item.stepId, text: fresh.message, profileUrl: fresh.profileUrl, copy: out.fallback.copyButton, open: out.fallback.openButton } : null);
       setStatus(out.message);
       await load();
@@ -135,7 +160,7 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
 
   const onFallbackCopy = () =>
     guard(async () => {
-      if (!fallback) return;
+      if (!fallback || refusedIfStale()) return;
       if (await copyText(navigator.clipboard, fallback.text)) {
         await markCopied(db, owner(ws), { stepId: fallback.stepId, method: "manual", idempotencyId: idem("copy"), nowMs: nowMs() });
         setStatus(fallback.profileUrl ? "Copied. Now press Open profile, paste it and press Send." : COPIED_MESSAGE);
@@ -152,8 +177,10 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
 
   const onMarkSent = (item: LinkedInItem) =>
     guard(async () => {
+      if (refusedIfStale()) return;
       const r = await markSent(db, owner(ws), { stepId: item.stepId, idempotencyId: idem("sent"), nowMs: nowMs() });
       if (!r.ok) return setStatus(r.message);
+      notifyOtherTabs();
       setUndo({ stepId: item.stepId, name: item.personName });
       setFallback(null);
       setStatus(`Marked sent to ${item.personName}.`);
@@ -171,11 +198,19 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
 
   const onSaveReply = (item: LinkedInItem) =>
     guard(async () => {
-      const r = await theyReplied(db, owner(ws), { stepId: item.stepId, text: replyText, idempotencyId: idem("reply"), nowMs: nowMs() });
-      if (!r.ok) return setStatus(r.message);
-      setSavedReplies((s) => [...s, { name: item.personName, text: replyText.trim() }]);
+      if (refusedIfStale()) return;
+      // The form closes while saving, so the reply shows on screen only once it is stored.
+      const text = replyText;
       setReplyFor(null);
+      setStatus("Saving the reply…");
+      const r = await theyReplied(db, owner(ws), { stepId: item.stepId, text, idempotencyId: idem("reply"), nowMs: nowMs() });
+      if (!r.ok) {
+        setReplyFor(item.stepId);
+        return setStatus(r.message);
+      }
+      setSavedReplies((s) => [...s, { name: item.personName, text: text.trim() }]);
       setReplyText("");
+      notifyOtherTabs();
       setStatus(r.data?.optOut ? `${item.personName} asked to stop. They're removed from all outreach.` : `Reply saved. ${item.personName}'s other steps are stopped.`);
       await load();
     });
@@ -197,7 +232,7 @@ export function LinkedInScreen({ db, ws, nowMs, bridge }: { db: Db; ws: string; 
 
   const onPasteForMe = (item: LinkedInItem) =>
     guard(async () => {
-      if (!data) return;
+      if (!data || refusedIfStale()) return;
       const fresh = (await linkedinToSend(db, ws, { nowMs: nowMs() })).find((i) => i.stepId === item.stepId);
       if (!fresh || !fresh.verdict.ok) {
         setStatus(fresh && !fresh.verdict.ok ? fresh.verdict.message : "You can't paste this any more.");
