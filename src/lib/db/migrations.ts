@@ -1338,6 +1338,129 @@ end
 $patch$;
 `;
 
+// v76 (BP-26, D590, D592, D595; DATA_MODEL §3c/§3d): sending and reply extras.
+// - tasks: one dated task per (kind, source_ref), so a re-run never doubles a task (not-now,
+//   no-show slots, out-of-office delegate, referral, re-engagement). draft_id points at the
+//   reply draft a no-show task offers (no FK: reply_drafts belongs to a later-merging prompt).
+// - track_items: the other-channel checklists on the setup tracker, one row per (track, item).
+// - mailboxes.mail_provider (gmail default / outlook); a 'disconnected' pause for Disconnect
+//   Outlook; v1 has one workspace per database, so a mailbox written without workspace_id
+//   belongs to that one workspace (refused when there is not exactly one).
+// - sends: provider-neutral ids (CC-10): rename column gmail_message_id to provider_message_id
+//   and thread_id to provider_thread_id (Gmail threadId / Graph conversationId).
+// - replies: provider_message_id is the id every reader uses; the older gmail_message_id stays
+//   in sync by trigger for rows written before this version.
+// - reply_checks: kind 'outlook' holds Graph's delta link, one row per folder (Inbox, Junk
+//   Email); workspace_id follows the mailbox when not given.
+const SENDING_EXTRAS_V76 = `
+create table tasks (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  kind text not null check (kind in ('not_now','no_show_slots','ooo_delegate','referral','re_engage')),
+  account_id uuid references accounts(id) on delete cascade,
+  person_id uuid references people(id) on delete cascade,
+  due_at timestamptz not null,
+  status text not null default 'open' check (status in ('open','done','dismissed','cancelled')),
+  source_ref text not null check (length(source_ref) between 1 and 200),
+  draft_id uuid,
+  note text check (note is null or length(note) <= 500),
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (kind, source_ref)
+);
+create index tasks_due on tasks (workspace_id, status, due_at);
+create index tasks_person on tasks (person_id);
+create trigger tasks_touch before update on tasks for each row execute function _set_updated_at();
+
+create table track_items (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  track text not null check (track in ('warm_intros','events','group_chats','demo_slots')),
+  item_key text not null check (item_key ~ '^[a-z0-9_]{1,64}$'),
+  done_at timestamptz,
+  next_step text check (next_step is null or length(next_step) <= 300),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, track, item_key)
+);
+create trigger track_items_touch before update on track_items for each row execute function _set_updated_at();
+
+alter table mailboxes add column mail_provider text not null default 'gmail' check (mail_provider in ('gmail','outlook'));
+alter table mailboxes drop constraint mailboxes_paused_reason_check;
+alter table mailboxes add constraint mailboxes_paused_reason_check
+  check (paused_reason in ('needs_sign_in','admin_blocked','scope_missing','disconnected'));
+
+create function _mailboxes_sole_workspace() returns trigger language plpgsql as $fn$
+declare n integer;
+begin
+  if new.workspace_id is null then
+    select count(*) into n from workspaces;
+    if n <> 1 then
+      raise exception 'mailboxes: workspace_id is required when there is not exactly one workspace';
+    end if;
+    select id into new.workspace_id from workspaces;
+  end if;
+  return new;
+end
+$fn$;
+create trigger mailboxes_sole_workspace before insert on mailboxes for each row execute function _mailboxes_sole_workspace();
+
+alter table sends rename column gmail_message_id to provider_message_id;
+alter table sends rename column thread_id to provider_thread_id;
+alter index sends_thread rename to sends_provider_thread;
+
+alter table replies add column provider_message_id text;
+update replies set provider_message_id = gmail_message_id;
+alter table replies alter column provider_message_id set not null;
+create unique index replies_provider_message on replies (workspace_id, provider_message_id);
+create function _replies_provider_ids() returns trigger language plpgsql as $fn$
+begin
+  if new.provider_message_id is null then new.provider_message_id := new.gmail_message_id; end if;
+  if new.gmail_message_id is null or (tg_op = 'UPDATE' and new.provider_message_id is distinct from old.provider_message_id) then
+    new.gmail_message_id := new.provider_message_id;
+  end if;
+  return new;
+end
+$fn$;
+create trigger replies_provider_ids before insert or update on replies for each row execute function _replies_provider_ids();
+alter table replies drop constraint replies_source_check;
+alter table replies add constraint replies_source_check check (source in ('gmail_check','full_search','watcher','manual','outlook_check'));
+
+-- The reply stop (F-S5-12, D162) now matches the provider thread.
+create or replace function _replies_stop_sends() returns trigger language plpgsql as $fn$
+begin
+  if not new.is_auto_reply then
+    update sends set status = 'cancelled', cancel_reason = 'reply'
+     where workspace_id = new.workspace_id
+       and status = 'queued'
+       and ((provider_thread_id is not null and provider_thread_id = new.thread_id)
+            or lower(recipient) = lower(new.from_address));
+  end if;
+  return new;
+end
+$fn$;
+
+alter table reply_checks drop constraint reply_checks_kind_check;
+alter table reply_checks add constraint reply_checks_kind_check check (kind in ('gmail','manual','outlook'));
+alter table reply_checks drop constraint reply_checks_check;
+alter table reply_checks add constraint reply_checks_check check (kind not in ('gmail','outlook') or mailbox_id is not null);
+alter table reply_checks add column delta_link text
+  check (delta_link is null or (kind = 'outlook' and delta_link ~ '^https://graph[.]microsoft[.]com/' and length(delta_link) <= 4000));
+alter table reply_checks add column folder text check (folder is null or folder in ('inbox','junkemail'));
+create unique index reply_checks_outlook on reply_checks (mailbox_id, folder) where kind = 'outlook';
+
+create function _reply_checks_workspace() returns trigger language plpgsql as $fn$
+begin
+  if new.workspace_id is null and new.mailbox_id is not null then
+    select workspace_id into new.workspace_id from mailboxes where id = new.mailbox_id;
+  end if;
+  return new;
+end
+$fn$;
+create trigger reply_checks_workspace before insert on reply_checks for each row execute function _reply_checks_workspace();
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1352,4 +1475,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
+  { version: 76, name: "0076_sending_extras", sql: SENDING_EXTRAS_V76 },
 ];
