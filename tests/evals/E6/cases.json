@@ -1,0 +1,86 @@
+{
+  "set": "E6",
+  "version": "v1",
+  "accounts": [
+    {
+      "id": "e6-acct-01",
+      "domain": "swap-01.example",
+      "facts": [
+        "Shipped a billing feature in month 1",
+        "Hiring 1 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-02",
+      "domain": "swap-02.example",
+      "facts": [
+        "Shipped a billing feature in month 2",
+        "Hiring 2 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-03",
+      "domain": "swap-03.example",
+      "facts": [
+        "Shipped a billing feature in month 3",
+        "Hiring 3 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-04",
+      "domain": "swap-04.example",
+      "facts": [
+        "Shipped a billing feature in month 4",
+        "Hiring 1 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-05",
+      "domain": "swap-05.example",
+      "facts": [
+        "Shipped a billing feature in month 5",
+        "Hiring 2 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-06",
+      "domain": "swap-06.example",
+      "facts": [
+        "Shipped a billing feature in month 6",
+        "Hiring 3 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-07",
+      "domain": "swap-07.example",
+      "facts": [
+        "Shipped a billing feature in month 7",
+        "Hiring 1 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-08",
+      "domain": "swap-08.example",
+      "facts": [
+        "Shipped a billing feature in month 8",
+        "Hiring 2 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-09",
+      "domain": "swap-09.example",
+      "facts": [
+        "Shipped a billing feature in month 9",
+        "Hiring 3 engineers"
+      ]
+    },
+    {
+      "id": "e6-acct-10",
+      "domain": "swap-10.example",
+      "facts": [
+        "Shipped a billing feature in month 10",
+        "Hiring 1 engineers"
+      ]
+    }
+  ]
+}
