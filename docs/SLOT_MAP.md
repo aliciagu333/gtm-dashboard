@@ -52,5 +52,19 @@ Clash resolved: BP-11 and BP-16 both took 90. Final: legal 90, booking 95. No ot
 ## Eval sets
 BP-20 owns `tests/evals/registry.json` and the generator `scripts/evals/generate-sets.mjs`; E1-E4, E6, E7, E10 are already on main. BP-07 does not create a second E2/E3: it adds its cases and cassettes to the existing E2 (voice) and E3 (draft quality) through the generator, and its tests read the registry. Any new set takes the next free name (E11, E12 ...) and is added to the registry in the same PR. D396 clash: resolved this way.
 
+## Founder journey (one file per prompt)
+`tests/e2e/journey/founder-journey.spec.ts` stays as it is (BP-01 to BP-05b, BP-16). From now on a prompt adds its journey step as its own file `tests/e2e/journey/steps/BP-NN.spec.ts` (a normal Playwright spec using `../../_support`), never by editing the shared file. Run order is alphabetical by file name, which equals slot order (BP-06 ... BP-33). The integrator checks after each batch that the whole journey still fits its time budget (D579); if not it is split into shards, timeouts are not raised blindly.
+
+## Registry lists (one place each, append your own line, never reorder)
+| List | File | Rule |
+|---|---|---|
+| Setup steps | `src/lib/contracts/setup-steps.ts` registry; orders in the table above | order from this map |
+| Eval sets | `tests/evals/registry.json` | see Eval sets above |
+| Migrations | `src/lib/db/migrations.ts` | only versions in your block |
+| Nav items / routes | `src/lib/contracts/routes.ts` | only the slot named for your prompt |
+| Provider seams | `src/lib/contracts/providers-real.ts` | one `provide(...)` per seam you own |
+| Control and contract rows | `tests/contracts/registry.json` | append rows tagged with your prompt id |
+Two PRs appending to the same list conflict at the end of the file; the integrator resolves it by keeping both.
+
 ## Cross-prompt seams
 Shared names are in the project's `sending-seams` note and in `src/lib/contracts/`. Consumers call `provider(name)`; homes add `provide(...)` in `providers-real.ts`.
