@@ -29,7 +29,7 @@ test("@ctl:BOOK.booked the Booked button creates a manual meeting, stops the seq
   await page.getByLabel("Date").fill("2020-01-15");
   await page.getByLabel("Time").fill("15:00");
   await page.getByRole("button", { name: "Save meeting" }).click();
-  await expect(page.getByRole("alert")).toContainText("already passed");
+  await expect(page.locator("#booked-form").getByRole("alert")).toContainText("already passed");
   expect(await dbQuery(page, "select * from meetings")).toEqual([]);
   await page.getByLabel("Date").fill("2030-01-15");
   await page.getByRole("button", { name: "Save meeting" }).click();
@@ -45,7 +45,7 @@ test("@ctl:BOOK.booked the Booked button creates a manual meeting, stops the seq
 test("@ctl:BOOK.suggest.accept an invitation from another calendar is only a suggestion until Add it", async ({ page }) => {
   // @spec: prompts/BP-16-booking.md "no meeting until the Owner presses \"Add it\""
   const clean = await open(page, cfg({ seedInSequence: 1, fakeGmailInbox: [{ invitation: true, invitee: "prospect:0" }] }));
-  const card = page.locator("[data-contract='BOOK.suggest.accept']");
+  const card = page.locator("div[data-contract='BOOK.suggest.accept']");
   await expect(card).toContainText("Looks like a meeting with Dana Reyes — add it?", { timeout: 30_000 });
   expect(await dbQuery(page, "select * from meetings")).toEqual([]);
   expect(await queued(page)).toBe(2);
@@ -61,7 +61,7 @@ test("@ctl:BOOK.suggest.accept an invitation from another calendar is only a sug
 test("@ctl:BOOK.unmatched.link an unmatched meeting is linked to an account by hand, and that sequence stops", async ({ page }) => {
   // @spec: prompts/BP-16-booking.md "BOOK.unmatched.link (sequence stopped on link)"
   const clean = await open(page, cfg({ seedInSequence: 1, fakeGmailInbox: [{ booking: "calendly", kind: "new", invitee: "personal", dkim: "pass" }] }));
-  const item = page.locator("[data-contract='BOOK.unmatched.link']");
+  const item = page.locator("div[data-contract='BOOK.unmatched.link']");
   await expect(item).toBeVisible({ timeout: 30_000 });
   expect((await dbQuery<{ account_id: string | null }>(page, "select account_id from meetings"))[0].account_id).toBeNull();
   expect(await queued(page)).toBe(2);
