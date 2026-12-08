@@ -4,7 +4,7 @@
  * tests and a future worker transport all look the same. Every write is one
  * transaction; a crash leaves the whole change or none of it.
  */
-import { PGlite } from "@electric-sql/pglite";
+import { PGlite, type PGliteInterface } from "@electric-sql/pglite";
 
 export interface QueryResult<T> {
   rows: T[];
@@ -45,6 +45,19 @@ export function isQuotaExceededError(e: unknown): boolean {
   );
 }
 
+/**
+ * True when the tab that held the database closed mid-call and another tab took over (DB-108).
+ * PGlite's worker protocol reports it as an error named LeaderChangedError / "Leader changed".
+ */
+export function isLeaderChangedError(e: unknown): boolean {
+  if (typeof e !== "object" || e === null) return false;
+  const x = e as { name?: unknown; message?: unknown };
+  return x.name === "LeaderChangedError" || (typeof x.message === "string" && /^Leader changed\b/.test(x.message));
+}
+
+/** A statement that only reads, so repeating it after a leader handover is always safe. */
+const READ_ONLY_SQL = /^\s*(select|with|show|explain|values)\b/i;
+
 interface RawQueryable {
   query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
   exec(sql: string): Promise<unknown>;
@@ -70,11 +83,25 @@ class PgliteTxClient implements PgClient {
 
 /** A PgClient backed by a PGlite database instance (the leader tab's connection). */
 export class PgliteClient implements PgClient {
-  constructor(private readonly pg: PGlite) {}
+  constructor(private readonly pg: PGliteInterface) {}
 
   async query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<T>> {
-    const r = await this.pg.query<T>(sql, params as unknown[] | undefined);
-    return { rows: r.rows };
+    try {
+      const r = await this.pg.query<T>(sql, params as unknown[] | undefined);
+      return { rows: r.rows };
+    } catch (e) {
+      // The leader tab closed mid-read: wait for the new leader and read again (DB-108). Writes
+      // are never repeated here; they go through writeOnce, which retries with its idempotency id.
+      if (!isLeaderChangedError(e) || !READ_ONLY_SQL.test(sql)) throw e;
+      await this.pg.waitReady;
+      const r = await this.pg.query<T>(sql, params as unknown[] | undefined);
+      return { rows: r.rows };
+    }
+  }
+
+  /** Wait until this tab is connected to the (possibly new) leader's database. */
+  async ready(): Promise<void> {
+    await this.pg.waitReady;
   }
 
   async exec(sql: string): Promise<void> {

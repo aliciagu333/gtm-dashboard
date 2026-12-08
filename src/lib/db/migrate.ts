@@ -22,7 +22,25 @@ export interface MigrateOptions {
   beforeMigrate?: (version: number) => void | Promise<void>;
 }
 
-async function sqlChecksum(client: PgClient, sql: string): Promise<string> {
+/**
+ * SHA-256 (hex) of the migration's UTF-8 text: the value schema_version stores. Hashed in the page
+ * with Web Crypto (the same bytes and digest as Postgres' sha256(convert_to($1, 'UTF8'))), so the
+ * edited-migration check on every open costs no database round trip per migration (UI-92, D212);
+ * the database computes it where Web Crypto is missing.
+ */
+export async function sqlChecksum(client: PgClient, sql: string): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle) {
+    const digest = new Uint8Array(await subtle.digest("SHA-256", new TextEncoder().encode(sql)));
+    let hex = "";
+    for (const b of digest) hex += b.toString(16).padStart(2, "0");
+    return hex;
+  }
+  return dbChecksum(client, sql);
+}
+
+/** The database's own digest of the same text (the reference sqlChecksum must equal). */
+export async function dbChecksum(client: PgClient, sql: string): Promise<string> {
   const r = await client.query<{ cs: string }>(
     "select encode(sha256(convert_to($1, 'UTF8')), 'hex') as cs",
     [sql],

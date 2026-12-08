@@ -1,5 +1,5 @@
 /**
- * Browser database bootstrap (client-only). Creates an IndexedDB-backed PGlite instance — under
+ * Browser database bootstrap (client-only). Connects to the one IndexedDB-backed PGlite instance shared by all tabs (a worker, issue 128) — under
  * Playwright in its own database name (each test's fresh browser context isolates it, and it
  * survives a reload or a move to another page within the test, as a founder's data does;
  * BP-04b, D352) — runs the
@@ -9,45 +9,62 @@
 import { PgliteClient } from "@/lib/db/client";
 import { openDatabase, type Db } from "@/lib/db/open";
 import type { MigrateOptions } from "@/lib/db/migrate";
+import { forceBufferedWasm } from "./buffered-wasm";
 
 /**
- * Force non-streaming WebAssembly compilation. A plain static file server (and the e2e
- * serve-out) may send PGlite's `.wasm` with a non-`application/wasm` content type, which makes
- * `WebAssembly.{compile,instantiate}Streaming` reject. Reading the ArrayBuffer first ignores
- * the content type and compiles the same bytes. Harmless everywhere; installed before PGlite
- * loads its wasm. (Production hosts already set the right type; this just removes the dependency.)
+ * PGlite's worker client makes three extra round trips to the database worker around every
+ * query to hand a Blob in or out (COPY ... FROM/TO '/dev/blob'). The app never does that, so a
+ * query's blob steps are no-ops here, and a caller that passes a blob fails loudly instead of
+ * being silently ignored. About a sixth of the messages per query (issue 128, UI-92).
  */
-function forceBufferedWasm(): void {
-  const WA = globalThis.WebAssembly as unknown as {
-    __gtmBuffered?: boolean;
-    instantiate: (b: BufferSource, i?: object) => Promise<WebAssembly.WebAssemblyInstantiatedSource>;
-    compile: (b: BufferSource) => Promise<WebAssembly.Module>;
-    instantiateStreaming?: (src: Response | Promise<Response>, i?: object) => Promise<WebAssembly.WebAssemblyInstantiatedSource>;
-    compileStreaming?: (src: Response | Promise<Response>) => Promise<WebAssembly.Module>;
+function skipBlobRoundTrips(pg: object): void {
+  const lite = pg as { _handleBlob: (blob?: unknown) => Promise<void>; _cleanupBlob: () => Promise<void>; _getWrittenBlob: () => Promise<undefined> };
+  lite._handleBlob = async (blob) => {
+    if (blob) throw new Error("blob transfer is not supported by the shared database worker");
   };
-  if (!WA || WA.__gtmBuffered) return;
-  WA.__gtmBuffered = true;
-  WA.instantiateStreaming = async (src, imports) => {
-    const resp = await src;
-    return WA.instantiate(await resp.arrayBuffer(), imports);
-  };
-  WA.compileStreaming = async (src) => {
-    const resp = await src;
-    return WA.compile(await resp.arrayBuffer());
-  };
+  lite._cleanupBlob = async () => {};
+  lite._getWrittenBlob = async () => undefined;
 }
 
 export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: MigrateOptions }): Promise<Db> {
   forceBufferedWasm();
-  const { PGlite } = await import("@electric-sql/pglite");
-  const pg = await PGlite.create(opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard");
+  const dataDir = opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard";
+  const { PGliteWorker } = await import("@electric-sql/pglite/worker");
+  // One worker per tab; PGlite elects one tab's worker to own the database and routes every
+  // tab's queries to it, so tabs never hold separate copies (issue 128, DB-107).
+  const worker = new Worker("/db/worker.js", { type: "module" });
+  const pg = await PGliteWorker.create(worker, { dataDir, id: dataDir });
+  skipBlobRoundTrips(pg);
   return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
+}
+
+/**
+ * BP-24 (D571): the sample company's own database, separate from the founder's real one. It is
+ * marked as sample, so the action wrapper refuses approve and send on it and backups, exports
+ * and the real providers refuse to take it; it is filled with the demo company on first open.
+ */
+export async function initSampleDb(opts: { e2e: boolean }): Promise<Db> {
+  forceBufferedWasm();
+  const [{ PGlite }, { sampleDbName }, { markSampleDb }, { seedSampleCompany }] = await Promise.all([
+    import("@electric-sql/pglite"),
+    import("@/lib/sample/browser"),
+    import("@/lib/sample/guard"),
+    import("@/lib/sample/workspace"),
+  ]);
+  const pg = await PGlite.create(`idb://${sampleDbName(opts.e2e)}`);
+  const client = new PgliteClient(pg);
+  markSampleDb(client);
+  const db = await openDatabase(client, {});
+  markSampleDb(db);
+  await seedSampleCompany(db);
+  return db;
 }
 
 const COUNTED = ["workspaces", "memberships", "settings_local", "audit_log", "diagnostics", "backups", "devices"];
 
 /** Restore a dump into a throwaway database and count its rows (the DB-111 test-restore). */
 export async function restoreAndCount(bytes: Uint8Array): Promise<Record<string, number>> {
+  forceBufferedWasm();
   const client = await PgliteClient.loadFromDump(new Blob([bytes as unknown as BlobPart]));
   try {
     const counts: Record<string, number> = {};

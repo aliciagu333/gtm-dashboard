@@ -50,7 +50,10 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
   const errors: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(`console.error: ${m.text()}`);
-    else if (m.type() === "warning" && /hydrat|Warning:/i.test(m.text())) errors.push(`hydration: ${m.text()}`);
+    // D388: Firefox's own "Layout was forced before the page was fully loaded" notice (raised by
+    // Playwright's injected script, "debugger eval code") is not a React hydration warning.
+    else if (m.type() === "warning" && /hydrat|Warning:/i.test(m.text()) && !/Layout was forced before the page was fully loaded/.test(m.text()))
+      errors.push(`hydration: ${m.text()}`);
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("requestfailed", (r) => {
@@ -60,6 +63,26 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
   await page.addInitScript((c) => {
     (window as unknown as { __GTM_E2E__: unknown }).__GTM_E2E__ = c;
   }, cfg as unknown as Record<string, unknown>);
+  // BP-30 (D630): the test-only fixture vendor, injected by the test and never bundled; it mirrors
+  // tests/support/vendor.ts (keys built with join so no key string sits in the source).
+  if ((cfg as { fixtureVendor?: boolean }).fixtureVendor) {
+    await page.addInitScript(() => {
+      const good = ["fx", "good", "key"].join("-");
+      (window as unknown as { __GTM_E2E_VENDORS__: unknown }).__GTM_E2E_VENDORS__ = [
+        {
+          id: "fixture",
+          name: "Fixture Data Co",
+          noLinkedInStatement: "No data we return is derived from LinkedIn.",
+          freeTierNoCard: true,
+          costPerAccountUsd: 0.01,
+          async enrich(key: string, domain: string) {
+            if (key !== good) return { ok: false, status: 401 };
+            return { ok: true, status: 200, fields: { employees: 42, hq_city: "Austin", source_url: `https://fixture-data.example.com/c/${domain}` } };
+          },
+        },
+      ];
+    });
+  }
   await page.goto(path);
   await page.waitForSelector("body[data-hydrated='true']", { timeout: 15000 }).catch(() => {});
   return { errors };

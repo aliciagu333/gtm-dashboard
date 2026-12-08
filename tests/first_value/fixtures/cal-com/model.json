@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://cal.com",
+  "delayMs": 4830,
+  "response": {
+   "id": "msg_fixture_c09e2b1f",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://cal.com\",\"published_at\":null,\"company_domain\":\"cal.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Cal.com\",\"quote\":\"Cal.com builds scheduling software for growing companies of every\"},{\"field\":\"product_category\",\"value\":\"scheduling software\",\"quote\":\"Cal.com builds scheduling software for growing companies of every size today\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5980,
+  "response": {
+   "id": "msg_fixture_9b4e1a1b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"scheduling software\",\"customer\":\"teams that buy scheduling software\",\"value\":\"less manual work with scheduling software\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-insurance-cal-com.example/news",
+  "delayMs": 5520,
+  "response": {
+   "id": "msg_fixture_2206d411",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-insurance-cal-com.example/news\",\"published_at\":null,\"company_domain\":\"maple-insurance-cal-com.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Insurance\",\"quote\":\"Maple Insurance serves insurance companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Insurance opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"scheduling software tools\",\"quote\":\"Maple Insurance now works with Cal.com style tools for its insurance customers\"},{\"field\":\"customer_named\",\"value\":\"Acme insurance\",\"quote\":\"Customers like Acme insurance use Maple Insurance for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-insurance-cal-com.example",
+  "delayMs": 7820,
+  "response": {
+   "id": "msg_fixture_6464159",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Insurance and scheduling software\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Insurance opened a new support team in Denver this spring. Cal.com helps teams that buy scheduling software get less manual work with scheduling software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-healthcare-cal-com.example/news",
+  "delayMs": 5520,
+  "response": {
+   "id": "msg_fixture_848d5350",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-healthcare-cal-com.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-healthcare-cal-com.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Healthcare\",\"quote\":\"Bluefin Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"scheduling software tools\",\"quote\":\"Bluefin Healthcare now works with Cal.com style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Bluefin Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-healthcare-cal-com.example",
+  "delayMs": 7820,
+  "response": {
+   "id": "msg_fixture_3d90681f",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Healthcare and scheduling software\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Healthcare opened a new support team in Denver this spring. Cal.com helps teams that buy scheduling software get less manual work with scheduling software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-travel-cal-com.example/news",
+  "delayMs": 5520,
+  "response": {
+   "id": "msg_fixture_2ad351ca",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-travel-cal-com.example/news\",\"published_at\":null,\"company_domain\":\"quarry-travel-cal-com.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Travel\",\"quote\":\"Quarry Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"scheduling software tools\",\"quote\":\"Quarry Travel now works with Cal.com style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Quarry Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-travel-cal-com.example",
+  "delayMs": 7820,
+  "response": {
+   "id": "msg_fixture_655c6b5d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Travel and scheduling software\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Travel opened a new support team in Denver this spring. Cal.com helps teams that buy scheduling software get less manual work with scheduling software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-retail-cal-com.example/news",
+  "delayMs": 5520,
+  "response": {
+   "id": "msg_fixture_9f38d694",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-retail-cal-com.example/news\",\"published_at\":null,\"company_domain\":\"maple-retail-cal-com.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Retail\",\"quote\":\"Maple Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"scheduling software tools\",\"quote\":\"Maple Retail now works with Cal.com style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Maple Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-retail-cal-com.example",
+  "delayMs": 7820,
+  "response": {
+   "id": "msg_fixture_f7edffd7",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Retail and scheduling software\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Retail opened a new support team in Denver this spring. Cal.com helps teams that buy scheduling software get less manual work with scheduling software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

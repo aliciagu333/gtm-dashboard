@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://ramp.com",
+  "delayMs": 5586,
+  "response": {
+   "id": "msg_fixture_123fc1fc",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://ramp.com\",\"published_at\":null,\"company_domain\":\"ramp.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Ramp\",\"quote\":\"Ramp builds corporate cards and spend for growing companies\"},{\"field\":\"product_category\",\"value\":\"corporate cards and spend\",\"quote\":\"Ramp builds corporate cards and spend for growing companies of every\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6916,
+  "response": {
+   "id": "msg_fixture_5378e199",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"corporate cards and spend\",\"customer\":\"teams that buy corporate cards and spend\",\"value\":\"less manual work with corporate cards and spend\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-retail-ramp.example/news",
+  "delayMs": 6384,
+  "response": {
+   "id": "msg_fixture_633a9506",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-retail-ramp.example/news\",\"published_at\":null,\"company_domain\":\"harbor-retail-ramp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Retail\",\"quote\":\"Harbor Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"corporate cards and spend tools\",\"quote\":\"Harbor Retail now works with Ramp style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Harbor Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-retail-ramp.example",
+  "delayMs": 9044,
+  "response": {
+   "id": "msg_fixture_37370676",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Retail and corporate cards and spend\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Retail opened a new support team in Denver this spring. Ramp helps teams that buy corporate cards and spend get less manual work with corporate cards and spend. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-logistics-ramp.example/news",
+  "delayMs": 6384,
+  "response": {
+   "id": "msg_fixture_4a51fad6",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-logistics-ramp.example/news\",\"published_at\":null,\"company_domain\":\"harbor-logistics-ramp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Logistics\",\"quote\":\"Harbor Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"corporate cards and spend tools\",\"quote\":\"Harbor Logistics now works with Ramp style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Harbor Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-logistics-ramp.example",
+  "delayMs": 9044,
+  "response": {
+   "id": "msg_fixture_e6886182",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Logistics and corporate cards and spend\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Logistics opened a new support team in Denver this spring. Ramp helps teams that buy corporate cards and spend get less manual work with corporate cards and spend. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-travel-ramp.example/news",
+  "delayMs": 6384,
+  "response": {
+   "id": "msg_fixture_9bf373cc",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-travel-ramp.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-travel-ramp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Travel\",\"quote\":\"Bluefin Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"corporate cards and spend tools\",\"quote\":\"Bluefin Travel now works with Ramp style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Bluefin Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-travel-ramp.example",
+  "delayMs": 9044,
+  "response": {
+   "id": "msg_fixture_140cd68a",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Travel and corporate cards and spend\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Travel opened a new support team in Denver this spring. Ramp helps teams that buy corporate cards and spend get less manual work with corporate cards and spend. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-insurance-ramp.example/news",
+  "delayMs": 6384,
+  "response": {
+   "id": "msg_fixture_197b4911",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-insurance-ramp.example/news\",\"published_at\":null,\"company_domain\":\"harbor-insurance-ramp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Insurance\",\"quote\":\"Harbor Insurance serves insurance companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Insurance opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"corporate cards and spend tools\",\"quote\":\"Harbor Insurance now works with Ramp style tools for its insurance customers\"},{\"field\":\"customer_named\",\"value\":\"Acme insurance\",\"quote\":\"Customers like Acme insurance use Harbor Insurance for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-insurance-ramp.example",
+  "delayMs": 9044,
+  "response": {
+   "id": "msg_fixture_27a1fb14",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Insurance and corporate cards and spend\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Insurance opened a new support team in Denver this spring. Ramp helps teams that buy corporate cards and spend get less manual work with corporate cards and spend. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

@@ -1,0 +1,27 @@
+// BP-12a: the one send gate under the name later prompts import (bp-13 to bp-15 tests use
+// `@/lib/send/can-send`; BP-12a's own tests use `@/lib/send/gate`). Both paths stay (D451).
+export {
+  canSend,
+  capLeftToday,
+  mailboxCapLeft,
+  createSendGate,
+  createSendGateProvider,
+  gateChecks,
+  SEND_GATE_NOT_READY,
+  type SendGateSource,
+  runGate,
+  sendBlockers,
+  inSendWindow,
+  GATE_ORDER,
+  GATE_REASONS,
+  SENDABLE_STATUSES,
+  SEND_WINDOW,
+  SEND_BLOCKER_LABELS,
+  type GateCheck,
+  type GateResult,
+  type GateChecks,
+  type GateDeps,
+  type CheckOutcome,
+  type SendBlocker,
+  type SendBlockerKey,
+} from "./gate";

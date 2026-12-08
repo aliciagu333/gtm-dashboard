@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://www.vanta.com",
+  "delayMs": 4578,
+  "response": {
+   "id": "msg_fixture_2a8a6a1",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://www.vanta.com\",\"published_at\":null,\"company_domain\":\"vanta.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Vanta\",\"quote\":\"Vanta builds security compliance for growing companies of every\"},{\"field\":\"product_category\",\"value\":\"security compliance\",\"quote\":\"Vanta builds security compliance for growing companies of every size today\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5668,
+  "response": {
+   "id": "msg_fixture_269e4345",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"security compliance\",\"customer\":\"teams that buy security compliance\",\"value\":\"less manual work with security compliance\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-travel-vanta.example/news",
+  "delayMs": 5232,
+  "response": {
+   "id": "msg_fixture_5c64d4bf",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-travel-vanta.example/news\",\"published_at\":null,\"company_domain\":\"harbor-travel-vanta.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Travel\",\"quote\":\"Harbor Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"security compliance tools\",\"quote\":\"Harbor Travel now works with Vanta style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Harbor Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-travel-vanta.example",
+  "delayMs": 7412,
+  "response": {
+   "id": "msg_fixture_72176196",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Travel and security compliance\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Travel opened a new support team in Denver this spring. Vanta helps teams that buy security compliance get less manual work with security compliance. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-accounting-vanta.example/news",
+  "delayMs": 5232,
+  "response": {
+   "id": "msg_fixture_587f0044",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-accounting-vanta.example/news\",\"published_at\":null,\"company_domain\":\"harbor-accounting-vanta.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Accounting\",\"quote\":\"Harbor Accounting serves accounting companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Accounting opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"security compliance tools\",\"quote\":\"Harbor Accounting now works with Vanta style tools for its accounting customers\"},{\"field\":\"customer_named\",\"value\":\"Acme accounting\",\"quote\":\"Customers like Acme accounting use Harbor Accounting for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-accounting-vanta.example",
+  "delayMs": 7412,
+  "response": {
+   "id": "msg_fixture_b01276d6",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Accounting and security compliance\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Accounting opened a new support team in Denver this spring. Vanta helps teams that buy security compliance get less manual work with security compliance. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-healthcare-vanta.example/news",
+  "delayMs": 5232,
+  "response": {
+   "id": "msg_fixture_f947b4b1",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-healthcare-vanta.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-healthcare-vanta.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Healthcare\",\"quote\":\"Bluefin Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"security compliance tools\",\"quote\":\"Bluefin Healthcare now works with Vanta style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Bluefin Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-healthcare-vanta.example",
+  "delayMs": 7412,
+  "response": {
+   "id": "msg_fixture_7c0bf680",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Healthcare and security compliance\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Healthcare opened a new support team in Denver this spring. Vanta helps teams that buy security compliance get less manual work with security compliance. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-education-vanta.example/news",
+  "delayMs": 5232,
+  "response": {
+   "id": "msg_fixture_88d08a47",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-education-vanta.example/news\",\"published_at\":null,\"company_domain\":\"harbor-education-vanta.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Education\",\"quote\":\"Harbor Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"security compliance tools\",\"quote\":\"Harbor Education now works with Vanta style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Harbor Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-education-vanta.example",
+  "delayMs": 7412,
+  "response": {
+   "id": "msg_fixture_b32921d4",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Education and security compliance\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Education opened a new support team in Denver this spring. Vanta helps teams that buy security compliance get less manual work with security compliance. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

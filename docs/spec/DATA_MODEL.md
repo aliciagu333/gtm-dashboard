@@ -52,7 +52,7 @@
 ### 3a. Tenancy, roles, agency
 | Table | Purpose; key columns | Constraints |
 |---|---|---|
-| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, paused_reason (owner, health, kill; D450), viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
+| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, paused_reason (owner, health, kill; D450), viewer_redaction (default true), approver_choice (me / someone_else; BP-32 setup answer, D659), signoff_logged_at | C: agency_managed = (agency_id not null) |
 | workspace_stage_history | Stage history; stage, started_at, ended_at, changed_by | T: a switch closes the old row; partial unique: one open row |
 | memberships | Role per user; user_id (null while pending), invite_email, invite_token_hash, invite_expires_at (7 days, L), invite_sent_count, invite_last_sent_at (resend at most 3 a day, L), role, status, time_budget_min, notif_prefs, can_read_kits, data_notice_ack_at, agent_card_seen_at, last_used_at | C: partial unique (workspace_id) where role = owner and status ≠ removed. T: an Admin cannot change an owner row; hand-off only via transfer_owner() F |
 | owner_delegations | Non-send actions granted to an Admin; grantee, action ∈ {keep_undo, proposals, unverified_ack} | C: the list cannot include send approval |
@@ -99,19 +99,19 @@ The view `account_fit` returns integers only:
 | bulk_batches | Approve-all summary; summary, held_back | Held back: new segment, edited by others, required criterion missing, compliance unknown |
 | owner_requests | "Send to {Owner}"; prepared_by, status (waiting/returned/approved/withdrawn), owner_note, last_nudged_at | T: one nudge a day |
 | review_actions | Approve/edit/reject/skip; reason_code, edit_diff, seconds, opened_evidence | Feeds the edit-rate nudge |
-| mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status, capture_test_last_ok_at, inbound_token_hash (unguessable per-mailbox inbound address, manual path), mail_provider, provider_grant_ref (Vault), sync_status, last_sync_at (D109) | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address; BP-26 (D590) adds mail_provider (gmail / outlook) back to the browser-first table and makes sends provider-neutral (provider_message_id, provider_thread_id) |
+| mailboxes (global) | address, provider, authorized_by, vault_secret_id, daily_cap, clean_days, paused_reason, reply_capture_status, capture_test_last_ok_at, inbound_token_hash (unguessable per-mailbox inbound address, manual path), mail_provider, provider_grant_ref (Vault), sync_status, last_sync_at (D109) | C: daily_cap 0–30. T: cap ≤ min(30, 10 + 5·⌊clean_days/3⌋), never raised above the ramp. Unique address; BP-26 (D590) adds mail_provider (gmail / outlook) back to the browser-first table and makes sends provider-neutral (provider_message_id, provider_thread_id); paused_reason gains `disconnected` (Disconnect Outlook) |
 | workspace_mailboxes | Link table | T: the mailbox's authorized_by = that workspace's Owner |
 | sending_domains (global) | domain, spf/dkim/dmarc, plain reason per record, dkim_selector, signing_confirmed_at, checked_at (BP-11, D440), paused_at, halted_at, daily_cap (BP-12a, D450) | — |
 | send_counters | Emails per mailbox and per domain per day (LinkedIn not counted); scope, scope_id, day, count | C: unique (scope, scope_id, day) |
-| sends | The send outbox (D107, D108): every email out, including manual Mark sent; mailbox_id, domain_id, step or reply, kind, status (queued, sending, sent, failed_not_sent, send_unknown), send_key = approval content hash + step number, message_id (fixed at creation), attempted_at, proof_source (sent_folder, bcc_copy, owner_confirmed, none) | C: unique send_key. Insert only via reserve_and_send() F; the Gmail call runs once per row, never retried automatically |
-| reply_checks | Manual-path "Any replies?"; send_id, answer, answered_at | T: every unsent step for that account stays blocked until it is answered |
+| sends | The send outbox (D107, D108): every email out, including manual Mark sent; mailbox_id, domain_id, step or reply, kind, status (queued, sending, sent, failed_not_sent, send_unknown), send_key = approval content hash + step number, message_id (fixed at creation; also sent as `X-GTM-Id`, D595), provider_message_id and provider_thread_id (Gmail id/threadId or Graph id/conversationId; BP-26 renamed gmail_message_id and thread_id, D590), attempted_at, proof_source (sent_folder, bcc_copy, owner_confirmed, none) | C: unique send_key. Insert only via reserve_and_send() F; the Gmail call runs once per row, never retried automatically |
+| reply_checks | Manual-path "Any replies?"; send_id, answer, answered_at. Also the mailbox checkpoint: kind gmail (history_id) or outlook (BP-26: delta_link per folder inbox / junkemail, D590) | T: every unsent step for that account stays blocked until it is answered |
 | linkedin_actions | Log of copied / pasted / marked_sent | Assisted paste needs user_settings.li_notice_accepted_at; li_daily_cap 15 |
 | health_events | Bounce and complaint rates; scope, metric, action (alert/pause/halt) | A pause resets the ramp |
 
 ### 3d. Replies, opt-outs, meetings
 | Table | Purpose; key columns | Constraints |
 |---|---|---|
-| replies | Email or pasted LinkedIn reply; person_id, step_id, intent, intent_by, status, classify_run_ids[2] | T: an insert blocks all of the account's unsent steps; human intent → cancelled; out_of_office → blocked until return date + 2 days (7 if none). T: a re-label may add a suppression, never remove one |
+| replies | Email or pasted LinkedIn reply; person_id, step_id, provider_message_id (BP-26; gmail_message_id kept in step by trigger), intent, intent_by, status, classify_run_ids[2] | T: an insert blocks all of the account's unsent steps; human intent → cancelled; out_of_office → blocked until return date + 2 days (7 if none). T: a re-label may add a suppression, never remove one |
 | reply_bodies | Untrusted text | Read by the quarantine F and per RLS |
 | reply_drafts | Suggested answer (body in message_bodies) | Single approval only |
 | opt_out_events | person_id, source, received_at, confirm_due_at (+48h), confirmed_at, leftover_found | T: calls suppress() |
@@ -121,8 +121,8 @@ The view `account_fit` returns integers only:
 | meeting_kits | stage (nine MEETING_KIT_SPEC keys, D601), kit_version, content (claim refs) | Every fact cites a claim |
 | meeting_outcomes | prefill, confirmed, confirmed_by, next_step, next_step_date, ladder_rung, close_reason, edit_history | C: confirmed needs a next step or a close reason. T: re-sync never overwrites confirmed fields |
 | deals | account_id, stage, amount_est, close_date, close_date_changes, lost_reason, owner_user_id | Slip flags in a view |
-| tasks | Dated follow-ups (BP-26, D590); kind (not_now / no_show_slots / ooo_delegate / referral / re_engage), account_id, person_id, due_at, status, source_ref | C: unique (kind, source_ref) |
-| track_items | Other-channel tracks in the setup tracker (BP-26, D590); track, item key, done_at, next step | – |
+| tasks | Dated follow-ups (BP-26, D590); kind (not_now / no_show_slots / ooo_delegate / referral / re_engage), account_id, person_id, due_at, status (open / done / dismissed / cancelled), source_ref, draft_id (D595) | C: unique (kind, source_ref) |
+| track_items | Other-channel tracks in the setup tracker (BP-26, D590); workspace_id, track (warm_intros / events / group_chats / demo_slots), item_key, done_at, next_step | C: unique (workspace_id, track, item_key) |
 | objections | Objection log (BP-27, D600); account_id, deal_id, text, source (meeting_outcome / winloss), confirmed_at | Read from BP-17 outcomes; no second capture |
 | winloss_records | Win/loss call (BP-27, D600); deal_id, status (pending / answered / confirmed / skipped), five answers, due_at = decision + 30 days | T: skipped is set at the next open after day 30 |
 | kit_questions | Ask the kit (BP-27, D600); kit_id, question, answer claim refs, run_id | C: every answer has a claim ref or is marked unanswerable |
