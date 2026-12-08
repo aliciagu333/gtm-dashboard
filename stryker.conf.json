@@ -33,6 +33,8 @@
     "src/lib/compliance/region-gate*.ts",
     "src/lib/compliance/footer*.ts",
     "src/lib/reply/opt-out-net*.ts",
-    "src/lib/approval/**/*.ts"
+    "src/lib/approval/**/*.ts",
+    "src/lib/evals/browser-regression.ts",
+    "src/lib/evals/regression-gate.ts"
   ]
 }

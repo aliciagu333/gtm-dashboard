@@ -14,7 +14,8 @@ import { GMAIL_CONNECT_MESSAGES } from "./consent";
 import type { MailProvider } from "./adapter";
 
 export type CaptureStatus = "checking" | "healthy" | "bad";
-export type PausedReason = "needs_sign_in" | "admin_blocked" | "scope_missing" | "disconnected";
+/** BP-12b: "owner" (Pause this mailbox), "health" and "kill" are the send-control pauses (migration v37 check). */
+export type PausedReason = "needs_sign_in" | "admin_blocked" | "scope_missing" | "owner" | "health" | "kill" | "disconnected";
 
 export interface MailboxRow {
   id: string;
