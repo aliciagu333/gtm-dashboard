@@ -11,11 +11,14 @@ export function SignIn({
   onSample,
   error,
   adminGuide,
+  clientId = "",
 }: {
   onGoogle: () => void;
   onSample: () => void;
   error: string | null;
   adminGuide: boolean;
+  /** BP-31: shown to Workspace admins so they can trust the app by its client ID. */
+  clientId?: string;
 }) {
   return (
     <section aria-labelledby="signin-heading">
@@ -41,6 +44,10 @@ export function SignIn({
             Your Google Workspace admin hasn&rsquo;t approved this app yet. Open your Google Workspace security controls,
             find this app, and choose Trust &mdash; then come back and continue. No access? Use &ldquo;Try with sample
             data&rdquo; or copy-and-send for now.
+          </p>
+          <p className="wrap">
+            For your IT team: in Google&rsquo;s console, open Security, API controls, App access control, add this app
+            by its client ID and set it to Trusted.{clientId ? <> Client ID: <code className="wrap">{clientId}</code></> : null}
           </p>
         </section>
       ) : null}

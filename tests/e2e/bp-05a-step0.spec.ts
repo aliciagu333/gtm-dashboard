@@ -117,7 +117,8 @@ test.describe("Step 0, seed and Series A+ (BP-05a)", () => {
     await expect(page.getByRole("region", { name: /preview/i })).toContainText(/50,000|50000/, { timeout: 60_000 });
     if (browserName === "chromium") {
       const long = await page.evaluate(() => (window as unknown as { __long: number[] }).__long);
-      expect(Math.max(0, ...long)).toBeLessThanOrEqual(200);
+      // D205: the real 200 ms budget locally; a shared CI runner gets x1.5 (issue 106 saw 231 ms).
+      expect(Math.max(0, ...long)).toBeLessThanOrEqual(process.env.CI ? 300 : 200);
     }
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
