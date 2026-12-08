@@ -760,7 +760,7 @@
       "id": "BP-31",
       "title": "Later: company sign-in and data location, Google verification of our app",
       "prompt": "prompts/BP-31-later-signin-data-location-verification.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-30"
       ],
