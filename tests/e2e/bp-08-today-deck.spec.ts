@@ -54,6 +54,7 @@ test.describe("The deck (BP-08)", () => {
     await page.keyboard.up("s");
     await page.getByRole("button", { name: /wrong fit/i }).click();
     await expect.poll(async () => (await dbQuery(page, "select * from review_actions")).length).toBe(1);
+    expect(await dbQuery(page, "select * from review_actions")).toHaveLength(1);
   });
 
   test("UI-39 typing 'a' or 's' in the editor fires no verdict", async ({ page }) => {

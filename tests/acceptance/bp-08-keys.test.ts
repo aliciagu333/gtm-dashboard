@@ -22,7 +22,7 @@ function rig(opts: { enabled?: boolean; keys?: Record<string, string>; dialogOpe
 }
 
 describe("BP-08 verdict keys (F-S3-07)", () => {
-  // @spec: prompts/BP-08-review-queue.md "Given each verdict key When pressed with the deck focused Then the matching visible button's action runs"
+  // @spec: prompts/BP-08-review-queue.md "Each verdict key runs the matching visible button's action with the deck focused"
   it("A, E, S, L, J and K run the same actions as the visible buttons", async () => {
     expect(DEFAULT_KEYS).toEqual({ approve: "a", edit: "e", skip: "s", later: "l", next: "j", prev: "k" });
     for (const [action, k] of Object.entries(DEFAULT_KEYS as Record<string, string>)) {
@@ -32,7 +32,7 @@ describe("BP-08 verdict keys (F-S3-07)", () => {
     }
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Given focus in the editor When \"a\" is typed Then no verdict fires; Given shortcuts turned off Then keys do nothing"
+  // @spec: prompts/BP-08-review-queue.md "typing \"a\" in the editor fires no verdict; with shortcuts off, keys do nothing (UI-39)"
   it("no verdict while typing (textarea, input, select, contenteditable, textbox/combobox) or with a dialog open", () => {
     for (const target of [
       { tagName: "TEXTAREA" },
@@ -62,7 +62,7 @@ describe("BP-08 verdict keys (F-S3-07)", () => {
     expect(chord.acted).toEqual([]);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Given a held-down key Then exactly one card is acted on"
+  // @spec: prompts/BP-08-review-queue.md "a held key acts on exactly one card (UI-41)"
   it("a held key acts once; the deck stays locked until the worker acks, then needs a fresh keydown", async () => {
     const r = rig();
     r.h(key("s"));
@@ -78,7 +78,7 @@ describe("BP-08 verdict keys (F-S3-07)", () => {
     expect(r.acted).toHaveLength(2);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Keyboard shortcuts act only on the card that has focus"
+  // @spec: prompts/BP-08-review-queue.md "Shortcuts act only on the focused card"
   it("acts on the focused card's id and version; with no focused card nothing happens (UI-42)", () => {
     const r = rig({ card: { id: "reply-7", version: 9 } });
     r.h(key("l"));
@@ -88,7 +88,7 @@ describe("BP-08 verdict keys (F-S3-07)", () => {
     expect(none.acted).toEqual([]);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Conflict: \"Already used for …\""
+  // @spec: prompts/BP-08-review-queue.md "conflict: \"Already used for …\""
   it("remaps a key; a key already in use is refused with 'Already used for …'", () => {
     const r = remapKey(DEFAULT_KEYS, "skip", "x");
     expect(r.ok && r.keys.skip).toBe("x");
