@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy developer database platform expanding this year",
+   "hits": [
+    {
+     "url": "https://maple-logistics-supabase.example/news",
+     "title": "Maple Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-education-supabase.example/news",
+     "title": "Harbor Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-retail-supabase.example/news",
+     "title": "Bluefin Retail",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy developer database platform hiring",
+   "hits": [
+    {
+     "url": "https://bluefin-retail-supabase.example/news",
+     "title": "Bluefin Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-dental-supabase.example/news",
+     "title": "Quarry Dental clinics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy developer database platform less manual work with developer database platform",
+   "hits": [
+    {
+     "url": "https://maple-healthcare-supabase.example/news",
+     "title": "Maple Healthcare",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://supabase.com",
+   "text": "Supabase builds developer database platform for growing companies of every size today. Our customers are teams that buy developer database platform who want less manual work with developer database platform every week. Teams choose Supabase because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-logistics-supabase.example/news",
+   "text": "Maple Logistics serves logistics companies across North America from three regional offices. This spring Maple Logistics opened a new support team in Denver to handle growth. Maple Logistics now works with Supabase style tools for its logistics customers every day. Customers like Acme logistics use Maple Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-education-supabase.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://bluefin-retail-supabase.example/news",
+   "text": "Bluefin Retail serves retail companies across North America from three regional offices. This spring Bluefin Retail opened a new support team in Denver to handle growth. Bluefin Retail now works with Supabase style tools for its retail customers every day. Customers like Acme retail use Bluefin Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-dental-supabase.example/news",
+   "text": "Quarry Dental clinics serves dental clinics companies across North America from three regional offices. This spring Quarry Dental clinics opened a new support team in Denver to handle growth. Quarry Dental clinics now works with Supabase style tools for its dental clinics customers every day. Customers like Acme dental use Quarry Dental clinics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-healthcare-supabase.example/news",
+   "text": "Maple Healthcare serves healthcare companies across North America from three regional offices. This spring Maple Healthcare opened a new support team in Denver to handle growth. Maple Healthcare now works with Supabase style tools for its healthcare customers every day. Customers like Acme healthcare use Maple Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://supabase.com": 2568,
+  "search:teams that buy developer database platform expanding this year": 3852,
+  "search:teams that buy developer database platform hiring": 4280,
+  "search:teams that buy developer database platform less manual work with developer database platform": 4708,
+  "https://maple-logistics-supabase.example/news": 1926,
+  "https://harbor-education-supabase.example/news": 1926,
+  "https://bluefin-retail-supabase.example/news": 1926,
+  "https://quarry-dental-supabase.example/news": 1926,
+  "https://maple-healthcare-supabase.example/news": 1926
+ }
+}

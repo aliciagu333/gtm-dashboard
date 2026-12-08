@@ -1,0 +1,5 @@
+{
+ "recordedAt": "2026-12-08",
+ "siteUrl": "https://www.vanta.com",
+ "notes": "Scripted fixture (D432): no network or key in the cloud build. The company's own page is a description from companies.json; candidates are invented .example businesses; replies are scripted in the Messages API shape. The live run measures the real web."
+}

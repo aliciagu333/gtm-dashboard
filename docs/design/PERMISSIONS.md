@@ -1,5 +1,5 @@
 # Permissions matrix (P4b step 3)
-> Purpose: who can do what, per workspace — the pass/fail test for F-S8-01 · Load: warm · Updated: 2026-12-01 (v2 after FLOWS_AUDIT; agency model D81) · Format: role × action; ✓ allowed · own = items they created or own (F-S8-07a) · – not allowed (Viewer: control hidden; others: greyed with "Needs Owner — ask {name}", rule 35)
+> Purpose: who can do what, per workspace — the pass/fail test for F-S8-01 · Load: warm · Updated: 2026-12-08 (v3: BP-32 rows made explicit, D655; v2 after FLOWS_AUDIT; agency model D81) · Format: role × action; ✓ allowed · own = items they created or own (F-S8-07a) · – not allowed (Viewer: control hidden; others: greyed with "Needs Owner — ask {name}", rule 35)
 > Rules: D79 + D81 — **only the Owner approves sends, and the Owner is always the founder of the company that sends** (in agency client workspaces the client founder is Owner; the agency is Admin). Send approval can never be delegated. D80 (no delegate), rule 33 (highest permission wins), rule 36 (Viewer hides agent/approval controls).
 
 > D99: rows updated after round 0; role behaviour on screen is in SCREENS_SPEC §7.
@@ -51,6 +51,7 @@
 | Meetings | Mark meeting booked | ✓ | ✓ | ✓ | – |
 | Meetings | View meeting kit | ✓ | ✓ | ✓ | Agenda + outcome; full kit if the Owner turns on "Can read meeting kits" for that Viewer |
 | Meetings | Confirm outcome / after-call | ✓ | ✓ | ✓ (own) | – |
+| Meetings | Write a coaching note in a meeting kit (shared with the first sales hire only; D655) | ✓ | – | – | – |
 | Pipeline | View board (Meetings → Pipeline filter; stalled deals on Today) | ✓ | ✓ | ✓ | ✓ (read-only) |
 | Research | See account reasoning (hypothesis, Why rows, criteria) | ✓ | ✓ | ✓ | ✓ |
 | Pipeline | Move stage | ✓ | ✓ | ✓ (own) | – |
@@ -73,6 +74,11 @@
 | Settings | Give or remove the compliance-reviewer flag (D117; a flag on an Admin or Member, not a role) | ✓ | – | – | – |
 | Drafts | Compliance review: "Claims OK" / "Needs change" (only with the compliance-reviewer flag; never approves sends) | – | flag | flag | – |
 | Settings | Remove or replace the Owner | – (Owner hands off themself) | – | – | – |
+| Settings | Hand off the Owner seat to a named Admin (takes effect only when they accept; D655) | ✓ | – | – | – |
+| Settings | Set Owner away dates (sequences pause while away; D655) | ✓ | – | – | – |
+| Settings | Delegate Keep/Undo, proposals or Unverified acknowledgement to an Admin (never send approval; D655) | ✓ | – | – | – |
+| Settings | Let a Viewer read full meeting kits (D655) | ✓ | – | – | – |
+| Settings | Own email sharing level: Private / Subject only / Shared (D655) | ✓ | ✓ | ✓ | – |
 | Settings | Cost cap | ✓ | ✓ | – | – |
 | Data | Export workspace | ✓ | – | – | – |
 | Data | Export audit log | ✓ | ✓ | – | – |

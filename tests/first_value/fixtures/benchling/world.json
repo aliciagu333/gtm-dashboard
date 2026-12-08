@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy life-science research software growing this year",
+   "hits": [
+    {
+     "url": "https://harbor-retail-benchling.example/news",
+     "title": "Harbor Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-dental-benchling.example/news",
+     "title": "Bluefin Dental clinics",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-logistics-benchling.example/news",
+     "title": "Harbor Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy life-science research software hiring",
+   "hits": [
+    {
+     "url": "https://harbor-logistics-benchling.example/news",
+     "title": "Harbor Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-travel-benchling.example/news",
+     "title": "Bluefin Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy life-science research software less manual work with life-science research software",
+   "hits": [
+    {
+     "url": "https://harbor-insurance-benchling.example/news",
+     "title": "Harbor Insurance",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://www.benchling.com",
+   "text": "Benchling builds life-science research software for growing companies of every size today. Our customers are teams that buy life-science research software who want less manual work with life-science research software every week. Teams choose Benchling because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-retail-benchling.example/news",
+   "text": "Harbor Retail serves retail companies across North America from three regional offices. This spring Harbor Retail opened a new support team in Denver to handle growth. Harbor Retail now works with Benchling style tools for its retail customers every day. Customers like Acme retail use Harbor Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-dental-benchling.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://harbor-logistics-benchling.example/news",
+   "text": "Harbor Logistics serves logistics companies across North America from three regional offices. This spring Harbor Logistics opened a new support team in Denver to handle growth. Harbor Logistics now works with Benchling style tools for its logistics customers every day. Customers like Acme logistics use Harbor Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-travel-benchling.example/news",
+   "text": "Bluefin Travel serves travel companies across North America from three regional offices. This spring Bluefin Travel opened a new support team in Denver to handle growth. Bluefin Travel now works with Benchling style tools for its travel customers every day. Customers like Acme travel use Bluefin Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-insurance-benchling.example/news",
+   "text": "Harbor Insurance serves insurance companies across North America from three regional offices. This spring Harbor Insurance opened a new support team in Denver to handle growth. Harbor Insurance now works with Benchling style tools for its insurance customers every day. Customers like Acme insurance use Harbor Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://www.benchling.com": 2424,
+  "search:teams that buy life-science research software growing this year": 3636,
+  "search:teams that buy life-science research software hiring": 4040,
+  "search:teams that buy life-science research software less manual work with life-science research software": 4444,
+  "https://harbor-retail-benchling.example/news": 1818,
+  "https://bluefin-dental-benchling.example/news": 1818,
+  "https://harbor-logistics-benchling.example/news": 1818,
+  "https://bluefin-travel-benchling.example/news": 1818,
+  "https://harbor-insurance-benchling.example/news": 1818
+ }
+}

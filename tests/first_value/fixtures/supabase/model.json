@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://supabase.com",
+  "delayMs": 4494,
+  "response": {
+   "id": "msg_fixture_80ea7ffb",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://supabase.com\",\"published_at\":null,\"company_domain\":\"supabase.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Supabase\",\"quote\":\"Supabase builds developer database platform for growing companies of\"},{\"field\":\"product_category\",\"value\":\"developer database platform\",\"quote\":\"Supabase builds developer database platform for growing companies of every size\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5564,
+  "response": {
+   "id": "msg_fixture_ba8b676e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"developer database platform\",\"customer\":\"teams that buy developer database platform\",\"value\":\"less manual work with developer database platform\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-logistics-supabase.example/news",
+  "delayMs": 5136,
+  "response": {
+   "id": "msg_fixture_aedcd874",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-logistics-supabase.example/news\",\"published_at\":null,\"company_domain\":\"maple-logistics-supabase.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Logistics\",\"quote\":\"Maple Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"developer database platform tools\",\"quote\":\"Maple Logistics now works with Supabase style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Maple Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-logistics-supabase.example",
+  "delayMs": 7276,
+  "response": {
+   "id": "msg_fixture_4a30a317",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Logistics and developer database platform\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Logistics opened a new support team in Denver this spring. Supabase helps teams that buy developer database platform get less manual work with developer database platform. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-retail-supabase.example/news",
+  "delayMs": 5136,
+  "response": {
+   "id": "msg_fixture_1ee8f63a",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-retail-supabase.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-retail-supabase.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Retail\",\"quote\":\"Bluefin Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"developer database platform tools\",\"quote\":\"Bluefin Retail now works with Supabase style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Bluefin Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-retail-supabase.example",
+  "delayMs": 7276,
+  "response": {
+   "id": "msg_fixture_8be2d0a7",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Retail and developer database platform\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Retail opened a new support team in Denver this spring. Supabase helps teams that buy developer database platform get less manual work with developer database platform. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-dental-supabase.example/news",
+  "delayMs": 5136,
+  "response": {
+   "id": "msg_fixture_65828f1",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-dental-supabase.example/news\",\"published_at\":null,\"company_domain\":\"quarry-dental-supabase.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Dental clinics\",\"quote\":\"Quarry Dental clinics serves dental clinics companies across North America\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Dental clinics opened a new support team in Denver to\"},{\"field\":\"integration_named\",\"value\":\"developer database platform tools\",\"quote\":\"Quarry Dental clinics now works with Supabase style tools for its dental\"},{\"field\":\"customer_named\",\"value\":\"Acme dental\",\"quote\":\"Customers like Acme dental use Quarry Dental clinics for faster weekly\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-dental-supabase.example",
+  "delayMs": 7276,
+  "response": {
+   "id": "msg_fixture_e4cb1ab",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Dental clinics and developer database platform\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Dental clinics opened a new support team in Denver this spring. Supabase helps teams that buy developer database platform get less manual work with developer database platform. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-healthcare-supabase.example/news",
+  "delayMs": 5136,
+  "response": {
+   "id": "msg_fixture_9ec44b7e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-healthcare-supabase.example/news\",\"published_at\":null,\"company_domain\":\"maple-healthcare-supabase.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Healthcare\",\"quote\":\"Maple Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"developer database platform tools\",\"quote\":\"Maple Healthcare now works with Supabase style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Maple Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-healthcare-supabase.example",
+  "delayMs": 7276,
+  "response": {
+   "id": "msg_fixture_7d2b1187",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Healthcare and developer database platform\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Healthcare opened a new support team in Denver this spring. Supabase helps teams that buy developer database platform get less manual work with developer database platform. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

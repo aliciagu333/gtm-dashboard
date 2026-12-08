@@ -23,12 +23,15 @@ import { scanStrykerDisable } from "./checks/stryker-disable.mjs";
 import { scanSecrets } from "./checks/secret-scan.mjs";
 import { checkSpecTags } from "./checks/spec-tags.mjs";
 import { scanDupExports } from "./checks/dup-exports.mjs";
+import { scanSelfEmailRoutes } from "./checks/self-email-route.mjs";
 import { checkExactPins, checkSingleLockfile, checkSupplyChainPolicy } from "./checks/supply-chain.mjs";
 import { checkVerifyScriptsLock } from "./checks/verify-scripts-lock.mjs";
 import { checkClaudeMd } from "./checks/claude-md.mjs";
 import { lintWorkflowsDir } from "./checks/workflow-lint.mjs";
 import { scanServerCode, scanHosts, scanBuiltSite } from "./checks/site.mjs";
 import { checkBugTests, passingBpsFromBuildLog } from "./checks/bug-presence.mjs";
+import { scanLinkedInSend } from "./checks/linkedin-send.mjs";
+import { checkExtensionManifest } from "./checks/extension-manifest.mjs";
 
 const ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const rel = (...p) => path.join(ROOT, ...p);
@@ -190,6 +193,7 @@ function runChecks(passingBps) {
   add("secret-scan", scanSecrets({ paths: [rel("src"), rel("tooling"), rel("tests")] }));
   add("spec-tags", checkSpecTags({ dir: rel("tests", "acceptance"), root: ROOT }));
   add("dup-exports", scanDupExports([rel("src", "lib")]));
+  add("self-email-route", scanSelfEmailRoutes({ root: ROOT }));
   add("exact-pins", checkExactPins(rel("package.json")));
   add("single-lockfile", checkSingleLockfile({ root: ROOT }));
   add("supply-chain-policy", checkSupplyChainPolicy(rel("pnpm-workspace.yaml")));
@@ -199,6 +203,11 @@ function runChecks(passingBps) {
   add("site-server", scanServerCode([rel("src")]));
   add("site-hosts", scanHosts([rel("src")]));
   if (existsSync(rel("out"))) add("site-built", scanBuiltSite(rel("out")));
+  // BP-14 GC-H1 (no code clicks, submits or sends on LinkedIn) and SEC-37 (extension permissions).
+  add("linkedin-send", scanLinkedInSend([rel("src"), rel("extension")]));
+  if (existsSync(rel("extension", "manifest.json"))) {
+    add("extension-manifest", checkExtensionManifest(JSON.parse(readFileSync(rel("extension", "manifest.json"), "utf8"))));
+  }
   add("bug-presence", checkBugTests({ root: ROOT, bps: passingBps }));
 
   const violations = [];
