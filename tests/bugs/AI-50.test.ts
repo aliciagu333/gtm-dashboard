@@ -10,12 +10,12 @@ import { runE3 } from "@/lib/agents/eval-replay";
 
 describe("AI-50 reviewer calibrated on E3", () => {
   it("E3 has 10 flawed cases per failure mode and at least 50 good, with a manifest", () => {
-    const cases = JSON.parse(readFileSync(path.join(ROOT, "tests", "evals", "E3", "cases.json"), "utf8")) as Array<{ kind: string; mode: string | null }>;
+    const cases = JSON.parse(readFileSync(path.join(ROOT, "tests", "evals", "E3", "reviewer", "cases.json"), "utf8")) as Array<{ kind: string; mode: string | null }>;
     const byMode: Record<string, number> = {};
     for (const c of cases.filter((x) => x.kind === "flawed")) byMode[c.mode!] = (byMode[c.mode!] ?? 0) + 1;
     expect(Object.values(byMode)).toEqual(Array(6).fill(10));
     expect(cases.filter((c) => c.kind === "good").length).toBeGreaterThanOrEqual(50);
-    const m = JSON.parse(readFileSync(path.join(ROOT, "tests", "evals", "E3", "manifest.json"), "utf8"));
+    const m = JSON.parse(readFileSync(path.join(ROOT, "tests", "evals", "E3", "reviewer", "manifest.json"), "utf8"));
     expect(m.version).toBeTruthy();
     expect(m.case_ids).toHaveLength(cases.length);
   });
@@ -26,7 +26,7 @@ describe("AI-50 reviewer calibrated on E3", () => {
   });
 
   it("the replayed E3 run reports TPR and TNR and meets the bar; the broken grader fails", async () => {
-    const r = await runE3({ grader: "reviewer", cassettesDir: "tests/evals/E3/cassettes" });
+    const r = await runE3({ grader: "reviewer", cassettesDir: "tests/evals/E3/reviewer/cassettes" });
     expect(r.liveCalls).toBe(0);
     expect(r.tpr).toBe(1);
     expect(r.tnr).toBeGreaterThanOrEqual(0.9);

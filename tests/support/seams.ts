@@ -9,20 +9,73 @@
 // BP-09 (D410): approve_sequence() and Undo are the only approval write paths.
 //   approveSequence(db, ctx, { sequenceId, version, idempotencyId }) -> ActionResult
 //   undoApproval(db, ctx, { sequenceId, idempotencyId }) -> ActionResult
-// BP-09 shipped an ApprovalCtx that also names the gesture and the Google session (GC-A1, D412):
-// these seams add the Owner's own click, signed in, so callers keep their plain ActionContext.
-import { approveSequence as approve, undoApproval as undo } from "../../src/lib/approval/approve";
-import type { ActionContext } from "../../src/lib/db/action";
-const asOwnerClick = (ctx: ActionContext) => ({ ...ctx, actorKind: "user" as const, gesture: "click" as const, session: { signedIn: true, email: "founder@example.com" } });
-export const approveSequence = (db: Parameters<typeof approve>[0], ctx: ActionContext, input: Parameters<typeof approve>[2]) => approve(db, asOwnerClick(ctx), input);
-export const undoApproval = (db: Parameters<typeof undo>[0], ctx: ActionContext, input: Parameters<typeof undo>[2]) => undo(db, asOwnerClick(ctx), input);
+// D442: BP-09 is not on main yet, so a static import would fail the typecheck of every branch.
+// The module is loaded when first called; until BP-09 merges, a call throws (tests that seed an
+// approval are listed under needsProvider BP-09 in tests/ci-exclusions.json).
+type ApprovalCtx = { role: "owner"; ws: string; actorId: null };
+type ApprovalResult = { ok: boolean; code?: string; message?: string };
+interface ApprovalModule {
+  approveSequence(db: unknown, ctx: ApprovalCtx, a: { sequenceId: string; version: number; idempotencyId: string }): Promise<ApprovalResult>;
+  undoApproval(db: unknown, ctx: ApprovalCtx, a: { sequenceId: string; idempotencyId: string }): Promise<ApprovalResult>;
+}
+import { isProvided, provider, setProviderForTest } from "../../src/lib/contracts/providers";
+import type { ApprovalsReader, LiveApproval } from "../../src/lib/contracts/approvals";
+import { storedSequenceHash } from "../../src/lib/send/content-hash";
+const APPROVAL_MODULE = "../../src/lib/approval/approve";
+async function approvalModule(): Promise<ApprovalModule> {
+  return (await import(/* @vite-ignore */ APPROVAL_MODULE)) as ApprovalModule;
+}
+export async function approveSequence(...a: Parameters<ApprovalModule["approveSequence"]>): Promise<ApprovalResult> {
+  const r = await (await approvalModule()).approveSequence(...a);
+  if (r.ok) await recordTestApproval(a[0] as Reader, a[1].ws, a[2].sequenceId, a[2].version);
+  return r;
+}
+export async function undoApproval(...a: Parameters<ApprovalModule["undoApproval"]>): Promise<ApprovalResult> {
+  const r = await (await approvalModule()).undoApproval(...a);
+  if (r.ok) testApprovals.delete(`${a[1].ws}|${a[2].sequenceId}`);
+  return r;
+}
+
+// BP-12a (D451 seam): canSend reads approvals through provider("approvals-read") (CT-W), whose
+// NOT_BUILT default approves nothing, and the provider registry has no per-test database. Until
+// BP-09's real reader is registered, every approval made through this seam is recorded here as
+// a live approval on the hash of the content stored at that moment (the same rule BP-09's worker
+// follows), and served by a test reader. Any later edit of subject, body, recipient or version
+// no longer matches, so the gate's approval check is exercised for real. When BP-09 merges,
+// register its real reader for the test database instead (setRealProvidersDb + registerRealProviders).
+type Reader = Parameters<typeof storedSequenceHash>[0];
+const testApprovals = new Map<string, LiveApproval>();
+const testReader: ApprovalsReader = {
+  async live(ws, subject) {
+    return subject.type === "sequence" ? (testApprovals.get(`${ws}|${subject.id}`) ?? null) : null;
+  },
+  async coversCurrentContent(ws, subject, hash) {
+    return subject.type === "sequence" && testApprovals.get(`${ws}|${subject.id}`)?.contentHash === hash;
+  },
+};
+async function recordTestApproval(db: Reader, ws: string, sequenceId: string, version: number): Promise<void> {
+  if (isProvided("approvals-read") && provider("approvals-read") !== testReader) return;
+  const hash = await storedSequenceHash(db, sequenceId);
+  if (!hash) return;
+  testApprovals.set(`${ws}|${sequenceId}`, {
+    approvalId: `ap_test_${sequenceId}`,
+    subject: { type: "sequence", id: sequenceId },
+    subjectVersion: version,
+    contentHash: hash,
+    method: "single",
+    approvedAt: "2026-12-07T16:00:00.000Z",
+  });
+  setProviderForTest("approvals-read", testReader);
+}
 
 // BP-05a (CT-1 suppression-check, realModules src/lib/suppression/check.ts):
 //   createSuppressionChecker(db) -> SuppressionChecker
 export { createSuppressionChecker } from "../../src/lib/suppression/check";
 
-// BP-09 notification email to the founder's own address (D116/D118, D410): the recipient is
-// always the signed-in founder and never a `people` row (lint + database test in BP-09).
+// The founder-own-address sender that "Send a test to myself" uses (D116/D118). D442: BP-09's
+// sendEmailToSelf is tied to its notifications outbox and is not on main, so BP-11's test mail
+// has its own founder-only sender with the same two guards (recipient = signed-in founder,
+// never an address in `people`); this seam points at it.
 //   sendEmailToSelf(db, { gmail, founderEmail, nowMs }, { to, subject, text }) ->
-//     { ok: true, sendId } | { ok: false, code: "not_founder" | "is_prospect" | ..., message }
-export { sendEmailToSelf } from "../../src/lib/notify/email-self";
+//     { ok: true, messageId } | { ok: false, code: "not_founder" | "recipient_in_people" | ..., message }
+export { sendToFounderOnly as sendEmailToSelf } from "../../src/lib/health/test-mail";

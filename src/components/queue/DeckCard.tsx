@@ -44,9 +44,12 @@ export function DeckCard({
   onApprove,
   onOpenEvidence,
   onSequence,
+  keyHints,
   children,
 }: {
   card: DeckCardData;
+  /** Current shortcut per action; omitted or null when shortcuts are off (WCAG 2.1.4). */
+  keyHints?: { edit: string; skip: string; later: string } | null;
   focused?: boolean;
   reviewed?: boolean;
   askingReason?: boolean;
@@ -119,13 +122,13 @@ export function DeckCard({
             </Button>
           ) : null}
           <Button contract="DECK.edit" pendingUntilHydrated disabled={off} onClick={onEdit}>
-            Edit (E)
+            {keyHints ? `Edit (${keyHints.edit.toUpperCase()})` : "Edit"}
           </Button>
           <Button contract="DECK.skip" pendingUntilHydrated disabled={off} onClick={onSkip}>
-            Skip (S)
+            {keyHints ? `Skip (${keyHints.skip.toUpperCase()})` : "Skip"}
           </Button>
           <Button contract="DECK.later" pendingUntilHydrated disabled={off} onClick={onLater}>
-            Later (L)
+            {keyHints ? `Later (${keyHints.later.toUpperCase()})` : "Later"}
           </Button>
           <Button contract="DECK.sequence" pendingUntilHydrated disabled={busy} onClick={onSequence}>
             Show sequence

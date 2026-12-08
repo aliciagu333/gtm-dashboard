@@ -40,6 +40,12 @@ function errorOf(resp: unknown): DriveResult<never> | null {
   return fail("drive_error");
 }
 
+export interface DriveFileInfo {
+  id: string;
+  name: string;
+  appProperties?: Record<string, string>;
+}
+
 export class DriveBackupStore {
   constructor(private readonly deps: DriveStoreDeps) {}
 
@@ -57,10 +63,12 @@ export class DriveBackupStore {
     }
   }
 
-  async upload(name: string, bytes: Uint8Array): Promise<DriveResult<{ fileId: string }>> {
+  /** `appProperties` (string values) travel with the file, so a wiped browser can still tell
+   * which backup is newest and what its checksum must be (BP-13b, DB-103, DB-111). */
+  async upload(name: string, bytes: Uint8Array, appProperties?: Record<string, string>): Promise<DriveResult<{ fileId: string }>> {
     const g = this.tokenGuard();
     if (g) return g;
-    const sent = await this.send({ op: "files.create", name, bytes, parents: ["appDataFolder"] });
+    const sent = await this.send({ op: "files.create", name, bytes, parents: ["appDataFolder"], ...(appProperties ? { appProperties } : {}) });
     if ("ok" in sent) return sent;
     const e = errorOf(sent.resp);
     if (e) return e;
@@ -78,14 +86,14 @@ export class DriveBackupStore {
     return { ok: true, value: { bytes: data as Uint8Array } };
   }
 
-  async list(): Promise<DriveResult<{ files: Array<{ id: string; name: string }> }>> {
+  async list(): Promise<DriveResult<{ files: DriveFileInfo[] }>> {
     const g = this.tokenGuard();
     if (g) return g;
     const sent = await this.send({ op: "files.list" });
     if ("ok" in sent) return sent;
     const e = errorOf(sent.resp);
     if (e) return e;
-    return { ok: true, value: { files: (sent.resp as { files?: Array<{ id: string; name: string }> }).files ?? [] } };
+    return { ok: true, value: { files: (sent.resp as { files?: DriveFileInfo[] }).files ?? [] } };
   }
 
   async remove(fileId: string): Promise<DriveResult<void>> {

@@ -1579,6 +1579,412 @@ end
 $fn$;
 `;
 
+const OUTREACH_COMPLIANCE_V31 = `
+-- BP-11 (D440, D441): opt-out events, sending-domain verdicts, the send mode, the region source.
+-- Opt-out events (DATA_MODEL §3d): one row per opt-out caught; confirmation due 48 h after receipt.
+create table opt_out_events (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  source text not null check (source in ('reply','unsubscribe_link','manual','import')),
+  reply_id uuid references replies(id) on delete set null,
+  received_at timestamptz not null default now(),
+  confirm_due_at timestamptz,
+  confirmed_at timestamptz,
+  leftover_found boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index opt_out_events_due on opt_out_events (confirm_due_at) where confirmed_at is null;
+create unique index opt_out_events_reply on opt_out_events (reply_id) where reply_id is not null;
+create function _opt_out_events_due() returns trigger language plpgsql as $fn$
+begin
+  new.confirm_due_at := new.received_at + interval '48 hours';
+  return new;
+end $fn$;
+create trigger opt_out_events_due before insert or update of received_at on opt_out_events
+  for each row execute function _opt_out_events_due();
+create trigger opt_out_events_no_delete before delete on opt_out_events for each row execute function _no_delete();
+
+-- Sending domains (DATA_MODEL §3c, global: one row per domain, lower-case). A verdict is never
+-- a pass by default: "unknown" until a check reads the record (BR-10).
+create table sending_domains (
+  id uuid primary key default gen_random_uuid(),
+  domain text not null check (domain = lower(btrim(domain)) and length(domain) between 3 and 253),
+  spf text not null default 'unknown' check (spf in ('pass','warn','fail','unknown','na')),
+  dkim text not null default 'unknown' check (dkim in ('pass','warn','fail','unknown','na')),
+  dmarc text not null default 'unknown' check (dmarc in ('pass','warn','fail','unknown','na')),
+  spf_reason text,
+  dkim_reason text,
+  dmarc_reason text,
+  dkim_selector text,
+  signing_confirmed_at timestamptz,
+  checked_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index sending_domains_domain on sending_domains (lower(domain));
+create trigger sending_domains_touch before update on sending_domains for each row execute function _set_updated_at();
+
+-- The inbox step's choice: Gmail (app sends) or manual (copy and send yourself). Null = not chosen.
+alter table workspaces add column send_mode text check (send_mode is null or send_mode in ('gmail','manual'));
+-- The verified sending address of a connected mailbox (signed-in Gmail or an accepted alias, GC-A8).
+alter table mailboxes add column from_address text;
+
+-- Region is never guessed (D108): unknown until a sourced fact or the Owner sets it.
+update people set region = 'unknown' where region is null;
+alter table people alter column region set default 'unknown';
+alter table people alter column region set not null;
+alter table people add column region_source text check (region_source is null or region_source in ('sourced','owner'));
+`;
+
+// BP-20 (F-S7-10, D553): one row per judge version measured against labels. A judge counts only
+// with kappa >= 0.7 on founder labels for its exact model and prompt; rows from "test-fixture"
+// labels are kept for the record but can never validate a judge. Only the four judges for
+// failure modes code can't check (AI-59: no generic metric).
+const JUDGE_REPORTS_V64 = `
+create table judge_reports (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  judge text not null check (judge in ('voice','stage_stance','creepy','answers_question')),
+  version text not null check (length(btrim(version)) between 1 and 100),
+  model_id text not null check (length(btrim(model_id)) between 1 and 200),
+  prompt_hash text not null check (length(btrim(prompt_hash)) between 1 and 200),
+  label_source text not null check (label_source in ('founder','test-fixture')),
+  n integer not null check (n > 0),
+  tpr numeric not null check (tpr >= 0 and tpr <= 1),
+  tnr numeric not null check (tnr >= 0 and tnr <= 1),
+  kappa numeric not null check (kappa >= -1 and kappa <= 1),
+  created_at timestamptz not null default now()
+);
+create index judge_reports_lookup on judge_reports (workspace_id, judge, model_id, prompt_hash, created_at desc);
+`;
+
+// v52 (BP-16, D512, DATA_MODEL §3d/§4): bookings read from the booking tool's own emails in the
+// founder's Gmail (no webhooks, no server, D118). `booking_emails` keeps one row per Gmail message
+// the capture recognised (or refused); `meetings` holds the meetings, deduped by the .ics UID
+// (every UID that ever pointed at the meeting is kept in external_ids, JOB-20);
+// `meeting_suggestions` holds calendar invitations that only the Owner can turn into a meeting.
+// A trigger on meetings stops the account's sequence (GC-C3): queued sends to the account or its
+// contacts are cancelled, and once BP-07's sequence_steps exists every unsent step too (dynamic
+// SQL, so this migration references no table a later prompt builds). The Account guard
+// replied/in_sequence -> meeting (D169) is patched into the live guard function in place, so it
+// keeps whatever guards earlier-numbered migrations added.
+const BOOKING_V52 = `
+alter table workspaces add column booking_url text
+  check (booking_url is null or (booking_url ~* '^https://[^[:space:]/]+\\.[^[:space:]/]+(/[^[:space:]]*)?$' and length(booking_url) <= 500));
+alter table workspaces add column booking_tool text check (booking_tool is null or booking_tool in ('calendly','cal_com','other'));
+alter table workspaces add column booking_test_started_at timestamptz;
+alter table people add column booking_ref text check (booking_ref is null or booking_ref ~ '^[a-z0-9]{10,32}$');
+create unique index people_booking_ref on people (workspace_id, booking_ref) where booking_ref is not null;
+
+create table booking_emails (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  message_id text not null,
+  tool text not null check (tool in ('calendly','cal_com','invitation','unknown')),
+  kind text not null check (kind in ('new','cancelled','rescheduled','unknown')),
+  parsed jsonb not null default '{}'::jsonb,
+  parse_status text not null check (parse_status in ('ok','rejected','unknown_format')),
+  reject_reason text,
+  is_test boolean not null default false,
+  meeting_id uuid,
+  received_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (workspace_id, message_id)
+);
+create index booking_emails_ws_status on booking_emails (workspace_id, parse_status, received_at);
+
+create table meetings (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid references accounts(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  people uuid[] not null default '{}',
+  invitee_email text,
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  attendee_tz text,
+  booking_source text not null check (booking_source in ('calendly','cal_com','other_tool','manual','invitation')),
+  external_id text not null,
+  external_ids text[] not null default '{}',
+  status text not null default 'booked'
+    check (status in ('booked','rescheduled','cancelled','held','no_show','outcome_confirmed')),
+  cancel_seen_at timestamptz,
+  cancel_reason text,
+  rescheduled_from timestamptz,
+  replaced_by uuid references meetings(id) on delete restrict,
+  first_seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, external_id),
+  check (ends_at is null or ends_at > starts_at)
+);
+create index meetings_ws_start on meetings (workspace_id, starts_at);
+create index meetings_account on meetings (account_id);
+alter table booking_emails add constraint booking_emails_meeting_fk foreign key (meeting_id) references meetings(id) on delete restrict;
+
+create table meeting_suggestions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  message_id text not null,
+  external_id text not null,
+  account_id uuid not null references accounts(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  attendee_tz text,
+  text text not null,
+  status text not null default 'open' check (status in ('open','accepted','dismissed')),
+  meeting_id uuid references meetings(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, message_id)
+);
+
+-- GC-C3: a live meeting on an account stops its sequence, in the same transaction as the write.
+create function _meetings_stop_sequence() returns trigger language plpgsql as $fn$
+declare
+  acc_status text;
+begin
+  if new.account_id is null or new.status = 'cancelled' then
+    return new;
+  end if;
+  update sends set status = 'cancelled', cancel_reason = 'meeting_booked'
+   where workspace_id = new.workspace_id and status = 'queued'
+     and (account_id = new.account_id
+          or lower(recipient) in (select lower(p.email) from people p where p.account_id = new.account_id and p.email is not null));
+  if to_regclass('public.sequence_steps') is not null and to_regclass('public.sequences') is not null then
+    execute 'update sequence_steps st set status = ''cancelled'', cancel_reason = ''meeting_booked''
+               from sequences sq
+              where st.sequence_id = sq.id and sq.account_id = $1
+                and st.status in (''draft'',''ready'',''approved'',''scheduled'',''blocked'',''to_paste'',''pasted'')'
+      using new.account_id;
+  end if;
+  select status into acc_status from accounts where id = new.account_id;
+  if acc_status in ('in_sequence','replied') then
+    update accounts set status = 'meeting', status_reason = 'meeting booked' where id = new.account_id;
+  end if;
+  return new;
+end $fn$;
+create trigger meetings_stop_sequence after insert or update of account_id, status on meetings
+  for each row execute function _meetings_stop_sequence();
+
+create function _meetings_touch() returns trigger language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  return new;
+end $fn$;
+create trigger meetings_touch before update on meetings for each row execute function _meetings_touch();
+create trigger meeting_suggestions_touch before update on meeting_suggestions for each row execute function _meetings_touch();
+
+-- D169 guard for replied / in_sequence -> meeting, patched into the live function (D512).
+do $patch$
+declare
+  src text;
+  marker constant text := 'when old.status in (''replied'',''in_sequence'') and new.status = ''meeting'' then ''BP-16 (meeting booked)''';
+  guard constant text := '  if old.status in (''replied'',''in_sequence'') and new.status = ''meeting'' then
+    if not exists (select 1 from meetings m where m.account_id = new.id and m.status <> ''cancelled'') then
+      raise exception ''% to meeting needs a booked meeting (D169)'', old.status;
+    end if;
+    return new;
+  end if;
+  later := case';
+begin
+  src := pg_get_functiondef('_account_transition_guard'::regproc);
+  if position(marker in src) = 0 then
+    raise exception 'BP-16 guard patch: the waits-for-BP-16 line is missing from _account_transition_guard';
+  end if;
+  src := replace(src, marker, 'when false then null');
+  if position('  later := case' in src) = 0 then
+    raise exception 'BP-16 guard patch: no later := case in _account_transition_guard';
+  end if;
+  src := replace(src, '  later := case', guard);
+  execute src;
+end
+$patch$;
+`;
+
+// v55 (BP-17, D522, DATA_MODEL §3d/§4): meeting kits (agent 11), the after-call outcome card and
+// deals. A confirmed outcome needs a next step with its date or a close reason; a re-sync never
+// overwrites a confirmed or founder-edited field (code, outcome.ts). The account guard for
+// meeting -> opportunity / lost (D169, D520) is patched into the live guard function in place.
+const MEETING_KITS_V55 = `
+create table meeting_kits (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete restrict,
+  stage text not null check (stage in ('discovery','demo')),
+  kind text not null check (kind in ('discovery','demo')),
+  company_stage text not null check (company_stage in ('pre_seed','seed','series_a_plus')),
+  kit_version integer not null check (kit_version >= 1),
+  content jsonb not null,
+  partial boolean not null default false,
+  built_at timestamptz not null default now(),
+  unique (meeting_id, kit_version)
+);
+create index meeting_kits_meeting on meeting_kits (workspace_id, meeting_id, kit_version desc);
+
+create table meeting_outcomes (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete restrict,
+  prefill jsonb not null default '{}',
+  notes text,
+  confirmed boolean not null default false,
+  confirmed_by uuid,
+  confirmed_at timestamptz,
+  stage_reached text check (stage_reached is null or stage_reached in ('discovery','demo','evaluation','proposal')),
+  qualification jsonb not null default '{}',
+  qualified boolean not null default false,
+  next_step text,
+  next_step_date date,
+  objections text[] not null default '{}',
+  ladder_rung text check (ladder_rung is null or ladder_rung in ('none','user_call','intro','artifact','design_partner','paid_pilot')),
+  close_reason text check (close_reason is null or close_reason in ('no_budget','no_need','bad_timing','chose_other','no_decision','not_a_fit','other')),
+  amount_est numeric check (amount_est is null or amount_est >= 0),
+  close_date date,
+  edited_fields text[] not null default '{}',
+  edit_history jsonb not null default '[]',
+  kit_version integer,
+  followup_draft text,
+  followup_status text check (followup_status is null or followup_status in ('awaiting_review','approved','dismissed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (meeting_id),
+  check (not confirmed or close_reason is not null or (next_step is not null and btrim(next_step) <> '' and next_step_date is not null))
+);
+
+create table deals (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  meeting_id uuid references meetings(id) on delete restrict,
+  stage text not null check (stage in ('discovery','qualified','evaluation','proposal','won','lost')),
+  amount_est numeric check (amount_est is null or amount_est >= 0),
+  close_date date,
+  close_date_changes integer not null default 0 check (close_date_changes >= 0),
+  lost_reason text,
+  owner_user_id uuid,
+  last_activity_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (stage <> 'lost' or lost_reason is not null)
+);
+create unique index deals_one_open_per_account on deals (account_id) where stage not in ('won','lost');
+create index deals_ws on deals (workspace_id, stage);
+
+alter table meetings add column prep_digest_at timestamptz;
+alter table meetings add column prep_alert_at timestamptz;
+
+create function _bp17_touch() returns trigger language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  return new;
+end $fn$;
+create trigger meeting_outcomes_touch before update on meeting_outcomes for each row execute function _bp17_touch();
+create trigger deals_touch before update on deals for each row execute function _bp17_touch();
+
+-- D169, D520 guard for meeting -> opportunity / lost, patched into the live function in place.
+do $patch$
+declare
+  src text;
+  marker constant text := 'when old.status = ''meeting'' and new.status in (''opportunity'',''lost'') then ''BP-17 (outcome confirmed)''';
+  guard constant text := '  if old.status = ''meeting'' and new.status = ''opportunity'' then
+    if not exists (select 1 from meeting_outcomes o join meetings m on m.id = o.meeting_id
+                    where m.account_id = new.id and o.confirmed and o.qualified) then
+      raise exception ''meeting to opportunity needs a confirmed qualified outcome (D520)'';
+    end if;
+    return new;
+  end if;
+  if old.status = ''meeting'' and new.status = ''lost'' then
+    if new.status_reason is null or not exists (select 1 from meeting_outcomes o join meetings m on m.id = o.meeting_id
+                    where m.account_id = new.id and o.confirmed and o.close_reason is not null) then
+      raise exception ''meeting to lost needs a confirmed outcome with a close reason (D520)'';
+    end if;
+    return new;
+  end if;
+  later := case';
+begin
+  src := pg_get_functiondef('_account_transition_guard'::regproc);
+  if position(marker in src) = 0 then
+    raise exception 'BP-17 guard patch: the waits-for-BP-17 line is missing from _account_transition_guard';
+  end if;
+  src := replace(src, marker, 'when false then null');
+  src := replace(src, '  later := case', guard);
+  execute src;
+end
+$patch$;
+`;
+
+const SEND_GATE_V34 = `
+-- BP-12a (D450, D451): send counters, health events, pause flags, domain guards, the gate's columns.
+create table send_counters (
+  id uuid primary key default gen_random_uuid(),
+  scope text not null check (scope in ('mailbox','domain')),
+  scope_id text not null check (length(scope_id) between 1 and 253),
+  day date not null,
+  count integer not null default 0 check (count >= 0),
+  updated_at timestamptz not null default now(),
+  unique (scope, scope_id, day)
+);
+create trigger send_counters_touch before update on send_counters for each row execute function _set_updated_at();
+
+create table health_events (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  scope text not null check (scope in ('mailbox','domain','workspace')),
+  scope_id text not null,
+  metric text not null check (length(metric) between 1 and 100),
+  value numeric,
+  action text not null check (action in ('alert','pause','halt','resume')),
+  created_at timestamptz not null default now()
+);
+create index health_events_scope on health_events (scope, scope_id, created_at desc);
+create trigger health_events_no_delete before delete on health_events for each row execute function _no_delete();
+
+-- A pause (health) restarts the mailbox's ramp at 10 (GC-B1: DATA_MODEL "A pause resets the ramp").
+create function _health_events_reset_ramp() returns trigger language plpgsql as $fn$
+begin
+  if new.action = 'pause' and new.scope = 'mailbox' then
+    update mailboxes set clean_days = 0, daily_cap = 10 where id::text = new.scope_id;
+  elsif new.action = 'pause' and new.scope = 'domain' then
+    update mailboxes set clean_days = 0, daily_cap = 10
+     where lower(split_part(coalesce(from_address, address), '@', 2)) = lower(new.scope_id);
+  end if;
+  return new;
+end $fn$;
+create trigger health_events_reset_ramp after insert on health_events for each row execute function _health_events_reset_ramp();
+
+alter table workspaces add column paused_at timestamptz;
+alter table workspaces add column paused_reason text check (paused_reason is null or paused_reason in ('owner','health','kill'));
+
+alter table mailboxes drop constraint mailboxes_paused_reason_check;
+alter table mailboxes add constraint mailboxes_paused_reason_check
+  check (paused_reason is null or paused_reason in ('needs_sign_in','admin_blocked','scope_missing','owner','health','kill'));
+alter table mailboxes add column time_zone text check (time_zone is null or length(time_zone) between 1 and 64);
+
+-- The cap can be lowered, never raised past the ramp (GC-B1, DATA_MODEL T rule).
+create function _mailboxes_cap_within_ramp() returns trigger language plpgsql as $fn$
+begin
+  if new.daily_cap > least(30, 10 + 5 * (new.clean_days / 3)) then
+    raise exception 'a daily cap can never be above the ramp (GC-B1)';
+  end if;
+  return new;
+end $fn$;
+create trigger mailboxes_cap_within_ramp before insert or update of daily_cap, clean_days on mailboxes
+  for each row execute function _mailboxes_cap_within_ramp();
+
+alter table sending_domains add column paused_at timestamptz;
+alter table sending_domains add column halted_at timestamptz;
+alter table sending_domains add column daily_cap integer not null default 30 check (daily_cap between 0 and 30);
+
+-- GC-B4: a sequence is pinned to one mailbox. The blocked reason is the gate's plain words.
+alter table sequences add column mailbox_id uuid references mailboxes(id) on delete restrict;
+alter table sequence_steps add column blocked_reason text;
+alter table sends add column domain_id uuid references sending_domains(id) on delete restrict;
+alter table sends add column reserved_at timestamptz;
+`;
+
 // BP-08 (D401, migration block 22-24): review_actions (DATA_MODEL §3c), one verdict per subject
 // version (UI-07, UI-52), a skip needs its reason; shortcut on/off and the edit-rate nudge's seen
 // flag in user_settings (key_remaps exists since v11, D400). subject_id has no foreign key: a
@@ -1903,6 +2309,20 @@ create table first_value_runs (
 create index first_value_runs_ws on first_value_runs (workspace_id, created_at);
 `;
 
+/**
+ * BP-13b (D482): every backup attempt is a row from the start, so a tab closed mid-upload leaves
+ * a `pending` row that blocks sending until a new backup verifies (DB-112), and a failed attempt
+ * keeps its reason so the header can say what to do (DB-113, DB-111). Rows written before this
+ * version are already verified or failed: they get their status from verified_at.
+ */
+const BACKUP_ATTEMPTS_V43 = `
+alter table backups add column status text not null default 'verified'
+  check (status in ('pending', 'verified', 'failed'));
+alter table backups add column failure_code text;
+update backups set status = case when verified_at is null then 'failed' else 'verified' end;
+alter table backups alter column status set default 'pending';
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1918,7 +2338,13 @@ export const MIGRATIONS: Migration[] = [
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },
   { version: 19, name: "0019_drafting", sql: DRAFTING_V19 },
+  { version: 31, name: "0031_outreach_compliance", sql: OUTREACH_COMPLIANCE_V31 },
+  { version: 52, name: "0052_booking", sql: BOOKING_V52 },
+  { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
+  { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
+  { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
   { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
   { version: 28, name: "0028_first_value", sql: FIRST_VALUE_V28 },
+  { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
 ];

@@ -51,6 +51,9 @@ export async function wsOf(db: Db): Promise<string> {
 }
 
 export async function ownerCtx(db: Db): Promise<Ctx> {
+  // The signed-in founder (FOUNDER), as sign-in records it on this device (settings_local
+  // founder_email): the manual path's footer and mailto link use it with no mailbox connected.
+  await db.raw.query("insert into settings_local (name, value) values ('founder_email', $1::jsonb) on conflict (name) do nothing", [JSON.stringify(FOUNDER)]);
   return { role: "owner", ws: await wsOf(db), actorId: null };
 }
 
@@ -122,6 +125,18 @@ async function insertRow(db: Db, table: string, row: Record<string, unknown>): P
 /** Seed an account, its people and one sequence (steps `ready`, or approved via BP-09). */
 export async function seedOutreach(db: Db, o: OutreachSeed = {}): Promise<Outreach> {
   const ws = o.ws ?? (await wsOf(db));
+  // D442: BP-07's guards (a step becomes ready only with the full footer, GC-F1) belong to the
+  // drafting path; a fixture writes the rows as that path would leave them, so triggers and
+  // foreign-key checks are off while seeding and back on before any code under test runs.
+  await db.raw.query("set session_replication_role = replica");
+  try {
+    return await seedRows(db, o, ws);
+  } finally {
+    await db.raw.query("set session_replication_role = origin");
+  }
+}
+
+async function seedRows(db: Db, o: OutreachSeed, ws: string): Promise<Outreach> {
   const accountId = globalThis.crypto.randomUUID();
   await insertRow(db, "accounts", {
     id: accountId,
@@ -155,7 +170,7 @@ export async function seedOutreach(db: Db, o: OutreachSeed = {}): Promise<Outrea
     workspace_id: ws,
     account_id: accountId,
     version: 1,
-    status: "live",
+    status: "active",
     ...(o.mailboxId ? { mailbox_id: o.mailboxId } : {}),
   });
   const seeds = o.steps ?? DEFAULT_STEPS;
@@ -184,8 +199,10 @@ export async function seedOutreach(db: Db, o: OutreachSeed = {}): Promise<Outrea
     steps.push({ id, stepNo: i + 1, channel });
   }
   if (o.approve) {
+    await db.raw.query("set session_replication_role = origin");
     const r = await approveSequence(db, { role: "owner", ws, actorId: null }, { sequenceId, version: 1, idempotencyId: idem("approve") });
     if (!r.ok) throw new Error("seedOutreach: approveSequence failed: " + JSON.stringify(r));
+    await db.raw.query("set session_replication_role = replica");
   }
   // Statuses past "approved" (to_paste, pasted, scheduled, ...) are one test's fixture, set
   // after the approval the way the earlier prompts' code would leave them.

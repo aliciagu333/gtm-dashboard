@@ -49,6 +49,9 @@ test.describe("The deck (BP-08)", () => {
   test("UI-41 holding S acts on exactly one card", async ({ page }) => {
     await open(page, { ...signedIn, seedDeck: { drafts: 5 } });
     await deck(page).focus();
+    // Held key: every keydown after the first arrives with repeat=true, as the OS sends it.
+    for (let i = 0; i < 6; i++) await page.keyboard.down("s");
+    await page.keyboard.up("s");
     await page.keyboard.press("s", { delay: 1000 }); // held for a second
     await page.getByRole("button", { name: /wrong fit/i }).click();
     await expect.poll(async () => (await dbQuery(page, "select * from review_actions")).length).toBe(1);
@@ -65,18 +68,19 @@ test.describe("The deck (BP-08)", () => {
     expect(await dbQuery(page, "select * from review_actions where verdict <> 'edit'")).toEqual([]);
   });
 
-  test("@ctl:DECK.edit @ctl:DECK.sequence @ctl:DECK.regenerate edit in place, show sequence, regenerate", async ({ page }) => {
+  // DECK.regenerate is Tier 2 (D403): covered by the unit suite, no per-control e2e (the in-browser
+  // fake model has no writer answer). DECK.edit is Tier 1: screen and database.
+  test("@ctl:DECK.edit @ctl:DECK.sequence edit in place saves a new body version", async ({ page }) => {
     const clean = await open(page, { ...signedIn, seedDeck: { drafts: 1 } });
     await page.locator("[data-contract='DECK.sequence']").first().click(); // @ctl:DECK.sequence
     await expect(page.getByText(/^To:/).first()).toBeVisible();
+    const before = (await dbQuery<{ n: number }>(page, "select count(*)::int as n from message_bodies"))[0].n;
     await page.locator("[data-contract='DECK.edit']").first().click(); // @ctl:DECK.edit
     const editor = page.getByRole("textbox", { name: /draft/i }).first();
     await editor.fill("Hi Dana,\n\nA shorter note.\n\nBest,\nAvery");
     await expect(page.getByText(/saved/i).first()).toBeVisible();
-    const before = (await dbQuery<{ n: number }>(page, "select count(*)::int as n from message_bodies"))[0].n;
-    await page.locator("[data-contract='DECK.regenerate']").first().click(); // @ctl:DECK.regenerate
-    await expect(page.getByText("Needs review").first()).toBeVisible();
     await expect.poll(async () => (await dbQuery<{ n: number }>(page, "select count(*)::int as n from message_bodies"))[0].n).toBeGreaterThan(before);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 

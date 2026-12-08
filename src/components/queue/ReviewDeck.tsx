@@ -14,6 +14,7 @@ import type { DeckView, DeckCardView, SkipReason } from "@/lib/queue/deck";
 import type { KeySettings } from "@/lib/queue/key-settings";
 import { createShortcutHandler, DEFAULT_KEYS, type DeckAction } from "@/lib/queue/keys";
 import { progressLine } from "@/lib/queue/progress";
+import { NUDGE_TEXT } from "@/lib/queue/nudge";
 import { QUEUE_NOTE, DECK_EMPTY, DECK_DONE } from "@/lib/queue/copy";
 import { DeckCard } from "./DeckCard";
 import type { ApprovalView } from "@/lib/approval/approve";
@@ -33,6 +34,7 @@ export interface ReviewDeckProps {
   approveFails?: string;
 }
 
+/** Called only from effects (after mount), so window exists. */
 function cardFromUrl(): string | null {
   // Called only after mount (effects and handlers), never during render (UI-36).
   const loc = (globalThis as { location?: Location }).location;
@@ -49,7 +51,12 @@ function putCardInUrl(id: string | null): void {
 export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }: ReviewDeckProps) {
   const [view, setView] = useState<DeckView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [focusId, setFocusId] = useState<string | null>(cardFromUrl());
+  const [focusId, setFocusId] = useState<string | null>(null);
+  // Deck position from the URL (UI-07), read after mount so the first render matches the static HTML.
+  useEffect(() => {
+    const fromUrl = cardFromUrl();
+    if (fromUrl) setFocusId(fromUrl);
+  }, []);
   const [asking, setAsking] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
@@ -94,6 +101,27 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   }, [db, ws, nowMs, seen]);
 
   const cards: DeckCardView[] = useMemo(() => view?.cards ?? [], [view]);
+  // Edit-rate nudge (F-S3-13a): re-checked whenever the deck view changes.
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => {
+    if (!view) return;
+    let cancelled = false;
+    void (async () => {
+      const { editRateNudge, nudgeSeenUntil, reviewRows } = await import("@/lib/queue/nudge");
+      const now = nowMs();
+      const [rows, seenUntilMs] = await Promise.all([reviewRows(db, ws, now - 21 * 86_400_000), nudgeSeenUntil(db, ws)]);
+      if (!cancelled) setNudge(editRateNudge(rows, { nowMs: now, seenUntilMs }).show);
+    })().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [view, db, ws, nowMs]);
+  const dismiss = useCallback(async () => {
+    const { dismissNudge } = await import("@/lib/queue/nudge");
+    const r = await dismissNudge(db, ctx, { nowMs: nowMs() });
+    if (r.ok) setNudge(false);
+    else setStatus(r.message ?? "That didn't save. Try again.");
+  }, [db, ctx, nowMs]);
   useEffect(() => {
     if (!cards.length) return;
     const ids = cards.map((c) => c.id);
@@ -274,7 +302,8 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   if (error) return <p role="alert">{error}</p>;
   if (!view) return <p aria-busy="true">Loading your review list…</p>;
 
-  const total = Math.max(startTotal ?? 0, cards.length + view.reviewedToday);
+  // A "later" card stays in the peek but already counts as reviewed: count it once.
+  const total = Math.max(startTotal ?? 0, cards.filter((c) => !c.later).length + view.reviewedToday);
   return (
     <section
       aria-label="Review accounts"
@@ -305,6 +334,24 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
       ) : status ? (
         <p role="status">{status}</p>
       ) : null}
+      {nudge ? (
+        <div className="note wrap" role="note">
+          <p>{NUDGE_TEXT}</p>
+          <Button contract="QUEUE.nudge.ok" onClick={() => void dismiss()}>
+            Got it
+          </Button>
+        </div>
+      ) : null}
+      {shown.length > 1 ? (
+        <div className="deck-card-actions">
+          <Button contract="DECK.prev" onClick={() => void move(-1)}>
+            {keys.enabled ? `Previous (${keys.keys.prev.toUpperCase()})` : "Previous"}
+          </Button>
+          <Button contract="DECK.next" onClick={() => void move(1)}>
+            {keys.enabled ? `Next (${keys.keys.next.toUpperCase()})` : "Next"}
+          </Button>
+        </div>
+      ) : null}
       {shown.length === 0 ? <p className="empty-status">{total > 0 ? DECK_DONE : DECK_EMPTY}</p> : null}
       <div className="stack">
         {shown.map((c) => (
@@ -314,6 +361,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
             focused={c.id === focused?.id}
             reviewed={reviewed.has(c.id)}
             askingReason={asking === c.id}
+            keyHints={keys.enabled ? { edit: keys.keys.edit, skip: keys.keys.skip, later: keys.keys.later } : null}
             onSkip={() => setAsking(c.id)}
             onLater={() => void verdict(c, "later")}
             onEdit={() => {

@@ -42,10 +42,10 @@ export interface E3Case {
 }
 
 export const evalsDir = path.join(ROOT, "tests", "evals");
-export const e3Cases = (): E3Case[] => JSON.parse(readFileSync(path.join(evalsDir, "E3", "cases.json"), "utf8"));
-export const e3Proof = () => JSON.parse(readFileSync(path.join(evalsDir, "E3", "proof.json"), "utf8"));
-export const e2Voices = () => JSON.parse(readFileSync(path.join(evalsDir, "E2", "voices.json"), "utf8"));
-export const e2Candidates = () => JSON.parse(readFileSync(path.join(evalsDir, "E2", "candidates.json"), "utf8"));
+export const e3Cases = (): E3Case[] => JSON.parse(readFileSync(path.join(evalsDir, "E3", "reviewer", "cases.json"), "utf8"));
+export const e3Proof = () => JSON.parse(readFileSync(path.join(evalsDir, "E3", "reviewer", "proof.json"), "utf8"));
+export const e2Voices = () => JSON.parse(readFileSync(path.join(evalsDir, "E2", "voice-judge", "voices.json"), "utf8"));
+export const e2Candidates = () => JSON.parse(readFileSync(path.join(evalsDir, "E2", "voice-judge", "candidates.json"), "utf8"));
 
 /** A good seed-stage first touch straight from E3 (always passes the code rules). */
 export function goodDraft(stage: DraftDoc["stage"] = "seed"): DraftDoc {

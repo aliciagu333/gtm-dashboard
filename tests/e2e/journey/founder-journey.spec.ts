@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage } from "../_support";
+import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, withoutAxeFontFetch } from "../_support";
 
 /**
  * The founder journey (two-tier testing, D197, docs/TESTING_TIERS.md).
@@ -27,9 +27,16 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  * After BP-06:
  *   7. the founder opens a researched account (directly by its id until BP-05b's list links it)
  *      and sees the company heading and the "Why now" line
+ * After BP-16, booking (Settings → Booking):
+ *   8. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
+ *      with one audit row (the booking capture controls have their own Tier 1 e2e)
  * After BP-07:
- *   8. drafts appear: the account's draft sequence shows its first email with its subject,
+ *   9. drafts appear: the account's draft sequence shows its first email with its subject,
  *      sourced and Unverified facts, and the database holds the sequence and its steps
+ * After BP-17, meetings (Meetings page):
+ *   8. upcoming meeting: the prep kit opens with "Say this" first and sources on every fact
+ *   9. after the call: paste notes, the card prefills, confirm; the outcome is saved, a follow-up
+ *      draft waits for review and nothing is sent
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
@@ -38,8 +45,9 @@ const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane 
 test.describe("founder journey", () => {
   test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
     // D387: five page loads, each reopening the browser database, now take 26-32 s in Firefox
-    // (18 s before BP-06's migration); WebKit already has 90 s (D358). Same steps, same checks.
-    test.setTimeout(90_000);
+    // (18 s before BP-06's migration) and pass WebKit's 90 s (D358) on a loaded runner: three
+    // times each engine's budget. Same steps, same checks.
+    test.slow();
     // 1 + 2: sign in with the fakes and land on Today.
     const clean = await gotoApp(page, "/", { ...founder, gmail: "success" });
     await expect(page.locator("h1")).toHaveText(/Today/);
@@ -185,6 +193,21 @@ test.describe("founder journey", () => {
     await waitForStorage(page);
     await expect(page.getByRole("heading", { level: 1, name: /acme/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /^why now:/i })).toBeVisible();
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({ page }) => {
+    // 7: Settings → Booking. The link is saved through the action wrapper (booking.link.save).
+    const clean = await gotoApp(page, "/settings?section=booking", { ...founder, gmailConnected: true } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByLabel(/booking link/i).fill("https://cal.com/lane-founder/30min");
+    await page.getByRole("button", { name: /^save link$/i }).click();
+    await expect(page.getByText("Saved — open it once to check it works")).toBeVisible();
+    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(page, "select booking_url, booking_tool from workspaces");
+    expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("booking.link.save");
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
@@ -197,6 +220,8 @@ test.describe("founder journey", () => {
     await page.goto(`/accounts/view?id=${acct.id}`);
     await waitForStorage(page);
     await expect(page.getByRole("heading", { name: /draft sequence/i })).toBeVisible();
+    // D394: WebKit reads the drafts in 6-20 s on a loaded runner; wait on the database-open budget.
+    await expect(page.getByText("Loading drafts…")).toHaveCount(0, { timeout: STORAGE_OPEN_TIMEOUT_MS });
     await expect(page.getByRole("heading", { name: /first email/i })).toBeVisible();
     await expect(page.getByText(/month-end close/).first()).toBeVisible();
     await expect(page.getByText("Unverified").first()).toBeVisible();
@@ -207,6 +232,41 @@ test.describe("founder journey", () => {
     );
     expect(steps[0].n).toBeGreaterThanOrEqual(3);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+  test("meetings: prep kit before the call, outcome card after it, follow-up draft for review (BP-17)", async ({ page }) => {
+    // 8: an upcoming meeting's prep kit.
+    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed" } } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^open prep$/i }).first().click();
+    const kit = page.getByRole("region", { name: "Prep kit" });
+    await expect(kit.getByRole("heading").first()).toHaveText("Say this", { timeout: 15_000 });
+    await kit.getByRole("button", { name: "Their pains" }).click();
+    await expect(kit.locator("#kit-pains").getByText(/Source:/)).toBeVisible();
+    expect((await dbQuery<{ n: number }>(page, "select count(*)::int as n from meeting_kits"))[0].n).toBe(1);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("meetings: after the call, notes prefill the outcome, confirm queues a follow-up draft and sends nothing (BP-17)", async ({ page, browserName }) => {
+    // 9: a meeting that has happened.
+    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed", held: true } } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^open meeting$/i }).first().click();
+    await page.getByRole("button", { name: /paste notes or transcript/i }).click();
+    await page.getByLabel(/your notes or the transcript/i).fill("Agreed a working session with the support lead next Friday.");
+    await page.getByRole("button", { name: /use these notes/i }).click();
+    await expect(page.getByLabel("Next step", { exact: true })).toHaveValue("Working session with the support lead");
+    // Design checks (Tier 2): axe clean, and no sideways scroll at 320 px.
+    expect((await scanAxe(page, browserName)).violations.map((v) => v.id)).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("button", { name: /^save outcome$/i }).click();
+    await expect(page.getByText(/follow-up draft, waiting for your review/i)).toBeVisible();
+    const o = await dbQuery<{ confirmed: boolean; followup_status: string }>(page, "select confirmed, followup_status from meeting_outcomes");
+    expect(o).toEqual([{ confirmed: true, followup_status: "awaiting_review" }]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["outcome.prefill", "outcome.confirm"]));
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
   });
 
   test("reviews the deck on Today: the AI note shows, a skip with a reason is saved, nothing sends (BP-08)", async ({ page }) => {

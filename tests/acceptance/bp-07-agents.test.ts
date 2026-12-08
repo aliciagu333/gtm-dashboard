@@ -182,7 +182,7 @@ describe("BP-07 agent 8: the reviewer (AGENTS §3 #8, F-S3-14, AI-50)", () => {
   // (traces to: prompts/BP-07-writer-voice-reviewer.md "model-graded modes on cassettes in CI")
   it("E3 model-graded modes replay recorded cassettes in CI and must catch every flawed case", async () => {
     const { replayE3 } = await import("@/lib/agents/eval-replay");
-    const r = await replayE3({ cassettesDir: "tests/evals/E3/cassettes" });
+    const r = await replayE3({ cassettesDir: "tests/evals/E3/reviewer/cassettes" });
     expect(r.liveCalls).toBe(0);
     expect(r.flawedCaught).toBe(r.flawedTotal);
     expect(r.goodPassed / r.goodTotal).toBeGreaterThanOrEqual(0.9);

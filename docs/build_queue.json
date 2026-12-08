@@ -336,7 +336,7 @@
       "id": "BP-11",
       "title": "Inbox step, manual path, unsubscribe by email link, domain checks (DNS-over-HTTPS), legal identity, setup tracker, region",
       "prompt": "prompts/BP-11-inbox-manual-optout-domain-legal-region.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-10"
       ],
@@ -356,7 +356,7 @@
       "id": "BP-12a",
       "title": "Send gate: canSend, counters, ramp, one sending device, domain guards",
       "prompt": "prompts/BP-12a-send-gate-outbox.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-11"
       ],
@@ -365,7 +365,7 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-11"
+        "BP-07"
       ],
       "why": "canSend reads the operator flag, approval hash and legal identity through CT-2",
       "wave": "P6a",
@@ -481,7 +481,7 @@
       "id": "BP-16",
       "title": "Booking link + booking capture from confirmation emails",
       "prompt": "prompts/BP-16-booking.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-15"
       ],
@@ -501,7 +501,7 @@
       "id": "BP-17",
       "title": "Meeting kits (discovery, demo), prep timing, after-call card, commitment ladder",
       "prompt": "prompts/BP-17-meeting-kits.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-16"
       ],
@@ -509,9 +509,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-16"
-      ],
+      "merges_after": [],
       "why": "kits on BP-16's meetings; parallel with BP-15",
       "wave": "P6a",
       "beta_ready": true,
@@ -566,7 +564,7 @@
       "id": "BP-20",
       "title": "LLM judges + eval and red-team suite in CI (eval sets)",
       "prompt": "prompts/BP-20-judges-evals-ci.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-19"
       ],
@@ -737,7 +735,6 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-16",
         "BP-17"
       ],
       "why": "consent script from BP-27; enrichment as BP-25 evidence",
@@ -752,7 +749,7 @@
       "id": "BP-31",
       "title": "Later: company sign-in and data location, Google verification of our app",
       "prompt": "prompts/BP-31-later-signin-data-location-verification.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-30"
       ],
@@ -853,13 +850,14 @@
         "meetings-read",
         "deals-read",
         "reply-intents",
-        "learning-canary"
+        "learning-canary",
+        "restore-hold"
       ],
       "also": [
         "src/lib/contracts/providers.ts (fail-closed defaults)",
         "src/lib/contracts/migration-plan.ts (version blocks + table owners)",
         "src/lib/contracts/routes.ts (routes, Today and Settings sections)",
-        "src/lib/contracts/enums.ts (DATA_MODEL §2 lists)"
+        "src/lib/contracts/enums.ts (DATA_MODEL \u00a72 lists)"
       ]
     }
   },

@@ -70,6 +70,7 @@ export interface FakeMessage {
   body: string;
   internalDateMs: number;
   historyId: number;
+  calendar?: string;
 }
 
 export interface DeliverInput {
@@ -83,6 +84,8 @@ export interface DeliverInput {
   folder?: "INBOX" | "SPAM";
   headers?: Record<string, string>;
   atMs?: number;
+  /** An attached text/calendar part (a booking or an invitation, BP-16). */
+  calendar?: string;
 }
 
 export class FakeGmailNetworkError extends Error {
@@ -133,6 +136,19 @@ function addrOnly(v: string | undefined): string {
   return (m ? m[1] : v).trim().toLowerCase();
 }
 
+export interface FakeGmailState {
+  messages: FakeMessage[];
+  labels: FakeGmail["labels"];
+  historyId: number;
+  sentSearchLag: number;
+  faults: Array<[string, FakeFault[]]>;
+  revoked: boolean;
+  historyFloor: number;
+  seq: number;
+  threadSeq: number;
+  acceptedSends: number;
+}
+
 export class FakeGmail {
   readonly address: string;
   messages: FakeMessage[] = [];
@@ -158,6 +174,37 @@ export class FakeGmail {
   constructor(opts: { address: string; nowMs?: () => number }) {
     this.address = opts.address.toLowerCase();
     this.clock = opts.nowMs ?? (() => 1_765_000_000_000);
+  }
+
+  /** Everything this fake holds, as plain JSON (BP-13b drills keep "Gmail" across a reload or a
+   * purged browser, as the real mailbox would be). */
+  snapshot(): FakeGmailState {
+    return {
+      messages: this.messages,
+      labels: this.labels,
+      historyId: this.historyId,
+      sentSearchLag: this.sentSearchLag,
+      faults: [...this.faults.entries()],
+      revoked: this.revoked,
+      historyFloor: this.historyFloor,
+      seq: this.seq,
+      threadSeq: this.threadSeq,
+      acceptedSends: this.acceptedSends,
+    };
+  }
+
+  /** Put back a snapshot taken by snapshot(). */
+  load(state: FakeGmailState): void {
+    this.messages = state.messages;
+    this.labels = state.labels;
+    this.historyId = state.historyId;
+    this.sentSearchLag = state.sentSearchLag;
+    this.faults = new Map(state.faults);
+    this.revoked = state.revoked;
+    this.historyFloor = state.historyFloor;
+    this.seq = state.seq;
+    this.threadSeq = state.threadSeq;
+    this.acceptedSends = state.acceptedSends;
   }
 
   /** Number of messages Gmail accepted through messages.send. */
@@ -231,6 +278,7 @@ export class FakeGmail {
       headers,
       body: input.body ?? "Thanks, tell me more.",
       internalDateMs: input.atMs ?? this.clock(),
+      ...(input.calendar ? { calendar: input.calendar } : {}),
     });
   }
 
@@ -330,8 +378,18 @@ export class FakeGmail {
         const m = this.messages.find((x) => x.id === id);
         if (!m) return { status: 404, body: { error: { code: 404, message: "Requested entity was not found.", status: "NOT_FOUND" } } };
         const headers = Object.entries(m.headers).map(([name, value]) => ({ name, value }));
-        const payload: Record<string, unknown> = { mimeType: "text/plain", headers };
+        let payload: Record<string, unknown> = { mimeType: "text/plain", headers };
         if ((q.format ?? "full") === "full") payload.body = { size: m.body.length, data: b64urlEncodeString(m.body) };
+        if (m.calendar && (q.format ?? "full") === "full") {
+          payload = {
+            mimeType: "multipart/mixed",
+            headers,
+            parts: [
+              { mimeType: "text/plain", body: { size: m.body.length, data: b64urlEncodeString(m.body) } },
+              { mimeType: "text/calendar", filename: "invite.ics", body: { size: m.calendar.length, data: b64urlEncodeString(m.calendar) } },
+            ],
+          };
+        }
         return {
           status: 200,
           body: { id: m.id, threadId: m.threadId, labelIds: [...m.labelIds], snippet: m.body.slice(0, 100), internalDate: String(m.internalDateMs), historyId: String(m.historyId), payload },
