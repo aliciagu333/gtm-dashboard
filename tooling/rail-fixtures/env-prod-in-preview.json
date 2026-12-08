@@ -1,6 +1,6 @@
 {
   "comment": "VIOLATION (SEC-27/JOB-11/BR-6): a staging build carrying the production site origin and OAuth client id.",
   "appEnv": "staging",
-  "siteOrigin": "https://gtm-dashboard.pages.dev",
+  "siteOrigin": "https://gtm-dashboard-df4.pages.dev",
   "googleOAuthClientId": "PRODUCTION_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com"
 }
