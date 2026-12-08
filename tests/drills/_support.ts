@@ -92,7 +92,11 @@ export async function purgeAndReopen(page: Page, path = "/") {
 
 export async function tableCounts(page: Page, tables: string[]) {
   const out: Record<string, number> = {};
-  for (const t of tables) out[t] = Number((await rows(page, `select count(*)::int as n from ${t}`))[0].n);
+  // BP-13's restore_hold row is the restore's own bookkeeping, not the founder's data (D482).
+  for (const t of tables) {
+    const where = t === "settings_local" ? " where name <> 'restore_hold'" : "";
+    out[t] = Number((await rows(page, `select count(*)::int as n from ${t}${where}`))[0].n);
+  }
   return out;
 }
 

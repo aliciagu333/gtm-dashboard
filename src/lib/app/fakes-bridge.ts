@@ -8,6 +8,7 @@ import { handle as fakeSignin } from "@/fakes/signin";
 import { handle as fakeAnthropic, type FakeRequest } from "@/fakes/anthropic";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { Transport } from "@/lib/ai/client";
+import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
@@ -63,6 +64,23 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-13b: the data-safety drill bridge (window.__GTM_DRILL__) with fakes that outlive a purge. */
+  drill?: boolean;
+  /** BP-13b drill 2: before opening, the newest Drive backup is re-uploaded as made on this device from an older version. */
+  drillNewestBackupFromDevice?: string;
+  drillNewestBackupBehindBy?: number;
+}
+
+/** BP-13b drills: run the app's clock as far ahead as the drills moved it (kept in localStorage
+ * "gtm-drill:clock" across reloads). Called before anything reads the time; drill mode only. */
+export function applyDrillClock(): void {
+  let ms = 0;
+  try {
+    ms = Number(JSON.parse(localStorage.getItem("gtm-drill:clock") ?? "0")) || 0;
+  } catch {
+    ms = 0;
+  }
+  shiftClock(ms);
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

@@ -5,11 +5,17 @@
  * This file is the single exception the lint rule allows.
  */
 let frozenMs: number | null = null;
+let shiftMs = 0;
 
 /** Current time in epoch milliseconds (or the frozen value in tests). */
 export function nowMs(): number {
   // eslint-disable-next-line no-restricted-syntax -- the one allowed clock source
-  return frozenMs ?? Date.now();
+  return frozenMs ?? Date.now() + shiftMs;
+}
+
+/** Test-only (BP-13b drills in the browser): run the clock this far ahead of real time. */
+export function shiftClock(ms: number): void {
+  shiftMs = ms;
 }
 
 /** Current time as a Date (or the frozen value in tests). */

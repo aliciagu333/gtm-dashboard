@@ -22,23 +22,8 @@ import { sha256Hex } from "../backup/crypto";
 import type { GmailAdapter } from "../mail/gmail";
 import { addressOf } from "../mail/mime";
 
-/** A reply found by the post-restore Gmail search (a search, never history ids). */
-export interface FoundReply {
-  personEmail: string;
-  subject: string;
-  text: string;
-  receivedAtMs: number;
-}
-export type SearchReplies = (q: { afterMs: number }) => Promise<FoundReply[]>;
-
-/** BP-13's restore hold (settings_local.restore_hold), handed in by the caller. */
-export interface RestoreRecovery {
-  /** Called after every restore, automatic or chosen. Sets the hold. */
-  onRestored(db: Db, o: { backupAtMs: number }): Promise<void>;
-  holdActive(db: Db): Promise<boolean>;
-  /** The Gmail search since the backup's time and the Drive suppression merge; clears the hold only when both finished. */
-  catchUp(db: Db, ws: string, o: { searchReplies: SearchReplies; nowMs: number }): Promise<{ cleared: boolean }>;
-}
+import type { FoundReply, SearchReplies, RestoreHold } from "../contracts/restore-hold";
+export type { FoundReply, SearchReplies, RestoreHold } from "../contracts/restore-hold";
 
 export type TokenAnswer = { ok: true; token: unknown } | { ok: false; error: string };
 
@@ -55,7 +40,8 @@ export interface LaunchDeps {
   requestToken: () => Promise<TokenAnswer>;
   /** Restore a dump into a throwaway database and count its rows (the backup test-restore). */
   restoreAndCount: (bytes: Uint8Array) => Promise<Record<string, number>>;
-  recovery: RestoreRecovery;
+  /** BP-13's restore hold (contract restore-hold, D483). */
+  recovery: RestoreHold;
 }
 
 export interface HeaderStatus {
@@ -311,7 +297,7 @@ function clientDisabled(deps: LaunchDeps, db: Db): LaunchResult {
 
 async function recoveryState(deps: LaunchDeps, db: Db): Promise<"none" | "pending"> {
   try {
-    return (await deps.recovery.holdActive(db)) ? "pending" : "none";
+    return (await deps.recovery.active(db)) ? "pending" : "none";
   } catch {
     return "pending";
   }

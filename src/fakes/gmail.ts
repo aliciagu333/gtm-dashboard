@@ -133,6 +133,19 @@ function addrOnly(v: string | undefined): string {
   return (m ? m[1] : v).trim().toLowerCase();
 }
 
+export interface FakeGmailState {
+  messages: FakeMessage[];
+  labels: FakeGmail["labels"];
+  historyId: number;
+  sentSearchLag: number;
+  faults: Array<[string, FakeFault[]]>;
+  revoked: boolean;
+  historyFloor: number;
+  seq: number;
+  threadSeq: number;
+  acceptedSends: number;
+}
+
 export class FakeGmail {
   readonly address: string;
   messages: FakeMessage[] = [];
@@ -158,6 +171,37 @@ export class FakeGmail {
   constructor(opts: { address: string; nowMs?: () => number }) {
     this.address = opts.address.toLowerCase();
     this.clock = opts.nowMs ?? (() => 1_765_000_000_000);
+  }
+
+  /** Everything this fake holds, as plain JSON (BP-13b drills keep "Gmail" across a reload or a
+   * purged browser, as the real mailbox would be). */
+  snapshot(): FakeGmailState {
+    return {
+      messages: this.messages,
+      labels: this.labels,
+      historyId: this.historyId,
+      sentSearchLag: this.sentSearchLag,
+      faults: [...this.faults.entries()],
+      revoked: this.revoked,
+      historyFloor: this.historyFloor,
+      seq: this.seq,
+      threadSeq: this.threadSeq,
+      acceptedSends: this.acceptedSends,
+    };
+  }
+
+  /** Put back a snapshot taken by snapshot(). */
+  load(state: FakeGmailState): void {
+    this.messages = state.messages;
+    this.labels = state.labels;
+    this.historyId = state.historyId;
+    this.sentSearchLag = state.sentSearchLag;
+    this.faults = new Map(state.faults);
+    this.revoked = state.revoked;
+    this.historyFloor = state.historyFloor;
+    this.seq = state.seq;
+    this.threadSeq = state.threadSeq;
+    this.acceptedSends = state.acceptedSends;
   }
 
   /** Number of messages Gmail accepted through messages.send. */

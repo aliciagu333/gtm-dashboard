@@ -101,7 +101,8 @@ test.describe("BP-13b data-safety drills", () => {
     await drill(page, "fillDeviceQuota");
     await page.getByRole("button", { name: "Back up now" }).click();
     await drill(page, "queue", DANA, "bdrill6").catch(() => undefined);
-    const alert = page.getByRole("alert");
+    // D484: Next.js keeps its own empty route announcer (role="alert") on every page; this is the app's.
+    const alert = page.getByRole("alert").filter({ hasText: /\S/ });
     await expect(alert).toBeVisible();
     await expectPlain(await alert.textContent());
     expect(await tableCounts(page, COUNTED)).toEqual(before);

@@ -31,7 +31,7 @@ import { queueSend, processSend, reapStaleSending, reconcileSends, getSend } fro
 import { startSendSession } from "../../src/lib/send/session";
 import { runReplyCheck } from "../../src/lib/mail/reply-check";
 import { createSuppressionChecker } from "../../src/lib/suppression/check";
-import { openApp, resumeRecovery, restoreVersion, headerStatus, type RestoreRecovery } from "../../src/lib/recovery/launch";
+import { openApp, resumeRecovery, restoreVersion, headerStatus, type RestoreHold } from "../../src/lib/recovery/launch";
 import type { DriveTransport as SuppressionDrive } from "../../src/lib/backup/drive";
 
 /* ------------------------------------------------------------------ modules of unmerged prompts
@@ -60,10 +60,10 @@ type CanSendMod = {
 };
 
 /** BP-13's restore hold behind the launch's RestoreRecovery seam (the app wires the same three calls). */
-function restoreRecovery(drive: SuppressionDrive): RestoreRecovery {
+function restoreRecovery(drive: SuppressionDrive): RestoreHold {
   return {
     onRestored: async (db, o) => (await later<RestoreHoldMod>("suppression/restore-hold.ts")).onRestored(db, o),
-    holdActive: async (db) => (await later<RestoreHoldMod>("suppression/restore-hold.ts")).restoreHoldActive(db),
+    active: async (db) => (await later<RestoreHoldMod>("suppression/restore-hold.ts")).restoreHoldActive(db),
     catchUp: async (db, ws, o) =>
       (await later<RestoreHoldMod>("suppression/restore-hold.ts")).finishRestoreCatchUp(db, ws, { ...o, drive }),
   };
