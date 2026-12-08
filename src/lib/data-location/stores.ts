@@ -32,7 +32,7 @@ export const STORES: readonly DataStore[] = [
     label: "Your Google Drive",
     kind: "writes",
     hosts: ["https://www.googleapis.com"],
-    holds: "Encrypted backups, in the app's own hidden folder that only this app can read.",
+    holds: "Encrypted backups, in the app's own hidden folder that only this app can read. If you share a workspace, also the team folder you create and share with the people you invite.",
   },
   {
     id: "gmail",
@@ -54,6 +54,13 @@ export const STORES: readonly DataStore[] = [
     kind: "loads_only",
     hosts: ["https://accounts.google.com", "https://apis.google.com", "https://oauth2.googleapis.com"],
     holds: "Nothing. Google confirms who you are; the app keeps the sign-in in memory only.",
+  },
+  {
+    id: "google_picker",
+    label: "Google file picker",
+    kind: "loads_only",
+    hosts: ["https://docs.google.com"],
+    holds: "Nothing. Google's picker lets a teammate open the shared workspace folder you invited them to.",
   },
   {
     id: "dns",

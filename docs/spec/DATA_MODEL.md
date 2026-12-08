@@ -52,7 +52,7 @@
 ### 3a. Tenancy, roles, agency
 | Table | Purpose; key columns | Constraints |
 |---|---|---|
-| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, paused_reason (owner, health, kill; D450), viewer_redaction (default true), signoff_logged_at | C: agency_managed = (agency_id not null) |
+| workspaces | Sending company; product_profile, agency_id, agency_managed, current_stage, sales_cycle, weekly_goal (number of meetings, or commitments at pre-seed), regulated, booking_url, cost_cap_usd, paused_at, paused_reason (owner, health, kill; D450), viewer_redaction (default true), approver_choice (me / someone_else; BP-32 setup answer, D659), signoff_logged_at | C: agency_managed = (agency_id not null) |
 | workspace_stage_history | Stage history; stage, started_at, ended_at, changed_by | T: a switch closes the old row; partial unique: one open row |
 | memberships | Role per user; user_id (null while pending), invite_email, invite_token_hash, invite_expires_at (7 days, L), invite_sent_count, invite_last_sent_at (resend at most 3 a day, L), role, status, time_budget_min, notif_prefs, can_read_kits, data_notice_ack_at, agent_card_seen_at, last_used_at | C: partial unique (workspace_id) where role = owner and status ≠ removed. T: an Admin cannot change an owner row; hand-off only via transfer_owner() F |
 | owner_delegations | Non-send actions granted to an Admin; grantee, action ∈ {keep_undo, proposals, unverified_ack} | C: the list cannot include send approval |

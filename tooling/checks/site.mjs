@@ -8,12 +8,14 @@ import { scanText } from "./secret-scan.mjs";
 
 const CODE_EXTS = [".ts", ".tsx", ".mts", ".js", ".mjs"];
 
-// Network allowlist (CSP connect-src): self + Anthropic + Google sign-in/APIs + DNS.
+// Network allowlist (CSP connect-src): self + Anthropic + Google sign-in/APIs + DNS, plus
+// docs.google.com for Google Picker's frame (BP-32, D652, SEC-50).
 const ALLOWED_HOST = (host) =>
   host === "api.anthropic.com" ||
   host === "dns.google" ||
   host === "accounts.google.com" ||
   host === "apis.google.com" ||
+  host === "docs.google.com" ||
   host === "oauth2.googleapis.com" ||
   host === "www.googleapis.com" ||
   host === "googleapis.com" ||

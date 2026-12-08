@@ -111,6 +111,10 @@ export interface QueueSendInput {
   kind?: "first_touch" | "follow_up" | "reply";
   threadId?: string | null;
   inReplyTo?: string | null;
+  /** BP-12a: the sequence step this email is (GC-C1), its person and account. */
+  stepId?: string | null;
+  personId?: string | null;
+  accountId?: string | null;
 }
 
 /** Create the outbox row (and its content) once; the same send_key returns the same row. */
@@ -128,9 +132,23 @@ export async function queueSend(db: Db, input: QueueSendInput, o: { nowMs: numbe
   const messageId = newMessageId(mailbox.address, id);
   const r = await db.writeOnce(`send.queue:${input.ws}:${input.sendKey}`, async (tx) => {
     await tx.query(
-      `insert into sends (id, workspace_id, mailbox_id, kind, status, send_key, message_id, recipient, thread_id, in_reply_to, created_at)
-       values ($1, $2, $3, $4, 'queued', $5, $6, $7, $8, $9, ${ts("$10")})`,
-      [id, input.ws, input.mailboxId, input.kind ?? "first_touch", input.sendKey, messageId, input.to.trim().toLowerCase(), input.threadId ?? null, input.inReplyTo ?? null, o.nowMs],
+      `insert into sends (id, workspace_id, mailbox_id, kind, status, send_key, message_id, recipient, thread_id, in_reply_to, created_at, step_id, person_id, account_id)
+       values ($1, $2, $3, $4, 'queued', $5, $6, $7, $8, $9, ${ts("$10")}, $11, $12, $13)`,
+      [
+        id,
+        input.ws,
+        input.mailboxId,
+        input.kind ?? "first_touch",
+        input.sendKey,
+        messageId,
+        input.to.trim().toLowerCase(),
+        input.threadId ?? null,
+        input.inReplyTo ?? null,
+        o.nowMs,
+        input.stepId ?? null,
+        input.personId ?? null,
+        input.accountId ?? null,
+      ],
     );
     await tx.query("insert into send_contents (send_id, workspace_id, subject, body_text) values ($1, $2, $3, $4)", [id, input.ws, input.subject, input.text]);
     await tx.query("select audit_append($1, 'system', null, 'send.queued', $2, '{}'::jsonb)", [input.ws, id]);
@@ -186,6 +204,13 @@ export interface WorkerDeps {
   nowMs: number;
   zone: string;
   notify?: (r: CapturedReply) => void;
+  /**
+   * BP-12a: runs right before the row is claimed for the one Gmail call (after the fresh reply
+   * check and the Sent search), so a pause, kill or opt-out that landed meanwhile still stops it.
+   */
+  beforeSend?: () => Promise<{ ok: true } | { ok: false; message: string }>;
+  /** BP-12a: told when Gmail refused the send for quota, so the mailbox or workspace pauses (EM-03, EM-17). */
+  onRateLimit?: (info: RateLimitInfo) => void;
 }
 
 export type SendOutcome =
@@ -193,7 +218,7 @@ export type SendOutcome =
   | { result: "already_sent" }
   | { result: "cancelled"; reason: string }
   | { result: "waiting"; code: "START_SENDING" | "KEEP_SENDING" | "IN_PROGRESS"; message: string }
-  | { result: "blocked"; code: ReplyGateCode | "SENT_CHECK_FAILED" | "RATE_LIMITED"; message: string }
+  | { result: "blocked"; code: ReplyGateCode | "SENT_CHECK_FAILED" | "RATE_LIMITED" | "GATE"; message: string }
   | { result: "refused"; code: "RECIPIENT_NOT_ALLOWED"; message: string }
   | { result: "failed_not_sent"; code: string; message: string }
   | { result: "send_unknown" };
@@ -273,6 +298,11 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
   const content = await db.query<{ subject: string; body_text: string }>("select subject, body_text from send_contents where send_id = $1", [sendId]);
   if (!content.rows.length || !mailbox) return failureOutcome("GMAIL_REFUSED");
 
+  if (deps.beforeSend) {
+    const last = await deps.beforeSend();
+    if (!last.ok) return { result: "blocked", code: "GATE", message: last.message };
+  }
+
   const claimed = await transition(
     db,
     afterCheck,
@@ -284,10 +314,15 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
   if (!claimed) return { result: "waiting", code: "IN_PROGRESS", message: "Sending now" };
   const sending: SendRow = { ...afterCheck, status: "sending" };
 
+  // GC-A8 (BP-11): From is the verified sending address the inbox step saved (the signed-in
+  // Gmail or an accepted alias); until one is saved, the signed-in address itself.
+  const fromRow = await db.query<{ f: string | null }>("select from_address as f from mailboxes where id = $1", [mailbox.id]);
+  const fromAddress = fromRow.rows[0]?.f?.trim() || mailbox.address;
+
   let raw: string;
   try {
     raw = buildRawMessage({
-      from: mailbox.address,
+      from: fromAddress,
       to: row.recipient,
       subject: content.rows[0].subject,
       text: content.rows[0].body_text,
@@ -321,10 +356,23 @@ export async function processSend(db: Db, sendId: string, deps: WorkerDeps): Pro
     }
     return { result: "sent", proof: "none" };
   }
-  return handleSendError(db, sending, res.code);
+  return handleSendError(db, sending, res, deps.onRateLimit);
 }
 
-async function handleSendError(db: Db, row: SendRow, code: GmailErrorCode): Promise<SendOutcome> {
+/** Gmail's quota answer for a refused send: its HTTP status, retry time and reason words. */
+export interface RateLimitInfo {
+  status?: number;
+  retryAfterMs?: number;
+  detail?: string;
+}
+
+async function handleSendError(
+  db: Db,
+  row: SendRow,
+  err: { code: GmailErrorCode; status?: number; retryAfterMs?: number; detail?: string },
+  onRateLimit?: (info: RateLimitInfo) => void,
+): Promise<SendOutcome> {
+  const code = err.code;
   switch (code) {
     case "admin_blocked":
       await transition(db, row, ["sending"], "failed_not_sent", { failure_reason: "MAILBOX_BLOCKED_BY_ADMIN" }, "send.failed");
@@ -344,6 +392,7 @@ async function handleSendError(db: Db, row: SendRow, code: GmailErrorCode): Prom
       return { result: "waiting", code: "KEEP_SENDING", message: "Click Keep sending" };
     case "rate_limited":
       await transition(db, row, ["sending"], "queued", {}, "send.returned");
+      onRateLimit?.({ status: err.status, retryAfterMs: err.retryAfterMs, detail: err.detail });
       return { result: "blocked", code: "RATE_LIMITED", message: "Gmail asked us to slow down. Sending waits a few minutes." };
     default:
       // network, 5xx, not_found: Gmail may have taken it. Never resend automatically (GC-B6, EM-01).

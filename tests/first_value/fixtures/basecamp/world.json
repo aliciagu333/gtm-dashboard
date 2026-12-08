@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy team collaboration software growing this year",
+   "hits": [
+    {
+     "url": "https://quarry-logistics-basecamp.example/news",
+     "title": "Quarry Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://maple-education-basecamp.example/news",
+     "title": "Maple Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-travel-basecamp.example/news",
+     "title": "Quarry Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy team collaboration software hiring",
+   "hits": [
+    {
+     "url": "https://quarry-travel-basecamp.example/news",
+     "title": "Quarry Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://maple-retail-basecamp.example/news",
+     "title": "Maple Retail",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy team collaboration software less manual work with team collaboration software",
+   "hits": [
+    {
+     "url": "https://quarry-healthcare-basecamp.example/news",
+     "title": "Quarry Healthcare",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://basecamp.com",
+   "text": "Basecamp builds team collaboration software for growing companies of every size today. Our customers are teams that buy team collaboration software who want less manual work with team collaboration software every week. Teams choose Basecamp because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-logistics-basecamp.example/news",
+   "text": "Quarry Logistics serves logistics companies across North America from three regional offices. This spring Quarry Logistics opened a new support team in Denver to handle growth. Quarry Logistics now works with Basecamp style tools for its logistics customers every day. Customers like Acme logistics use Quarry Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-education-basecamp.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://quarry-travel-basecamp.example/news",
+   "text": "Quarry Travel serves travel companies across North America from three regional offices. This spring Quarry Travel opened a new support team in Denver to handle growth. Quarry Travel now works with Basecamp style tools for its travel customers every day. Customers like Acme travel use Quarry Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-retail-basecamp.example/news",
+   "text": "Maple Retail serves retail companies across North America from three regional offices. This spring Maple Retail opened a new support team in Denver to handle growth. Maple Retail now works with Basecamp style tools for its retail customers every day. Customers like Acme retail use Maple Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-healthcare-basecamp.example/news",
+   "text": "Quarry Healthcare serves healthcare companies across North America from three regional offices. This spring Quarry Healthcare opened a new support team in Denver to handle growth. Quarry Healthcare now works with Basecamp style tools for its healthcare customers every day. Customers like Acme healthcare use Quarry Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://basecamp.com": 2712,
+  "search:teams that buy team collaboration software growing this year": 4068,
+  "search:teams that buy team collaboration software hiring": 4520,
+  "search:teams that buy team collaboration software less manual work with team collaboration software": 4972,
+  "https://quarry-logistics-basecamp.example/news": 2034,
+  "https://maple-education-basecamp.example/news": 2034,
+  "https://quarry-travel-basecamp.example/news": 2034,
+  "https://maple-retail-basecamp.example/news": 2034,
+  "https://quarry-healthcare-basecamp.example/news": 2034
+ }
+}

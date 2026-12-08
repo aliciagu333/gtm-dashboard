@@ -23,15 +23,16 @@ let seq = 0;
 export async function seedAccount(db: Db, o: { status?: string; domain?: string } = {}) {
   const ws = await wsOf(db);
   const domain = o.domain ?? `later-${++seq}.example.com`;
+  // A new account starts in universe (DATA_MODEL §4); a later state is written with triggers off, as
+  // tests/support/accounts.ts does, so the seed does not need every gate's data (D145 helper widening).
   const id = (await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name, status) values ($1, $2, $2, 'universe') returning id", [ws, domain])).rows[0].id;
-  // A fixture status is state setup only: written with triggers off, as seedFirstTouch does (D145, D625).
   const status = o.status ?? "queued";
   if (status !== "universe") {
-    await db.raw.query("set session_replication_role = replica");
+    await db.query("set session_replication_role = replica");
     try {
-      await db.raw.query("update accounts set status = $2 where id = $1", [id, status]);
+      await db.query("update accounts set status = $2 where id = $1", [id, status]);
     } finally {
-      await db.raw.query("set session_replication_role = origin");
+      await db.query("set session_replication_role = origin");
     }
   }
   return { ws, accountId: id, domain };

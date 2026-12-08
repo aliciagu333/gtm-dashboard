@@ -8,7 +8,7 @@
  */
 import type { Db } from "../db/open";
 import { runAction } from "../db/action";
-import { csvField } from "../ui/csv";
+import { csvField } from "@/lib/ui/csv";
 import { recentSignIn, NEEDS_SIGN_IN_MESSAGE, type SignInMoment } from "../auth/step-up";
 import { ZipWriter, type ByteSink } from "./zip";
 

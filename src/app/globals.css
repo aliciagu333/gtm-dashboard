@@ -1018,6 +1018,179 @@ input:not([type]) {
   align-items: center;
 }
 
+/* BP-33: a client row on the agency list opens that client; one full-width target per row. */
+.row-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 24px;
+  text-align: start;
+}
+
+/* ---- BP-17: Meetings page ---------- */
+.meetings-draft {
+  white-space: pre-wrap;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ---- BP-11: Today's manual path, the copied email, sending health ------------------------ */
+.manual-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.manual-item {
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.manual-item p,
+.manual-check h3 {
+  margin: 0 0 var(--space-2);
+}
+
+.manual-copy,
+.manual-reply,
+.manual-check {
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+
+.manual-copy-text {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  margin: 0;
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+}
+
+.manual-copy-text dt {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.manual-copy-text dd {
+  margin: 0 0 var(--space-2);
+}
+
+/* The copied email stays plain, selectable text with its line breaks (UI-57). */
+.manual-copy-body {
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.health-headline {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+/* BP-08 review deck: plain cards, the focused one marked by a thin outline (no thick left bars). */
+.deck:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.deck-card {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  margin: var(--space-3) 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.deck-card-focused {
+  border-color: var(--ring);
+}
+
+.deck-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- First value (BP-10) ---------------------------------------------------- */
+.fv-list {
+  padding: 0;
+  margin: var(--space-3) 0;
+  list-style: none;
+}
+
+/* BP-15 reply cards (SCREENS_SPEC §3a): their message in plain text, the meaning, the decision
+   and the draft, then the Owner's actions. Light and calm: no accent bars. */
+.reply-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0;
+  margin: var(--space-3) 0;
+  list-style: none;
+}
+
+.fv-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: start;
+}
+
+.fv-body {
+  white-space: pre-line;
+}
+
+.reply-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.reply-who {
+  margin: 0;
+  font-weight: 600;
+}
+
+.reply-message,
+.reply-draft,
+.reply-thread p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.reply-draft {
+  padding: var(--space-3);
+  background: var(--secondary);
+  border-radius: var(--radius-sm);
+}
+
+.reply-meaning,
+.reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .bulk-menu {
   display: flex;
   flex-direction: column;
@@ -1026,4 +1199,54 @@ input:not([type]) {
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+.btn-quiet {
+  background: transparent;
+}
+
+.reply-intents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.reply-intents li {
+  min-height: 24px;
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.reply-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-2);
+  font: inherit;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+.reply-held,
+.reply-nodraft,
+.reply-saved,
+.reply-result {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.reply-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  margin: 0;
+}
+
+.reply-thread-who {
+  font-weight: 600;
 }

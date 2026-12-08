@@ -70,3 +70,37 @@ export async function digestToShow(db: Db, ws: string, o: { nowMs: number }): Pr
 export async function markDigestShown(db: Db, ws: string, o: { dueAtMs: number }): Promise<void> {
   await setLastDigestShown(db, ws, o.dueAtMs);
 }
+
+/** The founder's own Gmail, as BP-09's email-to-self sender takes it (raw = RFC 822, base64url). */
+export interface SelfMailer {
+  send(msg: { to: string; raw: string }): Promise<unknown>;
+}
+
+const b64url = (s: string) => {
+  const bytes = new TextEncoder().encode(s);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+/**
+ * Emails the digest to the signed-in founder's own address (D116 as amended by D118), only when
+ * "Also email me" is on. Refuses any other address and any address of a person in `people`.
+ * Counts only, never a body (AI-37). Writes no `sends` row: this is not prospect mail.
+ */
+export async function emailDigest(
+  db: Db,
+  o: { ws: string; signedInEmail: string; to: string; gmail: SelfMailer; nowMs: number },
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const prefs = await readNotifPrefs(db, o.ws);
+  if (!prefs?.alsoEmailMe) return { ok: false, reason: "email_off" };
+  const me = o.signedInEmail.trim().toLowerCase();
+  const to = o.to.trim().toLowerCase();
+  if (!me || to !== me) return { ok: false, reason: "not_founder" };
+  const prospect = await db.query("select 1 from people where lower(email) = $1 limit 1", [to]);
+  if (prospect.rows.length) return { ok: false, reason: "not_founder" };
+  const d = await buildDigest(db, o.ws, { sinceMs: o.nowMs - DAY_MS, untilMs: o.nowMs });
+  const raw = [`To: ${to}`, "Subject: Your daily summary", "Content-Type: text/plain; charset=UTF-8", "", d.text].join("\r\n");
+  await o.gmail.send({ to, raw: b64url(raw) });
+  return { ok: true };
+}
