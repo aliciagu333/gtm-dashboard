@@ -135,6 +135,9 @@ const NeedsYou = dynamic(() => import("./today/NeedsYou").then((m) => m.NeedsYou
 const StageQuestions = dynamic(() => import("./approval/StageQuestions").then((m) => m.StageQuestions), { ssr: false });
 const NotificationsList = dynamic(() => import("./approval/NotificationsList").then((m) => m.NotificationsList), { ssr: false });
 const BulkApprove = dynamic(() => import("./approval/BulkApprove").then((m) => m.BulkApprove), { ssr: false });
+const SuppressionPanel = dynamic(() => import("./settings/SuppressionPanel").then((m) => m.SuppressionPanel), { ssr: false });
+const HealthResumePanel = dynamic(() => import("./settings/HealthResumePanel").then((m) => m.HealthResumePanel), { ssr: false });
+const BouncePanel = dynamic(() => import("./accounts/BouncePanel").then((m) => m.BouncePanel), { ssr: false });
 const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
 const FirstValue = dynamic(() => import("./setup/FirstValue").then((m) => m.FirstValue), { ssr: false });
 const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
@@ -580,6 +583,8 @@ export function GtmApp({
         // BP-11: setup step, send mode, legal identity, outreach and manual-path fixtures.
         if (cfg) await (await import("@/lib/app/bp11-e2e")).seedBp11ForE2E(db, wsSetup, cfg, { page, nowMs: nowMs() });
         if (cfg?.seedDeck) await (await import("@/lib/app/deck-e2e")).seedDeckForE2E(db, wsSetup, cfg.seedDeck);
+        // BP-13: manual daily check, health pause, hard bounce and opt-out fixtures (e2e only).
+        if (cfg?.seedBp13) await (await import("@/lib/app/bp13-e2e")).seedBp13ForE2E(db, wsSetup, cfg.seedBp13, { email: cfg.email ?? "founder@example.com", nowMs: nowMs() });
         if (cfg?.seedQuestion && page === "home") {
           const { openQuestion } = await import("@/lib/jobs/questions");
           const open = await db.query("select 1 from agent_questions where status = 'open' limit 1");
@@ -1664,6 +1669,9 @@ export function GtmApp({
               onLimitSave={onLimitSave}
             />
             {accountsWs && dbRef.current ? <LinkedInSettings db={dbRef.current} ws={accountsWs} /> : null}
+            {/* BP-13: Sending health (a paused mailbox's resume checklist) and Do-not-contact. */}
+            {accountsWs && dbRef.current ? <HealthResumePanel db={dbRef.current} ctx={{ role: "owner", ws: accountsWs, actorId: null }} nowMs={nowMs} /> : null}
+            {accountsWs && dbRef.current ? <SuppressionPanel db={dbRef.current} ctx={{ role: "owner", ws: accountsWs, actorId: null }} getDrive={() => driveRef.current} /> : null}
             {bookingView && dbRef.current ? (
               <BookingPanel
                 db={dbRef.current}
@@ -1832,7 +1840,10 @@ export function GtmApp({
                   )}
                 />
               )
-            ) : (
+            ) : null}
+            {/* BP-13: hard bounces and "Use {name} instead" (BOUNCE.suggest). */}
+            {page === "accounts" && ready && accountsWs && dbRef.current ? <BouncePanel db={dbRef.current} ctx={{ role: "owner", ws: accountsWs, actorId: null }} /> : null}
+            {page === "accounts" ? null : (
               <>
                 {/* BP-06: the account page itself; the name the list remembered shows until storage opens. */}
                 {ready ? (
