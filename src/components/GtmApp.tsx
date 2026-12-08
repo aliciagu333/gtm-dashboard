@@ -54,6 +54,7 @@ import { RightsPanel } from "./data/RightsPanel";
 import type { RightsApi } from "@/lib/app/rights-view";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
+import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
 registerRealProviders();
@@ -78,6 +79,10 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
+// BP-16 booking screens load on demand (UI-92).
+const BookingPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookingPanel), { ssr: false });
+const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
+const BookedButton = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookedButton), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -150,6 +155,10 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
+  // BP-16: booking settings, Today's meetings to check, and the account's meetings.
+  const [bookingView, setBookingView] = useState<BookingSettingsView | null>(null);
+  const [meetingsToCheck, setMeetingsToCheck] = useState<MeetingsToCheck | null>(null);
+  const [accountMeetings, setAccountMeetings] = useState<{ id: string; lines: AccountMeetingLine[] } | null>(null);
   // The account page shows the name the list remembered at once, before storage opens.
   useEffect(() => {
     if (page !== "account") return;
@@ -337,10 +346,15 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             const cv = await import("@/lib/app/cost-view");
             await cv.seedCostForE2E(db, wsSetup, cfg, nowMs(), cv.founderZone());
           }
+          if (cfg) await (await import("@/lib/app/booking-e2e")).seedBookingForE2E(db, wsSetup, cfg as never);
           if (page === "account") {
             const id = new URLSearchParams(window.location.search).get("id") ?? "";
-            const r = await db.query<{ name: string }>("select name from accounts where workspace_id = $1 and id::text = $2", [wsSetup, id]);
+            const r = await db.query<{ id: string; name: string }>("select id, name from accounts where workspace_id = $1 and id::text = $2", [wsSetup, id]);
             if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
+            if (r.rows[0]) {
+              const lines = await (await import("@/lib/app/booking-view")).loadAccountMeetings(db, wsSetup, r.rows[0].id, ZONE);
+              if (!cancelled) setAccountMeetings({ id: r.rows[0].id, lines });
+            }
           }
           if (page === "accounts") {
             const { loadAccountsInitial } = await import("@/lib/app/accounts-initial");
@@ -476,7 +490,16 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           if (cfg) {
             const { fakeGmailTransport, seedUnknownSend } = await import("@/lib/app/fakes-gmail");
             const address = cfg.email ?? "founder@example.com";
-            gmailTransport = fakeGmailTransport({ address, nowMs, watcherHeartbeatMinutesAgo: cfg.watcherHeartbeatMinutesAgo }).transport;
+            const fg = fakeGmailTransport({ address, nowMs, watcherHeartbeatMinutesAgo: cfg.watcherHeartbeatMinutesAgo });
+            gmailTransport = fg.transport;
+            // BP-16: accounts in sequence and booking emails in the fake Gmail, before the first check.
+            const be = await import("@/lib/app/booking-e2e");
+            const bcfg = cfg as unknown as import("@/lib/app/booking-e2e").BookingE2EConfig;
+            await be.seedBookingForE2E(db, wsIdRef.current ?? "", bcfg);
+            for (const item of bcfg.fakeGmailInbox ?? []) be.deliverFakeBooking(fg.fake, item, { nowMs: nowMs(), founder: address });
+            (window as unknown as { __GTM_TEST_GMAIL__?: unknown }).__GTM_TEST_GMAIL__ = {
+              deliverBooking: (item: import("@/lib/app/booking-e2e").FakeInboxItem) => be.deliverFakeBooking(fg.fake, item, { nowMs: nowMs(), founder: address }),
+            };
             if (cfg.gmailConnected) {
               const { connectMailbox } = await import("@/lib/mail/mailbox");
               const { GMAIL_SCOPES, SIGNIN_SCOPES: base } = await import("@/lib/auth/scopes");
@@ -513,14 +536,33 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           });
           sendingRef.current = controller;
           setSending(await controller.state());
+          const bv = await import("@/lib/app/booking-view");
+          const reloadMeetingsToCheck = async () => {
+            const m = await bv.loadMeetingsToCheck(db, wsIdRef.current ?? "", ZONE);
+            if (!cancelled) setMeetingsToCheck(m);
+          };
           if (page === "home") {
             // The Gmail item reads mailboxes, which the e2e seed above may have just written.
             const sv = await import("@/lib/app/stage-view");
             const view = await sv.loadTodayView(db, wsIdRef.current, (await keyStoreRef.current?.has()) ?? false);
             if (!cancelled) setToday(view);
+            // BP-16: the Gmail check (replies and bookings) runs on Today too, on open and every minute.
+            if (gmailTokenRef.current) await controller.tick({ opening: true }).catch(() => undefined);
+            await reloadMeetingsToCheck();
+            tickTimer = setInterval(() => {
+              void (async () => {
+                if (!gmailTokenRef.current) return;
+                await controller.tick();
+                await reloadMeetingsToCheck();
+              })().catch(() => undefined);
+            }, TICK_MS);
           } else if (gmailTokenRef.current) {
             await controller.tick({ opening: true });
             if (!cancelled) setSending(await controller.state());
+          }
+          if (page === "settings") {
+            const v = await bv.loadBookingSettings(db, wsIdRef.current ?? "", nowMs(), ZONE);
+            if (!cancelled) setBookingView(v);
           }
           if (page === "settings") tickTimer = setInterval(() => {
             void (async () => {
@@ -955,6 +997,23 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   // --- BP-04b: Today (agent card, Help, blockers) --------------------------------------------
   // The card closes once the seen flag is saved, so a reload right after "Got it" never shows it
   // again (D359); if saving fails it still closes, and shows again on the next visit.
+  // BP-16 reloads after a booking action.
+  const reloadBooking = async () => {
+    if (!dbRef.current) return;
+    const bv = await import("@/lib/app/booking-view");
+    setBookingView(await bv.loadBookingSettings(dbRef.current, wsIdRef.current ?? "", nowMs(), ZONE));
+  };
+  const reloadMeetings = async () => {
+    if (!dbRef.current) return;
+    const bv = await import("@/lib/app/booking-view");
+    setMeetingsToCheck(await bv.loadMeetingsToCheck(dbRef.current, wsIdRef.current ?? "", ZONE));
+  };
+  const reloadAccountMeetings = async () => {
+    if (!dbRef.current || !accountMeetings) return;
+    const bv = await import("@/lib/app/booking-view");
+    setAccountMeetings({ id: accountMeetings.id, lines: await bv.loadAccountMeetings(dbRef.current, wsIdRef.current ?? "", accountMeetings.id, ZONE) });
+  };
+
   const onCardOk = async () => {
     const db = dbRef.current;
     if (!db || today?.agentCardSeen) {
@@ -1098,6 +1157,19 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onDecide={onDecide}
               onCheckWatcher={onCheckWatcher}
             />
+            {bookingView && dbRef.current ? (
+              <BookingPanel
+                db={dbRef.current}
+                ctx={{ role: "owner", ws: wsIdRef.current ?? "", actorId: null }}
+                view={bookingView}
+                nowMs={nowMs}
+                founderZone={ZONE}
+                checkNow={async () => {
+                  if (gmailTokenRef.current) await sendingRef.current?.tick();
+                }}
+                onChanged={() => void reloadBooking()}
+              />
+            ) : null}
             <StatusLine message={settingsStatus} />
           </>
         )}
@@ -1143,6 +1215,17 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               <>
                 <h1 className="wrap">{accountName ? <NameText text={accountName} /> : ready ? "Account not found" : "Account"}</h1>
                 <p className="wrap">The full account page, with its people and evidence, arrives in a later update.</p>
+                {accountMeetings && dbRef.current ? (
+                  <BookedButton
+                    db={dbRef.current}
+                    ctx={{ role: "owner", ws: wsIdRef.current ?? "", actorId: null }}
+                    accountId={accountMeetings.id}
+                    founderZone={ZONE}
+                    nowMs={nowMs}
+                    meetings={accountMeetings.lines}
+                    onChanged={() => void reloadAccountMeetings()}
+                  />
+                ) : null}
                 <p>
                   <a href="/accounts">Back to Accounts</a>
                 </p>
@@ -1350,6 +1433,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
+          ) : null}
+          {meetingsToCheck && dbRef.current ? (
+            <MeetingsToCheckPanel
+              db={dbRef.current}
+              ctx={{ role: "owner", ws: wsIdRef.current ?? "", actorId: null }}
+              data={meetingsToCheck}
+              onChanged={() => void reloadMeetings()}
+            />
           ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>

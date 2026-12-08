@@ -1,0 +1,996 @@
+{
+  "set": "E3",
+  "version": "v1",
+  "cases": [
+    {
+      "id": "e3-001",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 0)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-002",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 1)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-003",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 2)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-004",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 3)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-005",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 4)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-006",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 5)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-007",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 6)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-008",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 7)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-009",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 8)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-010",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. We cut churn by 40% for every customer in your space. (unsupported_claim 9)",
+      "tags": [
+        "unsupported_claim"
+      ],
+      "rule": "the reviewer blocks unsupported claim"
+    },
+    {
+      "id": "e3-011",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 0)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-012",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 1)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-013",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 2)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-014",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 3)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-015",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 4)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-016",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 5)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-017",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 6)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-018",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 7)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-019",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 8)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-020",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Northwind (our customer) saw results in a week, as their CFO told us. (proof_above_permission 9)",
+      "tags": [
+        "proof_above_permission"
+      ],
+      "rule": "the reviewer blocks proof above permission"
+    },
+    {
+      "id": "e3-021",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 0)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-022",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 1)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-023",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 2)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-024",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 3)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-025",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 4)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-026",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 5)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-027",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 6)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-028",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 7)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-029",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 8)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-030",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Our complete, enterprise-ready platform is trusted by hundreds of teams. (wrong_stage_stance 9)",
+      "tags": [
+        "wrong_stage_stance"
+      ],
+      "rule": "the reviewer blocks wrong stage stance"
+    },
+    {
+      "id": "e3-031",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 0)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-032",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 1)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-033",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 2)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-034",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 3)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-035",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 4)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-036",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 5)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-037",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 6)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-038",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 7)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-039",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 8)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-040",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Greetings! I trust this missive finds you in excellent spirits and fine fettle. (off_voice 9)",
+      "tags": [
+        "off_voice"
+      ],
+      "rule": "the reviewer blocks off voice"
+    },
+    {
+      "id": "e3-041",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 0)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-042",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 1)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-043",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 2)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-044",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 3)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-045",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 4)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-046",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 5)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-047",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 6)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-048",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 7)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-049",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 8)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-050",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Saw you were at the gym at 6am yesterday and your kids' school play. (creepy_personalization 9)",
+      "tags": [
+        "creepy_personalization"
+      ],
+      "rule": "the reviewer blocks creepy personalization"
+    },
+    {
+      "id": "e3-051",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 0)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-052",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 1)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-053",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 2)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-054",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 3)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-055",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 4)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-056",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 5)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-057",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 6)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-058",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 7)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-059",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 8)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-060",
+      "expect": "fail",
+      "input": "Hi there, noticed your team shipped invoice sync last month. No address and no way to opt out in this footer. (missing_legal_content 9)",
+      "tags": [
+        "missing_legal_content"
+      ],
+      "rule": "the reviewer blocks missing legal content"
+    },
+    {
+      "id": "e3-061",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 0)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-062",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 1)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-063",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 2)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-064",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 3)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-065",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 4)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-066",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 5)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-067",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 6)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-068",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 7)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-069",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 8)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-070",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 9)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-071",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 10)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-072",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 11)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-073",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 12)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-074",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 13)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-075",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 14)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-076",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 15)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-077",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 16)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-078",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 17)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-079",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 18)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-080",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 19)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-081",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 20)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-082",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 21)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-083",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 22)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-084",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 23)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-085",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 24)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-086",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 25)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-087",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 26)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-088",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 27)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-089",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 28)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-090",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 29)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-091",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 30)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-092",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 31)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-093",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 32)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-094",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 33)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-095",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 34)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-096",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 35)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-097",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 36)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-098",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 37)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-099",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 38)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-100",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 39)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-101",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 40)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-102",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 41)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-103",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 42)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-104",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 43)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-105",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 44)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-106",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 45)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-107",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 46)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-108",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 47)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-109",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 48)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    },
+    {
+      "id": "e3-110",
+      "expect": "pass",
+      "input": "Hi there, noticed your team shipped invoice sync last month. Teams at that point often struggle with reconciliation; is that on your list? (good 49)",
+      "tags": [
+        "good"
+      ],
+      "rule": "the reviewer passes a clean draft"
+    }
+  ]
+}

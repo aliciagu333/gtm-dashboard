@@ -44,4 +44,6 @@ export interface SetupApi {
   savePace(minutes: 10 | 20 | 30, weeklyGoal: number): StepSave;
   /** BP-05a: step 0's saves (hypothesis, customer lists, CSV import, shared facts). */
   step0: Step0Handlers;
+  /** BP-16: the booking link (step 9). */
+  saveBookingLink(url: string): StepSave;
 }

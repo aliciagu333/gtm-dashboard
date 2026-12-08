@@ -1,0 +1,6 @@
+{
+  "comment": "BP-20 (R37, D551): budget for the hand-run `pnpm evals:live`, in US dollars, inside the founder's included monthly credits. Without --yes the command prints the estimate and stops; an estimate above the budget is refused before any call. Never run in CI.",
+  "budget_usd": 5,
+  "k": 3,
+  "tokens_per_call": { "input": 1500, "output": 400 }
+}
