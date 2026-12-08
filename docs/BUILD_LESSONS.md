@@ -70,3 +70,4 @@
 - Build ahead of an unmerged prompt: a local, git-excluded shim of its missing module lets your tests run; never commit it, and re-run against the real module once it lands.
 - "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
+- Bundled web workers load chunks with importScripts, which the page's Trusted Types rule blocks: ship the database worker as plain ES modules (tooling/copy-db-worker.mjs); and PGlite's worker protocol flushes to IndexedDB per wire message, so measure query time (not just page load) after any worker change (D206).
