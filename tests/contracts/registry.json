@@ -799,6 +799,75 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "ACCT.header.link",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "ACCT.criteria",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "CARD.source",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "CARD.wrong",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "ACCT.lineage",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PERSON.email.verify",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "PERSON.region.set",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "PERSON.find_more",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PERSON.email.confirm",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }

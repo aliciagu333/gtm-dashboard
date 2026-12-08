@@ -67,6 +67,14 @@ export interface E2EConfig {
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-06: the account page seed (src/lib/app/account-e2e.ts): "researched" = Acme with cards,
+   *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
+   *  SEC-10 payloads in the company name, a quote and a person name. */
+  account?: "researched" | "no_contacts" | "xss";
+  /** BP-06: the DNS-over-HTTPS fake fails (network), so "Verify again" can't check. */
+  dohDown?: boolean;
+  /** BP-06: what the recorded contact-finder fake finds (Omar Diaz, or nobody). */
+  findMore?: "one" | "none";
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

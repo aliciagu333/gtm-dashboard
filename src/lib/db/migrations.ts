@@ -1193,6 +1193,205 @@ create trigger people_touch before update on people for each row execute functio
 create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
 `;
 
+// BP-06 (D380, D382): the append-only learning log, the proof library, account hypotheses, and
+// the queued -> awaiting_owner guard on BP-05a's account state machine.
+const ACCOUNT_PAGE_V16 = `
+create table events (
+  id uuid primary key default gen_random_uuid(),
+  seq bigint generated always as identity,
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  type text not null check (type in ('approve','skip','edit','reply','meeting','qualified','commitment','won','lost','deliverability','no_reply','evidence_wrong')),
+  account_id uuid references accounts(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  segment_id uuid references segments(id) on delete restrict,
+  stage text,
+  variant_id text,
+  prompt_version text,
+  config_version text,
+  actor_kind text not null check (actor_kind in ('user','agent','system')),
+  actor_id text,
+  subject text,
+  payload jsonb not null default '{}'::jsonb check (jsonb_typeof(payload) = 'object'),
+  source text not null,
+  version integer not null default 1,
+  at timestamptz not null default now()
+);
+create index events_ws_seq on events (workspace_id, seq);
+create index events_account on events (account_id);
+create index events_person on events (person_id);
+
+-- Append-only (LEARNING §1, DATA_MODEL §8): every UPDATE and DELETE is refused, except the one
+-- update erase_person() makes inside its own transaction, and that may change only person_id.
+create function _events_append_only() returns trigger language plpgsql as $fn$
+begin
+  if tg_op = 'UPDATE' and current_setting('gtm.erase_person', true) = 'on'
+     and new.person_id is null and old.person_id is not null
+     and (to_jsonb(new) - 'person_id') = (to_jsonb(old) - 'person_id') then
+    return new;
+  end if;
+  raise exception 'events is append-only (LEARNING §1): % refused', tg_op;
+end $fn$;
+create trigger events_append_only before update or delete on events
+  for each row execute function _events_append_only();
+
+create function erase_person(p_person uuid) returns integer language plpgsql as $fn$
+declare n integer;
+begin
+  perform set_config('gtm.erase_person', 'on', true);
+  update events set person_id = null where person_id = p_person;
+  get diagnostics n = row_count;
+  perform set_config('gtm.erase_person', 'off', true);
+  return n;
+end $fn$;
+
+create table proof_items (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  customer_name text check (customer_name is null or length(btrim(customer_name)) between 1 and 300),
+  outcome_metric text not null check (length(btrim(outcome_metric)) between 1 and 500),
+  quote text check (quote is null or length(btrim(quote)) between 1 and 2000),
+  permission text not null check (permission in ('named','logo','anonymized','none')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index proof_items_ws on proof_items (workspace_id);
+
+create table account_hypotheses (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  sentence text not null check (length(btrim(sentence)) between 1 and 500),
+  why_them_claim uuid references evidence_claims(id) on delete restrict,
+  why_now_claim uuid references evidence_claims(id) on delete restrict,
+  why_you_proof uuid references proof_items(id) on delete restrict,
+  against_claim uuid references evidence_claims(id) on delete restrict,
+  against_none_found boolean not null default false,
+  against_none_note text,
+  -- The writer's validated rows as shown on the page: [{label, text, cardIds}] and the headline.
+  rows jsonb not null default '[]'::jsonb check (jsonb_typeof(rows) = 'array'),
+  headline text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index account_hypotheses_account on account_hypotheses (account_id, created_at desc);
+
+-- AI-43: the cards that tie a person's name, this company and a current role (agent 6). A
+-- person counts as a verified contact only with such a card, or when the founder vouched.
+alter table people add column source_claim_ids uuid[] not null default '{}';
+
+-- CARD.wrong (F-S2-07): who flagged a card Wrong (flagged_wrong_at is BP-03b's) and why. Undo clears it; each flag and
+-- undo is also an evidence_wrong event in the append-only log.
+alter table evidence_claims add column flagged_wrong_by text;
+-- Actor ids are text, as in audit_log.actor_id (D380).
+alter table people alter column email_confirmed_by type text;
+alter table evidence_claims add column flagged_wrong_note text check (flagged_wrong_note is null or length(btrim(flagged_wrong_note)) between 1 and 1000);
+
+-- The review gate (AGENTS §0 rule 8, DATA_MODEL §4): the gaps that keep an account out of the
+-- Owner's review. why_them / why_now: the newest hypothesis cites a card for each. email: at
+-- least one contact, and every contact founder_confirmed, or valid with a role tie-in card (AI-43). stale_criterion: a met check
+-- whose evidence has expired and has not been re-tiered (a re-tier turns it unknown).
+create function account_review_gaps(p_account uuid) returns text[] language plpgsql stable as $fn$
+declare h record; gaps text[] := array[]::text[];
+begin
+  select why_them_claim, why_now_claim into h from account_hypotheses
+   where account_id = p_account order by created_at desc, id desc limit 1;
+  if h.why_them_claim is null then gaps := array_append(gaps, 'why_them'); end if;
+  if h.why_now_claim is null then gaps := array_append(gaps, 'why_now'); end if;
+  if not exists (select 1 from people where account_id = p_account)
+     or exists (select 1 from people where account_id = p_account
+                 and not (email_status = 'founder_confirmed'
+                          or (email_status = 'valid' and cardinality(source_claim_ids) > 0))) then
+    gaps := array_append(gaps, 'email');
+  end if;
+  if exists (select 1 from criterion_checks where account_id = p_account and state = 'met'
+              and expires_at is not null and expires_at < now()) then
+    gaps := array_append(gaps, 'stale_criterion');
+  end if;
+  return gaps;
+end $fn$;
+
+-- BP-05a's state-machine guard, with its queued -> awaiting_owner branch built (DATA_MODEL §4).
+create or replace function _account_transition_guard() returns trigger language plpgsql as $fn$
+declare
+  f record;
+  pre_send constant text[] := array['universe','watch','queued','awaiting_owner','approved'];
+  later text;
+begin
+  if tg_op = 'INSERT' then
+    if new.status <> 'universe' then
+      raise exception 'a new account starts in universe (DATA_MODEL §4)';
+    end if;
+    return new;
+  end if;
+  if new.status = old.status then
+    return new;
+  end if;
+  select met, required_met, required_total into f from account_fit where account_id = new.id;
+  if new.status = 'parked' then
+    if not (old.status = any(pre_send)) then
+      raise exception 'only an account before sending can be parked';
+    end if;
+    if new.disqualifier is null or btrim(new.disqualifier) = '' then
+      raise exception 'parked needs a disqualifier';
+    end if;
+    return new;
+  end if;
+  if new.status = 'suppressed' then
+    if not (
+      (new.domain_hash is not null and is_suppressed(null, new.domain_hash))
+      or (exists (select 1 from people p where p.account_id = new.id)
+          and not exists (select 1 from people p where p.account_id = new.id
+                           and (p.email_hash is null or not is_suppressed(p.email_hash, new.domain_hash))))
+    ) then
+      raise exception 'suppressed needs every contact at the account to be suppressed';
+    end if;
+    return new;
+  end if;
+  if old.status = 'universe' and new.status = 'watch' then
+    if new.disqualifier is not null or coalesce(f.met, 0) < 5 then
+      raise exception 'universe to watch needs the gates to pass and N of at least 5';
+    end if;
+    return new;
+  end if;
+  if old.status = 'watch' and new.status = 'queued' then
+    if new.disqualifier is not null or coalesce(f.met, 0) < 7 or coalesce(f.required_met, 0) < coalesce(f.required_total, 0)
+       or not step0_done(new.workspace_id) then
+      raise exception 'watch to queued needs N of at least 7, the required criteria met and step 0 done';
+    end if;
+    return new;
+  end if;
+  if old.status in ('lost','in_sequence') and new.status = 'watch' then
+    if new.domain_hash is not null and is_suppressed(null, new.domain_hash) then
+      raise exception 'a suppressed account never returns to watch (GC-C5)';
+    end if;
+    if new.ended_at is null or new.trigger_at is null or new.trigger_at < new.ended_at + interval '90 days' then
+      raise exception 'back to watch needs a new dated trigger at least 90 days after the end (GC-C5)';
+    end if;
+    return new;
+  end if;
+  if old.status = 'queued' and new.status = 'awaiting_owner' then
+    if new.disqualifier is not null or cardinality(account_review_gaps(new.id)) > 0 then
+      raise exception 'queued to awaiting_owner needs a sourced Why them and Why now and verified emails; gaps: %',
+        array_to_string(account_review_gaps(new.id), ', ');
+    end if;
+    return new;
+  end if;
+  later := case
+    when old.status = 'awaiting_owner' and new.status = 'approved' then 'BP-09 (Owner approval)'
+    when old.status = 'approved' and new.status = 'awaiting_owner' then 'BP-09 (Undo)'
+    when old.status = 'approved' and new.status = 'in_sequence' then 'BP-12b (first step sent)'
+    when old.status = 'in_sequence' and new.status = 'replied' then 'BP-15 (reply captured)'
+    when old.status in ('replied','in_sequence') and new.status = 'meeting' then 'BP-16 (meeting booked)'
+    when old.status = 'meeting' and new.status in ('opportunity','lost') then 'BP-17 (outcome confirmed)'
+    when old.status = 'opportunity' and new.status in ('won','lost') then 'BP-18 (close with a reason)'
+    else null end;
+  if later is not null then
+    raise exception 'account % to % waits for its guard in %', old.status, new.status, later;
+  end if;
+  raise exception 'account % to % is not an allowed transition (DATA_MODEL §4)', old.status, new.status;
+end $fn$;
+`;
+
 // BP-20 (F-S7-10, D553): one row per judge version measured against labels. A judge counts only
 // with kappa >= 0.7 on founder labels for its exact model and prompt; rows from "test-fixture"
 // labels are kept for the record but can never validate a judge. Only the four judges for
@@ -1373,6 +1572,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: "0010_setup_profile", sql: SETUP_PROFILE_V10 },
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
+  { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
 ];
