@@ -57,7 +57,7 @@ export interface ReplyRow {
   region: string | null;
 }
 
-export const toMs = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : v instanceof Object && "getTime" in v ? (v as { getTime(): number }).getTime() : Number(v));
+export const replyToMs = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : v instanceof Object && "getTime" in v ? (v as { getTime(): number }).getTime() : Number(v));
 
 const REPLY_SELECT = `
   select r.id, r.workspace_id as ws, r.person_id, coalesce(r.account_id, p.account_id) as account_id, r.step_id, r.send_id, r.thread_id,
@@ -102,7 +102,7 @@ const fromRaw = (r: RawReply): ReplyRow => ({
   sendId: r.send_id,
   threadId: r.thread_id,
   from: r.from_address,
-  receivedAtMs: toMs(r.received_at),
+  receivedAtMs: replyToMs(r.received_at),
   folder: r.folder,
   auto: r.is_auto_reply,
   source: r.source,

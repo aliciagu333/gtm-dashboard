@@ -10,7 +10,7 @@
 import type { Db } from "../db/open";
 import { runAction, type ActionContext } from "../db/action";
 import { draftContentHash, liveDraft, loadReply, notifyChanged } from "../replies/store";
-import { theirTimeLabel, isoOf } from "../replies/cards";
+import { theirTimeLabel, replyIsoOf as isoOf } from "../replies/cards";
 
 export const REPLY_RULE_VERSION = "bp15-v1";
 
@@ -35,7 +35,7 @@ class Refusal extends Error {
 }
 
 const ZONES: Record<string, string> = { us: "America/New_York", uk: "Europe/London", eu: "Europe/Berlin", ca: "America/Toronto" };
-export const zoneForRegion = (region: string | null): string => ZONES[(region ?? "").toLowerCase()] ?? "America/New_York";
+export const replyZoneForRegion = (region: string | null): string => ZONES[(region ?? "").toLowerCase()] ?? "America/New_York";
 
 function localParts(ms: number, zone: string): { dow: string; hour: number; minute: number } {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(ms);
@@ -94,7 +94,7 @@ export async function approveReply(db: Db, ctx: ReplyApprovalCtx, input: { reply
         );
         await tx.query("update reply_drafts set status = 'approved', approved_at = to_timestamp($2::double precision / 1000) where id = $1", [d.id, input.nowMs]);
         await tx.query("update replies set status = 'approved' where id = $1", [r.id]);
-        const zone = zoneForRegion(r.region);
+        const zone = replyZoneForRegion(r.region);
         const sendsAt = isoOf(nextReplySendMs(input.nowMs, zone));
         return { approvalId: a.rows[0].id, sendsAt, sendsAtLabel: theirTimeLabel(sendsAt, zone) };
       },

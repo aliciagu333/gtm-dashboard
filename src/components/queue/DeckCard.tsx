@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from "react";
 import { Button } from "@/components/ds/Button";
-import { SKIP_REASONS, SKIP_REASON_LABELS, type SkipReason } from "@/lib/queue/deck";
+import { DECK_SKIP_REASONS as SKIP_REASONS, SKIP_REASON_LABELS, type SkipReason } from "@/lib/queue/deck";
 import { ALREADY_REVIEWED } from "@/lib/queue/copy";
 
 export interface DeckCardData {

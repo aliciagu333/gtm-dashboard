@@ -7,7 +7,7 @@
 import type { PgClient } from "../db/client";
 import type { ReplyIntent } from "../contracts/enums";
 import { REPLY_RULES } from "./drafter";
-import { draftContentHash, hasTable, liveDraft, loadReplies, toMs } from "./store";
+import { draftContentHash, hasTable, liveDraft, loadReplies, replyToMs as toMs } from "./store";
 import { stripQuoted } from "./quote";
 
 type Q = Pick<PgClient, "query">;
@@ -63,7 +63,7 @@ export async function replyCards(db: Q): Promise<ReplyCardData[]> {
       replyId: r.id,
       person: r.personName ?? r.from,
       company: r.company ?? "",
-      receivedAt: isoOf(r.receivedAtMs),
+      receivedAt: replyIsoOf(r.receivedAtMs),
       message: stripQuoted(r.body).trim() || r.body.trim(),
       intent: r.intent,
       intentLabel: intentLabel(r.intent),
@@ -81,7 +81,7 @@ export async function replyCards(db: Q): Promise<ReplyCardData[]> {
 }
 
 /** ISO string of an instant without the Date constructor (CC-25). */
-export function isoOf(ms: number): string {
+export function replyIsoOf(ms: number): string {
   const p = new Intl.DateTimeFormat("en-CA", {
     timeZone: "UTC",
     year: "numeric",
@@ -119,12 +119,12 @@ export async function replyThread(db: Q, replyId: string): Promise<ThreadItem[]>
         order by st.id, mb.version desc`,
       [r.accountId],
     );
-    for (const s of sent.rows) items.push({ from: "You", at: isoOf(toMs(s.sent_at)), body: s.body, ours: true });
+    for (const s of sent.rows) items.push({ from: "You", at: replyIsoOf(toMs(s.sent_at)), body: s.body, ours: true });
   }
   const theirs = r.accountId
     ? await loadReplies(db, "coalesce(r.account_id, p.account_id) = $1 and r.received_at <= (select received_at from replies where id = $2)", [r.accountId, replyId])
     : rows;
-  for (const t of theirs) items.push({ from: t.personName ?? t.from, at: isoOf(t.receivedAtMs), body: stripQuoted(t.body).trim() || t.body, ours: false });
+  for (const t of theirs) items.push({ from: t.personName ?? t.from, at: replyIsoOf(t.receivedAtMs), body: stripQuoted(t.body).trim() || t.body, ours: false });
   return items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
@@ -135,7 +135,7 @@ export function theirTimeLabel(iso: string, zone: string): string {
 }
 
 /** "40 min ago" style age of a reply, from a fixed now (no clock read in render). */
-export function ageLabel(receivedAt: string, nowMs: number): string {
+export function replyAgeLabel(receivedAt: string, nowMs: number): string {
   const min = Math.max(0, Math.round((nowMs - Date.parse(receivedAt)) / 60_000));
   if (min < 1) return "just now";
   if (min < 60) return `${min} min ago`;

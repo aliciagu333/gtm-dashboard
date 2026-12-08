@@ -15,7 +15,7 @@ import { UndoToast } from "@/components/ds/UndoToast";
 import { NameText } from "@/components/ds/NameText";
 import { linkedinToSend, linkedinSettings, pasteCountToday, dayStartOf, linkedinTablesReady, type LinkedInItem } from "@/lib/linkedin/list";
 import { copyAndOpen, copyText, openProfile, COPIED_MESSAGE } from "@/lib/linkedin/copy-open";
-import { markCopied, markSent, undoMarkSent, theyReplied, acceptAssistNotice, recordExtensionPaste } from "@/lib/linkedin/actions";
+import { markCopied, linkedinMarkSent as markSent, undoMarkSent, linkedinTheyReplied as theyReplied, acceptAssistNotice, recordExtensionPaste } from "@/lib/linkedin/actions";
 import { offeredActions, buildPending, RISK_NOTICE, PASTED_STATUS, PASTE_REMINDER, READY_STATUS, browserFamily, type BrowserFamily } from "@/lib/linkedin/assist";
 import type { ExtensionBridge } from "@/lib/linkedin/extension-bridge";
 
