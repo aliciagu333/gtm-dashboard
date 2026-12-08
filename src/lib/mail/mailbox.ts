@@ -13,7 +13,8 @@ import { GMAIL_SCOPES, missingScopes } from "@/lib/auth/scopes";
 import { GMAIL_CONNECT_MESSAGES } from "./consent";
 
 export type CaptureStatus = "checking" | "healthy" | "bad";
-export type PausedReason = "needs_sign_in" | "admin_blocked" | "scope_missing";
+/** BP-12b: "owner" (Pause this mailbox), "health" and "kill" are the send-control pauses (migration v37 check). */
+export type PausedReason = "needs_sign_in" | "admin_blocked" | "scope_missing" | "owner" | "health" | "kill";
 
 export interface MailboxRow {
   id: string;
