@@ -31,7 +31,7 @@ export async function seedStageForE2E(db: Db, ws: string, cfg: E2EConfig): Promi
   const ctx = ownerCtx(ws);
   if (cfg.setup === "complete" && (await readCurrentStage(db, ws)) === null) {
     await pickTraction(db, ctx, { traction: TRACTION_FOR[cfg.stage ?? "seed"], idempotencyId: `e2e-seed-stage:${ws}` });
-    await pickSalesCycle(db, ctx, { cycle: "1_3m", idempotencyId: `e2e-seed-cycle:${ws}` });
+    await pickSalesCycle(db, ctx, { cycle: cfg.cycle ?? "1_3m", idempotencyId: `e2e-seed-cycle:${ws}` });
     await savePace(db, ctx, { minutes: 20, weeklyGoal: 3, idempotencyId: `e2e-seed-pace:${ws}` });
     if (cfg.agentCardSeen !== false) await markAgentCardSeen(db, ctx, { idempotencyId: `e2e-seed-card:${ws}` });
   } else if (cfg.setup === "stage_done" && (await readCurrentStage(db, ws)) === null) {

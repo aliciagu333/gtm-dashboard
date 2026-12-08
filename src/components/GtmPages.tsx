@@ -54,6 +54,9 @@ const RecordingSettingPanel = dynamic(
   () => import("./later/LaterPanels").then((m) => m.RecordingSettingPanel),
   { ssr: false },
 );
+// BP-27 Settings → Pipeline and the win/loss ICP suggestion load on demand (UI-92).
+const PipelinePanel = dynamic(() => import("./settings/PipelinePanel").then((m) => m.PipelinePanel), { ssr: false });
+const IcpSuggestion = dynamic(() => import("./settings/PipelinePanel").then((m) => m.IcpSuggestion), { ssr: false });
 const BasicsPanel = dynamic(
   () => import("./settings/BasicsPanel").then((m) => m.BasicsPanel),
   { ssr: false },
@@ -199,6 +202,8 @@ const SetupWizard = dynamic(
 );
 
 export interface SettingsPageProps {
+  icpEdit: import("@/lib/stage/validate").DefaultsEdit | null;
+  setSettingsStatus: (message: string) => void;
   outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
   team: {
     ctx: import("@/lib/db/action").ActionContext;
@@ -474,11 +479,24 @@ export function SettingsPage(p: SettingsPageProps) {
             </>
           ) : (
             <>
+              {p.icpEdit ? (
+                <IcpSuggestion
+                  edit={p.icpEdit}
+                  onSave={async (edit) => {
+                    const r = await basicsHandlers.save(edit);
+                    p.setSettingsStatus(r.message);
+                    return r;
+                  }}
+                />
+              ) : null}
               <BasicsPanel
                 config={basics}
                 plain={plain}
                 handlers={basicsHandlers}
               />
+              {dbRef.current && wsIdRef.current ? (
+                <PipelinePanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} nowMs={nowMs} announce={p.setSettingsStatus} />
+              ) : null}
               <SignInPanel domain={signinDomain} onSet={onSetDomain} />
               {notif ? (
                 <NotificationsPanel prefs={notif} onSave={onSaveNotif} />

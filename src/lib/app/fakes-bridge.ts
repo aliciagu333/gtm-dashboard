@@ -24,6 +24,10 @@ export interface E2EConfig {
   driveQuota?: boolean;
   /** Force the guided "we moved" screen for the DB-115 e2e (never set in normal use). */
   forceMove?: boolean;
+  /** BP-27: the sales cycle setup "complete" answers (default 1_3m). */
+  cycle?: "lt_1m" | "1_3m" | "3_6m" | "6m_plus";
+  /** BP-27 kit and pipeline extras fixtures (src/lib/app/kit-extras-e2e.ts; never set in normal use). */
+  seedBp27?: import("./kit-extras-e2e").Bp27Seed;
   /** Seed an open agent question for the ASK.answer e2e (never set in normal use). */
   seedQuestion?: boolean;
   /** BP-03d: seed AI spend (runs = $0.25 yesterday + $0.40 today; spent_two = $2 today; at_cap = $3 today). */

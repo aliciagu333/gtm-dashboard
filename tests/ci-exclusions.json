@@ -580,6 +580,18 @@
     {
       "file": "tests/e2e/bp-26-sending-extras.post.spec.ts",
       "provider": "BP-26"
+    },
+    {
+      "file": "tests/acceptance/bp-27-lookalikes.post.test.ts",
+      "provider": "BP-25"
+    },
+    {
+      "file": "tests/acceptance/bp-27-slip-flags.post.test.ts",
+      "provider": "BP-18"
+    },
+    {
+      "file": "tests/e2e/bp-27-lookalikes.post.spec.ts",
+      "provider": "BP-25"
     }
   ],
   "quarantine": []
