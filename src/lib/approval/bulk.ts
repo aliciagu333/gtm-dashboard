@@ -10,7 +10,7 @@ import { runAction } from "../db/action";
 import { nowMs as clockNowMs } from "../clock";
 import { dayKey } from "./time";
 import { createSuppressionChecker } from "../suppression/check";
-import { loadSequenceFacts, loadBulkFacts, type SequenceFacts } from "./facts";
+import { loadSequenceFacts, loadBulkFacts, readTx, type SequenceFacts } from "./facts";
 import { bulkEligibility, planStarts, addDays, HOLD_LABELS, INELIGIBLE_LABELS } from "./rules";
 import { auditDenied, checkApprovable, fail, gateProblem, Refusal, undoInTx, writeApproval, type ApprovalCtx, type ApprovalResult } from "./approve";
 
@@ -74,7 +74,11 @@ interface Evaluated {
 }
 
 /** Read-only: which of the candidates pass the bulk bar right now. */
-async function evaluate(db: Q, ws: string, nowMs: number, items?: BulkItem[]): Promise<Evaluated> {
+async function evaluate(db0: Q, ws: string, nowMs: number, items?: BulkItem[]): Promise<Evaluated> {
+  return readTx(db0, (db) => evaluateIn(db, ws, nowMs, items));
+}
+
+async function evaluateIn(db: Q, ws: string, nowMs: number, items?: BulkItem[]): Promise<Evaluated> {
   let candidates: BulkItem[];
   if (items) {
     candidates = items.filter((i) => i && (i.kind === "sequence" || i.kind === "reply") && UUID.test(String(i.id)));
@@ -156,14 +160,17 @@ export async function openBulkSummary(db: Db, ctx: ApprovalCtx, input: { nowMs: 
     return fail("forbidden");
   }
   const nowMs = typeof input?.nowMs === "number" ? input.nowMs : clockNowMs();
-  const ev = await evaluate(db, ctx.ws, nowMs, input?.items);
-  const cap = await mailboxCap(db, ctx.ws);
+  const { ev, cap, used } = await readTx(db, async (q) => ({
+    ev: await evaluateIn(q, ctx.ws, nowMs, input?.items),
+    cap: await mailboxCap(q, ctx.ws),
+    used: await plannedPerDay(q, ctx.ws),
+  }));
   const startDay = addDays(dayKey(nowMs), 1);
   const plan = planStarts({
     accounts: ev.eligible.map(({ f }) => ({ id: f.accountId, emailOffsets: f.steps.filter((s) => isEmail(s.channel)).map((s) => s.dayOffset) })),
     cap,
     startDay,
-    used: await plannedPerDay(db, ctx.ws),
+    used,
   });
   const eligible: BulkEntry[] = ev.eligible.map(({ f }) => ({
     accountId: f.accountId,

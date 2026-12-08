@@ -11,7 +11,7 @@ import { subscribeChanges, type ChangeChannel } from "../db/changes";
 import type { SuppressionChecker } from "../contracts/suppression";
 import { createSuppressionChecker } from "../suppression/check";
 import { storedSequenceHash } from "./hash";
-import { loadSequenceFacts, SENT_STATUSES, type SequenceFacts } from "./facts";
+import { loadSequenceFacts, readTx, SENT_STATUSES, type SequenceFacts } from "./facts";
 import { canApprove } from "./policy";
 import { approvalMessage, approvedToast, type ApprovalCode } from "./feedback";
 import { UNUSUAL_LABELS, type UnusualReason } from "./unusual";
@@ -303,6 +303,10 @@ export async function diffSince(q: Pick<PgClient, "query">, sequenceId: string, 
 }
 
 export async function getApprovalView(db: Pick<PgClient, "query">, ws: string, sequenceId: string, opts: { role?: ActionContext["role"]; shownVersion?: number } = {}): Promise<ApprovalView> {
+  return readTx(db, (q) => approvalViewIn(q, ws, sequenceId, opts));
+}
+
+async function approvalViewIn(db: Pick<PgClient, "query">, ws: string, sequenceId: string, opts: { role?: ActionContext["role"]; shownVersion?: number }): Promise<ApprovalView> {
   const f = await loadSequenceFacts(db, ws, sequenceId);
   if (!f) throw new Error("sequence not found");
   const last = await db.query<{ subject_version: number; undone_at: string | null; void_reason: string | null }>(

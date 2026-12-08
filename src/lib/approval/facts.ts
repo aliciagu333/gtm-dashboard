@@ -9,6 +9,21 @@ import type { BulkFacts } from "./rules";
 
 type Q = Pick<PgClient, "query">;
 
+/**
+ * Run several reads in one read-only transaction. In the browser PGlite flushes to IndexedDB
+ * after every plain query; a batch of reads (the bulk bar, a card's approval view) in one
+ * transaction flushes once, which keeps Approve all and the deck responsive. Inside a
+ * transaction already (a tx client), the reads run as they are.
+ */
+export async function readTx<T>(db: Q, fn: (q: Q) => Promise<T>): Promise<T> {
+  const raw = (db as { raw?: PgClient }).raw;
+  if (!raw || typeof raw.transaction !== "function") return fn(db);
+  return raw.transaction(async (tx) => {
+    await tx.query("set transaction read only");
+    return fn(tx);
+  });
+}
+
 /** A step that has left (or is leaving) the building: nothing about it can be undone. */
 export const SENT_STATUSES = ["sending", "sent", "send_unknown", "pasted", "marked_sent"] as const;
 const SENT = new Set<string>(SENT_STATUSES);
