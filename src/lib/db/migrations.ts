@@ -1916,6 +1916,75 @@ end
 $patch$;
 `;
 
+const SEND_GATE_V34 = `
+-- BP-12a (D450, D451): send counters, health events, pause flags, domain guards, the gate's columns.
+create table send_counters (
+  id uuid primary key default gen_random_uuid(),
+  scope text not null check (scope in ('mailbox','domain')),
+  scope_id text not null check (length(scope_id) between 1 and 253),
+  day date not null,
+  count integer not null default 0 check (count >= 0),
+  updated_at timestamptz not null default now(),
+  unique (scope, scope_id, day)
+);
+create trigger send_counters_touch before update on send_counters for each row execute function _set_updated_at();
+
+create table health_events (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  scope text not null check (scope in ('mailbox','domain','workspace')),
+  scope_id text not null,
+  metric text not null check (length(metric) between 1 and 100),
+  value numeric,
+  action text not null check (action in ('alert','pause','halt','resume')),
+  created_at timestamptz not null default now()
+);
+create index health_events_scope on health_events (scope, scope_id, created_at desc);
+create trigger health_events_no_delete before delete on health_events for each row execute function _no_delete();
+
+-- A pause (health) restarts the mailbox's ramp at 10 (GC-B1: DATA_MODEL "A pause resets the ramp").
+create function _health_events_reset_ramp() returns trigger language plpgsql as $fn$
+begin
+  if new.action = 'pause' and new.scope = 'mailbox' then
+    update mailboxes set clean_days = 0, daily_cap = 10 where id::text = new.scope_id;
+  elsif new.action = 'pause' and new.scope = 'domain' then
+    update mailboxes set clean_days = 0, daily_cap = 10
+     where lower(split_part(coalesce(from_address, address), '@', 2)) = lower(new.scope_id);
+  end if;
+  return new;
+end $fn$;
+create trigger health_events_reset_ramp after insert on health_events for each row execute function _health_events_reset_ramp();
+
+alter table workspaces add column paused_at timestamptz;
+alter table workspaces add column paused_reason text check (paused_reason is null or paused_reason in ('owner','health','kill'));
+
+alter table mailboxes drop constraint mailboxes_paused_reason_check;
+alter table mailboxes add constraint mailboxes_paused_reason_check
+  check (paused_reason is null or paused_reason in ('needs_sign_in','admin_blocked','scope_missing','owner','health','kill'));
+alter table mailboxes add column time_zone text check (time_zone is null or length(time_zone) between 1 and 64);
+
+-- The cap can be lowered, never raised past the ramp (GC-B1, DATA_MODEL T rule).
+create function _mailboxes_cap_within_ramp() returns trigger language plpgsql as $fn$
+begin
+  if new.daily_cap > least(30, 10 + 5 * (new.clean_days / 3)) then
+    raise exception 'a daily cap can never be above the ramp (GC-B1)';
+  end if;
+  return new;
+end $fn$;
+create trigger mailboxes_cap_within_ramp before insert or update of daily_cap, clean_days on mailboxes
+  for each row execute function _mailboxes_cap_within_ramp();
+
+alter table sending_domains add column paused_at timestamptz;
+alter table sending_domains add column halted_at timestamptz;
+alter table sending_domains add column daily_cap integer not null default 30 check (daily_cap between 0 and 30);
+
+-- GC-B4: a sequence is pinned to one mailbox. The blocked reason is the gate's plain words.
+alter table sequences add column mailbox_id uuid references mailboxes(id) on delete restrict;
+alter table sequence_steps add column blocked_reason text;
+alter table sends add column domain_id uuid references sending_domains(id) on delete restrict;
+alter table sends add column reserved_at timestamptz;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1935,4 +2004,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
   { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
+  { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
 ];

@@ -17,6 +17,7 @@ import { proofPolicy } from "../research/proof-policy";
 // BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
 const events = () => import("../learning/events");
 const legal = () => import("../compliance/legal-identity");
+import { createSendGateProvider, type GateDeps } from "../send/gate";
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -24,6 +25,16 @@ let appDb: Pick<PgClient, "query"> | null = null;
 /** The app's database when it can write (has the one write path), for suppression writes. */
 function writableDb(): Db | null {
   return appDb && typeof (appDb as Partial<Db>).writeOnce === "function" ? (appDb as Db) : null;
+}
+
+type GateDepsGetter = () => Promise<GateDeps | null> | GateDeps | null;
+let sendGateDeps: GateDepsGetter | null = null;
+
+/** The app shell hands over how to read this tab's gate deps (operator flag, sending lock,
+ * session, token, backup, zone, signed-in founder, clock) once sending is set up; until then
+ * the send gate holds every item and has no room (fail closed). */
+export function setRealSendGateDeps(getter: GateDepsGetter | null): void {
+  sendGateDeps = getter;
 }
 
 /** The app shell hands over its database once it is open; until then providers that read it
@@ -73,4 +84,7 @@ export function registerRealProviders(): void {
     open: async (ws) => (appDb ? createDealsReader(appDb).open(ws) : []),
     forAccount: async (ws, accountId) => (appDb ? createDealsReader(appDb).forAccount(ws, accountId) : []),
   });
+  // BP-12a (GC-A7, CC-20): the one send gate; no writable database or no gate deps = held, 0 room.
+  const gateDeps = async () => (sendGateDeps ? await sendGateDeps() : null);
+  provide("send-gate", createSendGateProvider({ db: writableDb, deps: gateDeps }));
 }

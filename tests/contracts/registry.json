@@ -1001,6 +1001,13 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "SEND.cap.lower",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }

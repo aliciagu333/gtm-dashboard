@@ -77,3 +77,5 @@
 - A consumer can verify against an unmerged provider by committing its DDL as a throwaway local migration plus a stand-in function, running the tests, then dropping that commit before push (BP-11, D442).
 - Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).
 - Two prompts' setup steps can claim the same order and only clash once both are on main; the registry throws and every setup page fails to open storage. Check `order` against main's registered steps when merging (D446).
+- Vitest 5 takes test options as the SECOND argument (`it(name, { timeout }, fn)`); the old third-argument form fails typecheck with "No overload matches this call" (BP-12a tests-ahead, D451).
+- A migration that alters another prompt's table makes every database open fail until that prompt merges; check migration-plan `uses` before writing tests that must run on the PR (BP-12a, D453).

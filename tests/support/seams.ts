@@ -18,15 +18,54 @@ interface ApprovalModule {
   approveSequence(db: unknown, ctx: ApprovalCtx, a: { sequenceId: string; version: number; idempotencyId: string }): Promise<ApprovalResult>;
   undoApproval(db: unknown, ctx: ApprovalCtx, a: { sequenceId: string; idempotencyId: string }): Promise<ApprovalResult>;
 }
+import { isProvided, provider, setProviderForTest } from "../../src/lib/contracts/providers";
+import type { ApprovalsReader, LiveApproval } from "../../src/lib/contracts/approvals";
+import { storedSequenceHash } from "../../src/lib/send/content-hash";
 const APPROVAL_MODULE = "../../src/lib/approval/approve";
 async function approvalModule(): Promise<ApprovalModule> {
   return (await import(/* @vite-ignore */ APPROVAL_MODULE)) as ApprovalModule;
 }
 export async function approveSequence(...a: Parameters<ApprovalModule["approveSequence"]>): Promise<ApprovalResult> {
-  return (await approvalModule()).approveSequence(...a);
+  const r = await (await approvalModule()).approveSequence(...a);
+  if (r.ok) await recordTestApproval(a[0] as Reader, a[1].ws, a[2].sequenceId, a[2].version);
+  return r;
 }
 export async function undoApproval(...a: Parameters<ApprovalModule["undoApproval"]>): Promise<ApprovalResult> {
-  return (await approvalModule()).undoApproval(...a);
+  const r = await (await approvalModule()).undoApproval(...a);
+  if (r.ok) testApprovals.delete(`${a[1].ws}|${a[2].sequenceId}`);
+  return r;
+}
+
+// BP-12a (D451 seam): canSend reads approvals through provider("approvals-read") (CT-W), whose
+// NOT_BUILT default approves nothing, and the provider registry has no per-test database. Until
+// BP-09's real reader is registered, every approval made through this seam is recorded here as
+// a live approval on the hash of the content stored at that moment (the same rule BP-09's worker
+// follows), and served by a test reader. Any later edit of subject, body, recipient or version
+// no longer matches, so the gate's approval check is exercised for real. When BP-09 merges,
+// register its real reader for the test database instead (setRealProvidersDb + registerRealProviders).
+type Reader = Parameters<typeof storedSequenceHash>[0];
+const testApprovals = new Map<string, LiveApproval>();
+const testReader: ApprovalsReader = {
+  async live(ws, subject) {
+    return subject.type === "sequence" ? (testApprovals.get(`${ws}|${subject.id}`) ?? null) : null;
+  },
+  async coversCurrentContent(ws, subject, hash) {
+    return subject.type === "sequence" && testApprovals.get(`${ws}|${subject.id}`)?.contentHash === hash;
+  },
+};
+async function recordTestApproval(db: Reader, ws: string, sequenceId: string, version: number): Promise<void> {
+  if (isProvided("approvals-read") && provider("approvals-read") !== testReader) return;
+  const hash = await storedSequenceHash(db, sequenceId);
+  if (!hash) return;
+  testApprovals.set(`${ws}|${sequenceId}`, {
+    approvalId: `ap_test_${sequenceId}`,
+    subject: { type: "sequence", id: sequenceId },
+    subjectVersion: version,
+    contentHash: hash,
+    method: "single",
+    approvedAt: "2026-12-07T16:00:00.000Z",
+  });
+  setProviderForTest("approvals-read", testReader);
 }
 
 // BP-05a (CT-1 suppression-check, realModules src/lib/suppression/check.ts):

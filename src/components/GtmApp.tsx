@@ -20,7 +20,7 @@ import type { BackupManager } from "@/lib/backup/manager";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
-import { registerRealProviders, setRealProvidersDb } from "@/lib/contracts/providers-real";
+import { registerRealProviders, setRealProvidersDb, setRealSendGateDeps } from "@/lib/contracts/providers-real";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
@@ -68,6 +68,7 @@ interface OpenQuestion {
 // Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
 // demand and stays out of the first-load bundle (UI-92 performance budget).
 const SendingPanel = dynamic(() => import("./ds/SendingPanel").then((m) => m.SendingPanel), { ssr: false });
+const UnconfirmedSendCard = dynamic(() => import("./ds/SendingPanel").then((m) => m.UnconfirmedSendCard), { ssr: false });
 // BP-09b "Report a problem" (HELP.report): the dialog and the report library load on demand.
 // BP-05b: Accounts loads on demand, so other routes never carry it (UI-92).
 const AccountsScreen = dynamic(() => import("./accounts/AccountsScreen").then((m) => m.AccountsScreen), { ssr: false });
@@ -136,6 +137,11 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
   const [showCapture, setShowCapture] = useState(false);
   const [watcherResult, setWatcherResult] = useState<string | null>(null);
   const [sendingBusy, setSendingBusy] = useState(false);
+  // Settings -> Sending daily limit (BP-12a, SEND.cap.lower) and Today's send-gate items (GC-A7).
+  const [limitInput, setLimitInput] = useState("");
+  const [limitError, setLimitError] = useState<string | null>(null);
+  const [limitStatus, setLimitStatus] = useState<string | null>(null);
+  const [sendBlockerItems, setSendBlockerItems] = useState<import("@/lib/send/gate").SendBlocker[]>([]);
 
   // Stage, setup, plain language, agent card and blockers (BP-04b).
   const [plain, setPlain] = useState(false);
@@ -495,6 +501,14 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
                 const { pauseMailbox } = await import("@/lib/mail/mailbox");
                 await pauseMailbox(db, c.data.mailboxId, cfg.gmailPaused);
               }
+              if (c.ok && c.data && cfg.mailbox) {
+                // BP-12a e2e: the mailbox's ramp position and limit (the ramp trigger still applies).
+                const mb = cfg.mailbox;
+                const mailboxId = c.data.mailboxId;
+                await db.writeOnce(`e2e.seed.mailbox:${mailboxId}`, async (tx) => {
+                  await tx.query("update mailboxes set clean_days = $2, daily_cap = $3 where id = $1", [mailboxId, mb.cleanDays, mb.dailyCap]);
+                });
+              }
               if (c.ok && cfg.seedUnknownSend && c.data) {
                 await seedUnknownSend(db, { ws: wsIdRef.current, mailboxId: c.data.mailboxId, nowMs: nowMs() });
               }
@@ -523,6 +537,15 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
             const m = await bv.loadMeetingsToCheck(db, wsIdRef.current ?? "", ZONE);
             if (!cancelled) setMeetingsToCheck(m);
           };
+          // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
+          setRealSendGateDeps(() => controller.gateDeps());
+          const first = await controller.state();
+          setSending(first);
+          if (first.limit) setLimitInput(String(first.limit.cap));
+          if (page === "home") {
+            const items = await controller.todayBlockers();
+            if (!cancelled) setSendBlockerItems(items);
+          }
           if (page === "home") {
             // The Gmail item reads mailboxes, which the e2e seed above may have just written.
             const sv = await import("@/lib/app/stage-view");
@@ -874,6 +897,33 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
     [refreshSending],
   );
 
+  /** SEND.cap.lower: lower only; above the ramp or 30 is refused with the reason (GC-B1). */
+  const onLimitSave = useCallback(async () => {
+    const controller = sendingRef.current;
+    if (!controller) return;
+    setLimitError(null);
+    setLimitStatus(null);
+    const text = limitInput.trim();
+    const cap = /^\d+$/.test(text) ? Number(text) : Number.NaN;
+    if (!Number.isInteger(cap)) {
+      setLimitError("Enter a whole number of emails a day, 0 or more.");
+      return;
+    }
+    setSendingBusy(true);
+    try {
+      const r = await controller.lowerCap(cap);
+      if (!r.ok) {
+        setLimitError(r.message);
+        return;
+      }
+      setLimitInput(String(r.cap));
+      setLimitStatus(`Saved. Daily limit: ${r.cap} emails a day.`);
+      await refreshSending();
+    } finally {
+      setSendingBusy(false);
+    }
+  }, [limitInput, refreshSending]);
+
   const onCheckWatcher = useCallback(async () => {
     const controller = sendingRef.current;
     if (!controller) return;
@@ -1120,6 +1170,11 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
               onSession={onSession}
               onDecide={onDecide}
               onCheckWatcher={onCheckWatcher}
+              limitValue={limitInput}
+              limitError={limitError}
+              limitStatus={limitStatus}
+              onLimitChange={setLimitInput}
+              onLimitSave={onLimitSave}
             />
             {bookingView && dbRef.current ? (
               <BookingPanel
@@ -1430,7 +1485,15 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           <h1 className="sr-only">Today</h1>
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today ? (
-            <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
+            <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
+          ) : null}
+          {sending?.unconfirmed.map((u) => (
+            <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
+          ))}
+          {(sending?.unconfirmed.length ?? 0) > 0 && sessionError ? (
+            <p role="alert" className="wrap">
+              {sessionError}
+            </p>
           ) : null}
           {manual ? <ManualToday api={manual.api} initial={manual.view} /> : null}
           {meetingsToCheck && dbRef.current ? (

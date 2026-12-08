@@ -354,7 +354,7 @@
       "id": "BP-12a",
       "title": "Send gate: canSend, counters, ramp, one sending device, domain guards",
       "prompt": "prompts/BP-12a-send-gate-outbox.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-11"
       ],
@@ -362,7 +362,9 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [],
+      "merges_after": [
+        "BP-07"
+      ],
       "why": "canSend reads the operator flag, approval hash and legal identity through CT-2",
       "wave": "P6a",
       "beta_ready": true,

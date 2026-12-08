@@ -37,6 +37,8 @@ export interface E2EConfig {
   gmailTokenMissing?: boolean;
   /** BP-03e: the connected mailbox starts paused (e.g. Google access ended). */
   gmailPaused?: "needs_sign_in" | "admin_blocked" | "scope_missing";
+  /** BP-12a: the connected mailbox's ramp position and current daily limit (with gmailConnected). */
+  mailbox?: { cleanDays: number; dailyCap: number };
   /** BP-03e: seed one send Gmail never confirmed (the Owner card). */
   seedUnknownSend?: boolean;
   /** BP-03e: the fake Gmail holds a Reply watcher heartbeat label this many minutes old. */
