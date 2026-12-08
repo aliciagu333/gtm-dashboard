@@ -10,6 +10,7 @@ import { DAY, T0, ERASE, FRESH, namedDrive, scanForPerson, seedPersonEverywhere 
 import { logDsr, completeDsr } from "@/lib/rights/dsr";
 import { createSuppressionChecker } from "@/lib/suppression/check";
 import { canSend } from "@/lib/send/can-send";
+import { OPERATOR_ON, BACKUP_OK, DEVICE, lease, session } from "../support/gate";
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -35,7 +36,10 @@ describe("DB-97 erase_person leaves nothing but the suppression hash", () => {
     for (const n of drive.names()) for (const needle of [ERASE.email, ERASE.name]) expect(drive.text(n), n).not.toContain(needle);
     expect(await verifyAuditChain(db.raw, p.ws)).toMatchObject({ valid: true, contiguous: true });
     expect(await createSuppressionChecker(db).isSuppressed(p.ws, { email: ERASE.email })).toBe(true);
-    for (const stepId of p.stepIds) expect((await canSend(db, { stepId, nowMs: T0 + DAY })).ok).toBe(false);
+    // canSend takes the running app's deps (BP-12a); a passing device and operator, so only the data blocks (D567).
+    const now = T0 + DAY;
+    const deps = { operator: OPERATOR_ON(now), deviceId: DEVICE, lease: lease(DEVICE, now), session: session(now), token: null, backup: BACKUP_OK, zone: "UTC", signedInEmail: "founder@example.com", nowMs: now };
+    for (const stepId of p.stepIds) expect((await canSend(db, { stepId }, deps)).ok).toBe(false);
   });
 
   it("the audit chain's no-update trigger still rejects a rewrite", async () => {

@@ -546,20 +546,8 @@
       "provider": "BP-09"
     },
     {
-      "file": "tests/acceptance/bp-23-notifications.test.ts",
-      "provider": "BP-09"
-    },
-    {
-      "file": "tests/bugs/AI-37.bp23.test.ts",
-      "provider": "BP-09"
-    },
-    {
       "file": "tests/bugs/DB-100.test.ts",
       "provider": "BP-09"
-    },
-    {
-      "file": "tests/bugs/DB-101.bp23.test.ts",
-      "provider": "BP-13"
     },
     {
       "file": "tests/bugs/DB-97.test.ts",

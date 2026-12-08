@@ -39,7 +39,8 @@ describe("AI-37 model text is rendered safely in exports and emails", () => {
     const sent: Array<{ to: string; raw: string }> = [];
     const gmail = { send: async (m: { to: string; raw: string }) => (sent.push(m), { ok: true as const, data: { id: "g1" } }) };
     expect((await emailDigest(db, { ws: s.ws, signedInEmail: FOUNDER_EMAIL, to: FOUNDER_EMAIL, gmail, nowMs: T0 })).ok).toBe(true);
-    const raw = sent[0].raw;
+    // Gmail's send API takes the RFC 822 message base64url-encoded (as BP-09's email-to-self does); read it decoded (D567).
+    const raw = Buffer.from(sent[0].raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
     expect(raw).toMatch(/Content-Type: text\/plain/i);
     expect(raw).not.toContain("<img");
     expect(raw).not.toContain("onerror");

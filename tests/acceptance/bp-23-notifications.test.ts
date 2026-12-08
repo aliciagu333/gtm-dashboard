@@ -65,13 +65,13 @@ describe("BP-23 real-time alerts are only the six (F-S9-04, D563)", () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
     for (const type of REALTIME_TYPES) {
-      const r = await notify(db, { ws, type, subjectId: `s-${type}` });
+      const r = await notify(db, { ws, type, subjectId: `s-${type}`, nowMs: T0 });
       expect(r, type).toMatchObject({ ok: true, realtime: true });
       expect(await count(db, "select 1 from notifications_outbox where type = $1 and channel = 'browser'", [type]), type).toBe(1);
       expect(await count(db, "select 1 from notifications_outbox where type = $1 and channel = 'in_app'", [type]), type).toBe(1);
     }
     for (const type of ["approval_done", "research_finished", "weekly_lessons"]) {
-      const r = await notify(db, { ws, type, subjectId: `s-${type}` });
+      const r = await notify(db, { ws, type, subjectId: `s-${type}`, nowMs: T0 });
       expect(r, type).toMatchObject({ ok: true, realtime: false });
       expect(await count(db, "select 1 from notifications_outbox where type = $1 and channel in ('browser', 'email_self')", [type]), type).toBe(0);
     }
