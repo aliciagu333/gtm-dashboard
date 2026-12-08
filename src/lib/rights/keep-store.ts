@@ -170,7 +170,10 @@ export async function applyKeepOnOpen(db: Db, o: { keep: KvBackend; drive: Drive
   const keptPepper = local.pepper ?? remote.pepper;
   if (suppression.length === 0 && erasures.length === 0 && !keptPepper) return { merged: 0, replayed: 0 };
 
-  return db.raw.transaction(async (tx) => {
+  // One guarded write (BR-3) keyed by what is being applied: the same keep contents apply once;
+  // a restored database has no record of the key, so it replays again (D561).
+  const key = `keep.apply:${fnv1a(JSON.stringify([keptPepper, suppression.map(suppressionKey), erasures.map((e) => e.hash)]))}`;
+  const out = await db.writeOnce(key, async (tx) => {
     const current = await readPepper(tx);
     let pepperMatches = !keptPepper || keptPepper === current;
     if (!pepperMatches) {
@@ -210,6 +213,17 @@ export async function applyKeepOnOpen(db: Db, o: { keep: KvBackend; drive: Drive
     }
     return { merged, replayed };
   });
+  return out.applied && out.result ? out.result : { merged: 0, replayed: 0 };
 }
 
 const KNOWN_REASONS = new Set(["unsubscribe_link", "reply_opt_out", "not_interested", "wrong_person", "hard_bounce", "complaint", "dnc_manual", "import"]);
+
+/** Short, stable hash of a string (FNV-1a, 32-bit) for idempotency keys. */
+function fnv1a(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16);
+}
