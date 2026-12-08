@@ -71,3 +71,4 @@
 - "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - A tests-first file that mixes merged and unmerged providers: move the provider-dependent tests unchanged into their own file and list only that file in needsProvider, so the rest runs on every PR (D657).
+- Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).

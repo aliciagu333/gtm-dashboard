@@ -12,6 +12,10 @@
     {
       "file": "tests/e2e/bp-32-team-kits.spec.ts",
       "provider": "BP-17"
+    },
+    {
+      "file": "tests/acceptance/bp-16-steps.test.ts",
+      "provider": "BP-07"
     }
   ],
   "quarantine": []
