@@ -5,6 +5,9 @@
  * kind "writes": the app stores the founder's data there. kind "loads_only": the app only loads
  * from it or asks it a question; it keeps nothing of the founder's data.
  */
+import { GRAPH_ORIGIN } from "@/lib/mail/outlook";
+import { MS_LOGIN_ORIGIN } from "@/lib/auth/microsoft";
+
 export type StoreKind = "writes" | "loads_only";
 
 export interface DataStore {
@@ -42,6 +45,13 @@ export const STORES: readonly DataStore[] = [
     holds: "Emails you approve, sent from your own mailbox, and the replies you receive.",
   },
   {
+    id: "outlook",
+    label: "Your Outlook (if you connect it instead of Gmail)",
+    kind: "writes",
+    hosts: [GRAPH_ORIGIN],
+    holds: "Emails you approve, sent from your own mailbox, and the replies you receive.",
+  },
+  {
     id: "anthropic",
     label: "Anthropic (with your own key)",
     kind: "writes",
@@ -54,6 +64,13 @@ export const STORES: readonly DataStore[] = [
     kind: "loads_only",
     hosts: ["https://accounts.google.com", "https://apis.google.com", "https://oauth2.googleapis.com"],
     holds: "Nothing. Google confirms who you are; the app keeps the sign-in in memory only.",
+  },
+  {
+    id: "microsoft_signin",
+    label: "Microsoft sign-in",
+    kind: "loads_only",
+    hosts: [MS_LOGIN_ORIGIN],
+    holds: "Nothing. Microsoft confirms who you are when you connect Outlook; the app keeps that sign-in in memory only.",
   },
   {
     id: "dns",

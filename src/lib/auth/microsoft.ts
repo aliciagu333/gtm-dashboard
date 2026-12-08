@@ -10,16 +10,18 @@
  * - The token lives in memory only: MSAL's cache is memoryStorage, and this module keeps the
  *   current access token in a variable. Nothing is written to the database, a backup, cookies,
  *   localStorage or sessionStorage.
- * - MSAL is loaded on demand (dynamic import in loadMsal), never in the first-load bundle.
+ * - MSAL and the action wrapper are loaded on demand (dynamic import), never in the first-load
+ *   bundle: "Where your data lives" reads MS_LOGIN_ORIGIN from here on every page.
  * - A tenant that blocks apps or needs admin approval gets a plain message and the manual path
  *   (`manualPath: true`), and nothing is written.
  */
 import type { Db } from "@/lib/db/open";
-import { runAction, type ActionContext, type ActionResult } from "@/lib/db/action";
+import type { ActionContext, ActionResult } from "@/lib/db/action";
 import type { OutlookToken } from "@/lib/mail/outlook";
 
 export const OUTLOOK_SCOPES: readonly ["Mail.Send", "Mail.Read"] = Object.freeze(["Mail.Send", "Mail.Read"] as const);
-export const MS_AUTHORITY = "https://login.microsoftonline.com/common";
+export const MS_LOGIN_ORIGIN = "https://login.microsoftonline.com";
+export const MS_AUTHORITY = `${MS_LOGIN_ORIGIN}/common`;
 
 export interface OutlookMsalConfig {
   auth: { clientId: string; authority: string; redirectUri?: string };
@@ -119,6 +121,7 @@ export async function connectOutlook(
   }
   const address = (res.account?.username ?? "").trim().toLowerCase();
   const nowMs = i.nowMs;
+  const { runAction } = await import("@/lib/db/action");
   const r = await runAction(db, ctx, {
     name: "inbox.outlook.connect",
     idempotencyId: i.idempotencyId,
@@ -157,6 +160,7 @@ export async function connectOutlook(
  * inbox.outlook.off. Nothing is deleted.
  */
 export async function disconnectOutlook(db: Db, ctx: ActionContext, i: { mailboxId: string; idempotencyId: string; nowMs: number }): Promise<ActionResult<{ mailboxId: string }>> {
+  const { runAction } = await import("@/lib/db/action");
   const r = await runAction(db, ctx, {
     name: "inbox.outlook.off",
     idempotencyId: i.idempotencyId,
