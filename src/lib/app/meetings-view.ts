@@ -84,7 +84,18 @@ export async function loadMeetingsView(db: Db, ws: string, o: { nowMs: number; z
 }
 
 /** Builds a discovery kit for each upcoming meeting in the next 7 days that has none yet. */
-export async function ensureKits(db: Db, ctx: ActionContext, deps: MeetingsDeps, nowMs: number): Promise<number> {
+const kitsInFlight = new Map<string, Promise<number>>();
+
+/** Builds missing kits once at a time per workspace: a second caller (re-render, tick) shares the run (D522). */
+export function ensureKits(db: Db, ctx: ActionContext, deps: MeetingsDeps, nowMs: number): Promise<number> {
+  const running = kitsInFlight.get(ctx.ws);
+  if (running) return running;
+  const run = ensureKitsOnce(db, ctx, deps, nowMs).finally(() => kitsInFlight.delete(ctx.ws));
+  kitsInFlight.set(ctx.ws, run);
+  return run;
+}
+
+async function ensureKitsOnce(db: Db, ctx: ActionContext, deps: MeetingsDeps, nowMs: number): Promise<number> {
   const due = await db.query<{ id: string }>(
     `select m.id from meetings m
       where m.workspace_id = $1 and m.status in ('booked','rescheduled')
@@ -95,7 +106,7 @@ export async function ensureKits(db: Db, ctx: ActionContext, deps: MeetingsDeps,
   );
   let built = 0;
   for (const m of due.rows) {
-    const r = await buildKit(db, ctx, { meetingId: m.id, kind: "discovery", model: deps.model, search: deps.search, nowMs });
+    const r = await buildKit(db, ctx, { meetingId: m.id, kind: "discovery", onlyIfMissing: true, model: deps.model, search: deps.search, nowMs });
     if (r.ok) built++;
   }
   // BP-16 queues a meeting_kit job on each booking; the kit now exists, so close those jobs.

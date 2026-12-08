@@ -387,7 +387,7 @@ test.describe("founder journey", () => {
     await expect(page.getByLabel("Next step", { exact: true })).toHaveValue(
       "Working session with the support lead",
     );
-    await page.getByLabel(/^qualified/i).check();
+    await page.getByRole("checkbox", { name: /^qualified/i }).check();
     await page.getByRole("button", { name: /^save outcome$/i }).click();
     await expect(
       page.getByText(/follow-up draft, waiting for your review/i),

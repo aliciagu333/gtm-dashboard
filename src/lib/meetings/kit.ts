@@ -222,7 +222,7 @@ async function sourcesFor(db: Db, ws: string, m: MeetingRow): Promise<KitSource[
 export async function buildKit(
   db: Db,
   ctx: ActionContext,
-  input: { meetingId: string; kind: KitKind } & KitDeps,
+  input: { meetingId: string; kind: KitKind; onlyIfMissing?: boolean } & KitDeps,
 ): Promise<ActionResult<{ kitId: string; version: number }>> {
   const m = await meetingRow(db, ctx.ws, input.meetingId);
   if (!m) return { ok: false, code: "invalid", message: "That meeting isn't in this workspace." };
@@ -268,6 +268,11 @@ export async function buildKit(
     subject: input.meetingId,
     run: async (tx) => {
       const v = await tx.query<{ n: number }>("select coalesce(max(kit_version), 0)::int as n from meeting_kits where meeting_id = $1", [input.meetingId]);
+      if (input.onlyIfMissing && Number(v.rows[0].n) > 0) {
+        // Automatic prep (ensureKits): another build already made this meeting's kit; keep it.
+        const k = await tx.query<{ id: string }>("select id from meeting_kits where meeting_id = $1 order by kit_version desc limit 1", [input.meetingId]);
+        return { kitId: k.rows[0].id, version: Number(v.rows[0].n) };
+      }
       const version = Number(v.rows[0].n) + 1;
       const r = await tx.query<{ id: string }>(
         `insert into meeting_kits (workspace_id, meeting_id, stage, kind, company_stage, kit_version, content, partial, built_at)

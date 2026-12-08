@@ -7,7 +7,7 @@
  * goes through src/lib/meetings/* (the action wrapper). Nothing here sends anything: the follow-up
  * is a draft for the founder to review. Model-written text is shown only as plain text.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import { PlainText } from "@/lib/ui/plain-text";
@@ -50,7 +50,7 @@ const CLOSE: Array<[string, string]> = [
 
 export function MeetingsScreen({
   db,
-  ctx,
+  ctx: ctxIn,
   zone,
   nowMs,
   deps,
@@ -67,6 +67,11 @@ export function MeetingsScreen({
   initialView?: string | null;
   refreshKey?: number;
 }) {
+  // The parent passes a fresh ctx object each render; key it on its fields so prep runs once per open (D522).
+  const ctx = useMemo<ActionContext>(
+    () => ({ role: ctxIn.role, ws: ctxIn.ws, actorId: ctxIn.actorId }),
+    [ctxIn.role, ctxIn.ws, ctxIn.actorId],
+  );
   const [tab, setTab] = useState<"week" | "pipeline">(
     initialView === "pipeline" ? "pipeline" : "week",
   );
