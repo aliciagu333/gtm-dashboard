@@ -114,4 +114,32 @@ describe("BP-25 personal data in export and erase_person (BP-23 re-test, D580)",
     expect(await scanForPerson(db!)).toEqual([]);
     expect(await count(db!, "select 1 from champion_moves where person_name = $1", [ERASE.name])).toBe(0);
   });
+  it("a claim that cites their founder row (by email only) does not block the erasure; it goes with the row", async () => {
+    // @spec: docs/spec/DATA_MODEL.md "Rows land as sources with provenance founder_input; personal data covered by export and erase_person"
+    const p = await rig();
+    const src = await db!.query<{ id: string }>(
+      "select id from sources where workspace_id = $1 and provenance = 'founder_input' and position($2 in lower(snapshot_text)) > 0 limit 1",
+      [p.ws, ERASE.email.toLowerCase()],
+    );
+    await db!.query(
+      "insert into evidence_claims (workspace_id, subject, claim_text, quote, source_id, stated_or_inferred) values ($1, 'example.com', 'Uses the product weekly', 'uses it weekly', $2, 'stated')",
+      [p.ws, src.rows[0].id],
+    );
+    const drive = namedDrive();
+    const backup = { takeAndVerify: async () => ({ verified: true, fileId: drive.put("backup-fresh.gtmb", "fresh dump") }) };
+    const logged = await logDsr(db!, owner(p.ws), { personId: p.personId, type: "delete", idempotencyId: key(), nowMs: T0 });
+    if (!logged.ok) throw new Error(logged.message);
+    const done = await completeDsr(db!, owner(p.ws), {
+      requestId: (logged.data as { id: string }).id,
+      signIn: FRESH,
+      drive: drive.transport,
+      keep: memoryBackend(),
+      backup,
+      idempotencyId: key(),
+      nowMs: T0 + 86_400_000,
+    });
+    expect(done.ok).toBe(true);
+    expect(await count(db!, "select 1 from evidence_claims where source_id = $1", [src.rows[0].id])).toBe(0);
+    expect(await scanForPerson(db!)).toEqual([]);
+  });
 });

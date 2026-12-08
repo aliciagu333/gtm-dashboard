@@ -92,13 +92,17 @@ export async function erasePersonRows(tx: Q, person: PersonRow, out?: { fileKeys
       [person.workspace_id, name, hash],
     );
   }
-  if (has("sources", "provenance", "snapshot_text") && (name || email)) {
-    await run(
-      `delete from sources where workspace_id = $1 and provenance = 'founder_input'
+  // A name shorter than 3 characters is too common to match on (it would take other people's rows).
+  const rowName = name.length >= 3 ? name : "";
+  if (has("sources", "provenance", "snapshot_text") && (rowName || email)) {
+    const founderRows = `select id from sources where workspace_id = $1 and provenance = 'founder_input'
          and (($2 <> '' and position(lower($2) in lower(snapshot_text)) > 0)
-           or ($3 <> '' and position($3 in lower(snapshot_text)) > 0))`,
-      [person.workspace_id, name, email],
-    );
+           or ($3 <> '' and position($3 in lower(snapshot_text)) > 0))`;
+    // Claims cite their source with on-delete-restrict: the claims on these rows go first.
+    if (has("evidence_claims", "source_id")) {
+      await run(`delete from evidence_claims where workspace_id = $1 and source_id in (${founderRows})`, [person.workspace_id, rowName, email]);
+    }
+    await run(`delete from sources where id in (${founderRows})`, [person.workspace_id, rowName, email]);
   }
   // Stored public-page snapshots that name them (D569): masked in place, same length, so other
   // claims' quote offsets still hold; only under the erase flag (the WEB-32 freeze allows nothing else).

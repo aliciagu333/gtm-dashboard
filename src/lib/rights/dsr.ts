@@ -260,15 +260,23 @@ export async function exportPerson(db: Db, o: { ws: string; personId: string; si
   // BP-25 (D580): their champion moves and the founder-imported rows that name them.
   const pname = p.name?.trim() ?? "";
   const pemail = p.email?.trim().toLowerCase() ?? "";
-  if (has("champion_moves", "person_name") && pname) {
-    parts.push(["champion_moves", "select * from champion_moves where workspace_id = $1 and lower(btrim(person_name)) = lower($2)", [p.workspace_id, pname]]);
+  if (has("champion_moves", "person_name")) {
+    // Matched as erase_person matches them: by name, or by the hash of their email.
+    const phash = pemail ? await emailHash(db.raw, pemail) : null;
+    parts.push([
+      "champion_moves",
+      `select * from champion_moves where workspace_id = $1
+         and (($2 <> '' and lower(btrim(person_name)) = lower($2)) or ($3::text is not null and person_email_hash = $3))`,
+      [p.workspace_id, pname, phash],
+    ]);
   }
-  if (has("sources", "provenance") && (pname || pemail)) {
+  const rowName = pname.length >= 3 ? pname : "";
+  if (has("sources", "provenance") && (rowName || pemail)) {
     parts.push([
       "founder_rows",
       `select * from sources where workspace_id = $1 and provenance = 'founder_input'
          and (($2 <> '' and position(lower($2) in lower(snapshot_text)) > 0) or ($3 <> '' and position($3 in lower(snapshot_text)) > 0))`,
-      [p.workspace_id, pname, pemail],
+      [p.workspace_id, rowName, pemail],
     ]);
   }
   const chunks: Uint8Array[] = [];
