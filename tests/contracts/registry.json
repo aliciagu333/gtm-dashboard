@@ -1,5 +1,5 @@
 {
-  "comment": "Control inventory registry (rail BR-2), scoped to Tier 1 by two-tier testing (D197, docs/TESTING_TIERS.md). Every rendered Tier 1 data-contract must appear here (tracked) and be exercised by a test tagged @ctl:<id>; Tier 2 controls need neither and are covered by the founder-journey e2e. Fails closed: a control is Tier 2 only if it matches tier2Patterns (and no tier1Patterns exception) or carries \"tier\": 2; every other id is Tier 1. Adding a tier2 pattern needs a D#. Generated for BP-03a, BP-03d, BP-03e, BP-04a, BP-04b and BP-05a from their <interaction_contract> table plus the controls earlier prompts render. Gallery-only controls are flagged non_production.",
+  "comment": "Control inventory registry (rail BR-2), scoped to Tier 1 by two-tier testing (D197, docs/TESTING_TIERS.md). Every rendered Tier 1 data-contract must appear here (tracked) and be exercised by a test tagged @ctl:<id>; Tier 2 controls need neither and are covered by the founder-journey e2e. Fails closed: a control is Tier 2 only if it matches tier2Patterns (and no tier1Patterns exception) or carries \"tier\": 2; every other id is Tier 1. Adding a tier2 pattern needs a D#. Generated for BP-03a, BP-03d, BP-03e, BP-04a, BP-04b, BP-05a, BP-05b and BP-06 from their <interaction_contract> table plus the controls earlier prompts render. Gallery-only controls are flagged non_production.",
   "tier1Patterns": [
     "^(SEND|OUTBOX|APPROVE|BULK|GMAIL|WATCHER|CAPTURE|OPTOUT|SUPPRESS|DATA|KEY|AUTH|AUDIT|PERM|COST|SEQ|CAP)\\.",
     "^SETTINGS\\.(cost|keys|defaults)(\\.|$)",
@@ -10,7 +10,7 @@
   "tier2Patterns": [
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\."
   ],
-  "generatedFor": "BP-05a",
+  "generatedFor": "BP-06",
   "controls": [
     {
       "id": "SHELL.rail.today",
@@ -632,6 +632,83 @@
     {
       "id": "BLOCKER.action",
       "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ACCTS.tab",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ACCTS.tab.lessons",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SEG.decide",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.sort",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.filter",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.filter.clear",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.row",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.rank.why",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "RESEARCH.more",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.more",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LIST.retry",
+      "route": "/accounts",
       "roles": [
         "owner"
       ]

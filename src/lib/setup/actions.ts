@@ -75,7 +75,7 @@ export const SETUP_MESSAGES: Record<Exclude<SetupErrorCode, SiteUrlRefusal | "fo
   couldnt_read: "We couldn't read your site. Write about your company instead.",
   draft_failed: "We couldn't draft this from your site. Write about your company instead.",
   cost_cap: "Today's AI spending limit is used up. Write about your company instead.",
-  unavailable: "Reading websites isn't switched on yet. Write about your company instead.",
+  unavailable: "Reading your website needs your Claude key. Add it in Settings, or write about your company instead.",
   busy: "Still reading your site.",
   version_conflict: "This changed in another tab. Reload and try again.",
 };

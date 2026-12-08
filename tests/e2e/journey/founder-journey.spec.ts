@@ -37,6 +37,9 @@ const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane 
 
 test.describe("founder journey", () => {
   test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
+    // D387: five page loads, each reopening the browser database, now take 26-32 s in Firefox
+    // (18 s before BP-06's migration); WebKit already has 90 s (D358). Same steps, same checks.
+    test.setTimeout(90_000);
     // 1 + 2: sign in with the fakes and land on Today.
     const clean = await gotoApp(page, "/", { ...founder, gmail: "success" });
     await expect(page.locator("h1")).toHaveText(/Today/);

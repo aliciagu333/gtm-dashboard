@@ -11,7 +11,10 @@ export interface RungResult {
   applicable?: boolean;
   testsRun?: number;
   failed?: number;
+  seconds?: number;
+  scoped?: boolean;
 }
 export function ladder(mode: string): Rung[];
 export function activeRungs(passingBps: string[]): Rung[];
 export function checkInactiveRungs(results: RungResult[], passingBps: string[]): string[];
+export function rungRecord(r: RungResult & { detail?: string }): RungResult;

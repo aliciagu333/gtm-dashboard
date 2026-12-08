@@ -55,6 +55,29 @@ test("a step cannot become ready while its body lacks the footer (T + App, GC-F1
   }
 });
 
+test("a blank field in the saved identity keeps every step from becoming ready (GC-F2, D395)", async () => {
+  const db = await openMemoryDb();
+  try {
+    const { ws, accountId, personId } = await seedAccount(db);
+    await db.query(
+      "insert into legal_identity (workspace_id, legal_entity, postal_address, privacy_url) values ($1, $2, '  ', $3)",
+      [ws, LEGAL.legal_entity, LEGAL.privacy_url],
+    );
+    const seqId = (await db.query<{ id: string }>("insert into sequences (workspace_id, account_id, version, status) values ($1, $2, 1, 'draft') returning id", [ws, accountId])).rows[0].id;
+    const stepId = (
+      await db.query<{ id: string }>(
+        "insert into sequence_steps (workspace_id, sequence_id, person_id, step_no, day_offset, channel, status, idempotency_key) values ($1, $2, $3, 1, 0, 'email', 'draft', 'k-1') returning id",
+        [ws, seqId, personId],
+      )
+    ).rows[0].id;
+    // The body carries every other footer part; with a blank address the identity is incomplete.
+    await db.query("insert into message_bodies (workspace_id, step_id, subject, body, author, claim_ids) values ($1, $2, 'support onboarding', $3, 'agent', '{}')", [ws, stepId, body()]);
+    await assert.rejects(db.query("update sequence_steps set status = 'ready' where id = $1", [stepId]), /footer identity/i);
+  } finally {
+    await db.close();
+  }
+});
+
 test("queued -> awaiting_owner needs a ready sequence (every step ready)", async () => {
   const db = await openMemoryDb();
   try {

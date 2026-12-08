@@ -1399,9 +1399,14 @@ const DRAFTING_V19 = `
 create table legal_identity (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null unique references workspaces(id) on delete restrict,
-  legal_entity text not null check (length(btrim(legal_entity)) between 1 and 300),
-  postal_address text not null check (length(btrim(postal_address)) between 1 and 500),
-  privacy_url text not null check (privacy_url ~* '^https://' and length(privacy_url) <= 2000),
+  -- Saved as the founder types it (BP-11's form may save a partial identity); a blank field makes
+  -- the identity incomplete: the reader answers null and lists it, and no step can become ready
+  -- (the guard below), so nothing sends (GC-F2, D395).
+  legal_entity text not null default '' check (length(legal_entity) <= 300),
+  postal_address text not null default '' check (length(postal_address) <= 500),
+  privacy_url text not null default '' check (btrim(privacy_url) = '' or (privacy_url ~* '^https://' and length(privacy_url) <= 2000)),
+  sender_name text not null default '' check (length(sender_name) <= 200),
+  reply_to_email text not null default '' check (length(reply_to_email) <= 320),
   retention_months integer not null default 12 check (retention_months between 1 and 120),
   edgar_user_agent text,
   created_at timestamptz not null default now(),
@@ -1503,7 +1508,7 @@ begin
   if b is null then
     raise exception 'a step becomes ready only with a body that carries the footer (GC-F1)';
   end if;
-  if li.legal_entity is null then
+  if li.legal_entity is null or btrim(li.legal_entity) = '' or btrim(li.postal_address) = '' or btrim(li.privacy_url) = '' then
     raise exception 'a step becomes ready only once the footer identity is set (legal_identity, GC-F1)';
   end if;
   if strpos(b, li.legal_entity) = 0 or strpos(b, li.postal_address) = 0 or strpos(b, li.privacy_url) = 0
