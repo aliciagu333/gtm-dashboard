@@ -24,13 +24,22 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-06:
+ *   7. the founder opens a researched account (directly by its id until BP-05b's list links it)
+ *      and sees the company heading and the "Why now" line
+ * After BP-07:
+ *   8. drafts appear: the account's draft sequence shows its first email with its subject,
+ *      sourced and Unverified facts, and the database holds the sequence and its steps
  * Still to add, by the prompt that builds it: the account list and
- * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
+ * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
 
 test.describe("founder journey", () => {
   test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
+    // D387: five page loads, each reopening the browser database, now take 26-32 s in Firefox
+    // (18 s before BP-06's migration); WebKit already has 90 s (D358). Same steps, same checks.
+    test.setTimeout(90_000);
     // 1 + 2: sign in with the fakes and land on Today.
     const clean = await gotoApp(page, "/", { ...founder, gmail: "success" });
     await expect(page.locator("h1")).toHaveText(/Today/);
@@ -148,6 +157,40 @@ test.describe("founder journey", () => {
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]));
 
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("opens an account: the heading and the Why now line render (BP-06)", async ({ page }) => {
+    // 7: a researched account (e2e seed), opened by its id at /accounts/view?id=….
+    const cfg = { ...founder, setup: "complete", stage: "seed", account: "researched" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/accounts/view", cfg);
+    await waitForStorage(page);
+    const [acct] = await dbQuery<{ id: string }>(page, "select id from accounts where domain_norm = 'acme.example'");
+    await page.goto(`/accounts/view?id=${acct.id}`);
+    await waitForStorage(page);
+    await expect(page.getByRole("heading", { level: 1, name: /acme/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^why now:/i })).toBeVisible();
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("drafts appear: the account's draft sequence shows on its page (BP-07)", async ({ page }) => {
+    // 8: Acme's drafts (e2e seed through the real store) appear under "Draft sequence".
+    const cfg = { ...founder, setup: "complete", stage: "seed", account: "researched", drafts: "unverified" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/accounts/view", cfg);
+    await waitForStorage(page);
+    const [acct] = await dbQuery<{ id: string }>(page, "select id from accounts where domain_norm = 'acme.example'");
+    await page.goto(`/accounts/view?id=${acct.id}`);
+    await waitForStorage(page);
+    await expect(page.getByRole("heading", { name: /draft sequence/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /first email/i })).toBeVisible();
+    await expect(page.getByText(/month-end close/).first()).toBeVisible();
+    await expect(page.getByText("Unverified").first()).toBeVisible();
+    const steps = await dbQuery<{ n: number }>(
+      page,
+      "select count(*)::int as n from sequence_steps st join sequences s on s.id = st.sequence_id where s.account_id = $1",
+      [acct.id],
+    );
+    expect(steps[0].n).toBeGreaterThanOrEqual(3);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });
