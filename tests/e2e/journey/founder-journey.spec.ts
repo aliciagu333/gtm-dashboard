@@ -24,8 +24,11 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-16, booking (Settings → Booking):
+ *   7. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
+ *      with one audit row (the booking capture controls have their own Tier 1 e2e)
  * After BP-19, the weekly learning loop:
- *   7. Today shows the Last week card (fixture learning: "last_week", a change running at canary
+ *   8. Today shows the Last week card (fixture learning: "last_week", a change running at canary
  *      size); the founder presses Keep and the database holds the kept lesson and its decision
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
@@ -154,8 +157,22 @@ test.describe("founder journey", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({ page }) => {
+    // 7: Settings → Booking. The link is saved through the action wrapper (booking.link.save).
+    const clean = await gotoApp(page, "/settings?section=booking", { ...founder, gmailConnected: true } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByLabel(/booking link/i).fill("https://cal.com/lane-founder/30min");
+    await page.getByRole("button", { name: /^save link$/i }).click();
+    await expect(page.getByText("Saved — open it once to check it works")).toBeVisible();
+    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(page, "select booking_url, booking_tool from workspaces");
+    expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("booking.link.save");
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
   test("Last week card → Keep: the change is kept and the database records the decision (BP-19)", async ({ page }) => {
-    // 7: a change from last week is running at canary size; the founder keeps it from Today.
+    // 8: a change from last week is running at canary size; the founder keeps it from Today.
     const cfg = { ...founder, setup: "complete", stage: "seed", learning: "last_week" } as Parameters<typeof gotoApp>[2];
     const clean = await gotoApp(page, "/", cfg);
     await waitForStorage(page);

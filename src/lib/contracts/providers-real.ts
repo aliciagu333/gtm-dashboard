@@ -8,6 +8,7 @@
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
+import { createMeetingsReader } from "../meetings/read";
 import type { Db } from "../db/open";
 import type { LearningCanary } from "./learning-canary";
 import { NOT_BUILT } from "./providers";
@@ -60,5 +61,10 @@ export function registerRealProviders(): void {
       const db = writableDb();
       return db ? real(db).then((c) => c.rollback(ws, changeId, reason)) : off.rollback(ws, changeId, reason);
     },
+  });
+  // BP-16: the meetings captured from booking emails; no database yet = no meetings.
+  provide("meetings-read", {
+    between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
+    forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
   });
 }
