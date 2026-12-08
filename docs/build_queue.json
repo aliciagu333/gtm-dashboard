@@ -652,7 +652,7 @@
       "id": "BP-26",
       "title": "Sending and reply extras: Outlook, other channels, bulk region, slots, not-now, OOO, no-show, referral, re-engage",
       "prompt": "prompts/BP-26-sending-reply-extras.md",
-      "status": "partial",
+      "status": "todo",
       "depends_on": [
         "BP-25"
       ],
