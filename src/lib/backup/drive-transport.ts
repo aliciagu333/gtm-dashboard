@@ -27,13 +27,18 @@ export function googleDriveTransport(getToken: () => GoogleToken | null): DriveT
       const r = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name,appProperties`, { method: "POST", headers: auth, body: form });
       return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
     }
+    if (req.op === "files.update") {
+      // BP-23: replace a small keep file's content (media upload, metadata unchanged).
+      const r = await fetch(`${UPLOAD}/files/${req.fileId}?uploadType=media&fields=id`, { method: "PATCH", headers: auth, body: new Blob([req.bytes as unknown as BlobPart]) });
+      return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
+    }
     if (req.op === "files.get") {
       const r = await fetch(`${DRIVE}/files/${req.fileId}?alt=media`, { headers: auth });
       return r.ok ? { data: new Uint8Array(await r.arrayBuffer()) } : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.list") {
       const q = typeof req.q === "string" ? `&q=${encodeURIComponent(req.q)}` : "";
-      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&fields=files(id,name,appProperties)${q}`, { headers: auth });
+      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&pageSize=1000&fields=files(id,name,appProperties)${q}`, { headers: auth });
       return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.delete") {

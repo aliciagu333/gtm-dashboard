@@ -64,15 +64,27 @@ export interface E2EConfig {
    * BP-05b: Accounts screen fixture seeded after the stage (and step 0, unless "no_step0"):
    * three_segments (3 segments, 40/12/0 accounts), list (Anvil, Birch, Cobalt), list_long (list
    * plus Filler 01..60), preseed_floor / preseed_below (80 / 79 first-touched pre-seed accounts),
-   * intl_names (UI-93 name corpus), bulk_2000 (2,000 accounts), no_step0 (stage only).
+   * intl_names (UI-93 name corpus), bulk_2000 (2,000 accounts), no_step0 (stage only),
+   * triage (BP-29: Triage 1..4 before approval, Sending 1..2 already in sequence).
    */
-  accounts?: "three_segments" | "list" | "list_long" | "preseed_floor" | "preseed_below" | "intl_names" | "bulk_2000" | "no_step0";
+  accounts?: "three_segments" | "list" | "list_long" | "preseed_floor" | "preseed_below" | "intl_names" | "bulk_2000" | "no_step0" | "triage";
   /** BP-05b: the Accounts list read throws "accounts read failed (test)" once. */
   failAccountsRead?: boolean;
   /** BP-05a: one researched account (acme.example) with its 10 criterion checks. */
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /** BP-30 also uses seedAccounts (below): plain accounts for the Enrich button. */
+  /** BP-30: tests/e2e/_support.ts injects the test-only fixture vendor (D630). */
+  fixtureVendor?: boolean;
+  /** BP-23: "Lane Demo" with one person (Mirela Okonkwo-Vance), an opted-out address and two Drive backups. */
+  rights?: "seeded";
+  /** BP-23: minutes since the last "Sign in with Google" click (step-up, SEC-45). */
+  signInAgeMin?: number;
+  /** BP-23: every fake Drive call fails. */
+  driveDown?: boolean;
+  /** BP-23: the IANA zone the app reads instead of the browser's. */
+  tz?: string;
   /** BP-32: a shared-workspace team on the fake Drive (src/lib/app/team-e2e.ts). */
   team?: { as?: "owner" | "admin" | "member" | "viewer"; members?: boolean; workspaces?: number };
   /** BP-32: "Who approves sends?" not answered yet (every other e2e starts with "Me"). */
@@ -167,29 +179,34 @@ export function fakeSignInResponse(scenario?: string): unknown {
 }
 
 /** An in-browser Drive appDataFolder that stores the real backup bytes for round-trip tests. */
-export function fakeDriveTransport(opts: { quota?: boolean } = {}): DriveTransport {
-  const files = new Map<string, Uint8Array>();
-  const names = new Map<string, string>();
+export function fakeDriveTransport(opts: { quota?: boolean; down?: boolean } = {}): DriveTransport {
+  const files = new Map<string, { name: string; bytes: Uint8Array }>();
   let seq = 0;
   return (req: Record<string, unknown>) => {
+    // BP-23: driveDown makes every call fail as a network error would.
+    if (opts.down) return { error: { code: 503, message: "backend error" } };
     switch (req.op) {
       case "files.create":
         if (opts.quota) return { error: { code: 403, errors: [{ reason: "storageQuotaExceeded", domain: "global" }] } };
         {
           const id = `drv_${++seq}`;
-          files.set(id, req.bytes as Uint8Array);
-          names.set(id, typeof req.name === "string" ? req.name : `${id}.enc`);
+          files.set(id, { name: String(req.name ?? `${id}.enc`), bytes: req.bytes as Uint8Array });
           return { id, name: req.name };
         }
+      case "files.update": {
+        const f = files.get(req.fileId as string);
+        if (!f) return { error: { code: 404, message: "not found" } };
+        files.set(req.fileId as string, { name: f.name, bytes: req.bytes as Uint8Array });
+        return { id: req.fileId };
+      }
       case "files.get": {
-        const b = files.get(req.fileId as string);
-        return b ? { data: b } : { error: { code: 404, message: "not found" } };
+        const f = files.get(req.fileId as string);
+        return f ? { data: f.bytes } : { error: { code: 404, message: "not found" } };
       }
       case "files.list":
-        return { files: [...files.keys()].map((id) => ({ id, name: names.get(id) ?? `${id}.enc` })) };
+        return { files: [...files.entries()].map(([id, f]) => ({ id, name: f.name })) };
       case "files.delete":
         files.delete(req.fileId as string);
-        names.delete(req.fileId as string);
         return {};
       default:
         return { error: { code: 400, message: "unknown op" } };

@@ -1198,6 +1198,99 @@ create trigger people_touch before update on people for each row execute functio
 create trigger criterion_checks_touch before update on criterion_checks for each row execute function _set_updated_at();
 `;
 
+/**
+ * BP-23 (D560, D565): notification preferences, data-rights requests and the erasure log.
+ * erasure_log is append-only and holds only hashes (a value with "@" is refused); it is mirrored
+ * in the device keep store and an add-only Drive file so every restore replays it (DB-98).
+ */
+// BP-23 (D561, D566): a new database adopts the pepper kept by a workspace deletion, so the kept
+// suppression hashes still match after a later sign-up. Only while the database holds no hash at
+// all (no suppression row, no erasure row), only inside a transaction that set the flag, and never
+// a delete: every other change still raises.
+const PEPPER_ADOPT_V68 = `
+create or replace function _founder_pepper_frozen() returns trigger language plpgsql as $fn$
+begin
+  if tg_op = 'UPDATE'
+     and coalesce(current_setting('gtm.adopt_pepper', true), '') = 'on'
+     and not exists (select 1 from suppression_global)
+     and not exists (select 1 from erasure_log) then
+    return new;
+  end if;
+  raise exception 'the pepper is never changed or removed (D101, D169)';
+end $fn$;
+`;
+
+// BP-29 (D620, D621, D623): saved views; notification toggles as keys on BP-23's notif_prefs (no
+// new table); and the purge clock people.first_collected_at, which nothing may move.
+const EXTRAS_V85 = `
+create table saved_views (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  owner_user_id uuid,
+  name text not null check (length(btrim(name)) between 1 and 60),
+  kind text not null check (kind in ('research','drafts')),
+  filters jsonb not null default '{}'::jsonb check (jsonb_typeof(filters) = 'object'),
+  sort jsonb not null default '{}'::jsonb check (jsonb_typeof(sort) = 'object'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, name)
+);
+
+alter table notif_prefs add column value jsonb not null default '{}'::jsonb check (jsonb_typeof(value) = 'object');
+
+create function _people_first_collected_frozen() returns trigger language plpgsql as $fn$
+begin
+  if new.first_collected_at is distinct from old.first_collected_at then
+    raise exception 'first_collected_at is set once and never moved (D623, GC-G4)' using errcode = 'check_violation';
+  end if;
+  return new;
+end $fn$;
+create trigger people_first_collected_frozen before update of first_collected_at on people
+  for each row execute function _people_first_collected_frozen();
+`;
+
+const NOTIFY_RIGHTS_V67 = `
+create table notif_prefs (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null unique references memberships(id) on delete restrict,
+  digest_time text not null default '08:00' check (digest_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  tz text not null check (length(btrim(tz)) between 1 and 64),
+  also_email_me boolean not null default false,
+  last_digest_due_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table dsr_requests (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_ref text not null check (length(person_ref) between 3 and 128 and position('@' in person_ref) = 0),
+  type text not null check (type in ('export','delete')),
+  logged_by text not null check (length(btrim(logged_by)) between 1 and 64),
+  status text not null default 'open' check (status in ('open','in_progress','done')),
+  due_at timestamptz not null,
+  done_at timestamptz,
+  note text check (note is null or length(note) <= 500),
+  created_at timestamptz not null default now(),
+  check ((status = 'done') = (done_at is not null))
+);
+create index dsr_requests_open on dsr_requests (workspace_id, due_at) where status <> 'done';
+
+create table erasure_log (
+  id uuid primary key default gen_random_uuid(),
+  identifier_hash text not null check (length(identifier_hash) between 3 and 128 and position('@' in identifier_hash) = 0),
+  requested_at timestamptz not null,
+  completed_at timestamptz
+);
+create unique index erasure_log_once on erasure_log (identifier_hash);
+
+create function _erasure_log_append_only() returns trigger language plpgsql as $fn$
+begin
+  raise exception 'erasure_log is append-only: % refused', tg_op using errcode = 'check_violation';
+end $fn$;
+create trigger erasure_log_append_only before update or delete on erasure_log
+  for each row execute function _erasure_log_append_only();
+`;
+
 // BP-15 (D500-D509, migration block 49-51): reply_drafts (DATA_MODEL §3d; the body versions live in
 // BP-07's message_bodies.reply_draft_id), the replies columns triage writes (intent_by, resume_on,
 // handled_at), a re-label that may add an opt-out but never remove one, the account move
@@ -2426,6 +2519,69 @@ update backups set status = case when verified_at is null then 'failed' else 've
 alter table backups alter column status set default 'pending';
 `;
 
+const LATER_DATA_V88 = `
+alter table sources drop constraint if exists sources_provenance_check;
+alter table sources add constraint sources_provenance_check
+  check (provenance in ('user', 'search', 'qx_followable', 'founder_input') or provenance ~ '^vendor:[a-z0-9_-]{1,40}$');
+
+create table enrichment_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  vendor_id text not null check (vendor_id ~ '^[a-z0-9_-]{1,40}$'),
+  kind text not null default 'company' check (kind in ('company')),
+  outcome text not null check (outcome in ('ok', 'key_rejected', 'failed')),
+  ran_at timestamptz not null default now(),
+  unique (account_id, vendor_id, kind)
+);
+
+alter table workspaces add column recording_enabled boolean not null default false;
+
+create table call_consents (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  confirmed_at timestamptz not null,
+  script_version integer not null check (script_version >= 1),
+  unique (meeting_id)
+);
+
+create table meeting_recordings (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  kind text not null check (kind in ('transcript', 'media')),
+  name text not null check (length(btrim(name)) between 1 and 200),
+  size bigint not null check (size >= 0 and size <= 524288000),
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  file_key text not null unique,
+  stored_at timestamptz not null,
+  consent_id uuid not null references call_consents(id) on delete cascade,
+  check (kind <> 'transcript' or size <= 2097152)
+);
+create index meeting_recordings_meeting on meeting_recordings (meeting_id);
+
+create table rehearsal_sessions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete cascade,
+  meeting_id uuid references meetings(id) on delete cascade,
+  kit_version integer not null check (kit_version >= 0),
+  started_at timestamptz not null,
+  finished_at timestamptz
+);
+
+create table rehearsal_turns (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references rehearsal_sessions(id) on delete cascade,
+  speaker text not null check (speaker in ('founder', 'buyer')),
+  text text not null check (length(text) <= 4000),
+  kit_item_id text,
+  created_at timestamptz not null default now()
+);
+create index rehearsal_turns_session on rehearsal_turns (session_id, created_at);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -2455,4 +2611,8 @@ export const MIGRATIONS: Migration[] = [
   { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
   { version: 28, name: "0028_first_value", sql: FIRST_VALUE_V28 },
   { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
+  { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
+  { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
+  { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
+  { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
 ];

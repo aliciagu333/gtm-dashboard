@@ -987,38 +987,35 @@ input:not([type]) {
   list-style: none;
 }
 
-/* BP-12b: confirm dialog and the sending status strip. */
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  background: var(--blue-tint);
+/* BP-29: alert switches (NOTIF.toggle) and bulk triage bar (BULK.triage). */
+.notif-switch {
+  min-width: 48px;
+  min-height: 24px;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--button-font);
+  font-size: var(--button-size);
+  color: var(--foreground);
+  cursor: pointer;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
 }
 
-.dialog {
-  max-width: 32rem;
-  width: 100%;
+.notif-switch[aria-checked="true"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
-.dialog-title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
+.notif-switch:disabled {
+  cursor: not-allowed;
 }
 
-.send-strip {
+.bulk-bar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
-  justify-content: space-between;
-}
-
-.send-next {
-  padding-left: var(--space-5);
-  margin: var(--space-2) 0;
 }
 
 /* BP-33: a client row on the agency list opens that client; one full-width target per row. */
@@ -1127,9 +1124,6 @@ input:not([type]) {
   overflow-wrap: anywhere;
 }
 
-/* ---- First value (BP-10) ---------------------------------------------------- */
-.fv-list {
-
 /* BP-15 reply cards (SCREENS_SPEC §3a): their message in plain text, the meaning, the decision
    and the draft, then the Owner's actions. Light and calm: no accent bars. */
 .reply-list {
@@ -1141,16 +1135,6 @@ input:not([type]) {
   list-style: none;
 }
 
-.fv-open {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  width: 100%;
-  text-align: start;
-}
-
-.fv-body {
-  white-space: pre-line;
 .reply-card {
   display: flex;
   flex-direction: column;
@@ -1186,6 +1170,16 @@ input:not([type]) {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+.bulk-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .btn-quiet {
@@ -1236,4 +1230,57 @@ input:not([type]) {
 
 .reply-thread-who {
   font-weight: 600;
+}
+
+/* ---- First value (BP-10) ---------------------------------------------------- */
+.fv-list {
+  padding: 0;
+  margin: var(--space-3) 0;
+  list-style: none;
+}
+
+.fv-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: start;
+}
+
+.fv-body {
+  white-space: pre-line;
+}
+
+/* BP-12b: confirm dialog and the sending status strip. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--blue-tint);
+}
+
+.dialog {
+  max-width: 32rem;
+  width: 100%;
+}
+
+.dialog-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.send-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.send-next {
+  padding-left: var(--space-5);
+  margin: var(--space-2) 0;
 }

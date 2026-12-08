@@ -111,7 +111,7 @@ export async function seedKit(db: Db, o: { ws: string; meetingId: string; items:
   const sections: Record<string, Array<{ id: string; text: string; claim_ids: string[] }>> = {};
   for (const it of o.items) (sections[it.section] ??= []).push({ id: it.id, text: it.text, claim_ids: [] });
   await db.query(
-    "insert into meeting_kits (workspace_id, meeting_id, stage, kind, kit_version, content, partial) values ($1, $2, $3, $3, 1, $4::jsonb, false)",
+    "insert into meeting_kits (workspace_id, meeting_id, stage, kind, company_stage, kit_version, content, partial) values ($1, $2, $3, $3, 'seed', 1, $4::jsonb, false)",
     [o.ws, o.meetingId, o.kitStage ?? "discovery", JSON.stringify({ sections })],
   );
 }

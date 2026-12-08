@@ -21,6 +21,7 @@ import { draftReply, type DraftResult } from "./drafter";
 import { returnDateFrom, oooResumeDate } from "./ooo";
 import { matchReplyAccount } from "./match";
 import { bookingUrlForDraft } from "./booking";
+import { notifyIn } from "../notify/notify";
 import { aiSortingOn, hasTable, loadReply, loadReplies, notifyChanged, UNSENT_STEP_STATUSES, type ReplyRow } from "./store";
 
 export interface BrowserAlert {
@@ -207,19 +208,15 @@ async function finalWrite(
     }
     let alerted = false;
     if (w.alert && outbox) {
-      const payload = JSON.stringify({
+      const payload = {
         kind: w.intent === "meeting_request" ? "meeting_request" : "reply_positive",
         replyId: r.id,
         accountId: r.accountId,
         title: alertTitle(r, w.intent),
         link: `/?reply=${r.id}`,
-      });
-      for (const channel of ["in_app", "browser"]) {
-        await tx.query(
-          `insert into notifications_outbox (workspace_id, type, channel, payload, safety, created_at) values ($1, $2, $3, $4::jsonb, false, ${ts("$5")})`,
-          [r.ws, w.intent === "meeting_request" ? "meeting_request" : "reply_positive", channel, payload, w.nowMs],
-        );
-      }
+      };
+      // A positive reply or a meeting request is a real-time alert (F-S9-04): in-app and browser.
+      await notifyIn(tx, { ws: r.ws, type: w.intent === "meeting_request" ? "meeting_request" : "reply_positive", payload, realtime: true, createdAtMs: w.nowMs });
       alerted = true;
     }
     return { draftId, alerted };
