@@ -17,6 +17,7 @@ import { requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
+import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
@@ -35,7 +36,6 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore, KvBackend } from "@/lib/ai/keystore";
-import type { DriveTransport } from "@/lib/backup/drive";
 import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
@@ -96,6 +96,8 @@ const NorthStarSettings = dynamic(() => import("./learning/NorthStarSettings").t
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+// BP-12b send controls load on demand (UI-92).
+const SendControls = dynamic(() => import("./send/SendControls").then((m) => m.SendControls), { ssr: false });
 const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) => m.AccountScreen), { ssr: false });
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
@@ -262,6 +264,14 @@ export function GtmApp({
   // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
   const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
   const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
+  // BP-18 (UI-06): the pipeline re-reads after each reply and booking check (every TICK_MS while open).
+  const [meetingsRefresh, setMeetingsRefresh] = useState(0);
+  const [dealsAttention, setDealsAttention] = useState<Array<{ dealId: string; company: string; stage: string; reason: string; link: string }>>([]);
+  useEffect(() => {
+    if (page !== "meetings") return;
+    const t = setInterval(() => setMeetingsRefresh((n) => n + 1), TICK_MS);
+    return () => clearInterval(t);
+  }, [page]);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
   // BP-14: the LinkedIn helper's bridge to the optional paste extension, and the Today cell count.
@@ -891,6 +901,9 @@ export function GtmApp({
           const reloadMeetingsToCheck = async () => {
             const m = await bv.loadMeetingsToCheck(db, wsIdRef.current ?? "", ZONE);
             if (!cancelled) setMeetingsToCheck(m);
+            // BP-18: Today's "Deals that need attention" (stalled only, at most 3), after each check.
+            const deals = await (await import("@/lib/pipeline/board")).dealsNeedingAttention(db, wsIdRef.current ?? "", nowMs());
+            if (!cancelled) setDealsAttention(deals);
           };
           // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
           setRealSendGateDeps(() => controller.gateDeps());
@@ -1764,6 +1777,8 @@ export function GtmApp({
                 nowMs={nowMs}
                 deps={meetingsDeps}
                 initialId={new URLSearchParams(window.location.search).get("id")}
+                initialView={new URLSearchParams(window.location.search).get("view")}
+                refreshKey={meetingsRefresh}
               />
             )}
             {showActivity ? <ActivityLog entries={[]} /> : null}
@@ -2145,6 +2160,17 @@ export function GtmApp({
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
           ) : null}
+          {today ? (
+            <SendControls
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current ?? ""}
+              nowMs={nowMs}
+              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
+              deviceId={DEVICE_ID}
+              getDrive={() => driveRef.current}
+              getSession={() => (email ? { signedIn: true, email } : null)}
+            />
+          ) : null}
           {sending?.unconfirmed.map((u) => (
             <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
           ))}
@@ -2176,6 +2202,21 @@ export function GtmApp({
           ) : null}
           {dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           {dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
+          {dealsAttention.length ? (
+            <section aria-labelledby="deals-attention-h">
+              <h2 id="deals-attention-h">Deals that need attention</h2>
+              <ul className="plain-list">
+                {dealsAttention.map((d) => (
+                  <li key={d.dealId} className="wrap">
+                    <NameText text={d.company} /> · {d.stage} · {d.reason}{" "}
+                    <a href={d.link} data-contract="SLIP.action">
+                      Suggest next step
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
             {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}

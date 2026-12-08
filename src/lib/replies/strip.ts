@@ -4,7 +4,7 @@
  */
 import type { PgClient } from "../db/client";
 import { loadReplies } from "./store";
-import { isoOf } from "./cards";
+import { replyIsoOf as isoOf } from "./cards";
 import { localDate } from "./ooo";
 
 export interface HandledOptOut {

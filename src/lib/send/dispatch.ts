@@ -31,6 +31,7 @@ import type { Region } from "@/lib/compliance/region";
 import { canSend, GATE_REASONS, type GateCheck } from "./gate";
 import { reserveSlot, releaseSlotTx, capDay } from "./caps";
 import { sendStoredSequenceHash } from "./content-hash";
+import { buildStepMessage } from "./message";
 import { queueSend, processSend, decideUnknown, getSend, type SendOutcome, type SendStatus, type WorkerDeps, type RateLimitInfo } from "./outbox";
 
 /** What sendStep and decideUnknownSend take from the running app: the gate's inputs plus the worker's. */
@@ -272,6 +273,16 @@ export async function sendStep(db: Db, a: { stepId: string }, deps: DispatchDeps
     return { result: "held", check: "email_valid", reason: GATE_REASONS.email_valid };
   }
 
+  // BP-12b (D463): the final message is built (footer, region notice, size and header limits,
+  // threading on our own Message-IDs) before a slot is taken; a message that cannot be built is
+  // held with its plain reason and never reaches Gmail (EM-12, EM-65).
+  const built = await buildStepMessage(db, { stepId: step.id, nowMs: deps.nowMs });
+  if (!built.ok) {
+    const check: GateCheck = built.code === "FOOTER_MISSING" ? "legal_footer" : "email_valid";
+    await writeBlockedReason(db, step.id, built.message);
+    return { result: "held", check, reason: built.message };
+  }
+
   const slot = await reserveSlot(db, { mailboxId: step.mailbox_id, nowMs: deps.nowMs });
   if (!slot.ok) {
     await writeBlockedReason(db, step.id, GATE_REASONS.cap);
@@ -293,9 +304,12 @@ export async function sendStep(db: Db, a: { stepId: string }, deps: DispatchDeps
         ws: step.workspace_id,
         mailboxId: step.mailbox_id,
         to: step.email,
-        subject: step.subject ?? "",
+        // BP-12b: a follow-up keeps the thread's subject and threads on our earlier Message-ID (EM-60).
+        subject: built.subject,
         // The same footer as the manual path: sender, postal address, contact, privacy, opt-out (GC-F1).
         text: composeManualEmail(step.body ?? "", li, founder, step.region ?? "unknown"),
+        threadId: built.threadId,
+        inReplyTo: built.inReplyTo,
         sendKey: await sendKeyOf(db, step),
         kind: step.step_no > 1 || step.earlier_sent ? "follow_up" : "first_touch",
         stepId: step.id,

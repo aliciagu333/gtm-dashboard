@@ -10,6 +10,7 @@
 import { mailRig, ZONE, ALLOWLIST, FOUNDER, type MailRig } from "./mail";
 import { seedOutreach, seedLegalIdentity, type Outreach, type OutreachSeed, T0, HOUR, MIN } from "./outreach";
 import { runReplyCheck } from "../../src/lib/mail/reply-check";
+import { createApprovalsReader } from "../../src/lib/approval/read";
 import type { SendSession } from "../../src/lib/send/session";
 import type { Lease } from "../../src/lib/backup/lease";
 import type { OperatorCheck } from "../../src/lib/ops/operator-status";
@@ -90,6 +91,9 @@ export async function gateWorld(o: OutreachSeed = {}): Promise<GateWorld> {
     gmail: rig.gmail,
     appEnv: "development" as const,
     allowlist: ALLOWLIST,
+    // BP-09 is merged: the gate reads the real approvals table (D464), so voiding an approval
+    // in the database is seen exactly as the app sees it.
+    approvals: createApprovalsReader(rig.db.raw),
     ...over,
   });
   return { rig, o: out, deps };

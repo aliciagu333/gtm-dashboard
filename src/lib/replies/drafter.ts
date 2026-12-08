@@ -29,9 +29,9 @@ export const REPLY_RULES: Readonly<Record<ReplyIntent, ReplyRule>> = {
 };
 
 export const DRAFTER_PROMPT_VERSION = "reply-drafter-v1";
-export const REVIEWER_PROMPT_VERSION = "reply-reviewer-v1";
+export const REPLY_REVIEWER_PROMPT_VERSION = "reply-reviewer-v1";
 const ACTIONS: readonly ReplyAction[] = ["book", "answer", "ask_for_owner", "close_note", "none"];
-export const REVIEW_MODES = ["unsupported_claim", "proof_above_permission", "wrong_stage_stance", "voice", "creepy_personalization", "legal_content"] as const;
+export const REPLY_REVIEW_MODES = ["unsupported_claim", "proof_above_permission", "wrong_stage_stance", "voice", "creepy_personalization", "legal_content"] as const;
 export const BOOKING_PLACEHOLDER = "[add your booking link]";
 
 export interface DraftInput {
@@ -63,7 +63,7 @@ const DRAFTER_SYSTEM = [
 
 const REVIEWER_SYSTEM = [
   "You review a reply draft before a founder sees it. Check each failure mode and answer one JSON object: {\"checks\": [{failure_mode, verdict, line, fix_hint}]}.",
-  `Failure modes: ${REVIEW_MODES.join(", ")}. verdict is pass or fail.`,
+  `Failure modes: ${REPLY_REVIEW_MODES.join(", ")}. verdict is pass or fail.`,
 ].join("\n");
 
 function drafterMessage(input: DraftInput, rule: Extract<ReplyRule, { draft: true }>): string {

@@ -22,10 +22,15 @@ import { isProvided, provider, setProviderForTest } from "../../src/lib/contract
 import type { ApprovalsReader, LiveApproval } from "../../src/lib/contracts/approvals";
 import { sendStoredSequenceHash } from "../../src/lib/send/content-hash";
 const APPROVAL_MODULE = "../../src/lib/approval/approve";
-// BP-09's ApprovalCtx also names the gesture and the Google session (GC-A1, D412): the seam is the Owner's own click, signed in.
-const asOwnerClick = (ctx: ApprovalCtx): ApprovalCtx => ({ ...ctx, actorKind: "user", gesture: "click", session: { signedIn: true, email: "founder@example.com" } }) as ApprovalCtx;
 async function approvalModule(): Promise<ApprovalModule> {
   return (await import(/* @vite-ignore */ APPROVAL_MODULE)) as ApprovalModule;
+}
+// D463: BP-09's approval functions need the Owner's own gesture and Google session (GC-A1). A
+// seed acts as the signed-in founder (outreach.ts FOUNDER) pressing the button; a test that
+// passes its own actorKind/gesture/session keeps them, so refusal tests still exercise BP-09.
+const SEED_SESSION = { signedIn: true, email: "founder@example.com" };
+function asOwnerClick<C extends object>(ctx: C): C {
+  return { actorKind: "user", gesture: "click", session: SEED_SESSION, ...ctx };
 }
 export async function approveSequence(...a: Parameters<ApprovalModule["approveSequence"]>): Promise<ApprovalResult> {
   const r = await (await approvalModule()).approveSequence(a[0], asOwnerClick(a[1]), a[2]);

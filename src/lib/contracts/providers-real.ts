@@ -11,9 +11,9 @@ import { createSuppressionChecker } from "../suppression/check";
 import { createSuppressor } from "../suppression/suppress";
 import { createDealsReader } from "../pipeline/deals";
 import { createMeetingsReader } from "../meetings/read";
-import { proofPolicy } from "../research/proof-policy";
 import type { Db } from "../db/open";
 import type { LearningCanary } from "./learning-canary";
+import { proofPolicy } from "../research/proof-policy";
 
 // BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
 const events = () => import("../learning/events");
@@ -52,6 +52,33 @@ export function registerRealProviders(): void {
   // BP-05a (GC-D3): the real suppression check; no database yet = suppressed (fail closed).
   provide("suppression-check", {
     isSuppressed: async (ws, target) => (appDb ? createSuppressionChecker(appDb).isSuppressed(ws, target) : true),
+  });
+  // BP-19 (LG-4, LG-5): the real canary; no database yet = the fail-closed default (nothing
+  // starts, share 0, every health check says roll back).
+  const off = NOT_BUILT["learning-canary"];
+  // Loaded on first use so the learning code stays out of every page's first-load bundle (UI-92).
+  const real = async (db: Db): Promise<LearningCanary> => (await import("../learning/canary")).createLearningCanary(db);
+  provide("learning-canary", {
+    start: (ws, change, share) => {
+      const db = writableDb();
+      return db ? real(db).then((c) => c.start(ws, change, share)) : off.start(ws, change, share);
+    },
+    share: (ws, bucket) => {
+      const db = writableDb();
+      return db ? real(db).then((c) => c.share(ws, bucket)) : off.share(ws, bucket);
+    },
+    // LG-5 thresholds (same rule as src/lib/learning/canary.ts shouldRollback; null = unknown).
+    shouldRollback: (h) =>
+      writableDb() === null
+        ? off.shouldRollback(h)
+        : (h.bounceRate !== null && h.bounceRate > 0.01) ||
+          (h.complaintRate !== null && h.complaintRate >= 0.001) ||
+          (h.ownerRejectRateDelta !== null && h.ownerRejectRateDelta >= 0.15) ||
+          (h.probWorse !== null && h.probWorse >= 0.9),
+    rollback: (ws, changeId, reason) => {
+      const db = writableDb();
+      return db ? real(db).then((c) => c.rollback(ws, changeId, reason)) : off.rollback(ws, changeId, reason);
+    },
   });
   // BP-15: triaged replies (BP-19, BP-26); no database yet = no replies. Loaded on first use so
   // the reply modules stay out of the first-load bundle (UI-92).
@@ -108,32 +135,5 @@ export function registerRealProviders(): void {
     notify: async (ws, n) => (await notifier()).notify(ws, n),
     unread: async (ws) => (appDb?.writeInfra ? (await notifier()).unread(ws) : []),
     markRead: async (ws, id) => (await notifier()).markRead(ws, id),
-  });
-  // BP-19 (LG-4, LG-5): the real canary; no database yet = the fail-closed default (nothing
-  // starts, share 0, every health check says roll back).
-  const off = NOT_BUILT["learning-canary"];
-  // Loaded on first use so the learning code stays out of every page's first-load bundle (UI-92).
-  const real = async (db: Db): Promise<LearningCanary> => (await import("../learning/canary")).createLearningCanary(db);
-  provide("learning-canary", {
-    start: (ws, change, share) => {
-      const db = writableDb();
-      return db ? real(db).then((c) => c.start(ws, change, share)) : off.start(ws, change, share);
-    },
-    share: (ws, bucket) => {
-      const db = writableDb();
-      return db ? real(db).then((c) => c.share(ws, bucket)) : off.share(ws, bucket);
-    },
-    // LG-5 thresholds (same rule as src/lib/learning/canary.ts shouldRollback; null = unknown).
-    shouldRollback: (h) =>
-      writableDb() === null
-        ? off.shouldRollback(h)
-        : (h.bounceRate !== null && h.bounceRate > 0.01) ||
-          (h.complaintRate !== null && h.complaintRate >= 0.001) ||
-          (h.ownerRejectRateDelta !== null && h.ownerRejectRateDelta >= 0.15) ||
-          (h.probWorse !== null && h.probWorse >= 0.9),
-    rollback: (ws, changeId, reason) => {
-      const db = writableDb();
-      return db ? real(db).then((c) => c.rollback(ws, changeId, reason)) : off.rollback(ws, changeId, reason);
-    },
   });
 }
