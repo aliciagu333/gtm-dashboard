@@ -61,7 +61,7 @@ import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
-// Loaded when the app starts, not in the first-load bundle (UI-92, D210): every provider read
+// Loaded when the app starts, not in the first-load bundle (UI-92, D211): every provider read
 // before it registers gets the fail-closed default, and none is read before the database opens.
 const providersReal = () =>
   import("@/lib/contracts/providers-real").then((m) => {

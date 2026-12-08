@@ -6,7 +6,7 @@
  * migrations, and exposes the test-restore used by the backup verifier. Only ever called from
  * a useEffect, never during server prerender (PGlite needs the browser).
  */
-import { PgliteClient, type TabChannel } from "@/lib/db/client";
+import { PgliteClient, ReadSkippingIdbFs, type TabChannel } from "@/lib/db/client";
 import { openDatabase, type Db } from "@/lib/db/open";
 import type { MigrateOptions } from "@/lib/db/migrate";
 
@@ -41,10 +41,12 @@ export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: Migra
   forceBufferedWasm();
   const { PGlite } = await import("@electric-sql/pglite");
   const dataDir = opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard";
-  const client = new PgliteClient(await PGlite.create(dataDir));
+  // The IndexedDB filesystem that skips the flush after a read (D210); writes flush as before.
+  const create = () => PGlite.create({ dataDir, fs: new ReadSkippingIdbFs(dataDir.slice("idb://".length)) });
+  const client = new PgliteClient(await create());
   // Another tab's write makes this tab's copy old: reopen before the next query (D498).
   if (typeof BroadcastChannel !== "undefined") {
-    client.watchOtherTabs(new BroadcastChannel(`gtm-db:${dataDir}`) as unknown as TabChannel, () => PGlite.create(dataDir));
+    client.watchOtherTabs(new BroadcastChannel(`gtm-db:${dataDir}`) as unknown as TabChannel, create);
   }
   return openDatabase(client, opts.migrateOptions ?? {});
 }

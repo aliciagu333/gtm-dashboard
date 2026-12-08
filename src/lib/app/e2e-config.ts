@@ -1,6 +1,6 @@
 /**
  * The e2e config reader and the drills' clock, split from fakes-bridge so the app's first load
- * carries only these few lines; the fakes themselves load when a test asks for them (UI-92, D210).
+ * carries only these few lines; the fakes themselves load when a test asks for them (UI-92, D211).
  * Honoured only outside a production build (defense in depth).
  */
 import type { E2EConfig } from "./fakes-bridge";
