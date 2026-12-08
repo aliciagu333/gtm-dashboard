@@ -9,6 +9,7 @@
  * sign-in (a Drive store and a Gmail adapter handed in by the drill page), so only Alicia can run
  * it (`scripts/drills/weekly.mjs --live` prints how).
  */
+import { SCOPE } from "../auth/scopes";
 import { PGlite } from "@electric-sql/pglite";
 import { PgliteClient } from "../db/client";
 import { openDatabase, type Db } from "../db/open";
@@ -109,7 +110,7 @@ function memoryDrive(): DriveTransport {
 
 async function dryDeps(): Promise<LiveDeps> {
   const clock = { now: Date.UTC(2026, 11, 7, 17) };
-  const token = { accessToken: "dry-run", expiresAtMs: clock.now + 3_600_000, scopes: ["https://www.googleapis.com/auth/drive.appdata"] };
+  const token = { accessToken: "dry-run", expiresAtMs: clock.now + 3_600_000, scopes: [SCOPE.driveAppData] };
   const db = await openDatabase(new PgliteClient(await PGlite.create()));
   const store = new DriveBackupStore({ transport: memoryDrive(), getToken: () => ({ ...token, expiresAtMs: clock.now + 3_600_000 }) as never, nowMs: () => clock.now });
   const fake = new FakeGmail({ address: DRY_FOUNDER, nowMs: () => clock.now });

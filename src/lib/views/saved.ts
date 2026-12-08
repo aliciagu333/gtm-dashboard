@@ -7,7 +7,7 @@ import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
 
 export const VIEW_LIMIT = 50;
-export const VIEW_KINDS = ["research", "drafts"] as const;
+export const VIEW_KINDS = ["research", "sequences"] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
 /** Filter keys each list understands today. */
