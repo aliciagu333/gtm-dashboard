@@ -256,7 +256,7 @@
       "id": "BP-08",
       "title": "Daily review queue (deck, verdicts, edit, time-budget sizing, stage variants)",
       "prompt": "prompts/BP-08-review-queue.md",
-      "status": "passing",
+      "status": "todo",
       "depends_on": [
         "BP-07"
       ],
