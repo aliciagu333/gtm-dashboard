@@ -6,6 +6,8 @@
  * BP-08 and BP-25 build their screens on the same handlers.
  */
 import type { PgClient } from "../db/client";
+import type { Db } from "../db/open";
+import { runAction, type ActionContext, type ActionResult } from "../db/action";
 
 export const SKIP_REASONS = ["wrong_fit", "bad_timing", "already_talking", "other"] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
@@ -55,4 +57,26 @@ export async function skipAccountTx(tx: PgClient, a: { ws: string; id: string; r
   if (!(TRIAGE_STATUSES as readonly string[]).includes(row.status)) return refuse(row.status);
   await tx.query("update accounts set status = 'parked', disqualifier = $3 where workspace_id = $1 and id = $2", [a.ws, a.id, `skipped: ${a.reason}`]);
   return { ok: true };
+}
+
+/** Single-item Later through the action wrapper (the bulk path calls laterAccountTx inside its own runAction). */
+export function laterAccount(db: Db, ctx: ActionContext, a: { id: string; nowMs: number; untilMs?: number; idempotencyId: string }): Promise<ActionResult<TriageOutcome>> {
+  return runAction(db, ctx, {
+    name: "account.later",
+    idempotencyId: a.idempotencyId,
+    input: { id: a.id, until: a.untilMs ?? null },
+    subject: a.id,
+    run: (tx) => laterAccountTx(tx, { ws: ctx.ws, id: a.id, nowMs: a.nowMs, untilMs: a.untilMs }),
+  });
+}
+
+/** Single-item Skip through the action wrapper. */
+export function skipAccount(db: Db, ctx: ActionContext, a: { id: string; reason: SkipReason; idempotencyId: string }): Promise<ActionResult<TriageOutcome>> {
+  return runAction(db, ctx, {
+    name: "account.skip",
+    idempotencyId: a.idempotencyId,
+    input: { id: a.id, reason: a.reason },
+    subject: a.id,
+    run: (tx) => skipAccountTx(tx, { ws: ctx.ws, id: a.id, reason: a.reason }),
+  });
 }
