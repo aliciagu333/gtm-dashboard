@@ -73,8 +73,8 @@ export interface E2EConfig {
   findMore?: "one" | "none";
   /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
   drafts?: "unverified";
-  /** BP-09: ready sequences awaiting the Owner (src/lib/app/approval-e2e.ts); unusual = CEO first touch. */
-  seedDeck?: { drafts?: number; unusual?: number; replies?: number; briefs?: number; linkedin?: number; stage?: string; regulated?: boolean };
+  /** BP-08: N accounts waiting for the Owner, each with a ready one-email sequence (src/lib/app/deck-e2e.ts); BP-09: the first `unusual` get a CEO first touch. */
+  seedDeck?: { drafts?: number; unusual?: number };
   /** BP-09: accounts that pass the Approve-all bar; complianceUnknown more held back when regulated. */
   seedBulk?: { eligible?: number; complianceUnknown?: number; regulated?: boolean };
   /** BP-09: approved accounts, then the "Keep or redraft for {stage}?" question for each. */

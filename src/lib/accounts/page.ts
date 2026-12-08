@@ -10,6 +10,7 @@
 import type { PgClient } from "../db/client";
 import { accountCards, type EvidenceCardView } from "../evidence/cards";
 import { evidenceStrength, type EvidenceStrength, type StrengthWord } from "../evidence/strength";
+import { isolate } from "../ui/names";
 
 type Reader = Pick<PgClient, "query">;
 
@@ -83,10 +84,6 @@ export function cleanName(raw: string | null | undefined): string {
   return (raw ?? "").normalize("NFC").replace(INVISIBLE, "").replace(/\s+/g, " ").trim();
 }
 
-/** First-strong isolate around one name (U+2068 … U+2069). */
-export function isolate(text: string): string {
-  return `⁨${text}⁩`;
-}
 
 const gapFor = (what: string): string => `We couldn't confirm ${what}`;
 

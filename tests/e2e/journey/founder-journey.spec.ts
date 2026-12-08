@@ -37,6 +37,9 @@ const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane 
 
 test.describe("founder journey", () => {
   test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
+    // D387: five page loads, each reopening the browser database, now take 26-32 s in Firefox
+    // (18 s before BP-06's migration); WebKit already has 90 s (D358). Same steps, same checks.
+    test.setTimeout(90_000);
     // 1 + 2: sign in with the fakes and land on Today.
     const clean = await gotoApp(page, "/", { ...founder, gmail: "success" });
     await expect(page.locator("h1")).toHaveText(/Today/);
@@ -188,6 +191,23 @@ test.describe("founder journey", () => {
       [acct.id],
     );
     expect(steps[0].n).toBeGreaterThanOrEqual(3);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("reviews the deck on Today: the AI note shows, a skip with a reason is saved, nothing sends (BP-08)", async ({ page }) => {
+    // 9: three accounts wait for the Owner (e2e seed); the founder skips one by key with a reason.
+    const cfg = { ...founder, setup: "complete", stage: "seed", seedDeck: { drafts: 3 } } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/", cfg);
+    await waitForStorage(page);
+    const deck = page.getByRole("region", { name: /review accounts/i });
+    await expect(deck.locator("[data-item-id]")).toHaveCount(3);
+    await expect(page.getByText(/AI can be wrong on facts/)).toBeVisible();
+    await deck.focus();
+    await page.keyboard.press("s");
+    await page.getByRole("button", { name: /bad timing/i }).click();
+    await expect(deck.locator("[data-item-id]")).toHaveCount(2);
+    await expect.poll(async () => (await dbQuery<{ reason_code: string }>(page, "select reason_code from review_actions")).map((r) => r.reason_code)).toEqual(["bad_timing"]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

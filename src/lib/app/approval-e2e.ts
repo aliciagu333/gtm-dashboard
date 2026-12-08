@@ -3,7 +3,7 @@
  * (never in normal use). Accounts and people are fixture rows written with the account guard off
  * (as tests/support does, D392); every approval is made through approveSequence() with an Owner
  * click, never written directly.
- *  - seedDeck { drafts, unusual }: ready sequences awaiting the Owner (unusual = a CEO first touch)
+ *  - seedDeck { unusual }: on top of BP-08's deck seed, the first N deck accounts get a CEO first touch
  *  - seedBulk { eligible, complianceUnknown, regulated }: accounts that pass the Approve-all bar
  *  - seedApproved { accounts, stageSwitchTo }: approved accounts, then a stage switch question each
  */
@@ -107,15 +107,20 @@ async function seedFit(db: Db, ws: string, accountId: string, nowMs: number, o: 
 }
 
 export async function seedApprovalForE2E(db: Db, ws: string, cfg: E2EConfig, nowMs: number): Promise<void> {
-  if (!cfg.seedDeck && !cfg.seedBulk && !cfg.seedApproved) return;
+  // seedDeck's accounts come from BP-08's deck seed (deck-e2e.ts, run first); BP-09 only makes the
+  // first `unusual` of them a CEO first touch (an unusual item, F-S3-15). Idempotent on reload.
+  const unusual = cfg.seedDeck?.unusual ?? 0;
+  if (unusual > 0) {
+    await db.raw.query(
+      `update people set title = 'CEO' where workspace_id = $1 and account_id in
+         (select id from accounts where workspace_id = $1 and domain_norm like 'deck%' order by domain_norm limit $2)`,
+      [ws, unusual],
+    );
+  }
+  if (!cfg.seedBulk && !cfg.seedApproved) return;
   // A reload must not seed twice.
   if ((await db.raw.query("select 1 from sequences where workspace_id = $1 limit 1", [ws])).rows.length > 0) return;
   await legal(db, ws);
-  if (cfg.seedDeck) {
-    const n = cfg.seedDeck.drafts ?? 0;
-    const unusual = cfg.seedDeck.unusual ?? 0;
-    for (let i = 0; i < n; i++) await seedSequence(db, ws, i, { prefix: "deck", title: i < unusual ? "CEO" : undefined });
-  }
   if (cfg.seedBulk) {
     if (cfg.seedBulk.regulated) await db.raw.query("update workspaces set regulated = true where id = $1", [ws]);
     const eligible = cfg.seedBulk.eligible ?? 0;

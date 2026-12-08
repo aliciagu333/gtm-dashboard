@@ -24,6 +24,7 @@ describe("UI-04 the deck refreshes on the change notice", () => {
     const c = (await loadDeck(db, ws, { nowMs: T0 })).cards[0];
     await recordVerdict(db, ownerCtx(ws), { itemId: c.id, version: c.version, verdict: "skip", reason: "other" });
     await expect.poll(() => views.at(-1)).toBe(2);
+    expect(views.at(-1)).toBe(2);
     stop();
   });
 });

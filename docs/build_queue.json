@@ -387,9 +387,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "scheduler and message builder on the gate",
       "wave": "P6a",
       "beta_ready": true,
@@ -449,9 +447,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "suppression cancels to_paste steps (BP-13); nothing from BP-13b",
       "wave": "P6a",
       "beta_ready": true,
@@ -536,7 +532,6 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-06",
         "BP-17"
       ],
       "why": "deals from BP-17",
@@ -558,10 +553,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-06",
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "learning reads deal moves (BP-18) and reply intents (BP-15)",
       "wave": "P6a",
       "beta_ready": true,

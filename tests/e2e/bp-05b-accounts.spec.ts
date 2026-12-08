@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, scanAxe, type E2EConfig } from "./_support";
 import { BUDGETS } from "../../src/lib/ui/perf-budgets";
 
 // BP-05b tests-first (tests-ahead draft): the Accounts screen. Segment tabs and board, the
@@ -434,6 +434,16 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
     // @spec: prompts/BP-05b-accounts-screens.md design_checks "axe shows 0 violations"
     await open(page, at("list"));
     const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+  });
+
+  test("the Accounts screen has no axe violations (estimate open)", async ({ page, browserName }) => {
+    // @spec: prompts/BP-05b-accounts-screens.md design_checks "axe shows 0 violations"
+    await open(page, at("list"));
+    await page.getByRole("button", { name: /research more accounts/i }).click();
+    await page.getByLabel(/how many accounts/i).fill("5");
+    await expect(page.getByText(/estimated cost/i)).toBeVisible();
+    const results = await scanAxe(page, browserName); // D664: Firefox scans a static copy
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 

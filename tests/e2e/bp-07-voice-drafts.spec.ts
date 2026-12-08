@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, waitForStorage, dbQuery } from "./_support";
+import { gotoApp, waitForStorage, dbQuery, STORAGE_OPEN_TIMEOUT_MS } from "./_support";
 
 // BP-07, lean mode (D197, D200): the Tier 1 control DRAFT.ack ("Keep as is" on an Unverified
 // chip; audit row) keeps its own e2e asserting the screen and the database (BR-2). The Tier 2
@@ -27,6 +27,9 @@ async function openDrafts(page: Page) {
   await page.goto(`/accounts/view?id=${acct.id}`);
   await waitForStorage(page);
   await expect(page.getByRole("heading", { name: /draft sequence/i })).toBeVisible();
+  // D394: WebKit reads the account's drafts in 6-20 s on a loaded runner (D358); wait for the
+  // read to finish on the same budget as the database open, then assert as before.
+  await expect(page.getByText("Loading drafts…")).toHaveCount(0, { timeout: STORAGE_OPEN_TIMEOUT_MS });
   return clean;
 }
 
@@ -36,7 +39,7 @@ test.describe("Draft sequence on the account page (BP-07)", () => {
     await expect(page.getByText("Unverified").first()).toBeVisible();
     const ack = page.locator("[data-contract='DRAFT.ack']").first();
     await ack.click(); // @ctl:DRAFT.ack
-    await expect(page.getByText(/Kept unverified by/).first()).toBeVisible();
+    await expect(page.getByText(/Kept unverified by/).first()).toBeVisible({ timeout: STORAGE_OPEN_TIMEOUT_MS }); // D394
     const audit = await dbQuery(page, "select 1 from audit_log where action = 'draft.unverified_ack'");
     expect(audit.length).toBe(1);
     const mb = await dbQuery<{ n: number }>(page, "select count(*)::int as n from message_bodies where unverified_ack_by is not null");

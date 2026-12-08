@@ -78,6 +78,7 @@ const KeysPanel = dynamic(() => import("./settings/KeysPanel").then((m) => m.Key
 const StageQuestions = dynamic(() => import("./approval/StageQuestions").then((m) => m.StageQuestions), { ssr: false });
 const NotificationsList = dynamic(() => import("./approval/NotificationsList").then((m) => m.NotificationsList), { ssr: false });
 const BulkApprove = dynamic(() => import("./approval/BulkApprove").then((m) => m.BulkApprove), { ssr: false });
+const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
 const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
@@ -268,8 +269,25 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
         if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);
         // BP-07: Acme's draft sequence (e2e only; the real store).
         if (cfg?.account && cfg.drafts) await (await import("@/lib/app/drafts-e2e")).seedDraftsForE2E(db, wsSetup, cfg);
+        if (cfg?.seedDeck) await (await import("@/lib/app/deck-e2e")).seedDeckForE2E(db, wsSetup, cfg.seedDeck);
+        if (cfg?.seedQuestion && page === "home") {
+          const { openQuestion } = await import("@/lib/jobs/questions");
+          const open = await db.query("select 1 from agent_questions where status = 'open' limit 1");
+          if (open.rows.length === 0) {
+            await openQuestion(db, {
+              ws: wsSetup,
+              question: "Is operations the right team at Deck Co?",
+              options: [
+                { id: "yes", label: "Yes" },
+                { id: "finance", label: "No, finance" },
+              ],
+              safeDefault: "skip_contact",
+              expiresAtMs: nowMs() + 86_400_000,
+            });
+          }
+        }
         // BP-09: approval fixtures (e2e only; approvals only through approveSequence).
-        if (cfg?.seedDeck || cfg?.seedBulk || cfg?.seedApproved) await (await import("@/lib/app/approval-e2e")).seedApprovalForE2E(db, wsSetup, cfg, nowMs());
+        if (cfg?.seedDeck?.unusual || cfg?.seedBulk || cfg?.seedApproved) await (await import("@/lib/app/approval-e2e")).seedApprovalForE2E(db, wsSetup, cfg, nowMs());
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -876,19 +894,6 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
     return <MoveScreen permanent={permanentOrigin} />;
   }
 
-  // BP-06: the account page (/accounts/view?id=…).
-  if (page === "account") {
-    return (
-      <main>
-        <AccountScreen ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
-        <DraftPanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
-        <p>
-          <a href="/">Back to the app</a>
-        </p>
-      </main>
-    );
-  }
-
   if (page === "setup") {
     return (
       <main>
@@ -1011,8 +1016,15 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
               )
             ) : (
               <>
-                <h1 className="wrap">{accountName ? <NameText text={accountName} /> : ready ? "Account not found" : "Account"}</h1>
-                <p className="wrap">The full account page, with its people and evidence, arrives in a later update.</p>
+                {/* BP-06: the account page itself; the name the list remembered shows until storage opens. */}
+                {ready ? (
+                  <>
+                    <AccountScreen ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
+                    <DraftPanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} accountId={accountId} />
+                  </>
+                ) : (
+                  <h1 className="wrap">{accountName ? <NameText text={accountName} /> : "Account"}</h1>
+                )}
                 <p>
                   <a href="/accounts">Back to Accounts</a>
                 </p>
@@ -1206,6 +1218,7 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />
           ) : null}
+          {dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
           {dbRef.current && wsIdRef.current ? (
             <ReviewDeck
               db={dbRef.current}

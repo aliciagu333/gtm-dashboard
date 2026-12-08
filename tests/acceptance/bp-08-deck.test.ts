@@ -21,7 +21,7 @@ afterEach(async () => {
 });
 
 describe("BP-08 verdicts on the deck (F-S3-07)", () => {
-  // @spec: prompts/BP-08-review-queue.md "| DECK.skip | \"Skip\" (S) → reason (wrong fit, bad timing, already talking, other) | Owner |"
+  // @spec: prompts/BP-08-review-queue.md "S skip (reason: wrong fit, bad timing, already talking, other)"
   it("DECK.skip needs a reason, writes review_actions and a learning event, and nothing sends", async () => {
     db = await openMemoryDb();
     const { ws, ids } = await seedDeck(db, 3);
@@ -41,7 +41,7 @@ describe("BP-08 verdicts on the deck (F-S3-07)", () => {
     expect((await loadDeck(db, ws, { nowMs: T0 })).cards).toHaveLength(ids.length - 1);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "| DECK.later | \"Later\" (L) | Owner | Card focused | Presses it | Next card; peek shows it later | Position saved |"
+  // @spec: prompts/BP-08-review-queue.md "DECK.later"
   it("DECK.later moves the card to the end and saves its position; the peek shows it", async () => {
     db = await openMemoryDb();
     const { ws } = await seedDeck(db, 3);
@@ -53,7 +53,7 @@ describe("BP-08 verdicts on the deck (F-S3-07)", () => {
     expect(after.peek.map((p) => p.id)).toContain(before.cards[0].id);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Given the same card open in two tabs When reviewed in one Then the other shows \"Already reviewed\" and acts on nothing"
+  // @spec: prompts/BP-08-review-queue.md "the same card open in two tabs shows \"Already reviewed\" in the second and acts on nothing (UI-52)"
   it("a second verdict on the same card is 'already_reviewed' and adds no row (UI-07, UI-52)", async () => {
     db = await openMemoryDb();
     const { ws } = await seedDeck(db, 2);
@@ -65,7 +65,7 @@ describe("BP-08 verdicts on the deck (F-S3-07)", () => {
     expect((await db.query("select * from review_actions")).rows).toHaveLength(1);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "always act on the focused card"
+  // @spec: prompts/BP-08-review-queue.md "the handler acts on the focused card, not a stale index (UI-42)"
   it("a stale card version is refused (UI-42: the worker checks the version)", async () => {
     db = await openMemoryDb();
     const { ws } = await seedDeck(db, 1);
@@ -74,7 +74,7 @@ describe("BP-08 verdicts on the deck (F-S3-07)", () => {
     expect(r.ok).toBe(false);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "every control here is the Owner's"
+  // @spec: prompts/BP-08-review-queue.md "No action in the queue sends anything."
   it("only the Owner gives verdicts (v1, D118)", async () => {
     db = await openMemoryDb();
     const { ws } = await seedDeck(db, 1);
@@ -85,7 +85,7 @@ describe("BP-08 verdicts on the deck (F-S3-07)", () => {
 });
 
 describe("BP-08 change notice (UI-04, D400)", () => {
-  // @spec: prompts/BP-08-review-queue.md "Given 3 cards When card 1 gets a verdict Then the deck shows 2 cards with no reload, in this tab and in a second tab"
+  // @spec: prompts/BP-08-review-queue.md "3 cards, card 1 gets a verdict: deck shows 2 with no reload, in this tab and a second tab (UI-04)"
   it("every committed action-wrapper write publishes one notice (table + ids, no bodies) on db:changed", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -112,7 +112,7 @@ describe("BP-08 change notice (UI-04, D400)", () => {
     expect(got).toHaveLength(1); // nothing committed, nothing published
   });
 
-  // @spec: prompts/BP-08-review-queue.md "the deck and lists re-read the local database on it"
+  // @spec: prompts/BP-08-review-queue.md "deck and lists re-read on it"
   it("subscribers re-read on a notice (the deck in another tab drops the reviewed card)", async () => {
     const { FakeChannel } = channelHub();
     const seen: string[][] = [];
@@ -124,7 +124,7 @@ describe("BP-08 change notice (UI-04, D400)", () => {
 });
 
 describe("BP-08 contract rows' data effects (BR-2)", () => {
-  // @spec: prompts/BP-08-review-queue.md "| TODAY.ask.answer | Agent-ask buttons | Owner | Question shown | Taps an answer | Card closes; status line | Answer saved; agent continues; audit row |"
+  // @spec: prompts/BP-08-review-queue.md "TODAY.ask.answer (expired → safe default, never send)"
   it("TODAY.ask.answer saves the answer; an expired ask takes its safe default, never send", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -137,7 +137,7 @@ describe("BP-08 contract rows' data effects (BR-2)", () => {
     await expect(openQuestion(db, { ws, question: "x", options: [], safeDefault: "send", expiresAtMs: T0 })).rejects.toThrow();
   });
 
-  // @spec: prompts/BP-08-review-queue.md "| DECK.edit | \"Edit\" (E) | Owner | Card focused | Presses E or the button | Body editable in place | New body version on save; any approval voided |"
+  // @spec: prompts/BP-08-review-queue.md "DECK.edit (voids any approval)"
   it("DECK.edit saves a new body version", async () => {
     db = await openMemoryDb();
     const { ws, ids } = await seedDeck(db, 1);
@@ -148,7 +148,7 @@ describe("BP-08 contract rows' data effects (BR-2)", () => {
     expect(after).toBe(before + 1);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Given a regenerated draft Then it returns to \"Needs review\""
+  // @spec: prompts/BP-08-review-queue.md "regenerated draft returns to \"Needs review\""
   it("DECK.regenerate returns the item to 'Needs review'; over the cost cap it is refused with the reason", async () => {
     db = await openMemoryDb();
     const { ws, ids } = await seedDeck(db, 1);
@@ -162,7 +162,7 @@ describe("BP-08 contract rows' data effects (BR-2)", () => {
     if (!capped.ok) expect(capped.message).toMatch(/cap/i);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "| SETTINGS.keys | Shortcut settings: on/off and remap | Owner | Settings → Keyboard | Changes a key or turns them off | Saved; Help lists the keys | user_settings key remaps | Conflict: \"Already used for …\" |"
+  // @spec: prompts/BP-08-review-queue.md "SETTINGS.keys is already Tier 2 (conflict: \"Already used for …\")"
   it("SETTINGS.keys stores on/off and remaps in user_settings; a clash is refused", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -177,7 +177,7 @@ describe("BP-08 contract rows' data effects (BR-2)", () => {
     expect(stored.rows.length).toBeGreaterThan(0);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "| QUEUE.nudge.ok | Edit-rate nudge \"Got it\" | Owner | Nudge shown | Presses it | Nudge closes for 2 weeks | Seen flag |"
+  // @spec: prompts/BP-08-review-queue.md "QUEUE.nudge.ok"
   it("QUEUE.nudge.ok stores a seen flag for 2 weeks", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);
@@ -187,7 +187,7 @@ describe("BP-08 contract rows' data effects (BR-2)", () => {
 });
 
 describe("BP-08 queue sources (D400)", () => {
-  // @spec: prompts/BP-08-review-queue.md "The cap is read through one function, `sendCapLeftToday()`"
+  // @spec: prompts/BP-08-review-queue.md "capped by `sendCapLeftToday()`"
   it("sendCapLeftToday is the ramp start (10) minus today's sends until BP-12a", async () => {
     db = await openMemoryDb();
     const ws = await wsOf(db);

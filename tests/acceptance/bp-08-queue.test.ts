@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 const T0 = Date.parse("2026-12-10T17:00:00Z");
 
 describe("BP-08 the deck is one mixed list (F-S3-06)", () => {
-  // @spec: prompts/BP-08-review-queue.md "Given a mixed queue Then drafts, replies, briefs and LinkedIn items appear in one list sorted by recommendation"
+  // @spec: prompts/BP-08-review-queue.md "Mixed queue sorted by recommendation with the touch/reply/edit strip."
   it("drafts, replies, briefs and LinkedIn items sit in one list, sorted by recommendation", () => {
     const q = buildQueue(items({ draft: 3, reply: 2, brief: 1, linkedin: 2 }), { minutesPerDay: 60, sendCapLeft: 30 });
     expect(new Set(q.items.map((i) => i.kind))).toEqual(new Set(["draft", "reply", "brief", "linkedin"]));
@@ -23,7 +23,7 @@ describe("BP-08 the deck is one mixed list (F-S3-06)", () => {
 });
 
 describe("BP-08 queue sizing (F-S3-10, F-S1-10)", () => {
-  // @spec: prompts/BP-08-review-queue.md "Given a cap of 10 sends left and a 10-minute budget When the queue is built Then it never holds more than fits both"
+  // @spec: prompts/BP-08-review-queue.md "Cap of 10 sends left and a 10-minute budget: the queue never holds more than fits both."
   it("never holds more than the time budget or today's send cap allows", () => {
     expect(ITEM_SECONDS).toMatchObject({ draft: 20, reply: 60, brief: 120 });
     const all = items({ draft: 40, reply: 5, brief: 3 });
@@ -37,7 +37,7 @@ describe("BP-08 queue sizing (F-S3-10, F-S1-10)", () => {
     expect(buildQueue(items({ draft: 5 }), { minutesPerDay: 10, sendCapLeft: 0 }).items).toEqual([]);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "generation throttled to what fits"
+  // @spec: prompts/BP-08-review-queue.md "against the founder's minutes"
   it("says how many drafts to generate next: only what fits", () => {
     const q = buildQueue(items({ draft: 2 }), { minutesPerDay: 10, sendCapLeft: 10 });
     expect(q.generateMore).toBe(8); // 10 minutes fits 30 drafts, the cap leaves 10, 2 are ready
@@ -45,12 +45,12 @@ describe("BP-08 queue sizing (F-S3-10, F-S1-10)", () => {
 });
 
 describe("BP-08 progress and nudge", () => {
-  // @spec: prompts/BP-08-review-queue.md "Given 20 items When 12 verdicts are given Then the bar reads \"12 of 20 reviewed\""
+  // @spec: prompts/BP-08-review-queue.md "12 verdicts of 20 → \"12 of 20 reviewed\""
   it("reads '12 of 20 reviewed'", () => {
     expect(progressLine(12, 20)).toBe("12 of 20 reviewed");
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Given accept-as-is rising and edits falling over 2+ weeks of review_actions Then the nudge fires"
+  // @spec: prompts/BP-08-review-queue.md "Accept-as-is rising and edits falling over 2+ weeks fires the nudge"
   it("fires when accept-as-is rises and edits fall over 2+ weeks, not on one noisy week", () => {
     const rows = (week: number, approve: number, edit: number) => [
       ...Array.from({ length: approve }, (_, i) => ({ action: "approve" as const, edited: false, at: T0 - (3 - week) * 7 * DAY + i })),
@@ -63,14 +63,14 @@ describe("BP-08 progress and nudge", () => {
     expect(editRateNudge(rising, { nowMs: T0, seenUntilMs: T0 + 14 * DAY }).show).toBe(false);
   });
 
-  // @spec: prompts/BP-08-review-queue.md "Given the queue Then the \"AI can be wrong on facts\" note is visible"
+  // @spec: prompts/BP-08-review-queue.md "the \"AI can be wrong on facts\" note is visible"
   it("the queue carries the 'AI can be wrong on facts' note", () => {
     expect(QUEUE_NOTE).toMatch(/AI can be wrong on facts/);
   });
 });
 
 describe("BP-08 stage variants (F-S3-19)", () => {
-  // @spec: prompts/BP-08-review-queue.md "Given pre-seed, seed and Series A+ fixtures Then each card renders its stage variant, and a regulated workspace shows \"Compliance not verified\""
+  // @spec: prompts/BP-08-review-queue.md "Pre-seed, seed and Series A+ fixtures render their variants; regulated shows \"Compliance not verified\"."
   it("each stage gets its variant; regulated shows 'Compliance not verified'", () => {
     const pre = cardVariant({ stage: "pre_seed", regulated: false, requiredMet: 3, requiredTotal: 3, contacts: 1 });
     expect(pre.chips).toContain("Required 3 of 3");

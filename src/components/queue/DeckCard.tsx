@@ -5,6 +5,7 @@
  * action; buttons render disabled until the app has hydrated (UI-35). Approve (BP-09) is enabled
  * only when the shared policy allows it (UI-49): an unusual item waits until its evidence is opened.
  */
+import type { ReactNode } from "react";
 import { Button } from "@/components/ds/Button";
 import { SKIP_REASONS, SKIP_REASON_LABELS, type SkipReason } from "@/lib/queue/deck";
 import { ALREADY_REVIEWED } from "@/lib/queue/copy";
@@ -42,6 +43,8 @@ export function DeckCard({
   approval,
   onApprove,
   onOpenEvidence,
+  onSequence,
+  children,
 }: {
   card: DeckCardData;
   focused?: boolean;
@@ -56,6 +59,8 @@ export function DeckCard({
   approval?: DeckApproval;
   onApprove?: () => void;
   onOpenEvidence?: () => void;
+  onSequence?: () => void;
+  children?: ReactNode;
 }) {
   const off = busy || reviewed;
   const reasonId = `approve-why-${card.id}`;
@@ -121,8 +126,12 @@ export function DeckCard({
           <Button contract="DECK.later" pendingUntilHydrated disabled={off} onClick={onLater}>
             Later (L)
           </Button>
+          <Button contract="DECK.sequence" pendingUntilHydrated disabled={busy} onClick={onSequence}>
+            Show sequence
+          </Button>
         </div>
       )}
+      {children}
     </article>
   );
 }
