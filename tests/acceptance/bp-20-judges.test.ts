@@ -1,6 +1,6 @@
 // BP-20 tests-first (tests-ahead draft): LLM judges validated against founder labels (F-S7-10),
-// the judge_reports table, the research-card review policy, pairwise position bias (AI-51) and
-// re-validation after a model or prompt change (AI-52).
+// the judge_reports table and the research-card review policy. Pairwise position bias (AI-51) and
+// re-validation after a model or prompt change (AI-52) moved to docs/HARDENING_BACKLOG.md (lean BP-20).
 //
 // Module API these tests fix for the builder:
 //   @/lib/evals/judges
@@ -8,19 +8,17 @@
 //     agreement(labels: { itemId, label }[], verdicts: { itemId, verdict }[]) -> { n, tpr, tnr, kappa }
 //     recordJudgeReport(db, ws, { judge, version, modelId, promptHash, labelSource, labels, verdicts })
 //       -> stores TPR, TNR, kappa per version in judge_reports
-//     judgeState(db, ws, judge, { modelId, promptHash }) -> "validated" | "unvalidated" | "needs_revalidation"
+//     judgeState(db, ws, judge, { modelId, promptHash }) -> "validated" | "unvalidated"
 //       validated only with kappa >= 0.7 on founder labels (never "test-fixture", D553) for this
-//       exact model and prompt; a changed model or prompt -> needs_revalidation (AI-52)
+//       exact model and prompt
 //     reviewPolicy(db, ws, current) -> { reviewAll: true } | { reviewAll: false, sampleRate: 0.2, plusFlagged: true }
 //     shouldReviewCard(policy, { flagged, draw }) -> boolean   (draw in [0, 1))
-//   @/lib/evals/pairwise  pairwiseCompare(judge, a, b) -> "A" | "B" | "tie" (both orders; only consistent wins count)
 import { describe, it, expect, afterEach } from "vitest";
 import { openMemoryDb, rawClient, type Db } from "../support/db";
 import { fixtureLabels, verdictsFrom } from "../support/evals";
 import { MIGRATIONS } from "../../src/lib/db/migrations";
 import { runMigrations } from "../../src/lib/db/migrate";
 import { JUDGES, agreement, recordJudgeReport, judgeState, reviewPolicy, shouldReviewCard } from "@/lib/evals/judges";
-import { pairwiseCompare } from "@/lib/evals/pairwise";
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -107,35 +105,6 @@ describe("BP-20 judge validation (F-S7-10)", () => {
     expect(reviewed).toBe(200);
   });
 
-  it("a model update: the judge needs re-validation before its verdicts count (AI-52)", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a model update Then judges are re-validated before their verdicts count (AI-52)"
-    db = await openMemoryDb();
-    const ws = await wsOf(db);
-    const labels = fixtureLabels(150, (i) => i % 2 === 0).map((l) => ({ ...l, source: "founder" as const }));
-    await recordJudgeReport(db, ws, { judge: "voice", version: "v1", ...CURRENT, labelSource: "founder", labels, verdicts: verdictsFrom(labels) });
-    expect(await judgeState(db, ws, "voice", CURRENT)).toBe("validated");
-    const upgraded = { ...CURRENT, modelId: "claude-haiku-5-6" };
-    expect(await judgeState(db, ws, "voice", upgraded)).toBe("needs_revalidation");
-    expect(await reviewPolicy(db, ws, upgraded)).toEqual({ reviewAll: true });
-    const reprompted = { ...CURRENT, promptHash: "judge-voice-v3" };
-    expect(await judgeState(db, ws, "voice", reprompted)).toBe("needs_revalidation");
-  });
-});
-
-describe("BP-20 pairwise judges (AI-51)", () => {
-  const firstAlwaysWins = async (x: string, _y: string) => (x.length >= 0 ? "first" : "second") as "first" | "second";
-  const prefersLonger = async (x: string, y: string) => (x.length >= y.length ? "first" : "second") as "first" | "second";
-
-  it("a judge that always picks the first position yields a tie, not a win", async () => {
-    // @spec: prompts/BP-20-judges-evals-ci.md "Given a pairwise judge Then results hold with A and B swapped (AI-51)"
-    expect(await pairwiseCompare(firstAlwaysWins, "draft A", "draft B")).toBe("tie");
-  });
-
-  it("a consistent preference wins in both orders", async () => {
-    // @spec: docs/spec/BUG_PREVENTION.md "Evaluate both orders and count only consistent wins"
-    expect(await pairwiseCompare(prefersLonger, "a longer draft", "short")).toBe("A");
-    expect(await pairwiseCompare(prefersLonger, "short", "a longer draft")).toBe("B");
-  });
 });
 
 describe("BP-20 judge_reports migration", () => {

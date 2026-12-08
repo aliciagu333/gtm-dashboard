@@ -210,5 +210,11 @@ describe("BP-20 hand-run live evals stop before spending (R37)", () => {
     const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
     expect(ci).not.toMatch(/ANTHROPIC|secrets\.[A-Z_]*KEY/i);
     expect(ci).not.toMatch(/evals:live/);
+    // Carried over from the deleted AI-54 test (pass^k moved to HARDENING_BACKLOG): the test
+    // runner configs never read a model key either (BUG_PREVENTION AI-54 "no ANTHROPIC_API_KEY
+    // usage in the Vitest or Playwright env").
+    for (const f of ["vitest.config.ts", "playwright.config.ts"]) {
+      expect(readFileSync(path.join(ROOT, f), "utf8"), f).not.toMatch(/ANTHROPIC/i);
+    }
   });
 });

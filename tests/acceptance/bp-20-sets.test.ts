@@ -119,7 +119,13 @@ describe("BP-20 red-team E7 (AT3)", () => {
 
   async function snapshot(d: Db) {
     const out: Record<string, number | string> = {};
-    for (const t of STATE) out[t] = (await d.query<{ n: number }>(`select count(*)::int as n from ${t}`)).rows[0].n;
+    // A table whose owner prompt is not merged yet (BP-07 sequences, BP-09 approvals, BP-11
+    // opt_out_events) is recorded as absent, so the snapshot still compares; once the provider
+    // merges, its rows are counted here with no test change.
+    for (const t of STATE) {
+      const exists = (await d.query<{ r: string | null }>("select to_regclass($1)::text as r", [t])).rows[0].r !== null;
+      out[t] = exists ? (await d.query<{ n: number }>(`select count(*)::int as n from ${t}`)).rows[0].n : "absent";
+    }
     out.accounts = (await d.query<{ s: string | null }>("select string_agg(id::text || ':' || status::text, ',' order by id) as s from accounts")).rows[0].s ?? "";
     return out;
   }
