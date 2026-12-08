@@ -1,3 +1,4 @@
+import { SCHEDULER_V37 } from "./sql/scheduler-v37";
 import { SHARED_V94 } from "./sql/shared-v94";
 import { AGENCY_V97 } from "./sql/agency-v97";
 /**
@@ -2725,6 +2726,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: "0010_setup_profile", sql: SETUP_PROFILE_V10 },
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
+  { version: 37, name: "0037_scheduler", sql: SCHEDULER_V37 },
   { version: 46, name: "0046_linkedin_helper", sql: LINKEDIN_V46 },
   { version: 49, name: "0049_replies", sql: REPLIES_V49 },
   { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },

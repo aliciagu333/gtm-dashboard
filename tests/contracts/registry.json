@@ -1708,6 +1708,62 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "SEND.pause.workspace",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.resume.workspace",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.pause.mailbox",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.pause.crossdevice",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.undo",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "SEND.next.view",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "KILL.operator",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
     }
   ]
 }

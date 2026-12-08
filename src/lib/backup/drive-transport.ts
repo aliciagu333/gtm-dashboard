@@ -37,7 +37,8 @@ export function googleDriveTransport(getToken: () => GoogleToken | null): DriveT
       return r.ok ? { data: new Uint8Array(await r.arrayBuffer()) } : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.list") {
-      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&pageSize=1000&fields=files(id,name,appProperties)`, { headers: auth });
+      const q = typeof req.q === "string" ? `&q=${encodeURIComponent(req.q)}` : "";
+      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&pageSize=1000&fields=files(id,name,appProperties)${q}`, { headers: auth });
       return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.delete") {

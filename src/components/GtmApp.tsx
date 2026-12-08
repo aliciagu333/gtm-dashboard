@@ -17,6 +17,7 @@ import { requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
+import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
@@ -35,7 +36,6 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore, KvBackend } from "@/lib/ai/keystore";
-import type { DriveTransport } from "@/lib/backup/drive";
 import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
@@ -96,6 +96,8 @@ const NorthStarSettings = dynamic(() => import("./learning/NorthStarSettings").t
 const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.ReportProblem), { ssr: false });
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
+// BP-12b send controls load on demand (UI-92).
+const SendControls = dynamic(() => import("./send/SendControls").then((m) => m.SendControls), { ssr: false });
 const AccountScreen = dynamic(() => import("./accounts/AccountScreen").then((m) => m.AccountScreen), { ssr: false });
 const DraftPanel = dynamic(() => import("./drafts/DraftPanel").then((m) => m.DraftPanel), { ssr: false });
 const VoicePanel = dynamic(() => import("./voice/VoicePanel").then((m) => m.VoicePanel), { ssr: false });
@@ -2155,6 +2157,17 @@ export function GtmApp({
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
+          ) : null}
+          {today ? (
+            <SendControls
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current ?? ""}
+              nowMs={nowMs}
+              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
+              deviceId={DEVICE_ID}
+              getDrive={() => driveRef.current}
+              getSession={() => (email ? { signedIn: true, email } : null)}
+            />
           ) : null}
           {sending?.unconfirmed.map((u) => (
             <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
