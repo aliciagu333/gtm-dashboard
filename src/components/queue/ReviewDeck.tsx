@@ -16,6 +16,7 @@ import { createShortcutHandler, DEFAULT_KEYS, type DeckAction } from "@/lib/queu
 import { progressLine } from "@/lib/queue/progress";
 import { QUEUE_NOTE, DECK_EMPTY, DECK_DONE } from "@/lib/queue/copy";
 import { DeckCard } from "./DeckCard";
+import { DeckSequence } from "./DeckSequence";
 import { Button } from "@/components/ds/Button";
 
 export interface ReviewDeckProps {
@@ -43,6 +44,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
   const [focusId, setFocusId] = useState<string | null>(cardFromUrl());
   const [asking, setAsking] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [keys, setKeys] = useState<KeySettings>({ enabled: true, keys: DEFAULT_KEYS });
   const [startTotal, setStartTotal] = useState<number | null>(null);
@@ -144,6 +146,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
       }
       if (a === "edit") {
         setEditing(card.id);
+        setOpened(card.id);
         return;
       }
       // approve is BP-09's: the key does nothing until then.
@@ -194,13 +197,23 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
             askingReason={asking === c.id}
             onSkip={() => setAsking(c.id)}
             onLater={() => void verdict(c, "later")}
-            onEdit={() => setEditing(c.id)}
+            onEdit={() => {
+              setEditing(c.id);
+              setOpened(c.id);
+            }}
+            onSequence={() => setOpened((o) => (o === c.id ? null : c.id))}
             onReason={(r) => void verdict(c, "skip", r)}
             onCancelReason={() => setAsking(null)}
-          />
+          >
+            {opened === c.id && c.accountId ? <DeckSequence db={db} ctx={ctx} accountId={c.accountId} editing={editing === c.id} /> : null}
+          </DeckCard>
         ))}
       </div>
-      {editing ? <Button contract="DECK.edit.done" onClick={() => setEditing(null)}>Done editing</Button> : null}
+      {editing ? (
+        <Button contract="DECK.edit.done" onClick={() => setEditing(null)}>
+          Done editing
+        </Button>
+      ) : null}
     </section>
   );
 }

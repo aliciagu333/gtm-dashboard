@@ -73,6 +73,8 @@ export interface E2EConfig {
   findMore?: "one" | "none";
   /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
   drafts?: "unverified";
+  /** BP-08: N accounts waiting for the Owner, each with a ready one-email sequence (src/lib/app/deck-e2e.ts). */
+  seedDeck?: { drafts?: number };
 }
 
 export function readE2EConfig(appEnv: string | undefined): E2EConfig | null {

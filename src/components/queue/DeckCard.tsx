@@ -4,6 +4,7 @@
  * One card of the review deck (F-S3-06). Every shortcut has a visible button doing the same
  * action; buttons render disabled until the app has hydrated (UI-35). Approve is BP-09's.
  */
+import type { ReactNode } from "react";
 import { Button } from "@/components/ds/Button";
 import { SKIP_REASONS, SKIP_REASON_LABELS, type SkipReason } from "@/lib/queue/deck";
 import { ALREADY_REVIEWED } from "@/lib/queue/copy";
@@ -29,6 +30,8 @@ export function DeckCard({
   onEdit,
   onReason,
   onCancelReason,
+  onSequence,
+  children,
 }: {
   card: DeckCardData;
   focused?: boolean;
@@ -40,6 +43,8 @@ export function DeckCard({
   onEdit?: () => void;
   onReason?: (r: SkipReason) => void;
   onCancelReason?: () => void;
+  onSequence?: () => void;
+  children?: ReactNode;
 }) {
   const off = busy || reviewed;
   return (
@@ -73,8 +78,12 @@ export function DeckCard({
           <Button contract="DECK.later" pendingUntilHydrated disabled={off} onClick={onLater}>
             Later (L)
           </Button>
+          <Button contract="DECK.sequence" pendingUntilHydrated disabled={busy} onClick={onSequence}>
+            Show sequence
+          </Button>
         </div>
       )}
+      {children}
     </article>
   );
 }
