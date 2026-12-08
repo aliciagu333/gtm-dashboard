@@ -150,7 +150,7 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
       ) : (
         <div className="send-strip">
           {paused ? <h3>Sending paused</h3> : null}
-          <p role="status" className="wrap">
+          <p role={paused ? "status" : undefined} className="wrap">
             {view.text}
           </p>
           <div className="action-row">
