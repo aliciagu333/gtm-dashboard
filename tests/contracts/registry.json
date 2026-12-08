@@ -799,6 +799,62 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "KIT.ask",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ART.open",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LOOKALIKE.send",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SLIP.edit",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "WINLOSS.answer",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SLIP.reset",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "WINLOSS.icp",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "PATTERN.ack",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }
