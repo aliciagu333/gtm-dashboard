@@ -421,7 +421,7 @@
       "id": "BP-13b",
       "title": "Data-safety drills: Safari purge, restore, backup verification, quota full, opt-outs survive restore",
       "prompt": "prompts/BP-13b-data-safety-drills.md",
-      "status": "passing",
+      "status": "todo",
       "depends_on": [
         "BP-13"
       ],
