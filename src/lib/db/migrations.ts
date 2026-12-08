@@ -1336,6 +1336,8 @@ begin
   execute src;
 end
 $patch$;
+`;
+
 // v73 (BP-25, DATA_MODEL §3b, D580-D582, D586): research extras. Follows (one per account), champion
 // moves (personal data: each cites a source; never LinkedIn, which sources already refuse), the
 // free-source rate limits as settings (the database refuses a value above the published maximum:
