@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage, scanAxe, withoutAxeFontFetch } from "../_support";
+import {
+  gotoApp,
+  dbQuery,
+  waitForStorage,
+  scanAxe,
+  withoutAxeFontFetch,
+} from "../_support";
 
 /**
  * The founder journey (two-tier testing, D197, docs/TESTING_TIERS.md).
@@ -31,17 +37,28 @@ import { gotoApp, dbQuery, waitForStorage, scanAxe, withoutAxeFontFetch } from "
  *   8. upcoming meeting: the prep kit opens with "Say this" first and sources on every fact
  *   9. after the call: paste notes, the card prefills, confirm; the outcome is saved, a follow-up
  *      draft waits for review and nothing is sent
+ * After BP-18, pipeline (Meetings → Pipeline):
+ *  10. a qualified outcome opens a deal; the founder closes it as won with a reason, and the deal and
+ *      the account move together (the proof library step joins once BP-06's proof_items is on main)
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
-const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
+const founder = {
+  autoSignedIn: true,
+  email: "founder@example.com",
+  name: "Lane Founder",
+} as const;
 
 test.describe("founder journey", () => {
-  test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
+  test("signs in, saves a key, connects Gmail, and the database records it", async ({
+    page,
+  }) => {
     // 1 + 2: sign in with the fakes and land on Today.
     const clean = await gotoApp(page, "/", { ...founder, gmail: "success" });
     await expect(page.locator("h1")).toHaveText(/Today/);
-    await expect(page.getByText("Lane", { exact: false }).first()).toBeVisible();
+    await expect(
+      page.getByText("Lane", { exact: false }).first(),
+    ).toBeVisible();
 
     // Wait for the local database to open before leaving a page: leaving while it is still
     // downloading cancels that download, which the clean-page check counts as an error.
@@ -55,11 +72,18 @@ test.describe("founder journey", () => {
     await page.getByRole("button", { name: /write it instead/i }).click();
     await page
       .getByLabel("What you sell, in about 3 sentences")
-      .fill("We sell docs search to support teams. They answer customer questions faster. We charge per seat.");
+      .fill(
+        "We sell docs search to support teams. They answer customer questions faster. We charge per seat.",
+      );
     await page.getByRole("button", { name: /^continue$/i }).click();
     await page.getByRole("button", { name: /looks right/i }).click();
-    await expect(page.getByRole("button", { name: /looks right/i })).toHaveCount(0);
-    const setup = await dbQuery<{ confirmed: string | null; ack: string | null }>(
+    await expect(
+      page.getByRole("button", { name: /looks right/i }),
+    ).toHaveCount(0);
+    const setup = await dbQuery<{
+      confirmed: string | null;
+      ack: string | null;
+    }>(
       page,
       `select w.product_profile->>'confirmed_at' as confirmed, m.data_notice_ack_at::text as ack
          from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'owner'`,
@@ -69,30 +93,51 @@ test.describe("founder journey", () => {
 
     // 2b: onboarding (BP-04b). Stage, sales cycle and pace, then Today lists what still blocks
     // sending (no key or Gmail yet).
-    await expect(page.getByRole("heading", { name: /where you are/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /where you are/i }),
+    ).toBeVisible();
     await page.getByRole("radio", { name: /1–30 paying customers/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
     await page.getByRole("radio", { name: /1–3 months/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
     // Step 4 is step 0 (BP-05a, D369): 3 best and 3 lost customers, then confirm the shared facts.
-    await expect(page.getByRole("heading", { name: /step 0: your customers/i })).toBeVisible();
-    for (const [region, prefix] of [[/best customers/i, "best"], [/lost/i, "lost"]] as const) {
+    await expect(
+      page.getByRole("heading", { name: /step 0: your customers/i }),
+    ).toBeVisible();
+    for (const [region, prefix] of [
+      [/best customers/i, "best"],
+      [/lost/i, "lost"],
+    ] as const) {
       const r = page.getByRole("region", { name: region });
       for (const i of [1, 2, 3]) {
         await r.getByLabel(/name or domain/i).fill(`${prefix}${i}.example`);
         await r.getByRole("button", { name: /^add$/i }).click();
-        await expect(r.getByRole("listitem").filter({ hasText: `${prefix}${i}.example` })).toBeVisible();
+        await expect(
+          r.getByRole("listitem").filter({ hasText: `${prefix}${i}.example` }),
+        ).toBeVisible();
       }
     }
-    await expect(page.getByRole("list", { name: /shared facts/i }).getByRole("listitem").first()).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page
+        .getByRole("list", { name: /shared facts/i })
+        .getByRole("listitem")
+        .first(),
+    ).toBeVisible({ timeout: 15_000 });
     await page.getByRole("button", { name: /looks right/i }).click();
-    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /time and pace/i }),
+    ).toBeVisible();
     await page.getByRole("radio", { name: /^20 minutes/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
     await expect(page).toHaveURL(/\/$/);
     await waitForStorage(page);
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
-    const pace = await dbQuery<{ stage: string; cycle: string; goal: number; minutes: number }>(
+    const pace = await dbQuery<{
+      stage: string;
+      cycle: string;
+      goal: number;
+      minutes: number;
+    }>(
       page,
       `select w.current_stage as stage, w.sales_cycle as cycle, w.weekly_goal as goal, m.time_budget_min as minutes
          from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'owner'`,
@@ -111,39 +156,72 @@ test.describe("founder journey", () => {
     // 4: Settings → Sending. Connect Gmail and wait for reply capture to report healthy.
     const sending = page.getByRole("region", { name: /^sending$/i });
     await sending.getByRole("button", { name: /connect gmail/i }).click();
-    await expect(page.getByText(/gmail connected: founder@example\.com/i)).toBeVisible();
-    await expect(sending.getByText(/^replies: healthy/i)).toBeVisible({ timeout: 15000 });
+    await expect(
+      page.getByText(/gmail connected: founder@example\.com/i),
+    ).toBeVisible();
+    await expect(sending.getByText(/^replies: healthy/i)).toBeVisible({
+      timeout: 15000,
+    });
 
     // 5: the journey is real only if the browser database agrees with the screen.
-    const mailboxes = await dbQuery<{ capture_status: string }>(page, "select capture_status from mailboxes");
+    const mailboxes = await dbQuery<{ capture_status: string }>(
+      page,
+      "select capture_status from mailboxes",
+    );
     expect(mailboxes).toHaveLength(1);
     expect(mailboxes[0].capture_status).toBe("healthy");
-    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    const audit = await dbQuery<{ action: string }>(
+      page,
+      "select action from audit_log order by ws, seq",
+    );
     expect(audit.map((r) => r.action)).toContain("gmail.connect");
 
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("research step 0: lists customers, confirms the shared facts, and the database records it (BP-05a)", async ({ page }) => {
+  test("research step 0: lists customers, confirms the shared facts, and the database records it (BP-05a)", async ({
+    page,
+  }) => {
     // 6: setup is done up to the sales cycle (BP-04a/04b, through the real actions), stage seed.
-    const clean = await gotoApp(page, "/setup", { ...founder, setup: "stage_done", stage: "seed" } as Parameters<typeof gotoApp>[2]);
+    const clean = await gotoApp(page, "/setup", {
+      ...founder,
+      setup: "stage_done",
+      stage: "seed",
+    } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);
-    await expect(page.getByRole("heading", { name: /step 0: your customers/i })).toBeVisible();
-    for (const [region, prefix] of [[/best customers/i, "best"], [/lost/i, "lost"]] as const) {
+    await expect(
+      page.getByRole("heading", { name: /step 0: your customers/i }),
+    ).toBeVisible();
+    for (const [region, prefix] of [
+      [/best customers/i, "best"],
+      [/lost/i, "lost"],
+    ] as const) {
       const r = page.getByRole("region", { name: region });
       for (const i of [1, 2, 3]) {
         await r.getByLabel(/name or domain/i).fill(`${prefix}${i}.example`);
         await r.getByRole("button", { name: /^add$/i }).click();
-        await expect(r.getByRole("listitem").filter({ hasText: `${prefix}${i}.example` })).toBeVisible();
+        await expect(
+          r.getByRole("listitem").filter({ hasText: `${prefix}${i}.example` }),
+        ).toBeVisible();
       }
     }
     const facts = page.getByRole("list", { name: /shared facts/i });
-    await expect(facts.getByRole("listitem").first()).toBeVisible({ timeout: 15_000 });
-    await facts.getByRole("listitem").first().getByRole("button", { name: /^edit$/i }).click();
-    await page.getByRole("textbox", { name: /edit fact/i }).fill("Our best customers run support teams of 10 to 50 people");
+    await expect(facts.getByRole("listitem").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await facts
+      .getByRole("listitem")
+      .first()
+      .getByRole("button", { name: /^edit$/i })
+      .click();
+    await page
+      .getByRole("textbox", { name: /edit fact/i })
+      .fill("Our best customers run support teams of 10 to 50 people");
     await page.getByRole("button", { name: /^save$/i }).click();
     await page.getByRole("button", { name: /looks right/i }).click();
-    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /time and pace/i }),
+    ).toBeVisible();
 
     const step0 = await dbQuery<{ done: boolean; facts: string[] }>(
       page,
@@ -151,60 +229,197 @@ test.describe("founder journey", () => {
     );
     expect(step0).toHaveLength(1);
     expect(step0[0].done).toBe(true);
-    expect(step0[0].facts).toContain("Our best customers run support teams of 10 to 50 people");
-    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
-    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]));
+    expect(step0[0].facts).toContain(
+      "Our best customers run support teams of 10 to 50 people",
+    );
+    const audit = await dbQuery<{ action: string }>(
+      page,
+      "select action from audit_log order by ws, seq",
+    );
+    expect(audit.map((r) => r.action)).toEqual(
+      expect.arrayContaining(["step0.customer.add", "step0.pattern.confirm"]),
+    );
 
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({ page }) => {
+  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({
+    page,
+  }) => {
     // 7: Settings → Booking. The link is saved through the action wrapper (booking.link.save).
-    const clean = await gotoApp(page, "/settings?section=booking", { ...founder, gmailConnected: true } as Parameters<typeof gotoApp>[2]);
+    const clean = await gotoApp(page, "/settings?section=booking", {
+      ...founder,
+      gmailConnected: true,
+    } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);
-    await page.getByLabel(/booking link/i).fill("https://cal.com/lane-founder/30min");
+    await page
+      .getByLabel(/booking link/i)
+      .fill("https://cal.com/lane-founder/30min");
     await page.getByRole("button", { name: /^save link$/i }).click();
-    await expect(page.getByText("Saved — open it once to check it works")).toBeVisible();
-    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(page, "select booking_url, booking_tool from workspaces");
-    expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
-    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    await expect(
+      page.getByText("Saved — open it once to check it works"),
+    ).toBeVisible();
+    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(
+      page,
+      "select booking_url, booking_tool from workspaces",
+    );
+    expect(ws[0]).toEqual({
+      booking_url: "https://cal.com/lane-founder/30min",
+      booking_tool: "cal_com",
+    });
+    const audit = await dbQuery<{ action: string }>(
+      page,
+      "select action from audit_log order by ws, seq",
+    );
     expect(audit.map((r) => r.action)).toContain("booking.link.save");
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("meetings: prep kit before the call, outcome card after it, follow-up draft for review (BP-17)", async ({ page }) => {
+  test("meetings: prep kit before the call, outcome card after it, follow-up draft for review (BP-17)", async ({
+    page,
+  }) => {
     // 8: an upcoming meeting's prep kit.
-    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed" } } as Parameters<typeof gotoApp>[2]);
+    const clean = await gotoApp(page, "/meetings", {
+      ...founder,
+      seedMeeting: { stage: "seed" },
+    } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);
-    await page.getByRole("button", { name: /^open prep$/i }).first().click();
+    await page
+      .getByRole("button", { name: /^open prep$/i })
+      .first()
+      .click();
     const kit = page.getByRole("region", { name: "Prep kit" });
-    await expect(kit.getByRole("heading").first()).toHaveText("Say this", { timeout: 15_000 });
+    await expect(kit.getByRole("heading").first()).toHaveText("Say this", {
+      timeout: 15_000,
+    });
     await kit.getByRole("button", { name: "Their pains" }).click();
     await expect(kit.locator("#kit-pains").getByText(/Source:/)).toBeVisible();
-    expect((await dbQuery<{ n: number }>(page, "select count(*)::int as n from meeting_kits"))[0].n).toBe(1);
+    expect(
+      (
+        await dbQuery<{ n: number }>(
+          page,
+          "select count(*)::int as n from meeting_kits",
+        )
+      )[0].n,
+    ).toBe(1);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("meetings: after the call, notes prefill the outcome, confirm queues a follow-up draft and sends nothing (BP-17)", async ({ page, browserName }) => {
+  test("meetings: after the call, notes prefill the outcome, confirm queues a follow-up draft and sends nothing (BP-17)", async ({
+    page,
+    browserName,
+  }) => {
     // 9: a meeting that has happened.
-    const clean = await gotoApp(page, "/meetings", { ...founder, seedMeeting: { stage: "seed", held: true } } as Parameters<typeof gotoApp>[2]);
+    const clean = await gotoApp(page, "/meetings", {
+      ...founder,
+      seedMeeting: { stage: "seed", held: true },
+    } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);
-    await page.getByRole("button", { name: /^open meeting$/i }).first().click();
-    await page.getByRole("button", { name: /paste notes or transcript/i }).click();
-    await page.getByLabel(/your notes or the transcript/i).fill("Agreed a working session with the support lead next Friday.");
+    await page
+      .getByRole("button", { name: /^open meeting$/i })
+      .first()
+      .click();
+    await page
+      .getByRole("button", { name: /paste notes or transcript/i })
+      .click();
+    await page
+      .getByLabel(/your notes or the transcript/i)
+      .fill("Agreed a working session with the support lead next Friday.");
     await page.getByRole("button", { name: /use these notes/i }).click();
-    await expect(page.getByLabel("Next step", { exact: true })).toHaveValue("Working session with the support lead");
+    await expect(page.getByLabel("Next step", { exact: true })).toHaveValue(
+      "Working session with the support lead",
+    );
     // Design checks (Tier 2): axe clean, and no sideways scroll at 320 px.
-    expect((await scanAxe(page, browserName)).violations.map((v) => v.id)).toEqual([]);
+    expect(
+      (await scanAxe(page, browserName)).violations.map((v) => v.id),
+    ).toEqual([]);
     await page.setViewportSize({ width: 320, height: 800 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
     await page.getByRole("button", { name: /^save outcome$/i }).click();
-    await expect(page.getByText(/follow-up draft, waiting for your review/i)).toBeVisible();
-    const o = await dbQuery<{ confirmed: boolean; followup_status: string }>(page, "select confirmed, followup_status from meeting_outcomes");
-    expect(o).toEqual([{ confirmed: true, followup_status: "awaiting_review" }]);
+    await expect(
+      page.getByText(/follow-up draft, waiting for your review/i),
+    ).toBeVisible();
+    const o = await dbQuery<{ confirmed: boolean; followup_status: string }>(
+      page,
+      "select confirmed, followup_status from meeting_outcomes",
+    );
+    expect(o).toEqual([
+      { confirmed: true, followup_status: "awaiting_review" },
+    ]);
     expect(await dbQuery(page, "select * from sends")).toEqual([]);
-    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
-    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["outcome.prefill", "outcome.confirm"]));
-    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
+    const audit = await dbQuery<{ action: string }>(
+      page,
+      "select action from audit_log order by ws, seq",
+    );
+    expect(audit.map((r) => r.action)).toEqual(
+      expect.arrayContaining(["outcome.prefill", "outcome.confirm"]),
+    );
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual(
+      [],
+    );
+  });
+
+  test("pipeline: a qualified meeting opens a deal; closing it as won needs a reason (BP-18)", async ({
+    page,
+    browserName,
+  }) => {
+    // 10: confirm a qualified outcome, then close the deal from the Pipeline view.
+    const clean = await gotoApp(page, "/meetings", {
+      ...founder,
+      seedMeeting: { stage: "seed", held: true },
+    } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page
+      .getByRole("button", { name: /^open meeting$/i })
+      .first()
+      .click();
+    await page
+      .getByRole("button", { name: /paste notes or transcript/i })
+      .click();
+    await page
+      .getByLabel(/your notes or the transcript/i)
+      .fill("Agreed a working session with the support lead next Friday.");
+    await page.getByRole("button", { name: /use these notes/i }).click();
+    await expect(page.getByLabel("Next step", { exact: true })).toHaveValue(
+      "Working session with the support lead",
+    );
+    await page.getByLabel(/^qualified/i).check();
+    await page.getByRole("button", { name: /^save outcome$/i }).click();
+    await expect(
+      page.getByText(/follow-up draft, waiting for your review/i),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /^pipeline$/i }).click();
+    const deal = page.getByRole("listitem", { name: /^deal: /i }).first();
+    await expect(deal).toBeVisible();
+    await deal.getByRole("button", { name: /^close as won$/i }).click();
+    await deal.getByRole("button", { name: /^save as won$/i }).click();
+    await expect(deal.getByRole("alert")).toBeVisible();
+    expect(
+      await dbQuery<{ stage: string }>(page, "select stage from deals"),
+    ).toEqual([{ stage: "qualified" }]);
+    await deal.getByLabel(/why did you win/i).selectOption("champion");
+    expect(
+      (await scanAxe(page, browserName)).violations.map((v) => v.id),
+    ).toEqual([]);
+    await deal.getByRole("button", { name: /^save as won$/i }).click();
+    await expect
+      .poll(() =>
+        dbQuery<{ stage: string; close_reason: string }>(
+          page,
+          "select stage, close_reason from deals",
+        ),
+      )
+      .toEqual([{ stage: "won", close_reason: "champion" }]);
+    expect(
+      await dbQuery<{ status: string }>(page, "select status from accounts"),
+    ).toEqual([{ status: "won" }]);
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual(
+      [],
+    );
   });
 });

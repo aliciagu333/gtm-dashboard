@@ -525,7 +525,7 @@
       "id": "BP-18",
       "title": "Pipeline board, slip flag, proof library",
       "prompt": "prompts/BP-18-pipeline-proof.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-17"
       ],

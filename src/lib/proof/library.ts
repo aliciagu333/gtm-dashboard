@@ -13,7 +13,7 @@ import { runAction } from "../db/action";
 import { PROOF_PERMISSION, type ProofPermission } from "../contracts/enums";
 import { provider } from "../contracts/providers";
 
-export const PERMISSIONS: readonly ProofPermission[] = PROOF_PERMISSION;
+export const PROOF_PERMISSIONS: readonly ProofPermission[] = PROOF_PERMISSION;
 export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   named: "Name, logo and quote",
   logo: "Logo and quote, no name in text",
@@ -49,7 +49,7 @@ export async function saveProof(
     idempotencyId: input.idempotencyId ?? `proof.save:${ctx.ws}:${input.outcomeMetric}:${input.permission}`,
     input,
     validate: () => {
-      if (!input.permission || !(PERMISSIONS as readonly string[]).includes(input.permission)) return PROOF_MESSAGES.needPermission;
+      if (!input.permission || !(PROOF_PERMISSIONS as readonly string[]).includes(input.permission)) return PROOF_MESSAGES.needPermission;
       if (!input.outcomeMetric?.trim()) return PROOF_MESSAGES.needMetric;
       return true;
     },
@@ -74,7 +74,7 @@ export async function setProofPermission(
     idempotencyId: `proof.permission:${input.proofId}:${input.nowMs}`,
     input,
     subject: input.proofId,
-    validate: () => ((PERMISSIONS as readonly string[]).includes(input.permission) ? true : PROOF_MESSAGES.needPermission),
+    validate: () => ((PROOF_PERMISSIONS as readonly string[]).includes(input.permission) ? true : PROOF_MESSAGES.needPermission),
     run: async (tx) => {
       const cur = (await tx.query<{ permission: string }>("select permission from proof_items where id = $1 and workspace_id = $2", [input.proofId, ctx.ws])).rows[0];
       if (!cur) throw new Error("proof item not in this workspace");

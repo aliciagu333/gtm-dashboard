@@ -102,6 +102,7 @@ describe("close with a reason (D169)", () => {
     expect(got.filter((e) => e.type === "won" || e.type === "lost").map((e) => [e.type, e.data.close_reason])).toEqual([["won", "clear_value"], ["lost", "no_budget"]]);
   });
 
+  // @spec: prompts/BP-18-pipeline-proof.md "with a reason the deal and the account move together (`opportunity → won / lost`, D169); without a reason nothing moves."
   it("the database refuses opportunity → won without a closed deal and a reason", async () => {
     db = await openMemoryDb();
     const d = await seedDeal(db);

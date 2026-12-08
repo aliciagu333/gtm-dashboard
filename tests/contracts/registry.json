@@ -847,6 +847,54 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "PIPE.move",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PIPE.filter.stage",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PIPE.close",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "SLIP.action",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PROOF.save",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "PROOF.permission",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
     }
   ]
 }

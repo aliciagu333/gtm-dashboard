@@ -1456,7 +1456,8 @@ $patch$;
 const PIPELINE_V58 = `
 alter table deals add column close_reason text;
 alter table deals add column closed_at timestamptz;
-alter table deals add constraint deals_closed_has_reason check (stage not in ('won','lost') or close_reason is not null);
+update deals set close_reason = lost_reason where stage = 'lost' and close_reason is null;
+alter table deals add constraint deals_closed_has_reason check (stage not in ('won','lost') or coalesce(close_reason, lost_reason) is not null);
 create index deals_ws_activity on deals (workspace_id, last_activity_at);
 
 do $patch$
@@ -1464,7 +1465,7 @@ declare
   src text;
   marker constant text := 'when old.status = ''opportunity'' and new.status in (''won'',''lost'') then ''BP-18 (close with a reason)''';
   guard constant text := '  if old.status = ''opportunity'' and new.status in (''won'',''lost'') then
-    if new.status_reason is null or not exists (select 1 from deals d where d.account_id = new.id and d.stage = new.status and d.close_reason is not null) then
+    if new.status_reason is null or not exists (select 1 from deals d where d.account_id = new.id and d.stage = new.status and coalesce(d.close_reason, d.lost_reason) is not null) then
       raise exception ''opportunity to % needs a closed deal with a reason (D169)'', new.status;
     end if;
     return new;

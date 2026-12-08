@@ -7,7 +7,7 @@
     },
     {
       "file": "tests/acceptance/bp-18-proof.test.ts",
-      "provider": "BP-07"
+      "provider": "BP-06"
     }
   ],
   "quarantine": []
