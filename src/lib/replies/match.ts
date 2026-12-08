@@ -34,7 +34,7 @@ export async function matchReplyAccount(
   }
   if (msg.threadId) {
     const r = await db.query<{ account_id: string }>(
-      "select account_id from sends where workspace_id = $1 and thread_id = $2 and account_id is not null order by created_at desc limit 1",
+      "select account_id from sends where workspace_id = $1 and provider_thread_id = $2 and account_id is not null order by created_at desc limit 1",
       [ws, msg.threadId],
     );
     if (r.rows[0]) return { accountId: r.rows[0].account_id, by: "thread" };

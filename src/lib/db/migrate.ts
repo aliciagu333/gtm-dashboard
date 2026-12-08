@@ -25,7 +25,7 @@ export interface MigrateOptions {
 /**
  * SHA-256 (hex) of the migration's UTF-8 text: the value schema_version stores. Hashed in the page
  * with Web Crypto (the same bytes and digest as Postgres' sha256(convert_to($1, 'UTF8'))), so the
- * edited-migration check on every open costs no database round trip per migration (UI-92, D209);
+ * edited-migration check on every open costs no database round trip per migration (UI-92, D212);
  * the database computes it where Web Crypto is missing.
  */
 export async function sqlChecksum(client: PgClient, sql: string): Promise<string> {

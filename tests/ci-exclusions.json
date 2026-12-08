@@ -552,6 +552,54 @@
     {
       "file": "tests/e2e/bp-28-badge.spec.ts",
       "provider": "BP-08"
+    },
+    {
+      "file": "tests/db/restore-drills.test.ts",
+      "provider": "BP-11"
+    },
+    {
+      "file": "tests/acceptance/bp-26-mail-suite.post.test.ts",
+      "provider": "BP-26"
+    },
+    {
+      "file": "tests/acceptance/bp-26-tracker-region.post.test.ts",
+      "provider": "BP-26"
+    },
+    {
+      "file": "tests/acceptance/bp-26-slots.post.test.ts",
+      "provider": "BP-26"
+    },
+    {
+      "file": "tests/acceptance/bp-26-followups.post.test.ts",
+      "provider": "BP-26"
+    },
+    {
+      "file": "tests/bugs/JOB-44.bp26.post.test.ts",
+      "provider": "BP-26"
+    },
+    {
+      "file": "tests/e2e/bp-26-sending-extras.post.spec.ts",
+      "provider": "BP-26"
+    },
+    {
+      "file": "tests/acceptance/bp-27-lookalikes.post.test.ts",
+      "provider": "BP-25"
+    },
+    {
+      "file": "tests/acceptance/bp-27-slip-flags.post.test.ts",
+      "provider": "BP-18"
+    },
+    {
+      "file": "tests/e2e/bp-27-lookalikes.post.spec.ts",
+      "provider": "BP-25"
+    },
+    {
+      "file": "tests/acceptance/bp-25-rights.post.test.ts",
+      "provider": "BP-23"
+    },
+    {
+      "file": "tests/acceptance/bp-25-suppressed.post.test.ts",
+      "provider": "BP-23"
     }
   ],
   "quarantine": []

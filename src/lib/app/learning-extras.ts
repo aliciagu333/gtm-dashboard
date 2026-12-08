@@ -2,9 +2,10 @@
  * BP-28 app glue: what Accounts → Lessons reads for proposals, the changelog and variants, the
  * regression runner the app passes to Approve, and the e2e seed (window.__GTM_E2E__ only).
  *
- * The regression runner fails closed (D616): BP-20's recorded set runs in CI, not in the browser,
- * so until a browser runner is registered every config proposal shows Approve disabled with the
- * reason. Only the e2e seed registers per-proposal outcomes.
+ * The regression runner is BP-20's recorded set replayed in this browser (D557, replacing D616's
+ * fail-closed stand-in): no model call; a prompt change's live part is estimated against today's
+ * cost cap and, with no live runner here, fails closed. The e2e seed can force a failing or
+ * over-the-cap outcome per proposal title; a passing outcome always comes from the real replay.
  */
 import type { Db } from "@/lib/db/open";
 import { nowMs as clockNowMs } from "@/lib/clock";
@@ -13,31 +14,46 @@ import type { DiffLine } from "@/lib/proposals/rules";
 import type { ProposalCheck, ProposalView, RegressionRunner } from "@/lib/proposals/store";
 import type { ChangelogRow } from "@/lib/proposals/changelog";
 import type { VariantDetail } from "@/lib/learning/variant-detail";
-
-export const REGRESSION_UNAVAILABLE = "The safety check can't run in this browser yet, so this change can't be approved here.";
+import { budgetStatus } from "@/lib/cost/reservation";
+import { browserRegression } from "@/lib/evals/browser-regression";
+import { founderZone } from "./cost-view";
 
 type Outcome = "pass" | "fail" | "over_cost_cap";
 let fixture: Map<string, Outcome> | null = null;
 let runs = 0;
 
-/** e2e only: the regression outcome per proposal title. */
+/** e2e only: force a failing or over-the-cap outcome per proposal title ("pass" uses the real replay). */
 export function setRegressionFixture(map: Record<string, Outcome>): void {
   fixture = new Map(Object.entries(map));
 }
 
-/** The runner Approve uses: the e2e fixture when one is set, else fail closed. */
-export function appRegression(titleOf: (input: { configKey: string; diff: DiffLine[] }) => string | null): RegressionRunner {
+export interface RegressionEnv {
+  db: Db;
+  ws: string;
+  nowMs?: () => number;
+  zone?: string;
+}
+
+/** What is left of today's cost cap (0 while spending is paused). */
+async function capLeftUsd(env: RegressionEnv): Promise<number> {
+  const st = await budgetStatus(env.db, env.ws, { nowMs: (env.nowMs ?? clockNowMs)(), zone: env.zone ?? founderZone() });
+  return st.spendPaused ? 0 : Math.max(0, st.capUsd - st.spentUsd);
+}
+
+/** The runner Approve uses: BP-20's recorded set replayed here, unless an e2e fixture forces a failure. */
+export function appRegression(titleOf: (input: { configKey: string; diff: DiffLine[] }) => string | null, env: RegressionEnv): RegressionRunner {
+  const real = browserRegression({ capLeftUsd: () => capLeftUsd(env) });
+  const forced = (input: { configKey: string; diff: DiffLine[] }) => {
+    const o = fixture?.get(titleOf(input) ?? "") ?? null;
+    return o === "pass" ? null : o;
+  };
   return {
     async estimate(input) {
-      const o = fixture?.get(titleOf(input) ?? "") ?? null;
-      return o === "over_cost_cap" ? { liveCostUsd: 3.4, overCostCap: true } : { liveCostUsd: 0, overCostCap: false };
+      return forced(input) === "over_cost_cap" ? { liveCostUsd: 3.4, overCostCap: true } : real.estimate(input);
     },
     async run(input) {
-      const o = fixture?.get(titleOf(input) ?? "") ?? null;
-      runs++;
-      if (o === "pass") return { runId: `e2e-reg-${runs}`, passed: true, failures: [] };
-      if (o === "fail") return { runId: `e2e-reg-${runs}`, passed: false, failures: ["E10 regression: 2 of 40 cases changed verdict"] };
-      return { runId: `unavailable-${runs}`, passed: false, failures: [REGRESSION_UNAVAILABLE] };
+      if (forced(input) === "fail") return { runId: `e2e-reg-${++runs}`, passed: false, failures: ["E10 regression: 2 of 40 cases changed verdict"] };
+      return real.run(input);
     },
   };
 }
@@ -56,9 +72,9 @@ export interface LearningExtrasView {
   variants: VariantRow[];
 }
 
-/** A runner that knows which proposal it is checking (the fixture is keyed by title). */
-export function runnerFor(title: string): RegressionRunner {
-  return appRegression(() => title);
+/** A runner that knows which proposal it is checking (the e2e fixture is keyed by title). */
+export function runnerFor(title: string, env: RegressionEnv): RegressionRunner {
+  return appRegression(() => title, env);
 }
 
 export async function loadLearningExtras(db: Db, ws: string, opts: { nowMs: number; locale: string }): Promise<LearningExtrasView> {
@@ -72,7 +88,7 @@ export async function loadLearningExtras(db: Db, ws: string, opts: { nowMs: numb
   const views = await listProposals(db, ws, { nowMs: opts.nowMs });
   const proposals: ProposalCard[] = [];
   for (const v of views) {
-    const check = v.status === "proposed" && v.applicable ? await checkProposal(db, ws, v.id, { regression: runnerFor(v.title) }) : null;
+    const check = v.status === "proposed" && v.applicable ? await checkProposal(db, ws, v.id, { regression: runnerFor(v.title, { db, ws, nowMs: () => opts.nowMs }) }) : null;
     proposals.push({ ...v, check });
   }
   const changelog = await listChangelog(db, ws, { limit: 20 });
@@ -171,7 +187,7 @@ export async function seedLearningExtrasForE2E(db: Db, ws: string, seed: Bp28See
       },
       "2026-W49",
     );
-    if (id) await approveProposal(db, owner, { proposalId: id, nowMs, idempotencyId: `e2e.bp28.apply:${id}` }, { regression: runnerFor(title) });
+    if (id) await approveProposal(db, owner, { proposalId: id, nowMs, idempotencyId: `e2e.bp28.apply:${id}` }, { regression: runnerFor(title, { db, ws }) });
   }
   for (const p of seed.proposals ?? []) {
     if (p.regression) outcomes[p.title] = p.regression;

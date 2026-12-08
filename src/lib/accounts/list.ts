@@ -93,6 +93,8 @@ export interface Raw {
   reason: string | null;
   last_contacted: string | null;
   last_contacted_age_ms: number | null;
+  /** BP-25: a confirmed champion move (or referral) into an ICP-fit account ranks above tier A. */
+  top_priority?: boolean;
 }
 
 export interface Ranked extends Raw {
@@ -118,6 +120,10 @@ async function readRaw(db: Db, ws: string, segmentId: string | null | undefined)
         where a.workspace_id = $1
           and ($2::uuid is null or a.segment_id = $2::uuid)
           and a.status <> 'suppressed'
+          -- BP-25 (D588): light rows agent 1 found and nobody researched yet are a count and a
+          -- paged search, not list rows, so 50,000 of them keep UI-92.
+          and not (a.universe_light and a.status = 'universe'
+                   and not exists (select 1 from criterion_checks c where c.account_id = a.id))
      ),
      latest as (
        select distinct on (k.account_id, c.position)
@@ -174,6 +180,7 @@ async function readRaw(db: Db, ws: string, segmentId: string | null | undefined)
        select user_id from memberships where workspace_id = $1 and role = 'owner' and user_id is not null
      )
      select a.id, a.name, a.status, a.tier,
+            (a.top_priority_reason is not null) as top_priority,
             case when a.owner_user_id is null then 'unassigned'
                  when a.owner_user_id in (select user_id from owners) then 'you'
                  else 'teammate' end as owner_kind,
@@ -248,6 +255,7 @@ function whyOf(r: Raw, stage: string | null, nowMsValue: number): [string, strin
 }
 
 function rankCompare(a: Raw & { age_days: number | null }, b: Raw & { age_days: number | null }): number {
+  if (!!a.top_priority !== !!b.top_priority) return a.top_priority ? -1 : 1;
   if (a.met !== b.met) return b.met - a.met;
   // Freshness in whole days of age, so evidence found minutes apart is a tie.
   const fa = a.age_days ?? Infinity;

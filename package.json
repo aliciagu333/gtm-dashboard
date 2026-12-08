@@ -36,6 +36,7 @@
     ]
   },
   "dependencies": {
+    "@azure/msal-browser": "5.30.0",
     "@electric-sql/pglite": "0.5.16",
     "next": "16.4.6",
     "react": "19.3.1",

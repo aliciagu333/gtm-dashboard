@@ -20,9 +20,13 @@ export async function reassignAccounts(db: Db, ctx: ActionContext, o: { accountI
       if (!member.rows[0]) throw new Error("reassign target is not an active teammate");
       const r = await tx.query<{ id: string }>("update accounts set owner_user_id = $2 where id = any($1::uuid[]) and workspace_id = $3 returning id", [o.accountIds, o.toUserId, ctx.ws]);
       // Open tasks move with the account once the tasks table exists (BP-26).
-      const tasks = await tx.query<{ t: string | null }>("select to_regclass('tasks')::text as t");
+      // BP-26's tasks belong to the account (no owner column), so they follow it already; an owner
+      // column is updated only where one exists. A failed statement would abort the whole transaction.
+      const tasks = await tx.query<{ t: number }>(
+        "select count(*)::int as t from information_schema.columns where table_schema = 'public' and table_name = 'tasks' and column_name = 'owner_user_id'",
+      );
       if (tasks.rows[0]?.t) {
-        await tx.query("update tasks set owner_user_id = $2 where account_id = any($1::uuid[]) and status = 'open'", [o.accountIds, o.toUserId]).catch(() => undefined);
+        await tx.query("update tasks set owner_user_id = $2 where account_id = any($1::uuid[]) and status = 'open'", [o.accountIds, o.toUserId]);
       }
       return { moved: r.rows.length };
     },

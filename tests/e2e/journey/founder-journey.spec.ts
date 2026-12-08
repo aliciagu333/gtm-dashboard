@@ -49,12 +49,22 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  * After BP-18, pipeline (Meetings → Pipeline):
  *  10. a qualified outcome opens a deal; the founder closes it as won with a reason, and the deal and
  *      the account move together (the proof library step joins once BP-06's proof_items is on main)
+ * After BP-27, win/loss (Meetings → Pipeline):
+ *   10. a decided deal (its outcome confirmed) shows the win/loss call prompt; the founder answers
+ *       and confirms; the record is confirmed, "what nearly stopped it" joins the objection log once,
+ *       and nothing is sent
+ * After BP-25:
+ *  11. an account is snoozed until a new signal and followed in the digest (account page), and
+ *      Settings imports the founder's users as evidence; no contact is created
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */
 const founder = { autoSignedIn: true, email: "founder@example.com", name: "Lane Founder" } as const;
 
 test.describe("founder journey", () => {
+  // D579/D589: each journey test walks several screens; Firefox on a shared CI runner passed 30 s in
+  // step 1 (sign in, setup, key, Gmail). WebKit already gets 90 s (D358); same for all engines.
+  test.describe.configure({ timeout: 90_000 });
   test("signs in, saves a key, connects Gmail, and the database records it", async ({ page }) => {
     // D387: five page loads, each reopening the browser database, now take 26-32 s in Firefox
     // (18 s before BP-06's migration) and pass WebKit's 90 s (D358) on a loaded runner: three
@@ -368,5 +378,69 @@ test.describe("founder journey", () => {
     expect(await dbQuery<{ status: string }>(page, "select status from accounts")).toEqual([{ status: "won" }]);
     expect(await dbQuery(page, "select * from sends")).toEqual([]);
     expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("pipeline: a decided deal's win/loss prompt is answered and confirmed, feeding the objection log (BP-27)", async ({ page, browserName }) => {
+    // 10: from the confirmed outcome to the win/loss call.
+    const clean = await gotoApp(page, "/meetings?filter=pipeline", {
+      ...founder,
+      setup: "complete",
+      stage: "seed",
+      seedBp27: { closedDeal: { daysAgo: 0 } },
+    } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    const card = page.getByRole("region", { name: /win\/loss/i });
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await card.getByLabel(/why now/i).fill("Their support team doubled");
+    await card.getByLabel(/nearly stopped/i).fill("Security review took three weeks");
+    expect((await scanAxe(page, browserName)).violations.map((v) => v.id)).toEqual([]);
+    await card.getByRole("button", { name: /confirm answers/i }).click();
+    await expect(page.getByRole("status")).toContainText(/win\/loss confirmed/i);
+    await expect.poll(async () => (await dbQuery<{ status: string }>(page, "select status from winloss_records"))[0]?.status).toBe("confirmed");
+    expect(await dbQuery<{ text: string }>(page, "select text from objections where source = 'winloss'")).toEqual([{ text: "Security review took three weeks" }]);
+    await expect(page.getByText(/seen 1 time/i).first()).toBeVisible();
+    expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("research extras: snooze and follow an account, import your own evidence (BP-25)", async ({ page }) => {
+    // 11: an account from the list is snoozed until a new signal and followed in the digest; then
+    // Settings imports the founder's users as evidence (no contact is created).
+    const cfg = { ...founder, setup: "complete", stage: "seed", accounts: "list" } as Parameters<typeof gotoApp>[2];
+    const clean = await gotoApp(page, "/accounts", cfg);
+    await waitForStorage(page);
+    // An account not approved yet (Snooze is offered only before approval).
+    const [pick] = await dbQuery<{ name: string }>(page, "select name from accounts where status in ('universe', 'watch', 'queued') order by name limit 1");
+    await page.locator('tbody [data-contract="LIST.row"]').filter({ hasText: pick.name }).getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/accounts\/view\/?\?id=/);
+    await waitForStorage(page);
+    await page.locator("[data-contract='ACCT.snooze']").click();
+    await page.getByRole("radio", { name: /until a new signal/i }).check();
+    await page.locator("[data-contract='ACCT.snooze.confirm']").click();
+    await expect(page.getByText(/snoozed until a new signal/i).first()).toBeVisible();
+    await page.locator("[data-contract='ACCT.follow']").click();
+    await page.getByRole("radio", { name: /daily digest/i }).check();
+    await expect(page.getByText(/^following/i).first()).toBeVisible();
+    const acct = await dbQuery<{ sig: boolean; timing: string }>(
+      page,
+      "select a.snooze_signal as sig, f.timing from accounts a join account_follows f on f.account_id = a.id",
+    );
+    expect(acct).toEqual([{ sig: true, timing: "digest" }]);
+
+    await page.goto("/settings");
+    await waitForStorage(page);
+    const people = await dbQuery<{ n: number }>(page, "select count(*)::int as n from people");
+    await page.locator("[data-contract='EVID.import']").click();
+    await page.getByLabel(/what is this list/i).selectOption("users");
+    const file = '"name","email","company_domain","note"\r\n"Dana Lee","dana@oldco.example","oldco.example","=HYPERLINK(1)"\r\n"Bad Row","not-an-email","x.example",""\r\n';
+    await page.getByLabel(/csv file/i).setInputFiles({ name: "users.csv", mimeType: "text/csv", buffer: Buffer.from(file) });
+    await expect(page.getByText(/row 3/i).first()).toBeVisible();
+    await expect(page.getByText(/source: founder/i).first()).toBeVisible();
+    expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from sources where provenance = 'founder_input'")).toEqual([{ n: 1 }]);
+    expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from people")).toEqual(people);
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["account.snooze", "account.follow"]));
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

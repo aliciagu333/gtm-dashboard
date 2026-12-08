@@ -269,7 +269,7 @@ export async function theyReplied(
       if (!step || !["marked_sent", "pasted"].includes(step.status)) throw new ManualRefusal(MANUAL_MESSAGES.notSent);
       const replyId = globalThis.crypto.randomUUID();
       await tx.query(
-        `insert into replies (id, workspace_id, person_id, account_id, step_id, gmail_message_id, thread_id, from_address, received_at, source)
+        `insert into replies (id, workspace_id, person_id, account_id, step_id, provider_message_id, thread_id, from_address, received_at, source)
            values ($1, $2, $3, $4, $5, $6, $7, $8, to_timestamp($9 / 1000.0), 'manual')`,
         [replyId, ctx.ws, step.person_id, step.account_id, step.id, `manual:${replyId}`, `manual:${step.sequence_id}`, step.email ?? "unknown", a.nowMs],
       );

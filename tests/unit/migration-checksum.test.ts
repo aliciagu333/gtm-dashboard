@@ -1,4 +1,4 @@
-// D209 (UI-92): the edited-migration check (CC-24) hashes migration text in the page with Web Crypto
+// D212 (UI-92): the edited-migration check (CC-24) hashes migration text in the page with Web Crypto
 // instead of one database query per migration. The digest must equal what the database computes
 // and what schema_version already stores, or every existing founder database would be refused.
 import { describe, it, expect, afterEach } from "vitest";
@@ -12,7 +12,7 @@ afterEach(async () => {
   db = null;
 });
 
-describe("migration checksums (CC-24, D209)", () => {
+describe("migration checksums (CC-24, D212)", () => {
   it("the page's digest equals the database's for every migration and for non-ASCII text", async () => {
     db = await openMemoryDb();
     for (const m of MIGRATIONS) expect(await sqlChecksum(db.raw, m.sql), `v${m.version}`).toBe(await dbChecksum(db.raw, m.sql));

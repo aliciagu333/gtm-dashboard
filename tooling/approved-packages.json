@@ -26,6 +26,7 @@
     "typescript",
     "typescript-eslint",
     "vitest",
-    "wrangler"
+    "wrangler",
+    "@azure/msal-browser"
   ]
 }

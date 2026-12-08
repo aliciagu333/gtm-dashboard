@@ -19,6 +19,7 @@ import type { BackupManager } from "@/lib/backup/manager";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
+import type { DefaultsEdit } from "@/lib/stage/validate";
 import { readE2EConfig, applyDrillClock } from "@/lib/app/e2e-config";
 import type { E2EConfig } from "@/lib/app/fakes-bridge";
 import type { LaunchNotesView } from "./LaunchNotes";
@@ -124,6 +125,8 @@ const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
+// BP-26: the Microsoft Entra app (client) id for Outlook; empty = Outlook not set up on this site.
+const MS_CLIENT_ID = process.env.NEXT_PUBLIC_MS_CLIENT_ID ?? "";
 const ROLE_WORD = { owner: "Owner", admin: "Admin", member: "Member", viewer: "Viewer" } as const;
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -131,6 +134,7 @@ const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions
 const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
+
 
 /**
  * Loads the learning code before data-storage="ready" (BP-19). Only the engine modules and the
@@ -246,11 +250,24 @@ export function GtmApp({
   const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
+  // BP-27 WINLOSS.icp: the rubric editor opens with the suggested change filled in (?icp=…).
+  const [icpEdit, setIcpEdit] = useState<DefaultsEdit | null>(null);
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("icp");
+    if (!raw) return;
+    try {
+      const e = JSON.parse(raw) as DefaultsEdit;
+      if (e && typeof e === "object" && e.kind === "criterion") setIcpEdit(e);
+    } catch {
+      // not a suggestion: the editor opens as usual
+    }
+  }, []);
   // BP-31: the company sign-in rule and the data-location list on Settings.
   const [signinDomain, setSigninDomain] = useState<string | null>(null);
   const [showWhere, setShowWhere] = useState(false);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  const [woken, setWoken] = useState<string[]>([]);
   // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
   const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
   const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
@@ -288,6 +305,8 @@ export function GtmApp({
   const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
   // Setup wizard (BP-04a) and Settings -> Your data reached from it.
   const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  // BP-26: Outlook connect/disconnect and the other-channel tracks (setup page, Settings).
+  const [outlookApi, setOutlookApi] = useState<import("@/lib/app/outlook-view").OutlookApi | null>(null);
   // BP-32: this browser's role and seat in a shared workspace (the Owner when working alone).
   const [team, setTeam] = useState<{ ctx: ActionContext; membershipId: string | null; sharingReady: boolean } | null>(null);
   const [teamWs, setTeamWs] = useState<TeamWorkspace[] | undefined>(undefined);
@@ -563,6 +582,10 @@ export function GtmApp({
         }
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        // BP-26: Outlook already connected (e2e only, through the real action and the fake MSAL).
+        if (cfg?.seedBp26 && (page === "setup" || page === "settings")) {
+          await (await import("@/lib/app/outlook-view")).seedBp26ForE2E(db, wsSetup, cfg.seedBp26, { nowMs, founderEmail: cfg.email ?? "founder@example.com" });
+        }
         // BP-19: learning fixtures (e2e only); the weekly job runs once storage is ready (below).
         if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
         // BP-28: proposals, an applied change and variant counts (e2e only).
@@ -656,6 +679,11 @@ export function GtmApp({
           if (cancelled) return;
           setSetup({ api, view });
         }
+        if (page === "setup" || page === "settings") {
+          const ov = await import("@/lib/app/outlook-view");
+          if (cancelled) return;
+          setOutlookApi(ov.createOutlookApi(db, wsSetup, { nowMs, e2e: cfg ? (cfg.seedBp26 ?? {}) : null, founderEmail: cfg?.email ?? tokenRef.current?.email ?? "", clientId: MS_CLIENT_ID }));
+        }
         // Accounts (BP-05b): e2e fixtures (accounts, spend) before the screen reads anything.
         if (page === "accounts" || page === "account") {
           if (cfg) {
@@ -681,6 +709,11 @@ export function GtmApp({
               failRead: !!cfg?.failAccountsRead,
             });
             if (!cancelled) setAccountsInitial(initial);
+          }
+          // BP-25 (D582): snoozes whose date passed or whose signal fired return once, with the reason.
+          if (page === "accounts") {
+            const back = await (await import("@/lib/accounts/snooze")).wakeSnoozed(db, wsSetup, { nowMs: nowMs() });
+            if (!cancelled && back.length) setWoken(back.map((b) => b.text));
           }
           if (!cancelled) setAccountsWs(wsSetup);
         }
@@ -761,6 +794,7 @@ export function GtmApp({
           if (cfg) {
             const me = await import("@/lib/app/meetings-e2e");
             await me.seedMeetingsForE2E(db, wsSetup, cfg as never, nowMs());
+            if (cfg.seedBp27) await (await import("@/lib/app/kit-extras-e2e")).seedBp27ForE2E(db, wsSetup, cfg.seedBp27, nowMs(), ZONE);
             deps = me.fakeMeetingsDeps(cfg as never);
           } else {
             deps = await mv.createMeetingsDeps(db, wsSetup, keyStoreRef.current, { nowMs, zone: ZONE });
@@ -1511,11 +1545,11 @@ export function GtmApp({
   }
 
   if (page === "setup") {
-    return <SetupPage ready={ready} setup={setup} team={team} approverDone={approverDone} dbRef={dbRef} setApproverDone={setApproverDone} />;
+    return <SetupPage outlookApi={outlookApi} ready={ready} setup={setup} team={team} approverDone={approverDone} dbRef={dbRef} setApproverDone={setApproverDone} />;
   }
 
   if (page === "settings") {
-    return <SettingsPage team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
+    return <SettingsPage icpEdit={icpEdit} setSettingsStatus={setSettingsStatus} outlookApi={outlookApi} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
   }
 
   if (page === "linkedin") {
@@ -1528,7 +1562,7 @@ export function GtmApp({
   }
 
   if (page === "accounts" || page === "account") {
-    return <AccountsPage team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} page={page} ready={ready} accountsWs={accountsWs} dbRef={dbRef} accountsInitial={accountsInitial} enrichDeps={enrichDeps} teammates={teammates} ownerCtx={ownerCtx} email={email} wsIdRef={wsIdRef} cfgRef={cfgRef} accountId={accountId} accountName={accountName} accountMeetings={accountMeetings} reloadAccountMeetings={reloadAccountMeetings} showActivity={showActivity} />;
+    return <AccountsPage woken={woken} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} page={page} ready={ready} accountsWs={accountsWs} dbRef={dbRef} accountsInitial={accountsInitial} enrichDeps={enrichDeps} teammates={teammates} ownerCtx={ownerCtx} email={email} wsIdRef={wsIdRef} cfgRef={cfgRef} accountId={accountId} accountName={accountName} accountMeetings={accountMeetings} reloadAccountMeetings={reloadAccountMeetings} showActivity={showActivity} />;
   }
 
   if (page === "signoff") {

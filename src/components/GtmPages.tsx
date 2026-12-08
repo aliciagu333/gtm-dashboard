@@ -54,6 +54,9 @@ const RecordingSettingPanel = dynamic(
   () => import("./later/LaterPanels").then((m) => m.RecordingSettingPanel),
   { ssr: false },
 );
+// BP-27 Settings → Pipeline and the win/loss ICP suggestion load on demand (UI-92).
+const PipelinePanel = dynamic(() => import("./settings/PipelinePanel").then((m) => m.PipelinePanel), { ssr: false });
+const IcpSuggestion = dynamic(() => import("./settings/PipelinePanel").then((m) => m.IcpSuggestion), { ssr: false });
 const BasicsPanel = dynamic(
   () => import("./settings/BasicsPanel").then((m) => m.BasicsPanel),
   { ssr: false },
@@ -114,6 +117,9 @@ const DedupeQuestions = dynamic(
   () => import("./ds/DedupeQuestions").then((m) => m.DedupeQuestions),
   { ssr: false },
 );
+// BP-25: snooze/follow (account page) and research extras (Settings) load on their own (UI-92).
+const SnoozeFollow = dynamic(() => import("./research/SnoozeFollow").then((m) => m.SnoozeFollow), { ssr: false });
+const ResearchExtras = dynamic(() => import("./research/ResearchExtras").then((m) => m.ResearchExtras), { ssr: false });
 const NorthStarSettings = dynamic(
   () => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings),
   { ssr: false },
@@ -190,12 +196,18 @@ const ApproverStep = dynamic(
   () => import("./team/ApproverStep").then((m) => m.ApproverStep),
   { ssr: false },
 );
+// BP-26: Outlook connect and the setup's track step load on demand (UI-92).
+const SetupExtras = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.SetupExtras), { ssr: false });
+const OutlookSettings = dynamic(() => import("./setup/OutlookAndTracks").then((m) => m.OutlookSettings), { ssr: false });
 const SetupWizard = dynamic(
   () => import("./setup/SetupWizard").then((m) => m.SetupWizard),
   { ssr: false },
 );
 
 export interface SettingsPageProps {
+  icpEdit: import("@/lib/stage/validate").DefaultsEdit | null;
+  setSettingsStatus: (message: string) => void;
+  outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
   team: {
     ctx: import("@/lib/db/action").ActionContext;
     membershipId: string | null;
@@ -470,11 +482,24 @@ export function SettingsPage(p: SettingsPageProps) {
             </>
           ) : (
             <>
+              {p.icpEdit ? (
+                <IcpSuggestion
+                  edit={p.icpEdit}
+                  onSave={async (edit) => {
+                    const r = await basicsHandlers.save(edit);
+                    p.setSettingsStatus(r.message);
+                    return r;
+                  }}
+                />
+              ) : null}
               <BasicsPanel
                 config={basics}
                 plain={plain}
                 handlers={basicsHandlers}
               />
+              {dbRef.current && wsIdRef.current ? (
+                <PipelinePanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} nowMs={nowMs} announce={p.setSettingsStatus} />
+              ) : null}
               <SignInPanel domain={signinDomain} onSet={onSetDomain} />
               {notif ? (
                 <NotificationsPanel prefs={notif} onSave={onSaveNotif} />
@@ -545,6 +570,7 @@ export function SettingsPage(p: SettingsPageProps) {
                 status={dedupeStatus}
                 onAnswer={onAnswerDedupe}
               />
+              {wsIdRef.current && dbRef.current ? <ResearchExtras db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
               {dbRef.current && wsIdRef.current ? (
                 <NorthStarSettings db={dbRef.current} ctx={ownerCtx()} />
               ) : null}
@@ -577,6 +603,7 @@ export function SettingsPage(p: SettingsPageProps) {
                 onLimitSave={onLimitSave}
                 onPauseMailbox={onPauseMailbox}
               />
+              {p.outlookApi ? <OutlookSettings api={p.outlookApi} /> : null}
               {accountsWs && dbRef.current ? (
                 <LinkedInSettings db={dbRef.current} ws={accountsWs} />
               ) : null}
@@ -979,6 +1006,8 @@ export function MeetingsPage(p: MeetingsPageProps) {
 }
 
 export interface AccountsPageProps {
+  /** BP-25: accounts back from snooze this open. */
+  woken: string[];
   team: {
     ctx: import("@/lib/db/action").ActionContext;
     membershipId: string | null;
@@ -1078,6 +1107,14 @@ export function AccountsPage(p: AccountsPageProps) {
                 <StatusLine message="Loading your accounts…" />
               </>
             ) : (
+              <>
+              {p.woken.length ? (
+                <ul role="status" className="notice wrap" aria-label="Back from snooze">
+                  {p.woken.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              ) : null}
               <AccountsScreen
                 db={dbRef.current}
                 ws={accountsWs}
@@ -1102,6 +1139,7 @@ export function AccountsPage(p: AccountsPageProps) {
                   />
                 )}
               />
+              </>
             )
           ) : (
             <>
@@ -1142,6 +1180,9 @@ export function AccountsPage(p: AccountsPageProps) {
                   meetings={accountMeetings.lines}
                   onChanged={() => void reloadAccountMeetings()}
                 />
+              ) : null}
+              {ready && accountName && accountsWs && dbRef.current ? (
+                <SnoozeFollow db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} nowMs={nowMs} />
               ) : null}
               <p>
                 <a href="/accounts">Back to Accounts</a>
@@ -1393,6 +1434,7 @@ export interface SetupPageProps {
   approverDone: boolean;
   dbRef: React.RefObject<import("@/lib/db/open").Db | null>;
   setApproverDone: (value: React.SetStateAction<boolean>) => void;
+  outlookApi: import("@/lib/app/outlook-view").OutlookApi | null;
 }
 
 export function SetupPage(p: SetupPageProps) {
@@ -1412,6 +1454,7 @@ export function SetupPage(p: SetupPageProps) {
       ) : (
         <SetupWizard api={setup.api} initial={setup.view} />
       )}
+      {ready && p.outlookApi ? <SetupExtras api={p.outlookApi} /> : null}
     </main>
   );
 }

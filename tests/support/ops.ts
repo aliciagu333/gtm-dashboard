@@ -84,6 +84,6 @@ export function fakeOut(opts: {
   return dir;
 }
 
-export const PROD_ORIGIN = "https://gtm-dashboard.pages.dev";
+export const PROD_ORIGIN = "https://gtm-dashboard-df4.pages.dev";
 export const STAGING_ORIGIN = "https://gtm-dashboard-staging.pages.dev";
 export const STAGING_CLIENT = "STAGING_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com";

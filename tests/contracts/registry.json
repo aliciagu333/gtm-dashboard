@@ -5,12 +5,16 @@
     "^SETTINGS\\.(cost|keys|defaults)(\\.|$)",
     "^(SETUP|SETTINGS)\\.pace(\\.|$)",
     "^SETUP\\.(approver|notice)(\\.|$)",
-    "^SHELL\\.(signout|switcher)$"
+    "^SHELL\\.(signout|switcher)$",
+    "^KIT\\.ask$"
   ],
   "tier2Patterns": [
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP)\\.",
     "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|TRACKER)\\.",
-    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|FV)\\."
+    "^(SHELL|CMP|GALLERY|HELP|ASK|SETTINGS|SETUP|FV)\\.",
+    "^(KIT|ART|SLIP|WINLOSS|PATTERN)\\.",
+    "^ACCT\\.(snooze|unsnooze|follow|unfollow)(\\.|$)",
+    "^(EVID|GROUP|CHAMP)\\."
   ],
   "generatedFor": "BP-05b",
   "controls": [
@@ -1904,6 +1908,97 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "INBOX.outlook",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "INBOX.outlook.off",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "TRACK.channel",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "KIT.ask",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "ART.open",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "LOOKALIKE.send",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SLIP.edit",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "WINLOSS.answer",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SLIP.reset",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "WINLOSS.icp",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "PATTERN.ack",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SCALE.settings",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SCALE.settings.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }
