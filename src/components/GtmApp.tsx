@@ -33,7 +33,8 @@ import { AiKeyPanel } from "./ds/AiKeyPanel";
 import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
-import type { KeyStore } from "@/lib/ai/keystore";
+import type { KeyStore, KvBackend } from "@/lib/ai/keystore";
+import type { DriveTransport } from "@/lib/backup/drive";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
 import type { TodayView } from "@/lib/app/stage-view";
@@ -48,6 +49,9 @@ import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
+import { NotificationsPanel, type NotifPrefsView } from "./settings/NotificationsPanel";
+import { RightsPanel } from "./data/RightsPanel";
+import type { RightsApi } from "@/lib/app/rights-view";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 
@@ -95,6 +99,11 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [notice, setNotice] = useState<string | null>(null);
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
+  const [deviceDeleteOpen, setDeviceDeleteOpen] = useState(false);
+  // BP-23: Your data (export, workspace delete, per-person requests) and Settings -> Notifications.
+  const [rights, setRights] = useState<RightsApi | null>(null);
+  const [notif, setNotif] = useState<NotifPrefsView | null>(null);
+  const [wsDeleted, setWsDeleted] = useState(false);
   const [ready, setReady] = useState(false);
   const [showActivity, setShowActivity] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -160,7 +169,11 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const tokenRef = useRef<GoogleToken | null>(null);
   // BP-31: who Google says is signed in (email, verified, Workspace domain), for the domain rule.
   const identityRef = useRef<GoogleIdentity | null>(null);
+  // BP-23 (SEC-45): when "Sign in with Google" was last clicked in this tab; memory only.
+  const signedInAtRef = useRef<number | null>(null);
   const sharedRef = useRef<SharedToken | null>(null);
+  const keepRef = useRef<KvBackend | null>(null);
+  const driveRef = useRef<DriveTransport | null>(null);
   const keyStoreRef = useRef<KeyStore | null>(null);
   const wsIdRef = useRef<string | null>(null);
   const sendingRef = useRef<SendingController | null>(null);
@@ -213,6 +226,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       };
       tokenRef.current = token;
       identityRef.current = { email: token.email, email_verified: cfg.emailVerified ?? true, hd: cfg.hd ?? null };
+      if (cfg.signInAgeMin !== undefined) signedInAtRef.current = nowMs() - cfg.signInAgeMin * 60_000;
       sharedRef.current.set(token);
       setEmail(token.email);
       setName(cfg.name ?? token.email);
@@ -248,6 +262,19 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           ]);
         const db = await initBrowserDb({ e2e: !!cfg });
         if (cancelled) return;
+        const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown }) : googleDriveTransport(() => tokenRef.current);
+        // BP-23 (DB-98, DB-101, D561): merge the keep store and Drive's keep files and replay every
+        // erasure before any screen reads people.
+        {
+          const [{ applyKeepOnOpen }, { memoryBackend }, { keepIdbBackend }] = await Promise.all([
+            import("@/lib/rights/keep-store"),
+            import("@/lib/ai/keystore"),
+            import("@/lib/rights/keep-idb"),
+          ]);
+          keepRef.current = cfg ? memoryBackend() : keepIdbBackend();
+          if (!db.readOnly) await applyKeepOnOpen(db, { keep: keepRef.current, drive: transport });
+          if (cancelled) return;
+        }
         dbRef.current = db;
         setRealProvidersDb(db);
         // BP-31 (D644): the sign-in mirror follows the database (so a restored backup keeps the rule).
@@ -257,7 +284,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           domainMod.writeMirror(restriction);
           if (!cancelled) setSigninDomain(restriction);
         }
-        const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
+        driveRef.current = transport;
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
         if (cfg) (await import("@/lib/app/cost-view")).exposeTestDb(db);
@@ -272,6 +299,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
+        if (cfg?.rights === "seeded") await (await import("@/lib/app/rights-e2e")).seedRightsForE2E(db, wsSetup, transport);
         if (cfg?.backupVerified) {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
@@ -324,6 +352,53 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             if (!cancelled) setAccountsInitial(initial);
           }
           if (!cancelled) setAccountsWs(wsSetup);
+        }
+        // BP-23: Your data page and Settings -> Notifications.
+        if (page === "data") {
+          const { createRightsApi } = await import("@/lib/app/rights-view");
+          const api = createRightsApi({
+            db,
+            ws: wsSetup,
+            drive: transport,
+            keep: keepRef.current!,
+            signedInAtMs: () => signedInAtRef.current,
+            backupNow: async () => (managerRef.current ? managerRef.current.backupNow() : { ok: false }),
+            closeOtherTabs: async () => {
+              const ch = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("gtm-workspace");
+              ch?.postMessage({ type: "workspace_deleted" });
+              ch?.close();
+            },
+            dropDatabase: async () => {
+              const { dropIndexedDb } = await import("@/lib/rights/keep-idb");
+              await (db.raw as { close?: () => Promise<void> }).close?.();
+              dbRef.current = null;
+              await dropIndexedDb(cfg ? "/pglite/gtm-dashboard-e2e" : "/pglite/gtm-dashboard");
+            },
+            signOut: async () => {
+              tokenRef.current = null;
+              signedInAtRef.current = null;
+              setWsDeleted(true);
+              setEmail(null);
+              setName(null);
+              setPhase("signed_out");
+            },
+            save: (fileName, blob) => {
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = fileName;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            },
+          });
+          if (!cancelled) setRights(api);
+        }
+        if (page === "settings") {
+          const [{ readNotifPrefs, defaultNotifPrefs }, { nextDigestAt }] = await Promise.all([import("@/lib/notify/prefs"), import("@/lib/notify/digest")]);
+          const tz = cfg?.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+          const saved = await readNotifPrefs(db, wsSetup);
+          const p = saved ? { ...saved, tz } : defaultNotifPrefs(tz);
+          if (!cancelled) setNotif({ ...p, nextLabel: digestLabel(nextDigestAt(p, nowMs()), p.tz) });
         }
         setReady(true);
         await refreshChip();
@@ -509,6 +584,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       {
         openDatabase: async () => {
           identityRef.current = identity;
+          signedInAtRef.current = nowMs();
           await connect(r.token, displayName);
         },
         readDrive: async () => {},
@@ -559,6 +635,27 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     setName(null);
     setNotice("Google disconnected. Your local data is kept.");
   }, []);
+
+  // BP-23 (SEC-45): a fresh "Sign in with Google" click before export, deletion or a request.
+  const onStepUp = useCallback(async (): Promise<boolean> => {
+    const before = signedInAtRef.current;
+    await onGoogle();
+    return signedInAtRef.current !== null && signedInAtRef.current !== before;
+  }, [onGoogle]);
+
+  const onSaveNotif = useCallback(
+    async (p: { digestTime: string; alsoEmailMe: boolean }) => {
+      const db = dbRef.current;
+      const ws = wsIdRef.current;
+      if (!db || !ws || !notif) return { ok: false, message: "Your workspace is still opening. Try again in a moment." };
+      const [{ saveNotifPrefs }, { nextDigestAt }] = await Promise.all([import("@/lib/notify/prefs"), import("@/lib/notify/digest")]);
+      const prefs = { digestTime: p.digestTime, tz: notif.tz, alsoEmailMe: p.alsoEmailMe };
+      const r = await saveNotifPrefs(db, { role: "owner", ws }, { ...prefs, idempotencyId: `notif.prefs:${nowMs()}` });
+      if (!r.ok) return { ok: false, message: r.message };
+      return { ok: true, message: "Saved.", nextLabel: digestLabel(nextDigestAt(prefs, nowMs()), prefs.tz) };
+    },
+    [notif],
+  );
 
   const onSignOut = useCallback(() => {
     tokenRef.current = null;
@@ -952,6 +1049,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           <>
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
             <SignInPanel domain={signinDomain} onSet={onSetDomain} />
+            {notif ? <NotificationsPanel prefs={notif} onSave={onSaveNotif} /> : null}
             <section aria-labelledby="where-h">
               <h2 id="where-h">Your data</h2>
               <button
@@ -1079,6 +1177,18 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     );
   }
 
+  if (page === "data" && wsDeleted) {
+    return (
+      <main>
+        <h1 className="sr-only">Sign in</h1>
+        <p role="status" className="notice wrap">
+          Deleted — only the do-not-email list was kept, so nobody who opted out is ever contacted again.
+        </p>
+        <SignIn onGoogle={onGoogle} onSample={onSample} error={error} adminGuide={adminGuide} clientId={CLIENT_ID} />
+      </main>
+    );
+  }
+
   if (page === "data") {
     return (
       <main>
@@ -1117,13 +1227,20 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             {versions.length === 0 ? <p>No verified backups yet.</p> : <ul>{versions.map((v) => <li key={v.backupId}>{v.backupId}</li>)}</ul>}
           </section>
         ) : null}
-        <section aria-labelledby="delete-heading">
+        <section>
           <h2 id="delete-heading">Delete everything on this device</h2>
-          <label htmlFor="delete-confirm">Type DELETE to confirm</label>
-          <input id="delete-confirm" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} />
-          <button type="button" data-contract="DATA.delete_device" onClick={onDelete} disabled={deleteText !== "DELETE"}>
+          <button type="button" data-contract="DATA.delete_device" aria-expanded={deviceDeleteOpen} onClick={() => setDeviceDeleteOpen((v) => !v)}>
             Delete everything on this device
           </button>
+          {deviceDeleteOpen ? (
+            <>
+              <label htmlFor="delete-confirm">Type DELETE to confirm</label>
+              <input id="delete-confirm" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} />
+              <button type="button" onClick={onDelete} disabled={deleteText !== "DELETE"}>
+                Confirm: remove it from this device
+              </button>
+            </>
+          ) : null}
         </section>
         {notice ? (
           <p role="status" className="notice">
@@ -1136,16 +1253,11 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
             Everything you add lives in this browser and in your Google Drive. Anthropic processes AI requests made with your
             own key. Google holds your Gmail and your Drive backup. We, the makers of this app, receive nothing.
           </p>
-          <h3>Export</h3>
           <p className="wrap">
-            &ldquo;Download a backup file&rdquo; above gives you a full copy of your data to keep. An export as plain spreadsheets
-            comes in a later version.
+            Export everything as spreadsheets, delete this whole workspace, or handle one person&rsquo;s request to see or delete
+            their data.
           </p>
-          <h3>Delete</h3>
-          <p className="wrap">
-            &ldquo;Delete everything on this device&rdquo; above removes your data from this browser. Copies in your Google Drive
-            stay until you remove them there. Deleting one person&rsquo;s data comes with the people list.
-          </p>
+          <RightsPanel api={rights} onStepUp={onStepUp} />
           {fromSetup ? (
             <p>
               <a href="/setup">Back to setup</a>
@@ -1261,4 +1373,11 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
       </div>
     </div>
   );
+}
+
+/** "Tue, Dec 8 at 7:15 AM" in the founder's zone (BP-23 digest). */
+function digestLabel(ms: number, tz: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    .format(ms)
+    .replace(/, (\d{1,2}:\d{2})/, " at $1");
 }
