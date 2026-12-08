@@ -998,10 +998,16 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
                   <StatusLine message="Loading your accounts…" />
                 </>
               ) : (
-                <>
-                  <BulkApprove db={dbRef.current} ws={accountsWs} ctx={ownerCtx()} nowMs={nowMs} session={email ? { signedIn: true, email } : null} />
-                  <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
-                </>
+                <AccountsScreen
+                  db={dbRef.current}
+                  ws={accountsWs}
+                  zone={ZONE}
+                  nowMs={nowMs}
+                  initial={accountsInitial}
+                  headExtra={(onStatus) => (
+                    <BulkApprove db={dbRef.current!} ws={accountsWs} ctx={ownerCtx()} nowMs={nowMs} session={email ? { signedIn: true, email } : null} onStatus={onStatus} />
+                  )}
+                />
               )
             ) : (
               <>

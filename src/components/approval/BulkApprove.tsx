@@ -11,10 +11,27 @@ import type { ActionContext } from "@/lib/db/action";
 import type { BulkSummary } from "@/lib/approval/bulk";
 import { Button } from "@/components/ds/Button";
 
-export function BulkApprove({ db, ws, ctx, nowMs, session }: { db: Db; ws: string; ctx: ActionContext; nowMs: () => number; session: { signedIn: boolean; email: string } | null }) {
+export function BulkApprove({
+  db,
+  ws,
+  ctx,
+  nowMs,
+  session,
+  onStatus,
+}: {
+  db: Db;
+  ws: string;
+  ctx: ActionContext;
+  nowMs: () => number;
+  session: { signedIn: boolean; email: string } | null;
+  /** The host screen's status line; without it the outcome shows in this control's own status. */
+  onStatus?: (message: string) => void;
+}) {
   const [available, setAvailable] = useState(false);
   const [summary, setSummary] = useState<BulkSummary | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const [ownStatus, setOwnStatus] = useState<string | null>(null);
+  const setStatus = (m: string | null) => (onStatus ? onStatus(m ?? "") : setOwnStatus(m));
+  const status = onStatus ? null : ownStatus;
   const [busy, setBusy] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -73,7 +90,8 @@ export function BulkApprove({ db, ws, ctx, nowMs, session }: { db: Db; ws: strin
     } finally {
       setBusy(false);
       setSummary(null);
-      await refresh();
+      // Focus returns to Approve all (UI-01). Its visibility is re-checked on the next load, not
+      // now, so the button the founder just used does not vanish under the focus.
       backToOpener();
     }
   };

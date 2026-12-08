@@ -20,6 +20,7 @@ import { formatCount, formatUsdUpTo } from "@/lib/ui/format-number";
 import { formatShortDate } from "@/lib/ui/format-date";
 import { Button } from "@/components/ds/Button";
 import { NameText } from "@/components/ds/NameText";
+import type React from "react";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
 
@@ -58,7 +59,10 @@ export function AccountsScreen({
   zone,
   nowMs,
   initial,
+  headExtra,
 }: {
+  /** A control beside "Research more" (BP-09 Approve all); it reports through this screen's one status line. */
+  headExtra?: (onStatus: (message: string) => void) => React.ReactNode;
   db: Db;
   ws: string;
   zone: string;
@@ -197,6 +201,7 @@ export function AccountsScreen({
       <div className="accounts-head">
         <h1>Accounts</h1>
         <ResearchMore db={db} ctx={ctx} zone={zone} nowMs={nowMs} onStatus={setStatus} />
+        {headExtra ? headExtra(setStatus) : null}
       </div>
 
       {!board ? <p className="wrap">Loading your accounts…</p> : null}

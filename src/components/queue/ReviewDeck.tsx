@@ -289,7 +289,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
       ) : null}
       {toast ? (
         <div role="status" className="toast">
-          <span className="toast-message wrap">{toast.text}</span>
+          <span className="toast-message wrap">{toast.text}</span>{" "}
           <Button contract="DECK.undo" onClick={() => void undo(toast.sequenceId)}>
             Undo
           </Button>
