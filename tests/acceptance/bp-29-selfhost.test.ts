@@ -33,7 +33,8 @@ describe("self-host from the docs alone (F-S9-01, D622)", () => {
     expect(guide).toMatch(/own (AI|Anthropic) key/i);
     expect(guide).not.toMatch(/custom domain (is )?required/i);
     // One deploy document (D622): the guide links BP-09b's runbook rather than repeating it.
-    expect(guide).toMatch(/docs\/[A-Z_]*RUNBOOK[A-Z_]*\.md|DEPLOY/);
+    // D625: BP-09b's runbook lives at docs/ops/RUNBOOK.md, so the path may have a sub-folder.
+    expect(guide).toMatch(/docs\/(?:[a-z]+\/)?[A-Z_]*RUNBOOK[A-Z_]*\.md|DEPLOY/);
   });
 
   // @spec: prompts/BP-29-extras-selfhost-purge.md "a fresh-clone CI job runs the guide's own fenced `selfhost` shell blocks in an empty directory with fakes, builds, serves `out/` and passes the smoke suite; no step needs a card or a secret."
