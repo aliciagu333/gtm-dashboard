@@ -20,7 +20,7 @@ import { createSuppressor } from "@/lib/suppression/suppress";
 import { createSuppressionChecker } from "@/lib/suppression/check";
 import { readEntries, mergeOnRestore } from "@/lib/suppression/drive-file";
 import { onRestored, restoreHoldActive, finishRestoreCatchUp } from "@/lib/suppression/restore-hold";
-import { canSend } from "@/lib/send/can-send";
+import { canSend } from "../support/optout"; // D472: the gate with the ready world's deps
 
 const open: Db[] = [];
 afterEach(async () => {

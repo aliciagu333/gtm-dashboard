@@ -1,7 +1,7 @@
 // UI-13 re-test (home BP-01b): a suppressed recipient is an expected refusal, returned (not thrown)
 // with code `suppressed` and the plain message "Recipient opted out".
 import { describe, expect, it, afterEach } from "vitest";
-import { canSend } from "@/lib/send/can-send";
+import { canSend } from "../support/optout"; // D472: the gate with the ready world's deps
 import { createSuppressor } from "@/lib/suppression/suppress";
 import { openMemoryDb, type Db } from "../support/db";
 import { T0, seedReadyToSend } from "../support/optout";

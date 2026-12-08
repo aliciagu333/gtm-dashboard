@@ -4,7 +4,7 @@
 import { describe, expect, it, afterEach } from "vitest";
 import { createSuppressor } from "@/lib/suppression/suppress";
 import { onRestored, finishRestoreCatchUp } from "@/lib/suppression/restore-hold";
-import { canSend } from "@/lib/send/can-send";
+import { canSend } from "../support/optout"; // D472: the gate with the ready world's deps
 import { openMemoryDb, reopen, snapshot, type Db } from "../support/db";
 import { memoryDrive } from "../support/backup";
 import { HOUR, T0, seedReadyToSend } from "../support/optout";

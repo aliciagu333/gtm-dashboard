@@ -11,6 +11,9 @@ import { GmailAdapter } from "../../src/lib/mail/gmail";
 import { connectMailbox } from "../../src/lib/mail/mailbox";
 import { runReplyCheck } from "../../src/lib/mail/reply-check";
 import { SCOPE } from "../../src/lib/auth/scopes";
+import { canSend as gateCanSend } from "../../src/lib/send/can-send";
+import { withCode, type CodedGateResult } from "../../src/lib/send/can-send";
+import { lease, session, OPERATOR_ON, DEVICE } from "./gate";
 
 export const T0 = Date.parse("2026-12-07T10:00:00Z");
 export const MIN = 60_000;
@@ -171,6 +174,35 @@ export async function seedSends(db: Db, mailboxId: string, n: number, atMs: numb
   return out;
 }
 
+/** The Gmail adapter and token of the last seedReadyToSend world (the running app's side). */
+let ready: { gmail: GmailAdapter; token: { accessToken: string; scopes: string[]; email: string; expiresAtMs: number } } | null = null;
+
+/**
+ * D472: BP-13's tests were drafted against canSend(db, { stepId, nowMs }) -> { ok, code, reason }.
+ * BP-12a's real gate takes the running app's deps and answers { ok, check, reason }; this helper
+ * passes the deps of the seedReadyToSend world (device lease, session, verified backup, operator
+ * on, the founder signed in, zone UTC so T0 is inside the window) and maps the check to its code
+ * with withCode() from src/lib/send/can-send. The assertions are unchanged.
+ */
+export async function canSend(db: Db, i: { stepId: string; nowMs: number }): Promise<CodedGateResult> {
+  if (!ready) throw new Error("canSend (test): call seedReadyToSend first");
+  const r = await gateCanSend(db as never, { stepId: i.stepId }, {
+    operator: OPERATOR_ON(i.nowMs),
+    deviceId: DEVICE,
+    lease: lease(DEVICE, i.nowMs),
+    session: session(i.nowMs),
+    token: ready.token,
+    backup: { lastVerifiedAtMs: i.nowMs - HOUR, pendingUpload: false },
+    zone: "UTC",
+    signedInEmail: FOUNDER,
+    nowMs: i.nowMs,
+    gmail: ready.gmail,
+    appEnv: "development" as const,
+    allowlist: [FOUNDER],
+  } as never);
+  return withCode(r);
+}
+
 /** The Gate deps a seedReadyToSend step passes with (the running app's side of canSend). */
 export const READY_ZONE = "America/Los_Angeles";
 
@@ -223,6 +255,7 @@ export async function seedReadyToSend(db: Db, email = "dana@brightwell.example.c
     approve: true,
   });
   const stepId = o.steps[0].id;
+  ready = { gmail, token };
   return { ws, accountId: o.accountId, personId: o.people[0].id, email: o.people[0].email, stepId, mailboxId };
 }
 

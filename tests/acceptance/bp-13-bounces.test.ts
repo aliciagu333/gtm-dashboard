@@ -15,7 +15,7 @@ import { openMemoryDb, type Db } from "../support/db";
 import { HOUR, T0, count, dsn, legacyBounce, seedPerson, seedReadyToSend, seedSends, seedSteps, stepStatuses, wsOf } from "../support/optout";
 import { readBounces, bounceSearchQuery } from "@/lib/bounces/read";
 import { suggestOtherContact } from "@/lib/bounces/record";
-import { canSend } from "@/lib/send/can-send";
+import { canSend } from "../support/optout"; // D472: the gate with the ready world's deps
 
 let db: Db | null = null;
 afterEach(async () => {
