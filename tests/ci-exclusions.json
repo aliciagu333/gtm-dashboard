@@ -592,6 +592,14 @@
     {
       "file": "tests/e2e/bp-27-lookalikes.post.spec.ts",
       "provider": "BP-25"
+    },
+    {
+      "file": "tests/acceptance/bp-25-rights.post.test.ts",
+      "provider": "BP-23"
+    },
+    {
+      "file": "tests/acceptance/bp-25-suppressed.post.test.ts",
+      "provider": "BP-23"
     }
   ],
   "quarantine": []

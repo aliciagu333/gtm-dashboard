@@ -135,6 +135,7 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 
+
 /**
  * Loads the learning code before data-storage="ready" (BP-19). Only the engine modules and the
  * Today card: preloading the Accounts or Settings panels alongside their own dynamic screen left
@@ -266,6 +267,7 @@ export function GtmApp({
   const [showWhere, setShowWhere] = useState(false);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
+  const [woken, setWoken] = useState<string[]>([]);
   // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
   const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
   const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
@@ -707,6 +709,11 @@ export function GtmApp({
               failRead: !!cfg?.failAccountsRead,
             });
             if (!cancelled) setAccountsInitial(initial);
+          }
+          // BP-25 (D582): snoozes whose date passed or whose signal fired return once, with the reason.
+          if (page === "accounts") {
+            const back = await (await import("@/lib/accounts/snooze")).wakeSnoozed(db, wsSetup, { nowMs: nowMs() });
+            if (!cancelled && back.length) setWoken(back.map((b) => b.text));
           }
           if (!cancelled) setAccountsWs(wsSetup);
         }
@@ -1555,7 +1562,7 @@ export function GtmApp({
   }
 
   if (page === "accounts" || page === "account") {
-    return <AccountsPage team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} page={page} ready={ready} accountsWs={accountsWs} dbRef={dbRef} accountsInitial={accountsInitial} enrichDeps={enrichDeps} teammates={teammates} ownerCtx={ownerCtx} email={email} wsIdRef={wsIdRef} cfgRef={cfgRef} accountId={accountId} accountName={accountName} accountMeetings={accountMeetings} reloadAccountMeetings={reloadAccountMeetings} showActivity={showActivity} />;
+    return <AccountsPage woken={woken} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} page={page} ready={ready} accountsWs={accountsWs} dbRef={dbRef} accountsInitial={accountsInitial} enrichDeps={enrichDeps} teammates={teammates} ownerCtx={ownerCtx} email={email} wsIdRef={wsIdRef} cfgRef={cfgRef} accountId={accountId} accountName={accountName} accountMeetings={accountMeetings} reloadAccountMeetings={reloadAccountMeetings} showActivity={showActivity} />;
   }
 
   if (page === "signoff") {
