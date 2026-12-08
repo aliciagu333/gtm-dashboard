@@ -70,7 +70,7 @@ async function rig() {
 
 describe("BP-23 workspace deletion (F-S9-05, D562)", () => {
   it("deletes every Drive backup version, the lock file and the database; only the keep files remain", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given a workspace deletion Then the on-device database, every Drive backup version, the lock file and the run log are gone, and only suppression records remain (F-S9-05)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Workspace deletion removes the device database, every Drive version, lock file and run log; only suppression records remain"
     const r = await rig();
     const before = r.drive.calls.length;
     expect(await deleteWorkspace(r.deps())).toEqual({ ok: true });
@@ -93,7 +93,7 @@ describe("BP-23 workspace deletion (F-S9-05, D562)", () => {
   });
 
   it("Drive unreachable: nothing is deleted and a retry is offered", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "first lists Drive (unreachable: nothing is touched)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "list Drive first (unreachable: touch nothing)"
     const r = await rig();
     const names = r.drive.names();
     r.drive.failWith = { code: 503 };
@@ -108,7 +108,7 @@ describe("BP-23 workspace deletion (F-S9-05, D562)", () => {
   });
 
   it("a deletion that fails halfway leaves the marker; the next open finishes it", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given a deletion that fails halfway Then the next open finishes it (D562)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "a failed run is finished at the next open (F-S9-05, D562)"
     const r = await rig();
     r.drive.failAfter = 3; // list + one delete succeed, then Drive errors
     const res = await deleteWorkspace(r.deps());
@@ -125,7 +125,7 @@ describe("BP-23 workspace deletion (F-S9-05, D562)", () => {
   });
 
   it("needs the typed workspace name and a recent Google sign-in; otherwise nothing happens", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Types the workspace name, clicks Google sign-in and confirms"
+    // @spec: prompts/BP-23-notifications-data-rights.md "type the name, sign-in click, confirm"
     const r = await rig();
     const names = r.drive.names();
     expect(await deleteWorkspace(r.deps(r.drive, { typedName: `${r.name} ` + "x" }))).toMatchObject({ ok: false, code: "name_mismatch" });
@@ -138,7 +138,7 @@ describe("BP-23 workspace deletion (F-S9-05, D562)", () => {
 
 describe("BP-23 the keep store survives deletion (D561)", () => {
   it("a new sign-up after deletion still suppresses the opted-out person: the kept pepper reproduces the hash", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given a workspace deleted and a new one signed up with the same Google account Then a person who had opted out is still suppressed, because the kept pepper reproduces the hash (D561)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "A workspace deleted and re-signed-up with the same Google account still suppresses a previously opted-out person, because the kept pepper reproduces the hash (D561)"
     const r = await rig();
     const oldHash = await emailHash(db!, OPTED_OUT);
     expect(await deleteWorkspace(r.deps())).toEqual({ ok: true });
@@ -159,7 +159,7 @@ describe("BP-23 the keep store survives deletion (D561)", () => {
   });
 
   it("the keep store is its own browser store: never part of a backup", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "a small separate browser store (its own IndexedDB database, outside PGlite and never in a backup)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "a separate browser IndexedDB database outside PGlite and never in a backup"
     await rig();
     const tables = (await db!.query<{ t: string }>("select table_name as t from information_schema.tables where table_schema = 'public'")).rows.map((x) => x.t);
     expect(tables.filter((t) => t.search(/keep/i) >= 0)).toEqual([]);

@@ -1,0 +1,113 @@
+/**
+ * BP-23 "Your data" page wiring: export everything, delete the workspace, and per-person
+ * requests, over the real modules in src/lib/rights. Loaded on demand (UI-92). Every action
+ * needs a Google sign-in click in the last 5 minutes (SEC-45); the time is kept in memory only.
+ */
+import type { Db } from "../db/open";
+import type { KvBackend } from "../ai/keystore";
+import type { DriveTransport } from "../backup/drive";
+import { exportWorkspace, chooseExportMode, USE_CHROME_MESSAGE } from "../rights/export";
+import { deleteWorkspace } from "../rights/delete-workspace";
+import { logDsr, listDsr, completeDsr, type DsrRow, type DsrType } from "../rights/dsr";
+import { nowMs } from "../clock";
+import type { ByteSink } from "../rights/zip";
+import { recentSignIn, NEEDS_SIGN_IN_MESSAGE } from "../auth/step-up";
+
+export interface RightsDeps {
+  db: Db;
+  ws: string;
+  drive: DriveTransport;
+  keep: KvBackend;
+  /** When the founder last clicked "Sign in with Google" in this tab (memory only), or null. */
+  signedInAtMs(): number | null;
+  backupNow(): Promise<{ ok: boolean; backupId?: string }>;
+  closeOtherTabs(): Promise<void>;
+  dropDatabase(): Promise<void>;
+  signOut(): Promise<void>;
+  /** Saves a finished file (a download link in every browser). */
+  save(name: string, blob: Blob): void;
+  /** Chromium's File System Access: a file on disk to stream into (null when not available or cancelled). */
+  pickSink?: () => Promise<ByteSink | null>;
+}
+
+export type RightsOutcome = { ok: true; message: string } | { ok: false; needsSignIn?: boolean; message: string };
+
+let idem = 0;
+const key = (what: string) => `${what}:${nowMs()}:${++idem}`;
+const moment = (d: RightsDeps) => ({ signedInAtMs: d.signedInAtMs(), nowMs: nowMs() });
+
+export function createRightsApi(d: RightsDeps) {
+  const ctx = { role: "owner" as const, ws: d.ws, actorId: null };
+  return {
+    async workspaceName(): Promise<string> {
+      const r = await d.db.query<{ name: string }>("select name from workspaces where id = $1", [d.ws]);
+      return r.rows[0]?.name ?? "";
+    },
+
+    async exportAll(): Promise<RightsOutcome> {
+      const size = await d.db.query<{ n: number }>("select coalesce(sum(pg_total_relation_size(c.oid)), 0)::float8 as n from pg_class c join pg_namespace s on s.oid = c.relnamespace where s.nspname = 'public' and c.relkind = 'r'");
+      const mode = chooseExportMode({ hasFileSystemAccess: Boolean(d.pickSink), estimatedBytes: Number(size.rows[0].n) });
+      if (mode === "use_chrome") return { ok: false, message: USE_CHROME_MESSAGE };
+      const signIn = moment(d);
+      if (!recentSignIn(signIn)) return { ok: false, needsSignIn: true, message: NEEDS_SIGN_IN_MESSAGE };
+      const sink = mode === "stream" && d.pickSink ? await d.pickSink() : null;
+      const r = sink
+        ? await exportWorkspace(d.db, { ws: d.ws, signIn, mode: "stream", sink })
+        : await exportWorkspace(d.db, { ws: d.ws, signIn, mode: "blob" });
+      if (!r.ok) return { ok: false, needsSignIn: r.code === "needs_sign_in", message: r.message };
+      if ("blob" in r && r.blob) d.save("gtm-export.zip", r.blob as Blob);
+      return { ok: true, message: "Your export is ready and downloaded." };
+    },
+
+    async deleteAll(typedName: string): Promise<RightsOutcome> {
+      const r = await deleteWorkspace({
+        db: d.db,
+        ws: d.ws,
+        typedName,
+        signIn: moment(d),
+        drive: d.drive,
+        keep: d.keep,
+        closeOtherTabs: d.closeOtherTabs,
+        dropDatabase: d.dropDatabase,
+        signOut: d.signOut,
+      });
+      if (r.ok) return { ok: true, message: "Deleted — only the do-not-email list was kept, so nobody who opted out is ever contacted again." };
+      return { ok: false, needsSignIn: r.code === "needs_sign_in", message: r.message };
+    },
+
+    list(): Promise<DsrRow[]> {
+      return listDsr(d.db, d.ws);
+    },
+
+    async log(email: string, type: DsrType): Promise<RightsOutcome> {
+      const r = await logDsr(d.db, ctx, { email, type, idempotencyId: key("dsr.log"), nowMs: nowMs() });
+      return r.ok ? { ok: true, message: "Request logged. It is due in 30 days." } : { ok: false, message: r.message };
+    },
+
+    async complete(requestId: string): Promise<RightsOutcome> {
+      const r = await completeDsr(d.db, ctx, {
+        requestId,
+        signIn: moment(d),
+        drive: d.drive,
+        keep: d.keep,
+        backup: {
+          takeAndVerify: async () => {
+            const b = await d.backupNow();
+            if (!b.ok || !b.backupId) return { verified: false, fileId: null };
+            const row = await d.db.query<{ f: string | null; v: boolean }>(
+              "select drive_file_id as f, verified_at is not null as v from backups where backup_id = $1",
+              [b.backupId],
+            );
+            return { verified: row.rows[0]?.v === true, fileId: row.rows[0]?.f ?? null };
+          },
+        },
+        idempotencyId: key("dsr.complete"),
+        nowMs: nowMs(),
+      });
+      if (!r.ok) return { ok: false, needsSignIn: r.code === "needs_sign_in", message: r.message };
+      const data = r.data as { status: string; message: string } | null;
+      return data?.status === "done" ? { ok: true, message: `Done. ${data.message}` } : { ok: false, message: data?.message ?? "Not finished. Try again." };
+    },
+  };
+}
+export type RightsApi = ReturnType<typeof createRightsApi>;

@@ -39,7 +39,7 @@ async function streamExport(d: Db, ws: string) {
 
 describe("BP-23 workspace export (F-S9-05, D562)", () => {
   it("the stream and the blob builds give a valid .zip with the same files: one CSV per table and one JSON", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given an export on Chromium, Firefox and WebKit Then each downloads a valid .zip that opens, with the same files"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Export on Chromium, Firefox and WebKit downloads a valid .zip with the same files"
     db = await openMemoryDb();
     const s = await seedSequence(db);
     const { r, zip } = await streamExport(db, s.ws);
@@ -56,7 +56,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
   });
 
   it("every exported cell is safe in Google Sheets; the JSON keeps the raw value", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "every cell is safe in Google Sheets (DB-100, DB-95, UI-67)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "every cell safe (DB-100, DB-95, UI-67, SEC-31)"
     db = await openMemoryDb();
     const s = await seedSequence(db);
     for (const [i, v] of DANGEROUS.entries()) {
@@ -73,7 +73,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
   });
 
   it("the export holds only this workspace and no secret: no AI key, Google token, pepper or device secret", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Contains no AI key, Google token, pepper or device secret"
+    // @spec: prompts/BP-23-notifications-data-rights.md "no AI key, Google token, pepper or device secret"
     db = await openMemoryDb();
     const s = await seedSequence(db);
     const other = (await db.query<{ id: string }>("insert into workspaces (name) values ('Other') returning id")).rows[0].id;
@@ -90,7 +90,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
   });
 
   it("a large export is streamed in pieces to the file, never held whole in memory (UI-18)", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Chromium streams table by table to the chosen file (File System Access)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Chromium streams to the chosen file"
     db = await openMemoryDb();
     const s = await seedSequence(db);
     await db.query(
@@ -105,7 +105,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
   });
 
   it("the mode follows the browser: stream with File System Access, else a Blob, and 'Use Chrome' above about 1 GB", () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "above about 1 GB estimated, say \"Use Chrome for very large exports\" before starting"
+    // @spec: prompts/BP-23-notifications-data-rights.md "say \"Use Chrome for very large exports\" above about 1 GB"
     expect(LARGE_EXPORT_BYTES).toBeGreaterThanOrEqual(900_000_000);
     expect(LARGE_EXPORT_BYTES).toBeLessThanOrEqual(1_100_000_000);
     expect(chooseExportMode({ hasFileSystemAccess: true, estimatedBytes: 2e9 })).toBe("stream");
@@ -114,7 +114,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
   });
 
   it("without a Google sign-in click in the last 5 minutes nothing is exported", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given an export or delete without a Google sign-in click in the last 5 minutes Then it asks for the click and does nothing until then (SEC-45)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Export, deletion or DSR completion without a sign-in click in the last 5 minutes asks for the click and does nothing (SEC-45)"
     expect(STEP_UP_MS).toBe(300_000);
     expect(recentSignIn(FRESH)).toBe(true);
     expect(recentSignIn(STALE)).toBe(false);
@@ -132,7 +132,7 @@ describe("BP-23 workspace export (F-S9-05, D562)", () => {
   });
 
   it("the zip is written by our own store-only writer: no zip package is added", () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "a small store-only writer of ours (CRC-32, no new dependency, so nothing to add to approved-packages.json)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "a store-only .zip we write ourselves (CRC-32, no new dependency)"
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as Record<string, Record<string, string>>;
     const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
     expect(deps.filter((d) => d.search(/zip|archiver|yazl|pako|fflate/i) >= 0)).toEqual([]);

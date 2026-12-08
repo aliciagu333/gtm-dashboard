@@ -100,7 +100,9 @@ test.describe("BP-23 Your data", () => {
     await page.locator("[data-contract='DSR.complete']").first().click();
     await page.getByRole("button", { name: /confirm|run erasure/i }).last().click();
     await expect(page.getByText(/done/i).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Gmail/)).toBeVisible();
+    // D566: the data page also names Gmail in its where-your-data-lives text (BP-01b, BP-31); the
+    // confirmation is the status line.
+    await expect(page.getByRole("status").filter({ hasText: /Gmail/ })).toBeVisible();
     expect(await n(page, "select 1 from people where email = 'mirela.ov@quillmere.example.com'")).toBe(0);
     expect(await n(page, "select 1 from dsr_requests where done_at is not null")).toBe(1);
     expect(await n(page, "select 1 from erasure_log")).toBe(1);

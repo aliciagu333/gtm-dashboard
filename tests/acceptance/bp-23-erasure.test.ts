@@ -72,7 +72,7 @@ async function rig(opts: { verifyOk?: boolean } = {}) {
 
 describe("BP-23 per-person requests (F-S9-05)", () => {
   it("a logged request is listed with a due date 30 days out and an audit row", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Request listed with due date (+30 days)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "request listed with due date (+30 days)"
     const r = await rig();
     const list = await listDsr(db!, r.p.ws);
     expect(list).toHaveLength(1);
@@ -82,7 +82,7 @@ describe("BP-23 per-person requests (F-S9-05)", () => {
   });
 
   it("a request for someone not found by id is matched by email hash", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Person not found: searches by email hash"
+    // @spec: prompts/BP-23-notifications-data-rights.md "person not found: search by email hash"
     db = await openMemoryDb();
     const p = await seedPersonEverywhere(db);
     const byEmail = await logDsr(db, owner(p.ws), { email: ` ${ERASE.email.toUpperCase()} `, type: "export", idempotencyId: key(), nowMs: T0 });
@@ -92,7 +92,7 @@ describe("BP-23 per-person requests (F-S9-05)", () => {
   });
 
   it("erasure deletes the person from every table and the run log, within 30 days", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given a per-person erasure request Then it completes within 30 days, deletes the person, claims, bodies, replies, kit mentions and run-log entries, replaces older Drive backup versions, and leaves audit rows untouched (opaque ids only) while the hash chain still verifies (F-S9-05, DB-97)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Per-person erasure completes within 30 days, replaces older Drive versions, leaves audit rows unchanged"
     const r = await rig();
     expect(await scanForPerson(db!)).not.toEqual([]);
     const res = await r.complete();
@@ -108,7 +108,7 @@ describe("BP-23 per-person requests (F-S9-05)", () => {
   });
 
   it("older Drive versions are deleted only after a fresh backup verifies", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Order: take and verify a fresh backup (DB-111), then delete every older Drive version that held the person"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Take and verify a fresh backup first, then delete older Drive versions holding the person"
     const r = await rig();
     await r.complete();
     const left = [...r.drive.files.keys()];
@@ -117,7 +117,7 @@ describe("BP-23 per-person requests (F-S9-05)", () => {
   });
 
   it("if the fresh backup fails to verify, the request stays In progress and no Drive version is deleted", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "if verification fails the request stays In progress and nothing is deleted"
+    // @spec: prompts/BP-23-notifications-data-rights.md "if verification fails, stay In progress and delete nothing"
     const r = await rig({ verifyOk: false });
     await r.complete();
     for (const id of r.older) expect([...r.drive.files.keys()]).toContain(id);
@@ -125,7 +125,7 @@ describe("BP-23 per-person requests (F-S9-05)", () => {
   });
 
   it("someone who also opted out stays suppressed, and the confirmation says so and names the founder's own Gmail", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Person also opted out: suppression kept and stated"
+    // @spec: prompts/BP-23-notifications-data-rights.md "person also opted out: suppression kept and stated"
     const r = await rig();
     await createSuppressor(db!, { drive: r.drive.transport }).suppress(r.p.ws, { email: ERASE.email }, "reply_opt_out");
     const res = await r.complete();
@@ -137,7 +137,7 @@ describe("BP-23 per-person requests (F-S9-05)", () => {
   });
 
   it("without a Google sign-in click in the last 5 minutes nothing is erased", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "export, deletion and every DSR completion call it"
+    // @spec: prompts/BP-23-notifications-data-rights.md "gates export, workspace deletion and every DSR completion"
     const r = await rig();
     const res = await r.complete({ signIn: STALE });
     expect(res.ok).toBe(false);
@@ -164,7 +164,7 @@ describe("BP-23 per-person requests (F-S9-05)", () => {
 
 describe("BP-23 audit rows are never rewritten (DB-97, D564)", () => {
   it("an erasure changes no audit row, appends person_erased, and the chain still verifies", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given an erasure Then no audit row is changed, `verifyAuditChain` still passes, and a scan of audit subject and detail finds no name, email, domain or body (DB-97, D564)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "leaves audit rows unchanged, `verifyAuditChain` passes, and a scan of audit `subject` and `detail` finds no name, email, domain or body (DB-97)"
     const r = await rig();
     const before = (await db!.query<{ seq: number; row_hash: string }>("select seq, row_hash from audit_log where ws = $1 order by seq", [r.p.ws])).rows;
     await r.complete();
@@ -177,7 +177,7 @@ describe("BP-23 audit rows are never rewritten (DB-97, D564)", () => {
   });
 
   it("the audit check refuses a writer that puts a name, email or body in an audit row, and passes on src/", () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "every audit writer is limited to opaque ids and salted hashes, never a name, email, domain or body (lint plus a scan test)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Audit rows hold only opaque ids and salted hashes, never a name, email, domain or body"
     expect(scanAuditWriters({ root: ROOT, paths: [fixture("audit-with-email.ts")] }).ok).toBe(false);
     expect(scanAuditWriters({ root: ROOT }).violations).toEqual([]);
   });
@@ -185,7 +185,7 @@ describe("BP-23 audit rows are never rewritten (DB-97, D564)", () => {
 
 describe("BP-23 a restore never brings an erased person back (DB-98)", () => {
   it("a backup from before the erasure is replayed on this device (keep store) and on another (Drive file)", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given a restore from a backup older than an erasure Then the erasure is replayed before anyone can use the data, from the keep store on this device and from the Drive file on another device (DB-98)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "A restore from a backup older than an erasure replays the erasure before anyone can use the data, from the keep store on this device and from the Drive `erasure` file on another device (DB-98)"
     const r = await rig();
     const oldDump = await snapshot(db!);
     await r.complete();

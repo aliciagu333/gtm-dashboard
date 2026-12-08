@@ -56,12 +56,12 @@ function fakeGmail() {
 
 describe("BP-23 real-time alerts are only the six (F-S9-04, D563)", () => {
   it("the real-time list is exactly the six types in the feature", () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "real-time only for positive reply, meeting booked or changed, meeting in 2 hours, opt-out, send failure or bounce spike"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Real-time only for positive reply, meeting booked or changed, meeting in 2 hours, opt-out, send failure or bounce spike"
     expect([...REALTIME_TYPES].sort()).toEqual(["bounce_spike", "meeting_booked_or_changed", "meeting_in_2h", "opt_out", "positive_reply", "send_failure"]);
   });
 
   it("each of the six raises an in-app and a browser alert; any other type lands only in the digest", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "a type outside the listed six can only land in the digest"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Real-time alerts fire only for the six types"
     db = await openMemoryDb();
     const ws = await wsOf(db);
     for (const type of REALTIME_TYPES) {
@@ -92,7 +92,7 @@ describe("BP-23 real-time alerts are only the six (F-S9-04, D563)", () => {
 
 describe("BP-23 the digest (F-S9-04, DB-66)", () => {
   it("the next digest time is the chosen local time in the chosen IANA zone, across a DST change", () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "The digest is one daily summary of counts per type (no bodies) at the chosen local time (IANA zone, DST-safe, DB-66)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Digest at the founder's chosen local time (browser IANA zone, DST-safe)"
     const ny = { digestTime: "08:30", tz: "America/New_York" };
     // Sat 7 Mar 2026 20:00 UTC → Sun 8 Mar 08:30 EDT (clocks went forward at 02:00) = 12:30 UTC
     expect(nextDigestAt(ny, Date.parse("2026-03-07T20:00:00Z"))).toBe(Date.parse("2026-03-08T12:30:00Z"));
@@ -105,7 +105,7 @@ describe("BP-23 the digest (F-S9-04, DB-66)", () => {
   });
 
   it("the digest shows when the app is open at that time, or at the next open after it, once", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "shown when the app is open at that time or at the next open after it"
+    // @spec: prompts/BP-23-notifications-data-rights.md "shown when the app is open then or at next open"
     db = await openMemoryDb();
     const ws = await wsOf(db);
     expect((await saveNotifPrefs(db, owner(ws), { digestTime: "08:30", tz: "America/New_York", alsoEmailMe: false, idempotencyId: key() })).ok).toBe(true);
@@ -121,7 +121,7 @@ describe("BP-23 the digest (F-S9-04, DB-66)", () => {
   });
 
   it("saving digest prefs writes notif_prefs for the membership and an audit row; a bad zone is refused", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "notif_prefs (digest time, IANA zone from the browser, also-email-me flag; one row per membership)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "`notif_prefs` (digest time, IANA zone, also-email flag, one row per membership)"
     db = await openMemoryDb();
     const ws = await wsOf(db);
     const before = await count(db, "select 1 from audit_log");
@@ -139,7 +139,7 @@ describe("BP-23 the digest (F-S9-04, DB-66)", () => {
 
 describe("BP-23 no bodies, only the founder (F-S9-04, D116)", () => {
   it("no notification row or digest carries a draft or reply body", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given any notification, in the app or emailed Then it contains no draft or reply body and is addressed only to the signed-in founder (F-S9-04, D116)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "Any notification, in the app or emailed, has no draft or reply body and is addressed only to the signed-in founder"
     db = await openMemoryDb();
     const s = await seedSequence(db);
     const body = (await db.query<{ body: string }>("select body from message_bodies limit 1")).rows[0].body;
@@ -172,7 +172,7 @@ describe("BP-23 no bodies, only the founder (F-S9-04, D116)", () => {
   });
 
   it("the route check refuses a write to the notification outbox outside notify(), and passes on src/", () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "Given any code path that raises a real-time alert for a type outside the six, or addresses one to anyone but the signed-in founder Then the lint and the sender refuse (F-S9-04, D116)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "the lint and sender refuse any other type or recipient (D116)"
     expect(scanNotifyRoutes({ root: ROOT, paths: [fixture("notify-direct-insert.ts")] }).ok).toBe(false);
     expect(scanNotifyRoutes({ root: ROOT }).violations).toEqual([]);
   });

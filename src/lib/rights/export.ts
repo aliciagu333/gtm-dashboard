@@ -100,12 +100,15 @@ async function* jsonPieces(db: Db, ws: string, plans: TablePlan[]): AsyncGenerat
 export type ExportResult = { ok: true; files: string[] } | { ok: false; code: "needs_sign_in"; message: string };
 export type BlobExportResult = { ok: true; files: string[]; blob: Blob } | { ok: false; code: "needs_sign_in"; message: string };
 
-export function exportWorkspace(db: Db, o: { ws: string; signIn: SignInMoment; mode: "stream"; sink: ByteSink }): Promise<ExportResult>;
-export function exportWorkspace(db: Db, o: { ws: string; signIn: SignInMoment; mode: "blob" }): Promise<BlobExportResult>;
-export async function exportWorkspace(
+/** "stream" writes to the given sink (File System Access); "blob" returns the .zip as a Blob. */
+export async function exportWorkspace<M extends "stream" | "blob">(
   db: Db,
-  o: { ws: string; signIn: SignInMoment; mode: "stream" | "blob"; sink?: ByteSink },
-): Promise<ExportResult | BlobExportResult> {
+  o: { ws: string; signIn: SignInMoment; mode: M; sink?: ByteSink },
+): Promise<M extends "blob" ? BlobExportResult : ExportResult> {
+  return exportAny(db, o) as Promise<M extends "blob" ? BlobExportResult : ExportResult>;
+}
+
+async function exportAny(db: Db, o: { ws: string; signIn: SignInMoment; mode: "stream" | "blob"; sink?: ByteSink }): Promise<ExportResult | BlobExportResult> {
   if (!recentSignIn(o.signIn)) return { ok: false, code: "needs_sign_in", message: NEEDS_SIGN_IN_MESSAGE };
   const chunks: Uint8Array[] = [];
   const sink: ByteSink =

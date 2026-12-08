@@ -48,7 +48,7 @@ describe("BP-23 migrations", () => {
   });
 
   it("a database from before BP-23 upgrades cleanly", async () => {
-    // @spec: prompts/BP-23-notifications-data-rights.md "with constraints and an upgrade fixture (BP-01a)"
+    // @spec: prompts/BP-23-notifications-data-rights.md "constraints and an upgrade fixture (BP-01a)"
     const first = MIGRATIONS.find((m) => m.sql.search(/create table (if not exists )?(dsr_requests|notif_prefs|erasure_log)\b/i) >= 0);
     expect(first, "BP-23's migration creates its tables").toBeDefined();
     const client = await rawClient();
