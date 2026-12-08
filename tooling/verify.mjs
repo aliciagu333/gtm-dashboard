@@ -159,7 +159,9 @@ function runMutation() {
   // changed (cache in reports/, gitignored). CI always runs the full mutation run, so the
   // score that gates every merge is never taken from the cache.
   const incremental = process.env.CI ? [] : ["--incremental"];
-  const r = sh("pnpm", ["exec", "stryker", "run", "--reporters", "json,clear-text", ...incremental]);
+  // D659: Stryker runs vitest through vitest.config.ts, so the run's exclusions go in by env.
+  const skip = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /\.test\.m?ts$/.test(f));
+  const r = sh("pnpm", ["exec", "stryker", "run", "--reporters", "json,clear-text", ...incremental], { VITEST_EXCLUDE: skip.join(",") });
   const j = readJson(rel("reports", "mutation", "mutation.json"));
   let testsRun = 0;
   for (const f of Object.values(j?.files || {})) testsRun += (f.mutants || []).length;
