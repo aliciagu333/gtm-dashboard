@@ -21,7 +21,11 @@ import { runReplyCheck, type CapturedReply } from "@/lib/mail/reply-check";
 import { readWatcher, confirmWatcher, watcherStatus, type WatcherState } from "@/lib/mail/watcher";
 import { startSendSession, sessionAllows, type SendSession } from "@/lib/send/session";
 import { readOperatorStatus, operatorAllows, operatorBlockMessage, type OperatorCheck } from "@/lib/ops/operator-status";
-import { reapStaleSending, reconcileSends, unconfirmedSends, decideUnknown, type SendRow } from "@/lib/send/outbox";
+import { reapStaleSending, reconcileSends, unconfirmedSends, type SendRow } from "@/lib/send/outbox";
+import { decideUnknownSend, type DispatchDeps } from "@/lib/send/dispatch";
+import { sendBlockers, type SendBlocker } from "@/lib/send/gate";
+import { lowerDailyCap, rampCap, HARD_CAP } from "@/lib/send/caps";
+import type { SendReadiness } from "@/lib/backup/send-readiness";
 
 export interface SendingState {
   mailbox: MailboxRow | null;
@@ -35,6 +39,8 @@ export interface SendingState {
   needsGoogle: boolean;
   /** Set when the operator flag (GC-I2, public/status.json) stopped or refused sending. */
   operatorMessage: string | null;
+  /** BP-12a SEND.cap.lower: the mailbox's daily limit and the most the ramp allows today. */
+  limit: { cap: number; max: number } | null;
 }
 
 export interface SendingDeps {
@@ -45,6 +51,10 @@ export interface SendingDeps {
   zone: string;
   deviceId: string;
   deviceName: string;
+  /** The site this build runs on; real prospect email only on production (BR-6). */
+  appEnv?: "development" | "staging" | "production";
+  /** Test recipients allowed outside production (tooling/test-recipients.json). */
+  allowlist?: string[];
   /** Under Playwright: the fake Gmail transport. Otherwise the real fetch transport is used. */
   transport?: GmailTransport;
   notify?: (r: CapturedReply) => void;
@@ -89,12 +99,92 @@ export class SendingController {
       sessionAction: gate.ok ? null : this.session && gate.code === "KEEP_SENDING" ? "keep" : "start",
       needsGoogle: !!mailbox && (!token || needsRenewal(token, now)),
       operatorMessage: this.operatorMessage,
+      limit: mailbox ? await this.limit(mailbox.id) : null,
     };
   }
 
   /** The last operator-flag check (GC-I2), for the status strip (BP-12b); null = not read yet. */
   operatorCheck(): OperatorCheck | null {
     return this.operator;
+  }
+
+  private async limit(mailboxId: string): Promise<{ cap: number; max: number } | null> {
+    const r = await this.d.db.query<{ cap: number; clean: number }>("select daily_cap as cap, clean_days as clean from mailboxes where id = $1", [mailboxId]);
+    if (!r.rows.length) return null;
+    const max = Math.min(HARD_CAP, rampCap(Number(r.rows[0].clean)));
+    return { cap: Math.min(Number(r.rows[0].cap), max), max };
+  }
+
+  /** The latest verified backup (DB-113): sending waits without one in the last 24 h. */
+  private async backupReadiness(): Promise<SendReadiness> {
+    const r = await this.d.db.query<{ ms: number | null }>(
+      "select (extract(epoch from max(verified_at)) * 1000)::float8 as ms from backups where verified_at is not null",
+    );
+    const ms = r.rows[0]?.ms;
+    return { lastVerifiedAtMs: ms === null || ms === undefined ? null : Number(ms), pendingUpload: false };
+  }
+
+  /** Who holds the sending lock now, without taking it (DB-114). */
+  private async currentLease(): Promise<Lease | null> {
+    const r = await this.d.db.query<{ device_id: string; name: string; last_seen: unknown }>(
+      "select device_id, name, last_seen from devices where holds_send_lock order by last_seen desc limit 1",
+    );
+    if (!r.rows.length) return null;
+    const seen = r.rows[0].last_seen as { getTime?: () => number } | string;
+    const at = typeof seen === "string" ? Date.parse(seen) : (seen.getTime?.() ?? this.d.nowMs());
+    return { deviceId: r.rows[0].device_id, deviceName: r.rows[0].name, heartbeatAtMs: at };
+  }
+
+  /** "Nothing can send yet": every missing precondition by name (GC-A7). */
+  async blockers(): Promise<SendBlocker[]> {
+    return sendBlockers(this.d.db, {
+      ws: this.d.ctx.ws,
+      deviceId: this.d.deviceId,
+      lease: await this.currentLease(),
+      backup: await this.backupReadiness(),
+      nowMs: this.d.nowMs(),
+    });
+  }
+
+  /** Today's list: the gate's missing items, only while an approved email waits to go out. */
+  async todayBlockers(): Promise<SendBlocker[]> {
+    const r = await this.d.db.query<{ n: number }>(
+      "select count(*)::int as n from sequence_steps where workspace_id = $1 and channel = 'email' and status in ('approved','scheduled','preflight','blocked')",
+      [this.d.ctx.ws],
+    );
+    if (Number(r.rows[0]?.n ?? 0) === 0) return [];
+    return this.blockers();
+  }
+
+  /** What the send gate reads from this tab (BP-12a canSend). */
+  async gateDeps(): Promise<DispatchDeps> {
+    const token = this.d.getToken();
+    return {
+      operator: this.operator,
+      deviceId: this.d.deviceId,
+      lease: await this.currentLease(),
+      session: this.session,
+      token,
+      backup: await this.backupReadiness(),
+      zone: this.d.zone,
+      signedInEmail: token?.email ?? "",
+      nowMs: this.d.nowMs(),
+      gmail: this.gmail,
+      appEnv: this.d.appEnv ?? "development",
+      allowlist: this.d.allowlist ?? [],
+      notify: this.d.notify,
+    };
+  }
+
+  /** SEND.cap.lower: lower the connected mailbox's daily limit (never above the ramp or 30). */
+  async lowerCap(cap: number): Promise<{ ok: true; cap: number } | { ok: false; message: string }> {
+    const mailbox = await getActiveMailbox(this.d.db);
+    if (!mailbox) return { ok: false, message: "Connect Gmail first." };
+    const a = new Uint8Array(8);
+    globalThis.crypto.getRandomValues(a);
+    const idempotencyId = `send.cap.lower:${Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+    const r = await lowerDailyCap(this.d.db, this.d.ctx, { mailboxId: mailbox.id, cap, idempotencyId });
+    return r.ok ? { ok: true, cap: r.data?.cap ?? cap } : { ok: false, message: r.message };
   }
 
   /** Read the operator flag now (GC-I2). Never throws: a failed read is a fail-closed check. */
@@ -201,7 +291,8 @@ export class SendingController {
 
   /** SEND.unknown.decide. */
   async decide(sendId: string, choice: "sent" | "send_again"): Promise<{ ok: boolean; message?: string }> {
-    const r = await decideUnknown(this.d.db, this.d.ctx, { sendId, choice }, { gmail: this.gmail, nowMs: this.d.nowMs() });
+    // "Send again" goes through the send gate first (BP-12a): refused with its reason when it fails.
+    const r = await decideUnknownSend(this.d.db, this.d.ctx, { sendId, choice }, await this.gateDeps());
     return r.ok ? { ok: true } : { ok: false, message: r.message };
   }
 

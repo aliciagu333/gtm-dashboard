@@ -13,6 +13,15 @@
 // reason. Imports src by RELATIVE path (tsx under tests/db has no `@/` alias).
 import { openMemoryDb, type Db } from "./db";
 import { approveSequence } from "./seams";
+import { readLegalIdentity } from "../../src/lib/legal/identity";
+import { composeManualEmail } from "../../src/lib/manual/actions";
+
+// D463: BP-07 makes a step ready only when its body carries the full footer (GC-F1), so a seeded
+// body carries it too whenever the workspace has a legal identity (as the drafting path leaves it).
+async function withFooter(db: Db, ws: string, body: string): Promise<string> {
+  const li = await readLegalIdentity(db, ws);
+  return li ? composeManualEmail(body, li, FOUNDER, "unknown") : body;
+}
 
 export const T0 = Date.parse("2026-12-07T17:00:00.000Z"); // Monday 09:00 in Los Angeles
 export const FOUNDER = "founder@example.com";
@@ -51,6 +60,9 @@ export async function wsOf(db: Db): Promise<string> {
 }
 
 export async function ownerCtx(db: Db): Promise<Ctx> {
+  // The signed-in founder (FOUNDER), as sign-in records it on this device (settings_local
+  // founder_email): the manual path's footer and mailto link use it with no mailbox connected.
+  await db.raw.query("insert into settings_local (name, value) values ('founder_email', $1::jsonb) on conflict (name) do nothing", [JSON.stringify(FOUNDER)]);
   return { role: "owner", ws: await wsOf(db), actorId: null };
 }
 
@@ -122,6 +134,18 @@ async function insertRow(db: Db, table: string, row: Record<string, unknown>): P
 /** Seed an account, its people and one sequence (steps `ready`, or approved via BP-09). */
 export async function seedOutreach(db: Db, o: OutreachSeed = {}): Promise<Outreach> {
   const ws = o.ws ?? (await wsOf(db));
+  // D442: BP-07's guards (a step becomes ready only with the full footer, GC-F1) belong to the
+  // drafting path; a fixture writes the rows as that path would leave them, so triggers and
+  // foreign-key checks are off while seeding and back on before any code under test runs.
+  await db.raw.query("set session_replication_role = replica");
+  try {
+    return await seedRows(db, o, ws);
+  } finally {
+    await db.raw.query("set session_replication_role = origin");
+  }
+}
+
+async function seedRows(db: Db, o: OutreachSeed, ws: string): Promise<Outreach> {
   const accountId = globalThis.crypto.randomUUID();
   await insertRow(db, "accounts", {
     id: accountId,
@@ -155,7 +179,7 @@ export async function seedOutreach(db: Db, o: OutreachSeed = {}): Promise<Outrea
     workspace_id: ws,
     account_id: accountId,
     version: 1,
-    status: "live",
+    status: "active",
     ...(o.mailboxId ? { mailbox_id: o.mailboxId } : {}),
   });
   const seeds = o.steps ?? DEFAULT_STEPS;
@@ -178,14 +202,22 @@ export async function seedOutreach(db: Db, o: OutreachSeed = {}): Promise<Outrea
       workspace_id: ws,
       step_id: id,
       subject: s.subject ?? DEFAULT_STEPS[0].subject,
-      body: s.body ?? DEFAULT_STEPS[Math.min(i, 2)].body,
+      body: await withFooter(db, ws, s.body ?? DEFAULT_STEPS[Math.min(i, 2)].body ?? ""),
       author: "agent",
     });
     steps.push({ id, stepNo: i + 1, channel });
   }
   if (o.approve) {
+    // D463: BP-09 asks the Owner to open the evidence of an unusual sequence before approving;
+    // the seed records that the founder opened it (review_actions.opened_evidence), as the deck does.
+    await db.raw.query(
+      "insert into review_actions (workspace_id, subject_type, subject_id, subject_version, verdict, opened_evidence) values ($1, 'step', $2, 1, 'approve', true) on conflict (subject_id, subject_version) do nothing",
+      [ws, sequenceId],
+    );
+    await db.raw.query("set session_replication_role = origin");
     const r = await approveSequence(db, { role: "owner", ws, actorId: null }, { sequenceId, version: 1, idempotencyId: idem("approve") });
     if (!r.ok) throw new Error("seedOutreach: approveSequence failed: " + JSON.stringify(r));
+    await db.raw.query("set session_replication_role = replica");
   }
   // Statuses past "approved" (to_paste, pasted, scheduled, ...) are one test's fixture, set
   // after the approval the way the earlier prompts' code would leave them.

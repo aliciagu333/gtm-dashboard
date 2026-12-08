@@ -215,7 +215,7 @@
       "id": "BP-06",
       "title": "Account page, people finder, evidence cards, email verification",
       "prompt": "prompts/BP-06-account-page-people-evidence.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-05b"
       ],
@@ -236,7 +236,7 @@
       "id": "BP-07",
       "title": "Voice, writer, draft rules, sources in drafts, reviewer agent",
       "prompt": "prompts/BP-07-writer-voice-reviewer.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-06"
       ],
@@ -276,7 +276,7 @@
       "id": "BP-09",
       "title": "Owner approval: sequence approval, bulk approve, holds, Undo, notifications",
       "prompt": "prompts/BP-09-owner-approval.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-08"
       ],
@@ -285,7 +285,7 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-07"
+        "BP-08"
       ],
       "why": "approve on the deck",
       "wave": "P6a",
@@ -336,7 +336,7 @@
       "id": "BP-11",
       "title": "Inbox step, manual path, unsubscribe by email link, domain checks (DNS-over-HTTPS), legal identity, setup tracker, region",
       "prompt": "prompts/BP-11-inbox-manual-optout-domain-legal-region.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-10"
       ],
@@ -356,7 +356,7 @@
       "id": "BP-12a",
       "title": "Send gate: canSend, counters, ramp, one sending device, domain guards",
       "prompt": "prompts/BP-12a-send-gate-outbox.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-11"
       ],
@@ -365,7 +365,7 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-11"
+        "BP-07"
       ],
       "why": "canSend reads the operator flag, approval hash and legal identity through CT-2",
       "wave": "P6a",
@@ -387,9 +387,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "scheduler and message builder on the gate",
       "wave": "P6a",
       "beta_ready": true,
@@ -449,9 +447,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "suppression cancels to_paste steps (BP-13); nothing from BP-13b",
       "wave": "P6a",
       "beta_ready": true,
@@ -534,7 +530,6 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-06",
         "BP-17"
       ],
       "why": "deals from BP-17",
@@ -556,10 +551,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-06",
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "learning reads deal moves (BP-18) and reply intents (BP-15)",
       "wave": "P6a",
       "beta_ready": true,
@@ -777,7 +769,7 @@
       "id": "BP-32",
       "title": "Shared workspaces 1 (was BP-21): design spike for multi-person sync through a shared Drive folder, then roles, proposals, Viewer, ownership and hand-off, coaching notes, sharing levels, Owner away and recovery, audit export",
       "prompt": "prompts/BP-32-shared-workspaces-roles.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-31"
       ],
@@ -858,13 +850,14 @@
         "meetings-read",
         "deals-read",
         "reply-intents",
-        "learning-canary"
+        "learning-canary",
+        "restore-hold"
       ],
       "also": [
         "src/lib/contracts/providers.ts (fail-closed defaults)",
         "src/lib/contracts/migration-plan.ts (version blocks + table owners)",
         "src/lib/contracts/routes.ts (routes, Today and Settings sections)",
-        "src/lib/contracts/enums.ts (DATA_MODEL §2 lists)"
+        "src/lib/contracts/enums.ts (DATA_MODEL \u00a72 lists)"
       ]
     }
   },

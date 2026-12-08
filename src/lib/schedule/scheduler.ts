@@ -12,11 +12,12 @@
 import type { Db } from "@/lib/db/open";
 import type { PgClient } from "@/lib/db/client";
 import { provider } from "@/lib/contracts/providers";
+import { createSuppressionChecker } from "@/lib/suppression/check";
 import type { DriveTransport } from "@/lib/backup/drive";
 import { CANCELLABLE_STEP_STATUS } from "@/lib/contracts/enums";
 import { inWindow, nextWindowStart, recipientZone, weekendFor } from "./window";
 import { planSchedule, MIN_GAP_MS, type PlanItem } from "./plan";
-import { sendStep, type StepSendResult } from "@/lib/send/upstream";
+import { sendStep, type StepSendResult, type DispatchDeps } from "@/lib/send/upstream";
 import { applyPauseFile } from "@/lib/send/pause-file";
 
 export { planSchedule, MIN_GAP_MS, seededRandom, JITTER_MS } from "./plan";
@@ -116,9 +117,10 @@ async function hadFirstTouch(db: Db, personId: string, exceptSequence: string): 
   return Number(r.rows[0].n) > 0;
 }
 
-async function isSuppressed(ws: string, email: string | null): Promise<boolean> {
+// The same database check the send gate uses (BP-05a, D463); no email means treat as suppressed.
+async function isSuppressed(db: Db, ws: string, email: string | null): Promise<boolean> {
   if (!email) return true;
-  return provider("suppression-check").isSuppressed(ws, { email });
+  return createSuppressionChecker(db).isSuppressed(ws, { email });
 }
 
 async function takenTimes(db: Db, mailboxId: string | null): Promise<number[]> {
@@ -193,7 +195,7 @@ export async function reopenCatchUp(db: Db, o: { ws: string; nowMs: number }): P
       await cancelAccount(db, row.account_id, "reply");
       continue;
     }
-    if (await isSuppressed(o.ws, row.person_email)) {
+    if (await isSuppressed(db, o.ws, row.person_email)) {
       await setStep(db, row.step_id, "cancelled", { cancelReason: "suppressed", from: ["scheduled"] });
       continue;
     }
@@ -230,7 +232,8 @@ export interface TickResult {
 }
 
 /** What the tick needs from the running app: BP-12a's sendStep deps plus the Drive pause file. */
-export type TickDeps = { nowMs: number; drive?: DriveTransport };
+/** The send gate's and worker's inputs from the running app (BP-12a), plus the Drive pause file. */
+export type TickDeps = DispatchDeps & { drive?: DriveTransport };
 
 /** Later unsent steps of accounts with an unclear send wait as blocked (D460). */
 async function blockAfterUnknown(db: Db, ws: string): Promise<void> {

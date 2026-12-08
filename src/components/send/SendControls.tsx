@@ -25,6 +25,8 @@ export interface SendControlsProps {
   /** This browser's device id: another device holding the sending lock makes Pause cross-device. */
   deviceId: string;
   getDrive: () => DriveTransport | null;
+  /** The Google session Undo needs (BP-09 GC-A1); null = not signed in, so Undo is refused. */
+  getSession?: () => { signedIn: boolean; email: string } | null;
   /** Sequence just approved: show its confirmation with Undo. */
   confirmSequenceId?: string | null;
   /** How often to re-read the database (pause takes effect within a minute everywhere). */
@@ -42,7 +44,7 @@ interface View {
 const ctxOf = (ws: string) => ({ role: "owner" as const, ws, actorId: null });
 const key = (k: string) => `${k}:${globalThis.crypto.randomUUID()}`;
 
-export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDrive, confirmSequenceId, refreshMs = 15_000 }: SendControlsProps) {
+export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDrive, getSession = () => null, confirmSequenceId, refreshMs = 15_000 }: SendControlsProps) {
   const [view, setView] = useState<View | null>(null);
   const [holderName, setHolderName] = useState<string | null>(null);
   const [showNext, setShowNext] = useState(false);
@@ -124,7 +126,7 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
     setBusy(true);
     try {
       const { undoSend } = await import("@/lib/send/controls");
-      const r = await undoSend(db, ctxOf(getWs()), { sequenceId: confirmSequenceId, idempotencyId: key("send.undo") });
+      const r = await undoSend(db, { ...ctxOf(getWs()), actorKind: "user", gesture: "click", session: getSession() }, { sequenceId: confirmSequenceId, idempotencyId: key("send.undo"), nowMs: nowMs() });
       if (r.ok) {
         setUndone(true);
         setMessage("Undone — the account is back in your queue.");

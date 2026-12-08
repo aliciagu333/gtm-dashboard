@@ -38,9 +38,48 @@ interface RecordInput {
   changeCounter: number;
   parentBackupId: string | null;
   checksum: string;
-  driveFileId: string | null;
-  verifiedAtMs: number | null;
   schemaVersion: number;
+  createdAtMs: number;
+}
+
+/** What a backup file in Drive says about itself (Drive appProperties are strings). */
+export interface BackupMeta {
+  backupId: string;
+  changeCounter: number;
+  parentBackupId: string | null;
+  checksum: string;
+  schemaVersion: number;
+  createdAtMs: number;
+  deviceId: string;
+}
+
+export function backupMeta(m: BackupMeta): Record<string, string> {
+  return {
+    gtmBackupId: m.backupId,
+    gtmChangeCounter: String(m.changeCounter),
+    gtmParent: m.parentBackupId ?? "",
+    gtmChecksum: m.checksum,
+    gtmSchema: String(m.schemaVersion),
+    gtmCreatedAt: String(m.createdAtMs),
+    gtmDevice: m.deviceId,
+  };
+}
+
+/** The metadata of a Drive backup file, or null for a file that is not one of ours. */
+export function readBackupMeta(p: Record<string, string> | undefined): BackupMeta | null {
+  if (!p || !p.gtmBackupId || !p.gtmChecksum) return null;
+  const changeCounter = Number(p.gtmChangeCounter);
+  const createdAtMs = Number(p.gtmCreatedAt);
+  if (!Number.isFinite(changeCounter) || !Number.isFinite(createdAtMs)) return null;
+  return {
+    backupId: p.gtmBackupId,
+    changeCounter,
+    parentBackupId: p.gtmParent ? p.gtmParent : null,
+    checksum: p.gtmChecksum,
+    schemaVersion: Number(p.gtmSchema) || 0,
+    createdAtMs,
+    deviceId: p.gtmDevice ?? "",
+  };
 }
 
 export class BackupManager {
@@ -62,23 +101,42 @@ export class BackupManager {
     return r.rows.length ? r.rows[0].backup_id : null;
   }
 
-  private async record(row: RecordInput): Promise<void> {
+  /** The attempt is a row before anything leaves the device, so a tab closed mid-upload leaves
+   * it `pending` and sending waits for a new verified backup (DB-112, BP-13b D482). */
+  private async begin(row: RecordInput): Promise<void> {
     await this.deps.db.writeInfra(`backup:${row.backupId}`, async (tx) => {
       await tx.query(
-        `insert into backups (backup_id, change_counter, device_id, parent_backup_id, checksum, schema_version, drive_file_id, verified_at, created_at)
-         values ($1, $2, $3, $4, $5, $6, $7, to_timestamp($8::double precision / 1000.0), now())`,
-        [
-          row.backupId,
-          row.changeCounter,
-          this.deps.deviceId,
-          row.parentBackupId,
-          row.checksum,
-          row.schemaVersion,
-          row.driveFileId,
-          row.verifiedAtMs,
-        ],
+        `insert into backups (backup_id, change_counter, device_id, parent_backup_id, checksum, schema_version, status, created_at)
+         values ($1, $2, $3, $4, $5, $6, 'pending', to_timestamp($7::double precision / 1000.0))`,
+        [row.backupId, row.changeCounter, this.deps.deviceId, row.parentBackupId, row.checksum, row.schemaVersion, row.createdAtMs],
       );
     });
+  }
+
+  private async fail(backupId: string, code: string, driveFileId: string | null): Promise<void> {
+    await this.deps.db.writeInfra(`backup-failed:${backupId}`, async (tx) => {
+      await tx.query("update backups set status = 'failed', failure_code = $2, drive_file_id = coalesce($3, drive_file_id) where backup_id = $1", [
+        backupId,
+        code,
+        driveFileId,
+      ]);
+    });
+  }
+
+  private async verified(backupId: string, driveFileId: string, atMs: number): Promise<void> {
+    await this.deps.db.writeInfra(`backup-verified:${backupId}`, async (tx) => {
+      await tx.query(
+        "update backups set status = 'verified', failure_code = null, drive_file_id = $2, verified_at = to_timestamp($3::double precision / 1000.0) where backup_id = $1",
+        [backupId, driveFileId, atMs],
+      );
+    });
+  }
+
+  /** An attempt left `pending` by a closed tab or a crash: marked failed so a new one can run. */
+  async markInterrupted(): Promise<number> {
+    const r = await this.deps.db.query<{ backup_id: string }>("select backup_id from backups where status = 'pending'");
+    for (const { backup_id } of r.rows) await this.fail(backup_id, "interrupted", null);
+    return r.rows.length;
   }
 
   async backupNow(): Promise<BackupOutcome> {
@@ -90,18 +148,21 @@ export class BackupManager {
     const schemaVersion = await db.schemaVersion();
     const declaredRowCounts = await this.countRows();
     const parentBackupId = await this.latestBackupId();
-    const backupId = `bk_${changeCounter}_${nowMs()}`;
-    const name = `backup-${String(changeCounter).padStart(6, "0")}.enc`;
+    const createdAtMs = nowMs();
+    const backupId = `bk_${changeCounter}_${createdAtMs}_${this.deps.deviceId}`;
+    const name = `backup-${String(changeCounter).padStart(6, "0")}-${createdAtMs}.enc`;
 
-    const up = await store.upload(name, bytes);
+    await this.begin({ backupId, changeCounter, parentBackupId, checksum, schemaVersion, createdAtMs });
+    const meta = backupMeta({ backupId, changeCounter, parentBackupId, checksum, schemaVersion, createdAtMs, deviceId: this.deps.deviceId });
+    const up = await store.upload(name, bytes, meta);
     if (!up.ok) {
-      await this.record({ backupId, changeCounter, parentBackupId, checksum, driveFileId: null, verifiedAtMs: null, schemaVersion });
+      await this.fail(backupId, up.code, null);
       return { ok: false, code: up.code };
     }
 
     const down = await store.download(up.value.fileId);
     if (!down.ok) {
-      await this.record({ backupId, changeCounter, parentBackupId, checksum, driveFileId: up.value.fileId, verifiedAtMs: null, schemaVersion });
+      await this.fail(backupId, down.code, up.value.fileId);
       return { ok: false, code: down.code };
     }
 
@@ -117,11 +178,11 @@ export class BackupManager {
 
     const v = verifyBackup({ declaredChecksum: checksum, actualChecksum, declaredRowCounts, restoredRowCounts, truncated });
     if (!v.verified) {
-      await this.record({ backupId, changeCounter, parentBackupId, checksum, driveFileId: up.value.fileId, verifiedAtMs: null, schemaVersion });
+      await this.fail(backupId, v.reason ?? "unverified", up.value.fileId);
       return { ok: false, code: v.reason };
     }
 
-    await this.record({ backupId, changeCounter, parentBackupId, checksum, driveFileId: up.value.fileId, verifiedAtMs: nowMs(), schemaVersion });
+    await this.verified(backupId, up.value.fileId, nowMs());
     await this.prune();
     return { ok: true, backupId };
   }

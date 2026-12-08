@@ -26,7 +26,10 @@ begin
   if to_regclass('public.sequence_steps') is null or to_regclass('public.sequences') is null then
     return;
   end if;
-  execute $q$ alter table sequence_steps add column blocked_reason text check (blocked_reason is null or length(blocked_reason) <= 500) $q$;
+  -- BP-12a (v34) may already have added blocked_reason (no length check); add it only if missing,
+  -- then the 500-character limit either way.
+  execute $q$ alter table sequence_steps add column if not exists blocked_reason text $q$;
+  execute $q$ alter table sequence_steps add constraint sequence_steps_blocked_reason_len check (blocked_reason is null or length(blocked_reason) <= 500) $q$;
 
   -- True once any step of the account's sequences has gone out (email sent or LinkedIn marked sent).
   execute $q$ create function account_first_step_out(p_account uuid) returns boolean language sql stable as $fn$

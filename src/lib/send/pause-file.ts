@@ -27,6 +27,19 @@ interface PauseRecord {
   id: string;
 }
 
+/**
+ * A pause this device asked for through the file, held in memory only (this device is read-only,
+ * so its database is never written). The status strip shows it as Paused until the sending
+ * device's own pause reaches this device's copy (F-S4-10: neither device shows "Sending").
+ */
+const PENDING_TTL_MS = 10 * 60_000;
+const pending = new WeakMap<Db, Map<string, { atMs: number; holderName: string }>>();
+
+export function pendingPauseRequest(db: Db, ws: string, nowMs: number): { holderName: string } | null {
+  const p = pending.get(db)?.get(ws);
+  return p && nowMs - p.atMs < PENDING_TTL_MS ? { holderName: p.holderName } : null;
+}
+
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -36,7 +49,7 @@ function driveError(resp: unknown): boolean {
 
 /** On a device WITHOUT the sending lock: append a pause request for the sending device. */
 export async function pauseFromOtherDevice(
-  _db: Db,
+  db: Db,
   ctx: ActionContext,
   i: { drive: DriveTransport; holderName: string; scope: "workspace" | "mailbox"; mailboxId?: string; idempotencyId: string; nowMs: number },
 ): Promise<ActionResult<{ message: string }>> {
@@ -48,6 +61,11 @@ export async function pauseFromOtherDevice(
     if (driveError(resp)) return { ok: false, code: "invalid", message: PAUSE_FILE_MESSAGES.driveDown(i.holderName) };
   } catch {
     return { ok: false, code: "invalid", message: PAUSE_FILE_MESSAGES.driveDown(i.holderName) };
+  }
+  if (i.scope === "workspace") {
+    const m = pending.get(db) ?? new Map<string, { atMs: number; holderName: string }>();
+    m.set(ctx.ws, { atMs: i.nowMs, holderName: i.holderName });
+    pending.set(db, m);
   }
   return { ok: true, applied: true, data: { message: PAUSE_FILE_MESSAGES.sent(i.holderName) } };
 }

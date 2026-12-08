@@ -10,8 +10,10 @@ import { runAction, type ActionContext, type ActionResult } from "@/lib/db/actio
 import type { OperatorCheck } from "@/lib/ops/operator-status";
 import { formatSendTime, localParts, recipientZone, zonedTime } from "@/lib/schedule/window";
 import { scheduleApproved, HOLD_REASONS } from "@/lib/schedule/scheduler";
-import { undoApproval } from "./upstream";
+import { undoApproval, type ApprovalCtx } from "./upstream";
+import { FOUNDER_ADDRESS_SETTING } from "@/lib/manual/actions";
 import { NotBuiltError } from "@/lib/contracts/providers";
+import { pendingPauseRequest, PAUSE_FILE_MESSAGES } from "./pause-file";
 
 export const CONTROL_MESSAGES = {
   healthResume: "Only the Owner can resume, after the checklist",
@@ -100,7 +102,22 @@ export async function resumeMailbox(db: Db, ctx: ActionContext, i: PauseInput & 
 const OUT_STATUSES = ["preflight", "sending", "sent", "send_unknown", "pasted", "marked_sent", "failed_not_sent"];
 
 /** Undo until the first send: approval undone (BP-09 guard), steps back to ready (F-S4-03, CC-31). */
-export async function undoSend(db: Db, ctx: ActionContext, i: { sequenceId: string; idempotencyId: string }): Promise<ActionResult<{ steps: number }>> {
+/**
+ * SEND.undo is the Owner's Undo button. BP-09's undo needs the Owner's own gesture and Google
+ * session (GC-A1); a caller that passes only the workspace context gets the founder signed in on
+ * this device (settings_local founder_email, as the send gate reads it), and none means refused.
+ */
+async function approvalCtxFor(db: Db, ctx: ActionContext & Partial<Pick<ApprovalCtx, "actorKind" | "gesture" | "session">>): Promise<ApprovalCtx> {
+  if (ctx.actorKind && ctx.session !== undefined) return { ...ctx, actorKind: ctx.actorKind, gesture: ctx.gesture ?? null, session: ctx.session };
+  const r = await db.query<{ a: string | null }>(
+    "select lower(value #>> '{}') as a from settings_local where name = $1 and jsonb_typeof(value) = 'string'",
+    [FOUNDER_ADDRESS_SETTING],
+  );
+  const email = r.rows[0]?.a ?? null;
+  return { ...ctx, actorKind: "user", gesture: "click", session: email ? { signedIn: true, email } : null };
+}
+
+export async function undoSend(db: Db, ctx: ActionContext & Partial<Pick<ApprovalCtx, "actorKind" | "gesture" | "session">>, i: { sequenceId: string; idempotencyId: string; nowMs?: number }): Promise<ActionResult<{ steps: number }>> {
   if (ctx.role !== "owner") return { ok: false, code: "forbidden", message: "You don't have permission to do that." };
   const out = await db.query<{ n: number }>(
     "select count(*)::int as n from sequence_steps where sequence_id = $1 and workspace_id = $2 and status = any($3::text[])",
@@ -108,7 +125,7 @@ export async function undoSend(db: Db, ctx: ActionContext, i: { sequenceId: stri
   );
   if (Number(out.rows[0]?.n ?? 0) > 0) return { ok: false, code: "invalid", message: CONTROL_MESSAGES.alreadySent };
   try {
-    const u = await undoApproval(db, ctx, { sequenceId: i.sequenceId, idempotencyId: `${i.idempotencyId}:approval` });
+    const u = await undoApproval(db, await approvalCtxFor(db, ctx), { sequenceId: i.sequenceId, nowMs: i.nowMs });
     if (!u.ok) return { ok: false, code: "invalid", message: u.message };
   } catch (e) {
     if (e instanceof NotBuiltError) return { ok: false, code: "invalid", message: CONTROL_MESSAGES.notBuilt };
@@ -175,6 +192,8 @@ export async function statusStrip(db: Db, i: { ws: string; nowMs: number; operat
   if (!i.operator || !i.operator.ok) return { state: "stopped", text: CONTROL_MESSAGES.stopped };
   const p = await pauseState(db, i.ws);
   if (p) return { state: "paused", text: p === "kill" ? CONTROL_MESSAGES.killed : CONTROL_MESSAGES.paused };
+  const asked = pendingPauseRequest(db, i.ws, i.nowMs);
+  if (asked) return { state: "paused", text: PAUSE_FILE_MESSAGES.sent(asked.holderName) };
   const next = await db.query<{ at: unknown }>(
     "select min(scheduled_for) as at from sequence_steps where workspace_id = $1 and status = 'scheduled' and channel = 'email'",
     [i.ws],

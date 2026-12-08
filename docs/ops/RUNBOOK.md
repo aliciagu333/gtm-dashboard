@@ -123,3 +123,55 @@ Founders' data is never at risk here: it lives in their browsers and their own G
 The pipeline is tested with `wrangler` stubbed and a fake Pages API. When #19 closes, re-run the
 two live gates: (1) a merge to `main` deploys staging and production through CI, and a branch
 push deploys nothing; (2) Alicia signs in on each site and each uses its own client id.
+
+## Data-safety drills (BP-13b)
+
+Each drill below runs automatically on Chromium, WebKit and Firefox (`tests/drills/`) and on the
+fakes (`tests/acceptance/bp-13b-drills.test.ts`). This is what the real event looks like and what
+to tell a founder. In every case the rule is the same: nothing is sent to someone who opted out,
+and no email goes out twice.
+
+- **Safari cleared the site's data** (Safari deletes a site's storage after 7 days without a
+  visit, or the founder clicked "Delete website data"). On the next visit the app restores the
+  newest backup from their Google Drive by itself and the header says "Restored from backup (…)".
+  Sending waits ("Checking for replies since your backup — sending resumes when done") until a
+  Gmail search since the backup's time and the opt-out file in Drive have been applied. Nothing to
+  do unless that search keeps failing; then check Gmail is connected.
+- **An older backup from another device** (stale backup). A laptop that has newer work is never
+  overwritten by an older backup from a phone; the founder sees a comparison and chooses. Tell
+  them to keep the device with the newer work and back it up.
+- **A corrupt or truncated backup** (a damaged file in Drive). The app skips it, restores the
+  verified backup before it and the header says so; a fresh backup follows. Nothing to do.
+- **A backup interrupted mid-upload** (tab closed during a backup). On reopening, the backup runs
+  again and verifies; sending waits until it does. Nothing to do.
+- **Google Drive is full.** Backups fail with "Your Google Drive is full…", and after 24 hours
+  without a verified backup sending stops, to protect opt-out records. The founder frees space in
+  Drive (or buys none: deleting old files is enough) and clicks Back up now.
+- **The device's storage is full** (browser quota). A write fails cleanly with a plain message and
+  nothing half-saved. The founder frees disk space or clears other sites' data, then retries.
+- **An opt-out made after the last backup.** A STOP reply or an unsubscribe that happened after
+  the newest backup is found again by the post-restore Gmail search and the Drive opt-out file
+  before any send. Never turn this hold off by hand.
+- **A crash mid-send** (power loss, browser crash). On reopening, the outbox checks Gmail's Sent
+  folder for the message's own Message-ID before trying again, so each email goes out once or not
+  at all. A message the app cannot prove either way waits for the founder to confirm.
+- **Google disables our sign-in client** (SEC-48, see "Google suspended our client" above).
+  Sending, reply checks and backups pause with a plain message; the founder's data stays readable
+  on their device. Follow the steps above; nothing is lost.
+- **Two devices or two tabs due to send the same step.** Only the device holding the sending lock
+  sends, and Gmail's Sent folder is checked by Message-ID, so exactly one email goes out.
+
+### Weekly drill
+
+`node scripts/drills/weekly.mjs` runs the weekly drill on the fakes (backup → wipe → restore →
+compare, plus the one reply-capture test email), with no network call and no AI call. The live
+version runs on Alicia's own accounts, once a week, by hand in her browser (it needs her Google
+sign-in; `--live` prints this reminder):
+
+1. Sign in on the site and click Back up now; note the counts on Accounts and Settings.
+2. Open the site in a private window (an empty browser), sign in with the same Google account and
+   check "Restored from backup (…)" appears and the counts match.
+3. Wait for "Checking for replies since your backup" to clear.
+4. From your own Gmail, send one email to aliciagu333+gtmtest@gmail.com (the only live email the
+   drill allows, GC-J1), reply to it, and check Settings → Sending still shows reply checks as
+   Healthy. Never email anyone in your accounts list for a drill.

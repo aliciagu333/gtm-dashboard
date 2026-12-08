@@ -8,9 +8,11 @@
  * A message that would leave without its footer is refused here, before any hand-off (EM-65).
  */
 import type { Db } from "@/lib/db/open";
-import { provider } from "@/lib/contracts/providers";
+import { readLegalIdentity } from "@/lib/legal/identity";
+import { composeManualEmail } from "@/lib/manual/actions";
+import type { Region } from "@/lib/compliance/region";
 import { rfc5322Date } from "@/lib/mail/mime";
-import { OPT_OUT_LINE, optOutFooter, unsubscribeMailto } from "./upstream";
+import { OPT_OUT_LINE, optOutFooter, unsubscribeMailto } from "@/lib/compliance/optout";
 
 export const MAX_REFERENCES = 21;
 /** A sequence email is short; anything above this is a mistake, never sent (EM-12). */
@@ -258,6 +260,8 @@ interface StepRow {
   body: string | null;
   mailbox_address: string | null;
   mailbox_id: string | null;
+  from_address: string | null;
+  region: Region | null;
 }
 
 /**
@@ -267,13 +271,15 @@ interface StepRow {
  */
 export async function buildStepMessage(db: Db, i: { stepId: string; nowMs: number; messageId?: string; gtmId?: string }): Promise<StepMessage> {
   const r = await db.query<StepRow>(
-    `select s.id as step_id, s.workspace_id, s.sequence_id, s.step_no, p.email,
-            b.subject, b.body, m.address as mailbox_address, m.id as mailbox_id
+    `select s.id as step_id, s.workspace_id, s.sequence_id, s.step_no, p.email, p.region,
+            b.subject, b.body, m.address as mailbox_address, m.id as mailbox_id, m.from_address
        from sequence_steps s
+       join sequences q on q.id = s.sequence_id
        left join people p on p.id = s.person_id
        left join lateral (select subject, body from message_bodies mb where mb.step_id = s.id
                            order by mb.version desc, mb.created_at desc, mb.id desc limit 1) b on true
-       left join lateral (select x.id, x.address from mailboxes x where x.workspace_id = s.workspace_id
+       left join lateral (select x.id, x.address, x.from_address from mailboxes x
+                           where x.workspace_id = s.workspace_id and (q.mailbox_id is null or x.id = q.mailbox_id)
                            order by x.created_at, x.id limit 1) m on true
       where s.id = $1`,
     [i.stepId],
@@ -281,8 +287,16 @@ export async function buildStepMessage(db: Db, i: { stepId: string; nowMs: numbe
   const row = r.rows[0];
   if (!row || !row.body || !row.email || !row.mailbox_address) return { ok: false, code: "NOT_FOUND", message: "This step has no email to send." };
 
-  const legal = await provider("legal-identity-read").current(row.workspace_id);
-  if (!footerIntact(row.body, legal)) return { ok: false, code: "FOOTER_MISSING", message: BUILD_MESSAGES.FOOTER_MISSING };
+  // D463: the footer and region notice are BP-11's (composeManualEmail, the same as the send path);
+  // without a complete legal identity no footer can be built, so the message is blocked (EM-65, GC-F1).
+  const li = await readLegalIdentity(db, row.workspace_id);
+  const founder = (row.from_address?.trim() || row.mailbox_address).toLowerCase();
+  if (!li || ![li.legalEntity, li.postalAddress, li.privacyUrl].every((x) => (x ?? "").trim())) {
+    return { ok: false, code: "FOOTER_MISSING", message: BUILD_MESSAGES.FOOTER_MISSING };
+  }
+  const text = composeManualEmail(row.body, li, founder, row.region ?? "unknown");
+  const legal = { companyName: li.legalEntity, postalAddress: li.postalAddress, privacyUrl: li.privacyUrl, senderName: undefined as string | undefined };
+  if (!footerIntact(text, legal)) return { ok: false, code: "FOOTER_MISSING", message: BUILD_MESSAGES.FOOTER_MISSING };
 
   // Earlier sends of this sequence on the same mailbox, oldest first (our own Message-IDs).
   const earlier = await db.query<{ message_id: string; thread_id: string | null; subject: string | null }>(
@@ -304,7 +318,7 @@ export async function buildStepMessage(db: Db, i: { stepId: string; nowMs: numbe
     fromName: legal?.senderName,
     to: row.email,
     subject,
-    text: row.body,
+    text,
     messageId: i.messageId ?? `<preview.${row.step_id}@gtm.invalid>`,
     gtmId: i.gtmId ?? row.step_id,
     dateMs: i.nowMs,
@@ -312,5 +326,5 @@ export async function buildStepMessage(db: Db, i: { stepId: string; nowMs: numbe
     references: refs,
   });
   if (!built.ok) return built;
-  return { ...built, threadId, inReplyTo, references: trimReferences(refs), to: row.email, subject, text: row.body };
+  return { ...built, threadId, inReplyTo, references: trimReferences(refs), to: row.email, subject, text };
 }

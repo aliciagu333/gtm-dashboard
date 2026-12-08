@@ -16,11 +16,15 @@ export function googleDriveTransport(getToken: () => GoogleToken | null): DriveT
     const auth = { Authorization: `Bearer ${t.accessToken}` };
 
     if (req.op === "files.create") {
-      const meta = { name: req.name, parents: (req.parents as string[]) ?? ["appDataFolder"] };
+      const meta = {
+        name: req.name,
+        parents: (req.parents as string[]) ?? ["appDataFolder"],
+        ...(req.appProperties ? { appProperties: req.appProperties } : {}),
+      };
       const form = new FormData();
       form.append("metadata", new Blob([JSON.stringify(meta)], { type: "application/json" }));
       form.append("file", new Blob([req.bytes as unknown as BlobPart]));
-      const r = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name`, { method: "POST", headers: auth, body: form });
+      const r = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name,appProperties`, { method: "POST", headers: auth, body: form });
       return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.get") {
@@ -29,7 +33,7 @@ export function googleDriveTransport(getToken: () => GoogleToken | null): DriveT
     }
     if (req.op === "files.list") {
       const q = typeof req.q === "string" ? `&q=${encodeURIComponent(req.q)}` : "";
-      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&fields=files(id,name)${q}`, { headers: auth });
+      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&fields=files(id,name,appProperties)${q}`, { headers: auth });
       return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.delete") {

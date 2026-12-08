@@ -1020,3 +1020,109 @@ input:not([type]) {
   padding-left: var(--space-5);
   margin: var(--space-2) 0;
 }
+
+/* BP-33: a client row on the agency list opens that client; one full-width target per row. */
+.row-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 24px;
+  text-align: start;
+}
+
+/* ---- BP-17: Meetings page ---------- */
+.meetings-draft {
+  white-space: pre-wrap;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ---- BP-11: Today's manual path, the copied email, sending health ------------------------ */
+.manual-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.manual-item {
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.manual-item p,
+.manual-check h3 {
+  margin: 0 0 var(--space-2);
+}
+
+.manual-copy,
+.manual-reply,
+.manual-check {
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+
+.manual-copy-text {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  margin: 0;
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+}
+
+.manual-copy-text dt {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.manual-copy-text dd {
+  margin: 0 0 var(--space-2);
+}
+
+/* The copied email stays plain, selectable text with its line breaks (UI-57). */
+.manual-copy-body {
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.health-headline {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+/* BP-08 review deck: plain cards, the focused one marked by a thin outline (no thick left bars). */
+.deck:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.deck-card {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  margin: var(--space-3) 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.deck-card-focused {
+  border-color: var(--ring);
+}
+
+.deck-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

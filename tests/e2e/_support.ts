@@ -50,7 +50,10 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
   const errors: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(`console.error: ${m.text()}`);
-    else if (m.type() === "warning" && /hydrat|Warning:/i.test(m.text())) errors.push(`hydration: ${m.text()}`);
+    // D388: Firefox's own "Layout was forced before the page was fully loaded" notice (raised by
+    // Playwright's injected script, "debugger eval code") is not a React hydration warning.
+    else if (m.type() === "warning" && /hydrat|Warning:/i.test(m.text()) && !/Layout was forced before the page was fully loaded/.test(m.text()))
+      errors.push(`hydration: ${m.text()}`);
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("requestfailed", (r) => {
