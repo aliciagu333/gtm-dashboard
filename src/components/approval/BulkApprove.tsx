@@ -111,7 +111,7 @@ export function BulkApprove({ db, ws, ctx, nowMs, session }: { db: Db; ws: strin
             <ul className="stack">
               {summary.eligible.map((e) => (
                 <li key={e.accountId} className="wrap">
-                  {e.name} ({e.company}): {e.people.map((p) => p.name).join(", ")} · {e.emails} emails, {e.linkedin} LinkedIn · starts {e.start}
+                  {e.name} ({e.company}): {e.people.map((p) => p.name).join(", ")} · {e.emails} emails, {e.linkedin} to send yourself · starts {e.start}
                 </li>
               ))}
             </ul>

@@ -229,6 +229,8 @@ export async function undoInTx(tx: PgClient, f: SequenceFacts, reason: string): 
   await tx.query("update sequence_steps set status = 'ready' where sequence_id = $1 and status in ('approved','scheduled','blocked')", [f.sequenceId]);
   await tx.query("update sequences set status = 'ready' where id = $1 and status = 'approved'", [f.sequenceId]);
   if (f.accountStatus === "approved") await tx.query("update accounts set status = 'awaiting_owner' where id = $1", [f.accountId]);
+  // The card returns to Needs review: the approve verdict is cleared (opened_evidence stays).
+  await tx.query("update review_actions set verdict = null where subject_id = $1 and verdict = 'approve'", [f.sequenceId]);
 }
 
 // ---- DECK.evidence.open ----------------------------------------------------------------

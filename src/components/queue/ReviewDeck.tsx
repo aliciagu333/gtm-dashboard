@@ -150,7 +150,12 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
 
   const approve = useCallback(
     async (card: { id: string; version: number }, gesture: "click" | "key") => {
-      const view = approvals[card.id];
+      let view: ApprovalView | undefined = approvals[card.id];
+      if (!view) {
+        // A key pressed before the card's approval view loaded: read it now rather than refuse.
+        const { getApprovalView } = await import("@/lib/approval/approve");
+        view = await getApprovalView(db, ws, card.id, { role: ctx.role }).catch(() => undefined);
+      }
       if (!view?.approveEnabled) {
         setCardMsg((m) => ({ ...m, [card.id]: view?.disabledReason ?? approvalMessage("not_ready") }));
         return;
@@ -180,7 +185,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
       // A refused or failed press can be tried again (a new card state next time).
       if (ac.state.status === "pending") approveCards.current.delete(`${card.id}:${card.version}`);
     },
-    [approvals, approveFails, db, ctx, session, nowMs, afterVerdict],
+    [approvals, approveFails, db, ws, ctx, session, nowMs, afterVerdict],
   );
 
   const undo = useCallback(
