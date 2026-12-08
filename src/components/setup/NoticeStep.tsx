@@ -8,6 +8,7 @@
  * "I understand" is a button, so a link prefetch can never acknowledge it (UI-28).
  */
 import { Button } from "../ds/Button";
+import { DATA_USE_NOTICE } from "@/lib/legal/privacy-text";
 
 export function NoticeStep({ acknowledged, busy, onAck }: { acknowledged: boolean; busy: boolean; onAck: () => void }) {
   return (
@@ -35,10 +36,7 @@ export function NoticeStep({ acknowledged, busy, onAck }: { acknowledged: boolea
           .
         </dd>
         <dt>Who handles it</dt>
-        <dd>
-          Anthropic processes AI requests made with your own key. Google holds your Gmail and your Drive backup. We, the makers
-          of this app, receive nothing.
-        </dd>
+        <dd>{DATA_USE_NOTICE}</dd>
       </dl>
       {acknowledged ? <p className="setup-hint">You&rsquo;ve already read this.</p> : null}
       <div className="action-row">

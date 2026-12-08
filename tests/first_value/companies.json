@@ -1,0 +1,25 @@
+{
+  "comment": "BP-10 benchmark set (tests-ahead draft, D431): 20 public company websites of different industries, used as the site a benchmark founder pastes at setup step 2. benchmarkStage is the stage the benchmark founder picks so every stage is covered; it is a test setting, not a claim about the company. Only public web pages are used (no private data). The BP-10 builder records each company's fixture into tests/first_value/fixtures/<slug>/ (format in tests/first_value/harness.ts).",
+  "companies": [
+    { "slug": "lane", "name": "Lane", "url": "https://docs.getonlane.com", "industry": "go-to-market software", "benchmarkStage": "seed" },
+    { "slug": "linear", "name": "Linear", "url": "https://linear.app", "industry": "project management software", "benchmarkStage": "series_a_plus" },
+    { "slug": "resend", "name": "Resend", "url": "https://resend.com", "industry": "email API for developers", "benchmarkStage": "seed" },
+    { "slug": "cal-com", "name": "Cal.com", "url": "https://cal.com", "industry": "scheduling software", "benchmarkStage": "seed" },
+    { "slug": "posthog", "name": "PostHog", "url": "https://posthog.com", "industry": "product analytics", "benchmarkStage": "series_a_plus" },
+    { "slug": "supabase", "name": "Supabase", "url": "https://supabase.com", "industry": "developer database platform", "benchmarkStage": "series_a_plus" },
+    { "slug": "plausible", "name": "Plausible Analytics", "url": "https://plausible.io", "industry": "web analytics", "benchmarkStage": "pre_seed" },
+    { "slug": "mercury", "name": "Mercury", "url": "https://mercury.com", "industry": "banking for startups", "benchmarkStage": "series_a_plus" },
+    { "slug": "ramp", "name": "Ramp", "url": "https://ramp.com", "industry": "corporate cards and spend", "benchmarkStage": "series_a_plus" },
+    { "slug": "vanta", "name": "Vanta", "url": "https://www.vanta.com", "industry": "security compliance", "benchmarkStage": "seed" },
+    { "slug": "deel", "name": "Deel", "url": "https://www.deel.com", "industry": "global payroll and HR", "benchmarkStage": "series_a_plus" },
+    { "slug": "benchling", "name": "Benchling", "url": "https://www.benchling.com", "industry": "life-science research software", "benchmarkStage": "seed" },
+    { "slug": "flexport", "name": "Flexport", "url": "https://www.flexport.com", "industry": "freight and logistics", "benchmarkStage": "series_a_plus" },
+    { "slug": "formlabs", "name": "Formlabs", "url": "https://formlabs.com", "industry": "3D printing hardware", "benchmarkStage": "seed" },
+    { "slug": "thoughtbot", "name": "thoughtbot", "url": "https://thoughtbot.com", "industry": "software design and development services", "benchmarkStage": "pre_seed" },
+    { "slug": "basecamp", "name": "Basecamp", "url": "https://basecamp.com", "industry": "team collaboration software", "benchmarkStage": "pre_seed" },
+    { "slug": "buttondown", "name": "Buttondown", "url": "https://buttondown.com", "industry": "newsletter software", "benchmarkStage": "pre_seed" },
+    { "slug": "tally", "name": "Tally", "url": "https://tally.so", "industry": "online forms", "benchmarkStage": "pre_seed" },
+    { "slug": "pitch", "name": "Pitch", "url": "https://pitch.com", "industry": "presentation software", "benchmarkStage": "seed" },
+    { "slug": "oxide", "name": "Oxide Computer Company", "url": "https://oxide.computer", "industry": "server hardware", "benchmarkStage": "pre_seed" }
+  ]
+}
