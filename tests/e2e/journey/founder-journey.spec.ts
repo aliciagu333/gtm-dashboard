@@ -160,8 +160,9 @@ test.describe("founder journey", () => {
     const cfg = { ...founder, setup: "complete", stage: "seed", accounts: "list" } as Parameters<typeof gotoApp>[2];
     const clean = await gotoApp(page, "/accounts", cfg);
     await waitForStorage(page);
-    const rowLink = page.locator('tbody [data-contract="LIST.row"]').first().getByRole("link").first();
-    await rowLink.click();
+    // An account not approved yet (Snooze is offered only before approval).
+    const [pick] = await dbQuery<{ name: string }>(page, "select name from accounts where status in ('universe', 'watch', 'queued') order by name limit 1");
+    await page.locator('tbody [data-contract="LIST.row"]').filter({ hasText: pick.name }).getByRole("link").first().click();
     await expect(page).toHaveURL(/\/accounts\/view\/?\?id=/);
     await waitForStorage(page);
     await page.locator("[data-contract='ACCT.snooze']").click();

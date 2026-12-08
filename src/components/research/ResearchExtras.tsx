@@ -38,7 +38,8 @@ function SourceLimits({ db, ws }: { db: Db; ws: string }) {
     const m = await import("@/lib/research/source-limits");
     const cur = await m.readSourceLimits(db, ws);
     setRows(
-      Object.entries(m.PUBLISHED_LIMITS).map(([host, lim]) => ({
+      // One row per source the founder knows by name; the other SEC hosts share EDGAR's ceiling.
+      Object.entries(m.PUBLISHED_LIMITS).filter(([host]) => host in HOSTS).map(([host, lim]) => ({
         host,
         max: toShown(host, lim.perMinute),
         value: String(toShown(host, cur[host]?.perMinute ?? lim.perMinute)),
