@@ -173,12 +173,15 @@ export function draftContentHash(d: { id: string; version: number; body: string 
   return sha256Hex(d ? `reply-draft:${d.id}:${d.version}:${d.body}` : `reply-no-draft:${replyId}`);
 }
 
+/** This tab, so a reply screen can tell another tab's change from its own (GC-A2 across tabs). */
+export const REPLY_TAB_ID: string = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random());
+
 /** D400's change notice for open tabs: tables only, never bodies. */
 export function notifyChanged(tables: string[], ids: string[] = []): void {
   if (typeof BroadcastChannel === "undefined") return;
   try {
     const ch = new BroadcastChannel("db:changed");
-    ch.postMessage({ tables, ids });
+    ch.postMessage({ tables, ids, from: REPLY_TAB_ID });
     ch.close();
   } catch {
     // A closed or unsupported channel never blocks a reply's handling.

@@ -19,6 +19,7 @@ import type { ReplyAlert } from "@/lib/replies/alerts";
 import type { HandledOptOut } from "@/lib/replies/strip";
 import type { ReplyIntent } from "@/lib/contracts/enums";
 import { nowMs } from "@/lib/clock";
+import { REPLY_TAB_ID } from "@/lib/replies/store";
 
 const REFRESH_MS = 60_000;
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -60,6 +61,7 @@ export function RepliesSection({
   const running = useRef(false);
   const transport = useRef<Transport | null>(null);
   const seeded = useRef(false);
+  const changedElsewhere = useRef(new Set<string>());
   const keyRef = useRef(getKey);
   useEffect(() => {
     keyRef.current = getKey;
@@ -84,7 +86,8 @@ export function RepliesSection({
     const list = await replyCards(db);
     setCards(list);
     setShown((prev) => {
-      const next: Record<string, ReplyCardData> = {};
+      // Keep the version first shown even if a refresh briefly misses the card (another tab mid-write).
+      const next: Record<string, ReplyCardData> = { ...prev };
       for (const c of list) next[c.replyId] = prev[c.replyId] ?? c;
       return next;
     });
@@ -129,7 +132,15 @@ export function RepliesSection({
     let ch: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== "undefined") {
       ch = new BroadcastChannel("db:changed");
-      ch.onmessage = () => void refresh();
+      ch.onmessage = (e: MessageEvent) => {
+        // Each tab holds its own copy of the database, so another tab's edit to a reply can't be
+        // seen here: mark it, and "Approve reply" then asks to review again (GC-A2).
+        const d = e.data as { tables?: unknown; ids?: unknown; from?: unknown } | null;
+        if (d && typeof d.from === "string" && d.from !== REPLY_TAB_ID && Array.isArray(d.tables) && d.tables.some((t) => t === "reply_drafts" || t === "message_bodies" || t === "replies")) {
+          for (const id of Array.isArray(d.ids) ? d.ids : []) if (typeof id === "string") changedElsewhere.current.add(id);
+        }
+        void refresh();
+      };
     }
     return () => {
       clearInterval(t);
@@ -233,6 +244,10 @@ export function RepliesSection({
           handlers={{
             onApprove: () =>
               void act(async () => {
+                if (changedElsewhere.current.delete(card.replyId)) {
+                  await reshow(card.replyId);
+                  return { ok: false, message: "Review again" };
+                }
                 const { approveReply } = await import("@/lib/approval/reply");
                 // The Owner's own click in this signed-in browser (GC-A1); the database checks it again.
                 const r = await approveReply(db, { ...ctx, actorKind: "user", gesture: "click", session: { signedIn: true } }, { replyId: card.replyId, contentHash: card.contentHash, nowMs: nowMs() });
