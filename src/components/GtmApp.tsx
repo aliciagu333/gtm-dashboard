@@ -75,6 +75,10 @@ const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.Se
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 // BP-08: the review deck and keyboard settings load on demand (UI-92 first-load budget).
 const KeysPanel = dynamic(() => import("./settings/KeysPanel").then((m) => m.KeysPanel), { ssr: false });
+const NeedsYou = dynamic(() => import("./today/NeedsYou").then((m) => m.NeedsYou), {
+  ssr: false,
+  loading: () => <p className="empty-status">All clear</p>,
+});
 const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
 const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
@@ -1208,7 +1212,11 @@ export function GtmApp({ page, accountId = null }: { page: "home" | "data" | "se
           {dbRef.current && wsIdRef.current ? <ReviewDeck db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
-            <p className="empty-status">All clear</p>
+            {dbRef.current && wsIdRef.current ? (
+              <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} />
+            ) : (
+              <p className="empty-status">All clear</p>
+            )}
             <p className="wrap">New replies and approvals will appear here.</p>
             <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">

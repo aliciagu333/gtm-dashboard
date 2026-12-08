@@ -14,6 +14,7 @@ import type { DeckView, DeckCardView, SkipReason } from "@/lib/queue/deck";
 import type { KeySettings } from "@/lib/queue/key-settings";
 import { createShortcutHandler, DEFAULT_KEYS, type DeckAction } from "@/lib/queue/keys";
 import { progressLine } from "@/lib/queue/progress";
+import { NUDGE_TEXT } from "@/lib/queue/nudge";
 import { QUEUE_NOTE, DECK_EMPTY, DECK_DONE } from "@/lib/queue/copy";
 import { DeckCard } from "./DeckCard";
 import { DeckSequence } from "./DeckSequence";
@@ -84,6 +85,27 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
   }, [db, ws, nowMs, seen]);
 
   const cards: DeckCardView[] = useMemo(() => view?.cards ?? [], [view]);
+  // Edit-rate nudge (F-S3-13a): re-checked whenever the deck view changes.
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => {
+    if (!view) return;
+    let cancelled = false;
+    void (async () => {
+      const { editRateNudge, nudgeSeenUntil, reviewRows } = await import("@/lib/queue/nudge");
+      const now = nowMs();
+      const [rows, seenUntilMs] = await Promise.all([reviewRows(db, ws, now - 21 * 86_400_000), nudgeSeenUntil(db, ws)]);
+      if (!cancelled) setNudge(editRateNudge(rows, { nowMs: now, seenUntilMs }).show);
+    })().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [view, db, ws, nowMs]);
+  const dismiss = useCallback(async () => {
+    const { dismissNudge } = await import("@/lib/queue/nudge");
+    const r = await dismissNudge(db, ctx, { nowMs: nowMs() });
+    if (r.ok) setNudge(false);
+    else setStatus(r.message ?? "That didn't save. Try again.");
+  }, [db, ctx, nowMs]);
   useEffect(() => {
     if (!cards.length) return;
     const ids = cards.map((c) => c.id);
@@ -191,6 +213,24 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
       </p>
       {total > 0 ? <p role="status">{progressLine(Math.min(view.reviewedToday, total), total)}</p> : null}
       {status ? <p role="status">{status}</p> : null}
+      {nudge ? (
+        <div className="note wrap" role="note">
+          <p>{NUDGE_TEXT}</p>
+          <Button contract="QUEUE.nudge.ok" onClick={() => void dismiss()}>
+            Got it
+          </Button>
+        </div>
+      ) : null}
+      {shown.length > 1 ? (
+        <div className="deck-card-actions">
+          <Button contract="DECK.prev" onClick={() => void move(-1)}>
+            {keys.enabled ? `Previous (${keys.keys.prev.toUpperCase()})` : "Previous"}
+          </Button>
+          <Button contract="DECK.next" onClick={() => void move(1)}>
+            {keys.enabled ? `Next (${keys.keys.next.toUpperCase()})` : "Next"}
+          </Button>
+        </div>
+      ) : null}
       {shown.length === 0 ? <p className="empty-status">{total > 0 ? DECK_DONE : DECK_EMPTY}</p> : null}
       <div className="stack">
         {shown.map((c) => (

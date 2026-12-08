@@ -924,6 +924,22 @@
       "tier": 2
     },
     {
+      "id": "DECK.edit.done",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "DECK.skip.cancel",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
       "id": "QUEUE.nudge.ok",
       "route": "/",
       "roles": [
