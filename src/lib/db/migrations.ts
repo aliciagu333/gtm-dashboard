@@ -1,3 +1,5 @@
+import { SHARED_V94 } from "./sql/shared-v94";
+import { AGENCY_V97 } from "./sql/agency-v97";
 /**
  * Forward-only, numbered migrations (DATA_MODEL §0, §3a, §7). Each migration is run
  * once by the leader tab inside one transaction (except `ALTER TYPE ... ADD VALUE`,
@@ -8,6 +10,8 @@
  * append-only hash-chained audit log, app_meta (the backup change counter),
  * settings_local and diagnostics. Product tables arrive in their own prompts.
  */
+
+import { LINKEDIN_V46 } from "./sql/linkedin-v46";
 
 export interface Migration {
   version: number;
@@ -1291,6 +1295,197 @@ end
 $do$;
 `;
 
+/**
+ * BP-23 (D560, D565): notification preferences, data-rights requests and the erasure log.
+ * erasure_log is append-only and holds only hashes (a value with "@" is refused); it is mirrored
+ * in the device keep store and an add-only Drive file so every restore replays it (DB-98).
+ */
+// BP-23 (D561, D566): a new database adopts the pepper kept by a workspace deletion, so the kept
+// suppression hashes still match after a later sign-up. Only while the database holds no hash at
+// all (no suppression row, no erasure row), only inside a transaction that set the flag, and never
+// a delete: every other change still raises.
+const PEPPER_ADOPT_V68 = `
+create or replace function _founder_pepper_frozen() returns trigger language plpgsql as $fn$
+begin
+  if tg_op = 'UPDATE'
+     and coalesce(current_setting('gtm.adopt_pepper', true), '') = 'on'
+     and not exists (select 1 from suppression_global)
+     and not exists (select 1 from erasure_log) then
+    return new;
+  end if;
+  raise exception 'the pepper is never changed or removed (D101, D169)';
+end $fn$;
+`;
+
+// BP-29 (D620, D621, D623): saved views; notification toggles as keys on BP-23's notif_prefs (no
+// new table); and the purge clock people.first_collected_at, which nothing may move.
+const EXTRAS_V85 = `
+create table saved_views (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  owner_user_id uuid,
+  name text not null check (length(btrim(name)) between 1 and 60),
+  kind text not null check (kind in ('research','drafts')),
+  filters jsonb not null default '{}'::jsonb check (jsonb_typeof(filters) = 'object'),
+  sort jsonb not null default '{}'::jsonb check (jsonb_typeof(sort) = 'object'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, name)
+);
+
+alter table notif_prefs add column value jsonb not null default '{}'::jsonb check (jsonb_typeof(value) = 'object');
+
+create function _people_first_collected_frozen() returns trigger language plpgsql as $fn$
+begin
+  if new.first_collected_at is distinct from old.first_collected_at then
+    raise exception 'first_collected_at is set once and never moved (D623, GC-G4)' using errcode = 'check_violation';
+  end if;
+  return new;
+end $fn$;
+create trigger people_first_collected_frozen before update of first_collected_at on people
+  for each row execute function _people_first_collected_frozen();
+`;
+
+const NOTIFY_RIGHTS_V67 = `
+create table notif_prefs (
+  id uuid primary key default gen_random_uuid(),
+  membership_id uuid not null unique references memberships(id) on delete restrict,
+  digest_time text not null default '08:00' check (digest_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  tz text not null check (length(btrim(tz)) between 1 and 64),
+  also_email_me boolean not null default false,
+  last_digest_due_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table dsr_requests (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  person_ref text not null check (length(person_ref) between 3 and 128 and position('@' in person_ref) = 0),
+  type text not null check (type in ('export','delete')),
+  logged_by text not null check (length(btrim(logged_by)) between 1 and 64),
+  status text not null default 'open' check (status in ('open','in_progress','done')),
+  due_at timestamptz not null,
+  done_at timestamptz,
+  note text check (note is null or length(note) <= 500),
+  created_at timestamptz not null default now(),
+  check ((status = 'done') = (done_at is not null))
+);
+create index dsr_requests_open on dsr_requests (workspace_id, due_at) where status <> 'done';
+
+create table erasure_log (
+  id uuid primary key default gen_random_uuid(),
+  identifier_hash text not null check (length(identifier_hash) between 3 and 128 and position('@' in identifier_hash) = 0),
+  requested_at timestamptz not null,
+  completed_at timestamptz
+);
+create unique index erasure_log_once on erasure_log (identifier_hash);
+
+create function _erasure_log_append_only() returns trigger language plpgsql as $fn$
+begin
+  raise exception 'erasure_log is append-only: % refused', tg_op using errcode = 'check_violation';
+end $fn$;
+create trigger erasure_log_append_only before update or delete on erasure_log
+  for each row execute function _erasure_log_append_only();
+`;
+
+// BP-15 (D500-D509, migration block 49-51): reply_drafts (DATA_MODEL §3d; the body versions live in
+// BP-07's message_bodies.reply_draft_id), the replies columns triage writes (intent_by, resume_on,
+// handled_at), a re-label that may add an opt-out but never remove one, the account move
+// in_sequence -> replied made by the reply insert itself (D169), and the person a wrong-person
+// do-not-contact row names (GC-C4). A table of a prompt that may merge later (message_bodies,
+// BP-07) is touched only when present, so this migration applies on any database at version 12+.
+const REPLIES_V49 = `
+alter table replies add column intent_by text check (intent_by is null or intent_by in ('code','model','owner'));
+alter table replies add column resume_on date;
+alter table replies add column handled_at timestamptz;
+alter table workspace_dnc add column person_id uuid references people(id) on delete restrict;
+create index workspace_dnc_person on workspace_dnc (workspace_id, person_id) where person_id is not null;
+
+create table reply_drafts (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  reply_id uuid not null references replies(id) on delete cascade,
+  intent text check (intent is null or intent in ('meeting_request','interested','question_objection','referral','wrong_person',
+    'not_now','not_interested','unsubscribe','out_of_office','unsure')),
+  action text check (action is null or action in ('book','answer','ask_for_owner','close_note','none')),
+  decision text check (decision is null or length(decision) <= 300),
+  version integer not null default 1 check (version >= 1),
+  status text not null default 'draft' check (status in ('draft','held','approved','dont_reply','superseded','sent')),
+  review text check (review is null or review in ('ok','held')),
+  review_notes jsonb not null default '[]'::jsonb check (jsonb_typeof(review_notes) = 'array'),
+  claim_ids text[] not null default '{}',
+  approved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+-- One live suggestion per reply (JOB-28: handling a reply twice makes one draft).
+create unique index reply_drafts_one_live on reply_drafts (reply_id) where status in ('draft','held','approved');
+create index reply_drafts_ws on reply_drafts (workspace_id, created_at);
+create trigger reply_drafts_touch before update on reply_drafts for each row execute function _set_updated_at();
+
+do $do$
+begin
+  if to_regclass('public.message_bodies') is not null then
+    alter table message_bodies add constraint message_bodies_reply_draft_fk
+      foreign key (reply_draft_id) references reply_drafts(id) on delete cascade;
+  end if;
+end $do$;
+
+-- DATA_MODEL §3d: a re-label may add a suppression, never remove one (GC-C1, D101).
+create function _replies_relabel_guard() returns trigger language plpgsql as $fn$
+begin
+  if old.intent in ('unsubscribe','not_interested') and new.intent is distinct from old.intent
+     and (new.intent is null or new.intent not in ('unsubscribe','not_interested')) then
+    raise exception 'an opt-out reply can never be re-labelled as something else (DATA_MODEL §3d)';
+  end if;
+  return new;
+end $fn$;
+create trigger replies_relabel_guard before update of intent on replies
+  for each row execute function _replies_relabel_guard();
+
+-- D169: the reply insert itself moves an account in sequence to replied (with its history row),
+-- decided by code from the reply's existence and headers, never by a model label (GC-C1, D108).
+create function _replies_account_replied() returns trigger language plpgsql as $fn$
+declare acc uuid;
+begin
+  if new.is_auto_reply then return new; end if;
+  acc := new.account_id;
+  if acc is null and new.person_id is not null then
+    select account_id into acc from people where id = new.person_id;
+  end if;
+  if acc is not null then
+    update accounts set status = 'replied', status_reason = 'reply captured'
+     where id = acc and status = 'in_sequence';
+  end if;
+  return new;
+end $fn$;
+create trigger replies_account_replied after insert on replies
+  for each row execute function _replies_account_replied();
+
+-- The account guard gains BP-15's branch in place, keeping whatever branches earlier prompts
+-- added: in_sequence -> replied only when a human reply from someone at the account exists (D169).
+do $do$
+declare src text; patched text;
+begin
+  src := pg_get_functiondef('_account_transition_guard()'::regprocedure);
+  if strpos(src, 'BP-15 reply guard') > 0 then return; end if;
+  patched := replace(src, '  later := case', $ins$  -- BP-15 reply guard (D169)
+  if old.status = 'in_sequence' and new.status = 'replied' then
+    if not exists (select 1 from replies r
+                    left join people p on p.id = r.person_id
+                    where coalesce(r.account_id, p.account_id) = new.id and not r.is_auto_reply) then
+      raise exception 'in_sequence to replied needs a human reply from someone at the account (D169)';
+    end if;
+    return new;
+  end if;
+  later := case$ins$);
+  if patched = src then
+    raise exception 'BP-15: the account guard has no later-branch anchor to extend';
+  end if;
+  execute patched;
+end $do$;
+`;
+
 // BP-06 (D380, D382): the append-only learning log, the proof library, account hypotheses, and
 // the queued -> awaiting_owner guard on BP-05a's account state machine.
 const ACCOUNT_PAGE_V16 = `
@@ -2388,6 +2583,25 @@ begin
 end $fn$;
 `;
 
+// BP-10 (D430-D439, migration block 28-30): the first-value run record. The accounts and their
+// preview drafts live in accounts / sequences (draft) like any other; this row keeps what the run
+// read, could not read and searched for, so Today can show it again after a reload.
+const FIRST_VALUE_V28 = `
+create table first_value_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  site_url text not null check (site_url ~ '^https?://'),
+  stage text not null check (stage in ('pre_seed','seed','series_a_plus')),
+  accounts jsonb not null default '[]'::jsonb check (jsonb_typeof(accounts) = 'array'),
+  read jsonb not null default '[]'::jsonb check (jsonb_typeof(read) = 'array'),
+  could_not_read jsonb not null default '[]'::jsonb check (jsonb_typeof(could_not_read) = 'array'),
+  tried jsonb not null default '[]'::jsonb check (jsonb_typeof(tried) = 'array'),
+  message text,
+  created_at timestamptz not null default now()
+);
+create index first_value_runs_ws on first_value_runs (workspace_id, created_at);
+`;
+
 /**
  * BP-13b (D482): every backup attempt is a row from the start, so a tab closed mid-upload leaves
  * a `pending` row that blocks sending until a new backup verifies (DB-112), and a failed attempt
@@ -2400,6 +2614,69 @@ alter table backups add column status text not null default 'verified'
 alter table backups add column failure_code text;
 update backups set status = case when verified_at is null then 'failed' else 'verified' end;
 alter table backups alter column status set default 'pending';
+`;
+
+const LATER_DATA_V88 = `
+alter table sources drop constraint if exists sources_provenance_check;
+alter table sources add constraint sources_provenance_check
+  check (provenance in ('user', 'search', 'qx_followable', 'founder_input') or provenance ~ '^vendor:[a-z0-9_-]{1,40}$');
+
+create table enrichment_runs (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete restrict,
+  vendor_id text not null check (vendor_id ~ '^[a-z0-9_-]{1,40}$'),
+  kind text not null default 'company' check (kind in ('company')),
+  outcome text not null check (outcome in ('ok', 'key_rejected', 'failed')),
+  ran_at timestamptz not null default now(),
+  unique (account_id, vendor_id, kind)
+);
+
+alter table workspaces add column recording_enabled boolean not null default false;
+
+create table call_consents (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  confirmed_at timestamptz not null,
+  script_version integer not null check (script_version >= 1),
+  unique (meeting_id)
+);
+
+create table meeting_recordings (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  meeting_id uuid not null references meetings(id) on delete cascade,
+  kind text not null check (kind in ('transcript', 'media')),
+  name text not null check (length(btrim(name)) between 1 and 200),
+  size bigint not null check (size >= 0 and size <= 524288000),
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  file_key text not null unique,
+  stored_at timestamptz not null,
+  consent_id uuid not null references call_consents(id) on delete cascade,
+  check (kind <> 'transcript' or size <= 2097152)
+);
+create index meeting_recordings_meeting on meeting_recordings (meeting_id);
+
+create table rehearsal_sessions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid not null references accounts(id) on delete cascade,
+  meeting_id uuid references meetings(id) on delete cascade,
+  kit_version integer not null check (kit_version >= 0),
+  started_at timestamptz not null,
+  finished_at timestamptz
+);
+
+create table rehearsal_turns (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references rehearsal_sessions(id) on delete cascade,
+  speaker text not null check (speaker in ('founder', 'buyer')),
+  text text not null check (length(text) <= 4000),
+  kit_item_id text,
+  created_at timestamptz not null default now()
+);
+create index rehearsal_turns_session on rehearsal_turns (session_id, created_at);
 `;
 
 export const MIGRATIONS: Migration[] = [
@@ -2415,10 +2692,14 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: "0010_setup_profile", sql: SETUP_PROFILE_V10 },
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
+  { version: 46, name: "0046_linkedin_helper", sql: LINKEDIN_V46 },
+  { version: 49, name: "0049_replies", sql: REPLIES_V49 },
   { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },
   { version: 19, name: "0019_drafting", sql: DRAFTING_V19 },
   { version: 31, name: "0031_outreach_compliance", sql: OUTREACH_COMPLIANCE_V31 },
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
+  { version: 94, name: "0094_shared_workspaces", sql: SHARED_V94 },
+  { version: 97, name: "0097_agency", sql: AGENCY_V97 },
   { version: 55, name: "0055_meeting_kits", sql: MEETING_KITS_V55 },
   { version: 61, name: "0061_learning", sql: LEARNING_V61 },
   { version: 62, name: "0062_sequence_arms", sql: SEQUENCE_ARMS_V62 },
@@ -2426,5 +2707,10 @@ export const MIGRATIONS: Migration[] = [
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },
   { version: 22, name: "0022_review_queue", sql: REVIEW_QUEUE_V22 },
   { version: 25, name: "0025_approvals", sql: APPROVALS_V25 },
+  { version: 28, name: "0028_first_value", sql: FIRST_VALUE_V28 },
   { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
+  { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
+  { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
+  { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
+  { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
 ];

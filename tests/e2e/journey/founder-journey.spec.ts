@@ -37,6 +37,12 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  *   8. upcoming meeting: the prep kit opens with "Say this" first and sources on every fact
  *   9. after the call: paste notes, the card prefills, confirm; the outcome is saved, a follow-up
  *      draft waits for review and nothing is sent
+ *   7. BP-14: an approved LinkedIn step on Today, copy and open, the founder presses Send, Mark sent;
+ *      in founder-journey-linkedin.spec.ts until BP-07 merges (needsProvider), then folded in (D499)
+ * After BP-15 (reply handling, Tier 2 screens):
+ *   8. a reply arrives (as BP-03e's check stores it): Today shows it under Needs you, the founder
+ *      opens the reply card, reads their message and "We think they mean", and closes it with
+ *      "Don't reply" (Undo offered); Settings shows "Sort replies with AI" off by default
  * After BP-19, the weekly learning loop:
  *   10. Today shows the Last week card (fixture learning: "last_week", a change running at canary
  *      size); the founder presses Keep and the database holds the kept lesson and its decision
@@ -134,6 +140,21 @@ test.describe("founder journey", () => {
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
     expect(audit.map((r) => r.action)).toContain("gmail.connect");
 
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("first value: 3 ranked accounts with sourced reasons and preview drafts that never send (BP-10)", async ({ page }) => {
+    // 5b: step 2 done; first value streams 3 accounts into Today from the scripted Lane fixture (D432).
+    const clean = await gotoApp(page, "/", { ...founder, setupAt: "first_value", firstValue: "three" } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await expect(page.locator("[data-contract='FV.open']")).toHaveCount(3, { timeout: 30_000 });
+    await page.locator("[data-contract='FV.open']").first().click();
+    await expect(page.getByText(/added at setup/i).first()).toBeVisible();
+    const drafts = await dbQuery<{ status: string }>(page, "select s.status from sequences s where s.label = 'first_value'");
+    expect(drafts.map((d) => d.status)).toEqual(["draft", "draft", "draft"]);
+    expect(await dbQuery(page, "select 1 from sends")).toHaveLength(0);
+    await page.locator("[data-contract='FV.continue']").click();
+    await expect(page.getByRole("heading", { name: /where you are/i })).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
@@ -271,6 +292,30 @@ test.describe("founder journey", () => {
     await expect(deck.locator("[data-item-id]")).toHaveCount(2);
     await expect.poll(async () => (await dbQuery<{ reason_code: string }>(page, "select reason_code from review_actions")).map((r) => r.reason_code)).toEqual(["bad_timing"]);
     expect(await dbQuery(page, "select * from sends")).toEqual([]);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("a reply waits under Needs you, its card opens and closes with Don't reply (BP-15)", async ({ page }) => {
+    // 8: one reply captured for Dana at Brightwell Freight; "Sort replies with AI" is off (default).
+    const reply = { person: "Dana Reyes", company: "Brightwell Freight", email: "dana@brightwell.example.com", text: "Thanks. Can we talk Thursday?", minutesAgo: 40 };
+    const clean = await gotoApp(page, "/", { ...founder, seedReplies: [reply] } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    const needsYou = page.getByRole("region", { name: "Needs you" });
+    await needsYou.getByRole("button", { name: /review reply/i }).click();
+    await expect(needsYou.getByText(reply.text)).toBeVisible();
+    await expect(needsYou.getByText(/We think they mean/)).toBeVisible();
+    await expect(needsYou.getByText("Dana Reyes, Brightwell Freight · 40 min ago")).toBeVisible();
+    await needsYou.getByRole("button", { name: /don.t reply/i }).click();
+    await expect(needsYou.getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect(needsYou.getByText(reply.text)).toHaveCount(0);
+    const rows = await dbQuery<{ status: string }>(page, "select status from replies");
+    expect(rows).toEqual([{ status: "dont_reply" }]);
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("reply.dont");
+
+    await page.goto("/settings");
+    await waitForStorage(page);
+    await expect(page.getByRole("switch", { name: /sort replies with ai/i })).not.toBeChecked();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 

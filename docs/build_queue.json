@@ -316,7 +316,7 @@
       "id": "BP-10",
       "title": "First value end to end + 20-company benchmark",
       "prompt": "prompts/BP-10-first-value.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-09b"
       ],
@@ -713,7 +713,9 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [],
+      "merges_after": [
+        "BP-23"
+      ],
       "why": "saved views sit on the lists BP-24 and BP-25 change",
       "wave": "P6b",
       "beta_ready": false,
@@ -769,7 +771,7 @@
       "id": "BP-32",
       "title": "Shared workspaces 1 (was BP-21): design spike for multi-person sync through a shared Drive folder, then roles, proposals, Viewer, ownership and hand-off, coaching notes, sharing levels, Owner away and recovery, audit export",
       "prompt": "prompts/BP-32-shared-workspaces-roles.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-31"
       ],

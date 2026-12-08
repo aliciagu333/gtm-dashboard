@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://mercury.com",
+  "delayMs": 5460,
+  "response": {
+   "id": "msg_fixture_65e4469b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://mercury.com\",\"published_at\":null,\"company_domain\":\"mercury.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Mercury\",\"quote\":\"Mercury builds banking for startups for growing companies of\"},{\"field\":\"product_category\",\"value\":\"banking for startups\",\"quote\":\"Mercury builds banking for startups for growing companies of every size\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6760,
+  "response": {
+   "id": "msg_fixture_e0a28c67",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"banking for startups\",\"customer\":\"teams that buy banking for startups\",\"value\":\"less manual work with banking for startups\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-logistics-mercury.example/news",
+  "delayMs": 6240,
+  "response": {
+   "id": "msg_fixture_61f4ef9c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-logistics-mercury.example/news\",\"published_at\":null,\"company_domain\":\"juniper-logistics-mercury.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Logistics\",\"quote\":\"Juniper Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"banking for startups tools\",\"quote\":\"Juniper Logistics now works with Mercury style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Juniper Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-logistics-mercury.example",
+  "delayMs": 8840,
+  "response": {
+   "id": "msg_fixture_31ac286d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Logistics and banking for startups\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Logistics opened a new support team in Denver this spring. Mercury helps teams that buy banking for startups get less manual work with banking for startups. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-travel-mercury.example/news",
+  "delayMs": 6240,
+  "response": {
+   "id": "msg_fixture_4be6853d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-travel-mercury.example/news\",\"published_at\":null,\"company_domain\":\"juniper-travel-mercury.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Travel\",\"quote\":\"Juniper Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"banking for startups tools\",\"quote\":\"Juniper Travel now works with Mercury style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Juniper Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-travel-mercury.example",
+  "delayMs": 8840,
+  "response": {
+   "id": "msg_fixture_3d8d267f",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Travel and banking for startups\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Travel opened a new support team in Denver this spring. Mercury helps teams that buy banking for startups get less manual work with banking for startups. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://northwind-healthcare-mercury.example/news",
+  "delayMs": 6240,
+  "response": {
+   "id": "msg_fixture_3937fbd8",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://northwind-healthcare-mercury.example/news\",\"published_at\":null,\"company_domain\":\"northwind-healthcare-mercury.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Northwind Healthcare\",\"quote\":\"Northwind Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Northwind Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"banking for startups tools\",\"quote\":\"Northwind Healthcare now works with Mercury style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Northwind Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for northwind-healthcare-mercury.example",
+  "delayMs": 8840,
+  "response": {
+   "id": "msg_fixture_f6887323",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Northwind Healthcare and banking for startups\",\"body\":\"Hi {first_name},\\n\\nSaw that Northwind Healthcare opened a new support team in Denver this spring. Mercury helps teams that buy banking for startups get less manual work with banking for startups. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-healthcare-mercury.example/news",
+  "delayMs": 6240,
+  "response": {
+   "id": "msg_fixture_614bd282",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-healthcare-mercury.example/news\",\"published_at\":null,\"company_domain\":\"juniper-healthcare-mercury.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Healthcare\",\"quote\":\"Juniper Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"banking for startups tools\",\"quote\":\"Juniper Healthcare now works with Mercury style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Juniper Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-healthcare-mercury.example",
+  "delayMs": 8840,
+  "response": {
+   "id": "msg_fixture_3ef7e9df",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Healthcare and banking for startups\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Healthcare opened a new support team in Denver this spring. Mercury helps teams that buy banking for startups get less manual work with banking for startups. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

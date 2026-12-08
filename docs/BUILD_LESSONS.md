@@ -78,3 +78,6 @@
 - A migration that alters another prompt's table makes every database open fail until that prompt merges; check migration-plan `uses` before writing tests that must run on the PR (BP-12a, D453).
 - In the browser PGlite flushes to IndexedDB after every plain query: run a screen's batch of reads inside one read-only transaction, or a summary of a few accounts takes seconds (D414).
 - Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).
+- A tests-first file that mixes merged and unmerged providers: move the provider-dependent tests unchanged into their own file and list only that file in needsProvider, so the rest runs on every PR (D657).
+- BP-33: a controlled checkbox whose change waits on an async save fails Playwright's check() (state unchanged after click); update the box first and roll back on refusal.
+- BP-10: a tests-ahead spec drafted before the earlier prompts landed can name controls that don't exist (founder-day typed into a button); run it once against the built app before writing code around it (D433).

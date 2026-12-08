@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy online forms growing this year",
+   "hits": [
+    {
+     "url": "https://quarry-travel-tally.example/news",
+     "title": "Quarry Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://maple-retail-tally.example/news",
+     "title": "Maple Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-accounting-tally.example/news",
+     "title": "Quarry Accounting",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy online forms hiring",
+   "hits": [
+    {
+     "url": "https://quarry-accounting-tally.example/news",
+     "title": "Quarry Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://maple-logistics-tally.example/news",
+     "title": "Maple Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy online forms less manual work with online forms",
+   "hits": [
+    {
+     "url": "https://quarry-insurance-tally.example/news",
+     "title": "Quarry Insurance",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://tally.so",
+   "text": "Tally builds online forms for growing companies of every size today. Our customers are teams that buy online forms who want less manual work with online forms every week. Teams choose Tally because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-travel-tally.example/news",
+   "text": "Quarry Travel serves travel companies across North America from three regional offices. This spring Quarry Travel opened a new support team in Denver to handle growth. Quarry Travel now works with Tally style tools for its travel customers every day. Customers like Acme travel use Quarry Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-retail-tally.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://quarry-accounting-tally.example/news",
+   "text": "Quarry Accounting serves accounting companies across North America from three regional offices. This spring Quarry Accounting opened a new support team in Denver to handle growth. Quarry Accounting now works with Tally style tools for its accounting customers every day. Customers like Acme accounting use Quarry Accounting for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://maple-logistics-tally.example/news",
+   "text": "Maple Logistics serves logistics companies across North America from three regional offices. This spring Maple Logistics opened a new support team in Denver to handle growth. Maple Logistics now works with Tally style tools for its logistics customers every day. Customers like Acme logistics use Maple Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-insurance-tally.example/news",
+   "text": "Quarry Insurance serves insurance companies across North America from three regional offices. This spring Quarry Insurance opened a new support team in Denver to handle growth. Quarry Insurance now works with Tally style tools for its insurance customers every day. Customers like Acme insurance use Quarry Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://tally.so": 2904,
+  "search:teams that buy online forms growing this year": 4356,
+  "search:teams that buy online forms hiring": 4840,
+  "search:teams that buy online forms less manual work with online forms": 5324,
+  "https://quarry-travel-tally.example/news": 2178,
+  "https://maple-retail-tally.example/news": 2178,
+  "https://quarry-accounting-tally.example/news": 2178,
+  "https://maple-logistics-tally.example/news": 2178,
+  "https://quarry-insurance-tally.example/news": 2178
+ }
+}

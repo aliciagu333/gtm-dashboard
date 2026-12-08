@@ -80,6 +80,11 @@ export function registerRealProviders(): void {
       return db ? real(db).then((c) => c.rollback(ws, changeId, reason)) : off.rollback(ws, changeId, reason);
     },
   });
+  // BP-15: triaged replies (BP-19, BP-26); no database yet = no replies. Loaded on first use so
+  // the reply modules stay out of the first-load bundle (UI-92).
+  provide("reply-intents", {
+    since: async (ws, fromIso) => (appDb ? (await import("../replies/read")).createReplyIntentReader(appDb).since(ws, fromIso) : []),
+  });
   // BP-06: the real append-only learning log; no database yet = the not-built refusal (fail closed).
   provide("events-append", {
     append: async (ws, e) => (appDb ? (await events()).createEventLog(appDb).append(ws, e) : NOT_BUILT["events-append"].append(ws, e)),

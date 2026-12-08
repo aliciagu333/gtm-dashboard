@@ -9,6 +9,7 @@ import type { CompanyStage } from "../contracts/stage-config";
 import type { SalesCycle, Traction } from "../stage/seed";
 import type { Step0View } from "./step0-view";
 import type { Step0Handlers } from "@/components/setup/Step0Step";
+import type { FirstValueApi } from "./first-value-view";
 import type { DomainVerdict } from "../health/domain";
 import type { TrackerItem } from "../setup/tracker";
 
@@ -91,6 +92,8 @@ export interface SetupApi {
   savePace(minutes: 10 | 20 | 30, weeklyGoal: number): StepSave;
   /** BP-05a: step 0's saves (hypothesis, customer lists, CSV import, shared facts). */
   step0: Step0Handlers;
+  /** BP-10: first value right after step 2 (previews only; it never blocks setup). */
+  firstValue: FirstValueApi;
   /** BP-11: inbox, sending health, legal and the tracker. */
   sending: SendingSetupApi;
   /** BP-16: the booking link (step 9). */

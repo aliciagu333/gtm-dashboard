@@ -68,25 +68,86 @@ class PgliteTxClient implements PgClient {
   }
 }
 
+/** The part of a BroadcastChannel the cross-tab watch uses (a fake in unit tests). */
+export interface TabChannel {
+  postMessage(message: unknown): void;
+  onmessage: ((event: unknown) => void) | null;
+}
+
+/** A plain read: it changes nothing, so other tabs need not be told. */
+const READ_ONLY_SQL = /^\s*(select|show|explain)\b/i;
+
 /** A PgClient backed by a PGlite database instance (the leader tab's connection). */
 export class PgliteClient implements PgClient {
-  constructor(private readonly pg: PGlite) {}
+  private stale = false;
+  private reopening: Promise<void> | null = null;
+  private reopen: (() => Promise<PGlite>) | null = null;
+  private notify: (() => void) | null = null;
+
+  constructor(private pg: PGlite) {}
+
+  /**
+   * Every tab holds its own PGlite, and every query flushes that tab's whole copy to IndexedDB,
+   * so a tab opened before another tab's write would put the old data back on its next query
+   * (an opt-out undone, D498). After each committed write this tab tells the others; a tab told
+   * so reopens the database from IndexedDB before its next query and never flushes its old copy.
+   */
+  watchOtherTabs(channel: TabChannel, reopen: () => Promise<PGlite>): void {
+    this.reopen = reopen;
+    channel.onmessage = () => {
+      this.stale = true;
+    };
+    this.notify = () => channel.postMessage({ type: "db-changed" });
+  }
+
+  private async fresh(): Promise<void> {
+    if (this.reopening) await this.reopening;
+    if (!this.stale || !this.reopen) return;
+    this.stale = false;
+    // The old instance is dropped, not closed: closing would flush its old copy.
+    this.reopening = this.reopen()
+      .then((pg) => {
+        this.pg = pg;
+      })
+      .catch((e: unknown) => {
+        this.stale = true;
+        throw e;
+      })
+      .finally(() => {
+        this.reopening = null;
+      });
+    await this.reopening;
+  }
 
   async query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<T>> {
+    await this.fresh();
     const r = await this.pg.query<T>(sql, params as unknown[] | undefined);
+    if (!READ_ONLY_SQL.test(sql)) this.notify?.();
     return { rows: r.rows };
   }
 
   async exec(sql: string): Promise<void> {
+    await this.fresh();
     await this.pg.exec(sql);
+    this.notify?.();
   }
 
   async transaction<T>(fn: (tx: PgClient) => Promise<T>): Promise<T> {
-    const out = (await this.pg.transaction(async (tx) => fn(new PgliteTxClient(tx as unknown as RawQueryable)))) as T;
+    await this.fresh();
+    let wrote = false;
+    const out = (await this.pg.transaction(async (tx) => {
+      const result = await fn(new PgliteTxClient(tx as unknown as RawQueryable));
+      if (this.notify) {
+        const r = await (tx as unknown as RawQueryable).query<{ x: string | null }>("select txid_current_if_assigned()::text as x");
+        wrote = r.rows[0]?.x != null;
+      }
+      return result;
+    })) as T;
     // PGlite flushes to IndexedDB after a plain query but not after a transaction's COMMIT, so a
     // committed write could be lost if the tab navigates or closes before the next query. Flush
     // now, so "saved" always means saved to disk (D352). A no-op for an in-memory database.
     await this.pg.syncToFs();
+    if (wrote) this.notify?.();
     return out;
   }
 
@@ -96,6 +157,7 @@ export class PgliteClient implements PgClient {
 
   /** Dump the whole database to bytes (a backup export / tab-close snapshot). */
   async dump(): Promise<Blob | File> {
+    await this.fresh();
     return this.pg.dumpDataDir("none");
   }
 
