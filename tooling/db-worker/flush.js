@@ -25,8 +25,8 @@ export function flushOnlyAfterWrites(pg) {
     if (f.write) dirty = true;
     const out = await pg[name](msg, { ...opts, syncToFs: false });
     if (dirty && f.end && !pg.isInTransaction()) {
-      dirty = false;
       await pg.syncToFs();
+      dirty = false; // only after the flush worked: a failed flush (full storage) is tried again
     }
     return out;
   };
@@ -34,8 +34,8 @@ export function flushOnlyAfterWrites(pg) {
   // been written since the last flush, so reads and already-flushed writes cost nothing.
   const sync = async () => {
     if (dirty && !pg.isInTransaction()) {
-      dirty = false;
       await pg.syncToFs();
+      dirty = false;
     }
   };
   const wrapped = { syncToFs: sync, execProtocol: wrap("execProtocol"), execProtocolRaw: wrap("execProtocolRaw"), execProtocolStream: wrap("execProtocolStream"), execProtocolRawStream: wrap("execProtocolRawStream") };

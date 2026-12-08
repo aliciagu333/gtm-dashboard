@@ -51,6 +51,17 @@ describe("worker flush rule", () => {
     expect(log.filter((x) => x === "sync")).toHaveLength(1);
   });
 
+  it("a flush that fails is tried again on the next call", async () => {
+    const { w, pg, log } = fake();
+    let fail = true;
+    pg.syncToFs = async () => { if (fail) throw new Error("quota"); log.push("sync"); };
+    await w.execProtocol(msg("E"));
+    await expect(w.execProtocol(msg("S"))).rejects.toThrow("quota");
+    fail = false;
+    await w.syncToFs();
+    expect(log).toContain("sync");
+  });
+
   it("a simple Query flushes after it, but not inside an open transaction block", async () => {
     const { w, pg, log } = fake();
     pg.inTx = true;
