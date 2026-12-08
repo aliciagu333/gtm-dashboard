@@ -27,6 +27,9 @@ test("@ctl:SIGNIN.domain turning on the domain rule saves for a matching account
   await ctl2.getByRole("switch", { name: /only allow accounts from/i }).click();
   // Next's own (empty) route announcer is also role="alert": scope to the control (D644).
   await expect(ctl2.getByRole("alert")).toContainText(/acme\.example/);
+  // The refusal changes nothing: still one audit row and the same saved rule (Tier 1, D644).
+  expect((await dbQuery<{ n: number }>(p2, "select count(*)::int as n from audit_log where action like '%domain%'"))[0].n).toBe(1);
+  expect(JSON.stringify(await dbQuery(p2, "select value from settings_local where name = 'signin.domain_restriction'"))).toContain("acme.example");
   expect([...clean.errors, ...clean2.errors]).toEqual([]);
 });
 

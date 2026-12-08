@@ -25,7 +25,7 @@ export const STORES: readonly DataStore[] = [
     label: "This device",
     kind: "writes",
     hosts: [],
-    holds: "Your database (accounts, people, drafts, settings) and your AI key, in this browser.",
+    holds: "Your database (accounts, people, messages, settings) and your AI key, in this browser.",
   },
   {
     id: "drive",
