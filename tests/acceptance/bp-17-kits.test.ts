@@ -177,3 +177,21 @@ describe("prep timing (F-S6-03)", () => {
     expect((await dueAlerts(db, m.ws, T0 + DAY - HOUR, "UTC")).map((a) => a.meetingId)).toEqual([m.meetingId]);
   });
 });
+
+describe("automatic prep builds each kit once (D522)", () => {
+  // @spec: prompts/BP-17-meeting-kits.md "Discovery and demo kits at each stage: every section filled or \"No history yet\", every fact cited, \"Say this\" ≤120 words"
+  it("two overlapping page loads build one kit and call the model once", async () => {
+    db = await openMemoryDb();
+    const m = await seedMeeting(db);
+    const { model, calls } = scriptedModel({ meeting_kit: [kitAnswer({ ref: m.claimId }), kitAnswer({ ref: m.claimId })] });
+    const { ensureKits } = await import("@/lib/app/meetings-view");
+    const deps = { model, qx: null, search: searchOk } as unknown as Parameters<typeof ensureKits>[2];
+    const [a, b] = await Promise.all([ensureKits(db, approverCtx(m.ws), deps, T0), ensureKits(db, approverCtx(m.ws), deps, T0 + 1)]);
+    expect(a + b).toBe(2); // the second caller shares the first run's result
+    expect(calls).toHaveLength(1);
+    expect(await count(db, "select id from meeting_kits")).toBe(1);
+    // A later automatic pass leaves the kit alone.
+    expect(await ensureKits(db, approverCtx(m.ws), deps, T0 + HOUR)).toBe(0);
+    expect(await count(db, "select id from meeting_kits")).toBe(1);
+  });
+});
