@@ -62,6 +62,24 @@ The tests-ahead branches written before lean mode (bp-23 3f87547, bp-24 a279c9f,
 - A reply arriving one second before hand-off; an app update during a send session.
 - Holiday calendars beyond Mon–Fri.
 
+## BP-13 suppression and health (D471)
+- BP-13: an opt-out arriving between reservation and hand-off (was: BP-13 scope "Be ambitious", covered by GC-B6/EM-39 re-tests elsewhere)
+- BP-13: a bounce for a message sent from another device (was: BP-13 "Be ambitious")
+- BP-13: an opt-out made after the latest backup, followed by a restore, combined with other failures (the plain case stays an acceptance test) (was: BP-13 "Be ambitious")
+- BP-13: a wrong-person reply on a shared domain (was: BP-13 "Be ambitious")
+
+## BP-13b data-safety drills (D481)
+- BP-13b: combined-failure drills: Safari purge while a send session was open; corrupt newest backup plus an opt-out in between (was: BP-13b "Be ambitious")
+
+## BP-14 LinkedIn helper (D491)
+- BP-14: LinkedIn layout change breaking the extension's focused-box detection; extension installed but notice not accepted (covered by the "Paste for me" error cell); an opt-out arriving while the list is open on a second tab (was: BP-14 "Be ambitious"; the stale-tab Copy refusal stays an acceptance test)
+
+## BP-15 replies (D501)
+- BP-15: a reply forwarded by a colleague; a one-word "stop" in other languages beyond the ≥8 non-English set; an auto-reply that quotes the email in an unusual encoding; two replies in a minute; a model outage mid-triage beyond the AI-70 re-test (was: BP-15 "Be ambitious")
+- BP-15: growing the labelled reply set past 120 (e.g. Alicia's private anonymized set) (was: BP-15 context, optional)
+
+## BP-13 to BP-15 tests-ahead note
+- Tests-ahead branches now partly Tier 2 hardening (D197, D200): BP-14 `UI-14`, `bp-14-list.test.ts` and the layout parts of `tests/e2e/bp-14-linkedin.spec.ts`; BP-15 `UI-40` (its only Tier 2 row) and the card-layout parts of `tests/e2e/bp-15-replies.spec.ts`; BP-13 `UI-13`, `SEC-14`/`EM-59`/`JOB-40` re-tests stay (Tier 1). Keep them if already passing; do not extend them.
 ## BP-06 to BP-09 (batch lean/bp-06-09)
 
 ### BP-06 account page, people, evidence, email verification
