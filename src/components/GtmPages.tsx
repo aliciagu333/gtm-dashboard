@@ -303,6 +303,7 @@ export interface SettingsPageProps {
   limitStatus: string | null;
   setLimitInput: (value: React.SetStateAction<string>) => void;
   onLimitSave: () => Promise<void>;
+  onPauseMailbox: () => Promise<void>;
   accountsWs: string | null;
   bookingView: import("@/lib/app/booking-view").BookingSettingsView | null;
   gmailTokenRef: React.RefObject<import("@/lib/auth/token").GoogleToken | null>;
@@ -382,6 +383,7 @@ export function SettingsPage(p: SettingsPageProps) {
     limitStatus,
     setLimitInput,
     onLimitSave,
+    onPauseMailbox,
     accountsWs,
     bookingView,
     gmailTokenRef,
@@ -573,6 +575,7 @@ export function SettingsPage(p: SettingsPageProps) {
                 limitStatus={limitStatus}
                 onLimitChange={setLimitInput}
                 onLimitSave={onLimitSave}
+                onPauseMailbox={onPauseMailbox}
               />
               {accountsWs && dbRef.current ? (
                 <LinkedInSettings db={dbRef.current} ws={accountsWs} />

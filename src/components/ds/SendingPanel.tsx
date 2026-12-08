@@ -5,10 +5,13 @@
  * words, the send session ("Start sending" / "Keep sending"), one "Couldn't confirm this sent"
  * card per send Gmail could not confirm, the daily limit (BP-12a, lower only), and the optional
  * Reply watcher guide. Contracts: GMAIL.connect, CAPTURE.view, SEND.session.start,
- * SEND.unknown.decide, SEND.cap.lower, WATCHER.setup.
+ * SEND.unknown.decide, SEND.cap.lower, WATCHER.setup, SEND.pause.mailbox (BP-12b).
  * Presentational only: the Settings page owns the controller and the database.
  */
+import { useState } from "react";
 import { Button } from "./Button";
+import { PauseConfirm } from "@/components/send/PauseConfirm";
+import { trackUiAction } from "@/lib/app/ui-pending";
 import type { SendingState } from "@/lib/app/sending";
 import { REPLY_WATCHER_SCRIPT, WATCHER_GUIDE_STEPS } from "@/lib/mail/watcher";
 import { GMAIL_CONNECT_MESSAGES } from "@/lib/mail/consent";
@@ -34,6 +37,8 @@ export interface SendingPanelProps {
   limitStatus: string | null;
   onLimitChange: (v: string) => void;
   onLimitSave: () => void;
+  /** BP-12b SEND.pause.mailbox: pause this mailbox (after the confirmation). */
+  onPauseMailbox?: () => Promise<void>;
 }
 
 /**
@@ -150,6 +155,8 @@ function timeOf(ms: number, zone: string): string {
 export function SendingPanel(p: SendingPanelProps) {
   const s = p.state;
   const connected = !!s?.mailbox;
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const ownerPaused = s?.mailbox?.pausedReason === "owner";
   return (
     <section aria-labelledby="sending-h">
       <h2 id="sending-h">Sending</h2>
@@ -175,7 +182,11 @@ export function SendingPanel(p: SendingPanelProps) {
             Replies: {s.capture.words}
           </p>
           {s.capture.state !== "healthy" && s.capture.fix ? <p className="wrap">{s.capture.fix}</p> : null}
-          {s.mailbox!.pausedReason ? (
+          {ownerPaused ? (
+            <p className="wrap" role="status">
+              This mailbox is paused. Nothing goes out from it until you resume.
+            </p>
+          ) : s.mailbox!.pausedReason ? (
             <>
               <div className="stack">
                 <Button contract="GMAIL.connect" primary onClick={p.onConnect} disabled={p.busy}>
@@ -213,8 +224,24 @@ export function SendingPanel(p: SendingPanelProps) {
             >
               {s.sessionAction === "keep" || (s.session && s.sessionAction === null) ? "Keep sending" : "Start sending"}
             </Button>
-            {s.mailbox!.pausedReason ? <p className="wrap">Reconnect Gmail first, then you can start sending.</p> : null}
+            {s.mailbox!.pausedReason && !ownerPaused ? <p className="wrap">Reconnect Gmail first, then you can start sending.</p> : null}
+            {p.onPauseMailbox && !s.mailbox!.pausedReason ? (
+              <Button contract="SEND.pause.mailbox" onClick={() => setPauseOpen(true)} disabled={p.busy}>
+                Pause this mailbox
+              </Button>
+            ) : null}
           </div>
+          <PauseConfirm
+            open={pauseOpen}
+            scope="mailbox"
+            mailbox={s.mailbox!.address}
+            busy={p.busy}
+            onConfirm={() => {
+              setPauseOpen(false);
+              if (p.onPauseMailbox) void trackUiAction(p.onPauseMailbox());
+            }}
+            onCancel={() => setPauseOpen(false)}
+          />
           {s.session ? <p className="wrap">Sending until {timeOf(s.session.untilMs, p.zone)}</p> : null}
           {s.limit ? (
             <DailyLimit

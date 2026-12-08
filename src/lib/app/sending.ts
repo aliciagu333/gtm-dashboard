@@ -187,6 +187,18 @@ export class SendingController {
     return r.ok ? { ok: true, cap: r.data?.cap ?? cap } : { ok: false, message: r.message };
   }
 
+  /** SEND.pause.mailbox (BP-12b): pause the connected mailbox (Owner; audit "send.pause"). */
+  async pauseMailbox(): Promise<{ ok: true } | { ok: false; message: string }> {
+    const mailbox = await getActiveMailbox(this.d.db);
+    if (!mailbox) return { ok: false, message: "Connect Gmail first." };
+    const a = new Uint8Array(8);
+    globalThis.crypto.getRandomValues(a);
+    const idempotencyId = `send.pause.mailbox:${Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+    const { pauseMailboxSending } = await import("@/lib/send/controls");
+    const r = await pauseMailboxSending(this.d.db, this.d.ctx, { mailboxId: mailbox.id, idempotencyId, nowMs: this.d.nowMs() });
+    return r.ok ? { ok: true } : { ok: false, message: r.message };
+  }
+
   /** Read the operator flag now (GC-I2). Never throws: a failed read is a fail-closed check. */
   async checkOperator(): Promise<OperatorCheck> {
     let check: OperatorCheck;

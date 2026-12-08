@@ -57,6 +57,8 @@ export function exposeTestDb(db: Db): void {
   (window as unknown as { __GTM_TEST_DB__?: unknown }).__GTM_TEST_DB__ = {
     query: async (sql: string, params: unknown[] = []) => {
       if (!/^\s*select\b/i.test(sql)) throw new Error("the e2e database hook is read-only");
+      // Read after any button's database work has finished (BP-12b), never in the middle of it.
+      await (await import("./ui-pending")).uiActionsIdle();
       return (await db.query(sql, params)).rows;
     },
   };

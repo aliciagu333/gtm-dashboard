@@ -223,6 +223,8 @@ export function GtmApp({
   const [limitError, setLimitError] = useState<string | null>(null);
   const [limitStatus, setLimitStatus] = useState<string | null>(null);
   const [sendBlockerItems, setSendBlockerItems] = useState<import("@/lib/send/gate").SendBlocker[]>([]);
+  // BP-12b: the send confirmation (with Undo) to show on Today, set by the e2e seed only for now.
+  const [confirmSequenceId, setConfirmSequenceId] = useState<string | null>(null);
 
   // Stage, setup, plain language, agent card and blockers (BP-04b).
   const [plain, setPlain] = useState(false);
@@ -400,7 +402,7 @@ export function GtmApp({
         const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
         const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
         if (drillMod && cfg?.drillNewestBackupFromDevice) await drillMod.stageOlderBackupFrom(cfg.drillNewestBackupFromDevice);
-        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown }) : googleDriveTransport(() => tokenRef.current);
+        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown || cfg.drive === "down" }) : googleDriveTransport(() => tokenRef.current);
         dbRef.current = db;
         setRealProvidersDb(db);
         // BP-31 (D644): the sign-in mirror follows the database (so a restored backup keeps the rule).
@@ -561,6 +563,11 @@ export function GtmApp({
         if (cfg?.account && cfg.drafts) await (await import("@/lib/app/drafts-e2e")).seedDraftsForE2E(db, wsSetup, cfg);
         // BP-11: setup step, send mode, legal identity, outreach and manual-path fixtures.
         if (cfg) await (await import("@/lib/app/bp11-e2e")).seedBp11ForE2E(db, wsSetup, cfg, { page, nowMs: nowMs() });
+        // BP-12b: sending lock, scheduled steps, pause and the send confirmation (e2e only).
+        if (cfg?.sending || cfg?.scheduled || cfg?.paused || cfg?.confirmation) {
+          const s12 = await (await import("@/lib/app/bp12b-e2e")).seedBp12bForE2E(db, wsSetup, cfg, { deviceId: DEVICE_ID, deviceName: "This browser", nowMs: nowMs() });
+          if (!cancelled) setConfirmSequenceId(s12.confirmSequenceId);
+        }
         if (cfg?.seedDeck) await (await import("@/lib/app/deck-e2e")).seedDeckForE2E(db, wsSetup, cfg.seedDeck);
         if (cfg?.seedQuestion && page === "home") {
           const { openQuestion } = await import("@/lib/jobs/questions");
@@ -580,7 +587,7 @@ export function GtmApp({
         }
         // BP-09: approval fixtures (e2e only; approvals only through approveSequence).
         if (cfg?.seedDeck?.unusual || cfg?.seedBulk || cfg?.seedApproved) await (await import("@/lib/app/approval-e2e")).seedApprovalForE2E(db, wsSetup, cfg, nowMs());
-        if (cfg?.backupVerified) {
+        if (cfg?.backupVerified || cfg?.sending === "here") {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
         }
@@ -840,6 +847,10 @@ export function GtmApp({
             deviceId: DEVICE_ID,
             deviceName: "This browser",
             transport: gmailTransport,
+            // BP-12b e2e only: the operator flag (status.json) says sending is off.
+            ...(cfg?.operatorStatus === "off"
+              ? { readOperator: async () => ({ ok: false as const, reason: "off" as const, message: "Sending is paused for now. Try again later.", checkedAtMs: nowMs() }) }
+              : {}),
             notify: (r) => {
               if (typeof Notification !== "undefined" && Notification.permission === "granted") {
                 new Notification("New reply", { body: `${r.from} replied. Their follow-ups are stopped.` });
@@ -847,6 +858,8 @@ export function GtmApp({
             },
           });
           sendingRef.current = controller;
+          // BP-12b e2e: "sending: here" also has a started send session (the founder's click in real use).
+          if (cfg?.sending === "here" && gmailTokenRef.current) await controller.startSession().catch(() => undefined);
           setSending(await controller.state());
           const bv = await import("@/lib/app/booking-view");
           const reloadMeetingsToCheck = async () => {
@@ -1305,6 +1318,20 @@ export function GtmApp({
     }
   }, [limitInput, refreshSending]);
 
+  /** SEND.pause.mailbox (BP-12b): Settings -> Sending, after the confirmation. */
+  const onPauseMailbox = useCallback(async () => {
+    const controller = sendingRef.current;
+    if (!controller) return;
+    setSendingBusy(true);
+    try {
+      const r = await controller.pauseMailbox();
+      setSessionError(r.ok ? null : r.message);
+      await refreshSending();
+    } finally {
+      setSendingBusy(false);
+    }
+  }, [refreshSending]);
+
   const onCheckWatcher = useCallback(async () => {
     const controller = sendingRef.current;
     if (!controller) return;
@@ -1474,7 +1501,7 @@ export function GtmApp({
   }
 
   if (page === "settings") {
-    return <SettingsPage team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
+    return <SettingsPage team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
   }
 
   if (page === "linkedin") {
@@ -1618,6 +1645,8 @@ export function GtmApp({
               deviceId={DEVICE_ID}
               getDrive={() => driveRef.current}
               getSession={() => (email ? { signedIn: true, email } : null)}
+              confirmSequenceId={confirmSequenceId}
+              refreshKey={sending}
             />
           ) : null}
           {sending?.unconfirmed.map((u) => (
