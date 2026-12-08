@@ -22,7 +22,19 @@ export interface MigrateOptions {
   beforeMigrate?: (version: number) => void | Promise<void>;
 }
 
+/**
+ * SHA-256 of the migration text as hex, the same value Postgres gives for
+ * encode(sha256(convert_to(sql, 'UTF8')), 'hex'). Computed in the page (Web Crypto) so opening
+ * the database costs no query per applied migration: with the database shared by all tabs
+ * through a worker, every query is a round trip (issue 128). Falls back to the query form where
+ * Web Crypto is missing.
+ */
 async function sqlChecksum(client: PgClient, sql: string): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle) {
+    const digest = new Uint8Array(await subtle.digest("SHA-256", new TextEncoder().encode(sql)));
+    return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
   const r = await client.query<{ cs: string }>(
     "select encode(sha256(convert_to($1, 'UTF8')), 'hex') as cs",
     [sql],
