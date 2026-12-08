@@ -4,7 +4,7 @@ import { assertSeedEnvLocal, SeedEnvError } from "@/lib/seed-guard";
 
 describe("CC-32 seed guard", () => {
   it("refuses a production-looking target", () => {
-    expect(() => assertSeedEnvLocal("https://gtm-dashboard.pages.dev")).toThrow(
+    expect(() => assertSeedEnvLocal("https://gtm-dashboard-df4.pages.dev")).toThrow(
       SeedEnvError,
     );
   });
