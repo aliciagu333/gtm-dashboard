@@ -208,7 +208,14 @@ async function driveBackups(store: DriveBackupStore): Promise<Candidate[] | null
       },
     });
   }
-  return out.sort((a, b) => b.meta.changeCounter - a.meta.changeCounter || b.meta.createdAtMs - a.meta.createdAtMs);
+  // Newest first: higher change counter, then later time; at a tie a backup made on top of the
+  // other (its parent) is the newer one.
+  return out.sort(
+    (a, b) =>
+      b.meta.changeCounter - a.meta.changeCounter ||
+      b.meta.createdAtMs - a.meta.createdAtMs ||
+      (a.meta.parentBackupId === b.meta.backupId ? -1 : b.meta.parentBackupId === a.meta.backupId ? 1 : 0),
+  );
 }
 
 async function localState(db: Db, deviceId: string): Promise<LocalState> {

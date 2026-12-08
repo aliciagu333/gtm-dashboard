@@ -20,7 +20,6 @@
 //                                              headerStatus(db, { nowMs })
 import { openMemoryDb, snapshot, reopen, type Db } from "./db";
 import { restoreAndCount } from "./backup";
-import { readRestoreHold } from "./restore-hold";
 import { mailRig, ZONE, FOUNDER, type MailRig } from "./mail";
 import { Db as DbClass } from "../../src/lib/db/open";
 import { PgliteClient, QuotaExceededError, type PgClient } from "../../src/lib/db/client";
@@ -270,6 +269,10 @@ function quotaClient(inner: PgClient): PgClient {
 }
 
 interface Shared {
+  /** The one sending lease in the founder's Drive (DB-114): the first device to start sending holds it. */
+  lease: { deviceId: string; deviceName: string; heartbeatAtMs: number } | null;
+  /** Every database a device opened (wipes, restores, crashes), closed together at the end. */
+  opened: Set<Db>;
   rig: MailRig;
   drive: FaultyDrive;
   store: DriveBackupStore;
@@ -308,8 +311,9 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
     if (sessions.has(key)) return sessions.get(key);
     const s = await startSendSession(onDb, rig.ctx, {
       clicked: true,
-      token: rig.token,
-      lease: { deviceId: dev, deviceName: dev, heartbeatAtMs: clock.now },
+      // A disabled sign-in client gives no token at all (SEC-48): the session cannot start.
+      token: shared.googleDisabled.on ? null : rig.token,
+      lease: (shared.lease ??= { deviceId: dev, deviceName: dev, heartbeatAtMs: clock.now }),
       deviceId: dev,
       nowMs: clock.now,
       zone: ZONE,
@@ -363,7 +367,7 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
       return r;
     },
     header: async () => (await headerStatus(w.db, { nowMs: clock.now })) as HeaderStatus,
-    restoreHold: () => readRestoreHold(w.db),
+    restoreHold: async () => (await later<RestoreHoldMod>("suppression/restore-hold.ts")).restoreHoldActive(w.db),
     async canSend(sendId) {
       const g = await (await later<CanSendMod>("send/can-send.ts")).canSend(w.db, { sendId, deviceId, nowMs: clock.now });
       return g.ok ? { ok: true } : { ok: false, code: g.code, message: g.reason ?? g.message ?? "" };
@@ -437,9 +441,20 @@ async function worldOn(shared: Shared, db: Db, deviceId: string): Promise<DrillW
     },
     snapshot: () => snapshot(w.db),
     async close() {
-      await w.db.close().catch(() => {});
+      for (const d of [...shared.opened, w.db]) await d.close().catch(() => {});
+      shared.opened.clear();
     },
   };
+  // Remember every database this device ever used, so close() leaves no PGlite instance running.
+  let current = w.db;
+  Object.defineProperty(w, "db", {
+    get: () => current,
+    set: (d: Db) => {
+      shared.opened.add(current);
+      current = d;
+    },
+    enumerable: true,
+  });
   return w;
 }
 
@@ -460,7 +475,7 @@ export async function drillWorld(): Promise<DrillWorld> {
     get: () => ({ ...rigToken, expiresAtMs: clock.now + HOUR }),
     configurable: true,
   });
-  return worldOn({ rig, drive, store, clock, googleDisabled }, rig.db, "laptop");
+  return worldOn({ lease: null, opened: new Set(), rig, drive, store, clock, googleDisabled }, rig.db, "laptop");
 }
 
 /** True when the gate refused because of the post-restore hold (BP-13 restore_hold). */
