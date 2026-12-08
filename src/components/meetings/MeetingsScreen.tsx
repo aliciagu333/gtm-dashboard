@@ -8,6 +8,7 @@
  * is a draft for the founder to review. Model-written text is shown only as plain text.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import { PlainText } from "@/lib/ui/plain-text";
@@ -18,6 +19,10 @@ import type { Outcome } from "@/lib/meetings/outcome";
 import type { UpcomingMeeting } from "@/lib/meetings/prep";
 
 type Clock = () => number;
+
+// BP-27 extras load on demand, so the first-load budget holds (tests/perf).
+const KitExtras = dynamic(() => import("./KitExtras").then((m) => m.KitExtras), { ssr: false });
+const PipelineExtras = dynamic(() => import("./PipelineExtras").then((m) => m.PipelineExtras), { ssr: false });
 
 const RUNGS: Array<[string, string]> = [
   ["none", "None this time"],
@@ -70,6 +75,8 @@ export function MeetingsScreen({ db, ctx: ctxIn, zone, nowMs, deps, initialId }:
 
   const all = view?.days.flatMap((d) => d.cards) ?? [];
   const open = all.find((c) => c.meetingId === openId) ?? null;
+  const params = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+  const pipeline = params?.get("filter") === "pipeline" || params?.get("view") === "pipeline";
 
   return (
     <>
@@ -85,6 +92,7 @@ export function MeetingsScreen({ db, ctx: ctxIn, zone, nowMs, deps, initialId }:
       <p className="wrap muted">Prep alerts show here while the app is open. When it&rsquo;s closed, your booking tool&rsquo;s own reminders cover you.</p>
       {!deps ? <p className="wrap muted">Add your Claude key in Settings to build prep kits and read your notes.</p> : null}
       {status ? <p className="wrap" role="status">{status}</p> : null}
+      {pipeline ? <PipelineExtras db={db} ctx={ctx} nowMs={nowMs} playbookId={params?.get("playbook") ?? null} onStatus={setStatus} /> : null}
       {!view ? (
         <p className="wrap">Loading your meetings…</p>
       ) : view.days.length === 0 ? (
@@ -123,7 +131,7 @@ export function MeetingsScreen({ db, ctx: ctxIn, zone, nowMs, deps, initialId }:
       )}
       {open ? (
         <div id="meeting-detail">
-          <KitView db={db} ctx={ctx} card={open} />
+          <KitView db={db} ctx={ctx} card={open} deps={deps} nowMs={nowMs} zone={zone} onStatus={setStatus} />
           {open.past && open.status !== "no_show" ? (
             <OutcomeCard
               db={db}
@@ -144,7 +152,9 @@ export function MeetingsScreen({ db, ctx: ctxIn, zone, nowMs, deps, initialId }:
   );
 }
 
-function KitView({ db, ctx, card }: { db: Db; ctx: ActionContext; card: MeetingCard }) {
+function KitView({
+  db, ctx, card, deps, nowMs, zone, onStatus,
+}: { db: Db; ctx: ActionContext; card: MeetingCard; deps: MeetingsDeps | null; nowMs: Clock; zone: string; onStatus: (m: string) => void }) {
   const [kit, setKit] = useState<Kit | null | undefined>(undefined);
   const [openSec, setOpenSec] = useState<string | null>(null);
   useEffect(() => {
@@ -219,6 +229,7 @@ function KitView({ db, ctx, card }: { db: Db; ctx: ActionContext; card: MeetingC
               {kit.commitmentRate ? <p className="wrap">Commitments so far: {kit.commitmentRate.text}</p> : null}
             </>
           ) : null}
+          <KitExtras db={db} ctx={ctx} kit={kit} meetingId={card.meetingId} ai={deps?.askAi ?? null} nowMs={nowMs} zone={zone} onStatus={onStatus} />
         </>
       )}
     </section>

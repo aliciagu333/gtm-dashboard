@@ -65,6 +65,7 @@ test.describe("Ask the kit (F-S6-12)", () => {
   });
 });
 
+// The @ctl:LOOKALIKE.send confirm test needs BP-25's insert path: bp-27-lookalikes.post.spec.ts (D606).
 test.describe("Stage artifacts (F-S6-11)", () => {
   test("@ctl:ART.open the mutual action plan opens from the pilot kit as an editable draft; the edit is saved", async ({ page }) => {
     const clean = await open(page, "/meetings", { kit: { stage: "pilot" } });
@@ -95,22 +96,6 @@ test.describe("Stage artifacts (F-S6-11)", () => {
     await expect(page.getByText(/\d{4}-\d{2}-\d{2}|[A-Z][a-z]+ \d{1,2}, \d{4}/).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /source/i }).first()).toBeVisible();
     await noSends(page);
-  });
-
-  test("@ctl:LOOKALIKE.send lookalikes enter as universe accounts only after the estimate is confirmed", async ({ page }) => {
-    const clean = await open(page, "/meetings", { kit: { stage: "handoff" } });
-    await openKit(page);
-    await page.locator("[data-contract='ART.open']").filter({ hasText: /lookalike/i }).click();
-    const universe0 = await n(page, "select 1 from accounts where status = 'universe'");
-    await page.locator("[data-contract='LOOKALIKE.send']").click(); // @ctl:LOOKALIKE.send
-    const estimate = page.getByRole("dialog", { name: /estimate/i });
-    await expect(estimate).toContainText(/\$\d/);
-    expect(await n(page, "select 1 from accounts where status = 'universe'")).toBe(universe0); // nothing before confirm
-    await estimate.getByRole("button", { name: /start|confirm/i }).click();
-    await expect(page.getByRole("status")).toContainText(/queued for research/i);
-    await expect.poll(() => n(page, "select 1 from accounts where status = 'universe'")).toBeGreaterThan(universe0);
-    expect(await n(page, "select 1 from jobs where kind like 'research%'")).toBeGreaterThanOrEqual(1);
-    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
   test("LOOKALIKE.send over the cost cap is refused with the reason; nothing is added", async ({ page }) => {

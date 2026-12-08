@@ -18,8 +18,8 @@ export const WINLOSS_DUE_DAYS = 30;
 export const WINLOSS_REMIND_DAYS = 14;
 
 export const WINLOSS_QUESTIONS = [
-  { key: "why_now", text: "Why did they decide now?" },
-  { key: "alternatives", text: "What else did they look at?" },
+  { key: "why_now", text: "Why now? What made them decide at this time?" },
+  { key: "alternatives", text: "What alternatives did they consider?" },
   { key: "nearly_stopped", text: "What nearly stopped it?" },
   { key: "who_else", text: "Who else was involved?" },
   { key: "proof_mattered", text: "What proof mattered most?" },

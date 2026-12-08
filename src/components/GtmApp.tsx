@@ -19,6 +19,7 @@ import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
+import type { DefaultsEdit } from "@/lib/stage/validate";
 import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig } from "@/lib/app/fakes-bridge";
 import { registerRealProviders, setRealProvidersDb } from "@/lib/contracts/providers-real";
 import { StatusChip } from "./StatusChip";
@@ -81,6 +82,9 @@ const BookingPanel = dynamic(() => import("./booking/BookingPanels").then((m) =>
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
 const BookedButton = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookedButton), { ssr: false });
 const MeetingsScreen = dynamic(() => import("./meetings/MeetingsScreen").then((m) => m.MeetingsScreen), { ssr: false });
+// BP-27 Settings → Pipeline and the win/loss ICP suggestion load on demand (UI-92).
+const PipelinePanel = dynamic(() => import("./settings/PipelinePanel").then((m) => m.PipelinePanel), { ssr: false });
+const IcpSuggestion = dynamic(() => import("./settings/PipelinePanel").then((m) => m.IcpSuggestion), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
@@ -141,6 +145,18 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
+  // BP-27 WINLOSS.icp: the rubric editor opens with the suggested change filled in (?icp=…).
+  const [icpEdit] = useState<DefaultsEdit | null>(() => {
+    if (typeof window === "undefined") return null;
+    const raw = new URLSearchParams(window.location.search).get("icp");
+    if (!raw) return null;
+    try {
+      const e = JSON.parse(raw) as DefaultsEdit;
+      return e && typeof e === "object" && e.kind === "criterion" ? e : null;
+    } catch {
+      return null;
+    }
+  });
   // BP-31: the company sign-in rule and the data-location list on Settings.
   const [signinDomain, setSigninDomain] = useState<string | null>(null);
   const [showWhere, setShowWhere] = useState(false);
@@ -351,6 +367,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           if (cfg) {
             const me = await import("@/lib/app/meetings-e2e");
             await me.seedMeetingsForE2E(db, wsSetup, cfg as never, nowMs());
+            if (cfg.seedBp27) await (await import("@/lib/app/kit-extras-e2e")).seedBp27ForE2E(db, wsSetup, cfg.seedBp27, nowMs(), ZONE);
             deps = me.fakeMeetingsDeps(cfg as never);
           } else {
             deps = await mv.createMeetingsDeps(db, wsSetup, keyStoreRef.current, { nowMs, zone: ZONE });
@@ -1034,7 +1051,20 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           <StatusLine message="Loading your settings…" />
         ) : (
           <>
+            {icpEdit ? (
+              <IcpSuggestion
+                edit={icpEdit}
+                onSave={async (edit) => {
+                  const r = await basicsHandlers.save(edit);
+                  setSettingsStatus(r.message);
+                  return r;
+                }}
+              />
+            ) : null}
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
+            {dbRef.current && wsIdRef.current ? (
+              <PipelinePanel db={dbRef.current} ctx={{ role: "owner", ws: wsIdRef.current, actorId: null }} nowMs={nowMs} announce={setSettingsStatus} />
+            ) : null}
             <SignInPanel domain={signinDomain} onSet={onSetDomain} />
             <section aria-labelledby="where-h">
               <h2 id="where-h">Your data</h2>

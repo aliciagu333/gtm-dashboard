@@ -5,7 +5,7 @@
  */
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
-import type { CallModelRequest } from "@/lib/ai/client";
+import type { CallModelDeps, CallModelRequest } from "@/lib/ai/client";
 import type { ModelResult } from "@/lib/ai/types";
 import type { Quarantine } from "@/lib/contracts/qx";
 import type { SearchResult } from "@/lib/contracts/research";
@@ -16,6 +16,8 @@ import { meetingKitStage } from "@/lib/meetings/kit-stages";
 
 export interface MeetingsDeps {
   model: (req: CallModelRequest) => Promise<ModelResult>;
+  /** BP-27 Ask the kit: the raw client deps on the founder's key (askKit adds the budget and run log). */
+  askAi?: CallModelDeps;
   qx: Quarantine;
   search: ((query: string) => Promise<SearchResult>) | null;
 }
@@ -150,5 +152,6 @@ export async function createMeetingsDeps(
     model: (req) => callModelWithBudget(req, { db, ws, kind: "meeting_kit", zone: o.zone, transport, nowMs: o.nowMs, sleep }),
     qx: createQuarantine({ db, ws, transport, nowMs: o.nowMs, sleep, reserve: (usd) => cost.reserve(usd, { kind: "web_fetch", calls: 1 }), settle: cost.settle }),
     search: (q) => research.search(q, { maxUses: 1 }),
+    askAi: { transport, nowMs: o.nowMs, sleep },
   };
 }
