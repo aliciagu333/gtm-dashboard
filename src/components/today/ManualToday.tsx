@@ -1,0 +1,319 @@
+"use client";
+
+/**
+ * Today's manual path ("Copy and send yourself", F-S4-01, GC-D7) and the region question
+ * (F-S4-09, GC-F3). Contract rows MANUAL.copy, MANUAL.mark_sent, MANUAL.replied, REGION.ask.
+ *
+ * - "Copy email" copies the whole email with its footer, then shows "Copied" and "Open your
+ *   email app"; a blocked clipboard shows the text to select with "Copy failed, select and copy".
+ * - "Mark sent" shows "Sent" with the time; the header counts today against the daily cap.
+ * - "They replied" takes the pasted reply (an empty paste is refused with its reason) and the
+ *   account's follow-ups stop.
+ * - While yesterday's "Any replies to these?" is unanswered, Copy is disabled with the reason.
+ * - "Where is {name}?" asks the Owner (US / UK / EU / Canada / Other); the AI never guesses.
+ */
+import { useId, useRef, useState } from "react";
+import type { ManualApi, ManualItem, ManualView } from "@/lib/app/manual-view";
+import { CopyEmailPanel, type CopyState } from "../manual/CopyEmailPanel";
+import { FieldError } from "../ds/FieldError";
+
+const REGIONS = [
+  { value: "us", label: "US" },
+  { value: "uk", label: "UK" },
+  { value: "eu", label: "EU" },
+  { value: "ca", label: "Canada" },
+  { value: "other", label: "Other" },
+] as const;
+
+const timeOf = (ms: number): string => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(ms);
+
+export function ManualToday({ api, initial }: { api: ManualApi; initial: ManualView }) {
+  const [view, setView] = useState<ManualView>(initial);
+  const [status, setStatus] = useState("");
+  const reload = async () => setView(await api.load());
+
+  return (
+    <>
+      {view.regions.map((q) => (
+        <RegionQuestion key={q.personId} api={api} personId={q.personId} name={q.name} onDone={reload} onMessage={setStatus} />
+      ))}
+      {view.manual && (view.items.length > 0 || view.checkOpen) ? (
+        <section className="card manual" aria-labelledby="manual-h">
+          <h2 id="manual-h">Copy and send</h2>
+          <p className="note wrap">{`Today ${view.sentToday} of ${view.cap} emails sent`}</p>
+          {view.items.length > 0 ? (
+            <ul className="manual-list">
+              {view.items.map((i) => (
+                <ManualRow key={i.stepId} api={api} item={i} blockedReason={view.checkOpen ? view.checkReason : null} onChanged={reload} />
+              ))}
+            </ul>
+          ) : null}
+          {view.checkOpen ? <ReplyCheck api={api} items={view.checkItems} onDone={reload} onMessage={setStatus} /> : null}
+        </section>
+      ) : null}
+      {status ? <p className="wrap">{status}</p> : null}
+    </>
+  );
+}
+
+function RegionQuestion({
+  api,
+  personId,
+  name,
+  onDone,
+  onMessage,
+}: {
+  api: ManualApi;
+  personId: string;
+  name: string;
+  onDone: () => Promise<void>;
+  onMessage: (m: string) => void;
+}) {
+  const id = useId();
+  const busy = useRef(false);
+  const pickRegion = async (region: (typeof REGIONS)[number]["value"]) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const r = await api.setRegion(personId, region);
+      if (r.ok) await onDone();
+      else onMessage(r.message);
+    } finally {
+      busy.current = false;
+    }
+  };
+  const headingId = `${id}-h`;
+  return (
+    <section className="card" aria-labelledby={headingId}>
+      <h2 id={headingId} className="wrap">{`Where is ${name}?`}</h2>
+      <p className="note wrap">We never guess. Emails to them wait until you answer.</p>
+      <div className="action-row">
+        {REGIONS.map((r) => (
+          <button key={r.value} type="button" className="btn" data-contract="REGION.ask" onClick={() => void pickRegion(r.value)}>
+            {r.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ManualRow({
+  api,
+  item,
+  blockedReason,
+  onChanged,
+}: {
+  api: ManualApi;
+  item: ManualItem;
+  blockedReason: string | null;
+  onChanged: () => Promise<void>;
+}) {
+  const id = useId();
+  const [copied, setCopied] = useState<{ subject: string; text: string; state: CopyState } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const busy = useRef(false);
+
+  const run = async (fn: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await fn();
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const copy = () =>
+    run(async () => {
+      setMessage(null);
+      let resolveText: (t: string) => void = () => undefined;
+      let rejectText: (e: unknown) => void = () => undefined;
+      const text = new Promise<string>((res, rej) => {
+        resolveText = res;
+        rejectText = rej;
+      });
+      // Start the clipboard write inside the click, then compose the email (keeps user activation).
+      const clip = api.writeClipboard(text).then(
+        () => true,
+        () => false,
+      );
+      const r = await api.copy(item.stepId);
+      if (!r.ok) {
+        rejectText(new Error(r.message));
+        await clip;
+        setMessage(r.message);
+        return;
+      }
+      resolveText(r.data.text);
+      const ok = await clip;
+      setCopied({ subject: r.data.subject, text: r.data.text, state: ok ? "copied" : "copy_failed" });
+    });
+
+  const markSent = () =>
+    run(async () => {
+      const r = await api.markSent(item.stepId);
+      if (!r.ok) setMessage(r.message);
+      else {
+        setCopied(null);
+        await onChanged();
+      }
+    });
+
+  const reasonId = `${id}-reason`;
+  const sent = item.status === "marked_sent";
+  return (
+    <li className="manual-item">
+      <p className="manual-who wrap">
+        <strong>{item.personName}</strong>
+        {item.company ? ` at ${item.company}` : ""}
+      </p>
+      <p className="wrap">{item.subject}</p>
+      {sent ? (
+        <p className="status status-green">
+          <span className="status-dot" aria-hidden="true" />
+          {item.sentAtMs !== null ? `Sent at ${timeOf(item.sentAtMs)}` : "Sent"}
+        </p>
+      ) : null}
+      {!sent ? (
+        <div className="action-row">
+          <button
+            type="button"
+            className="btn btn-primary"
+            data-contract="MANUAL.copy"
+            disabled={blockedReason !== null}
+            aria-describedby={blockedReason !== null ? reasonId : undefined}
+            onClick={() => void copy()}
+          >
+            Copy email
+          </button>
+          {item.status === "pasted" || copied ? (
+            <button type="button" className="btn" data-contract="MANUAL.mark_sent" onClick={() => void markSent()}>
+              Mark sent
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {!sent && blockedReason !== null ? (
+        <p id={reasonId} className="note wrap">
+          {blockedReason}
+        </p>
+      ) : null}
+      {copied ? <CopyEmailPanel subject={copied.subject} text={copied.text} state={copied.state} to={item.personEmail} /> : null}
+      {message ? <p className="field-error wrap">{message}</p> : null}
+      {sent ? <RepliedBox api={api} item={item} onChanged={onChanged} /> : null}
+    </li>
+  );
+}
+
+function RepliedBox({ api, item, onChanged }: { api: ManualApi; item: ManualItem; onChanged: () => Promise<void> }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const busy = useRef(false);
+  const boxId = `${id}-reply`;
+
+  if (item.replyText !== null) {
+    return (
+      <div className="manual-reply">
+        <p className="note wrap">They replied. Their follow-ups are stopped.</p>
+        <p className="manual-copy-body wrap">{item.replyText}</p>
+      </div>
+    );
+  }
+
+  const save = async () => {
+    if (busy.current) return;
+    if (!text.trim()) {
+      setError("Paste their reply so we can read it");
+      return;
+    }
+    busy.current = true;
+    try {
+      const r = await api.replied(item.stepId, text);
+      if (r.ok) {
+        setError(null);
+        await onChanged();
+      } else setError(r.message);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  return (
+    <div className="manual-reply">
+      <button type="button" className="btn" data-contract="MANUAL.replied" aria-expanded={open} aria-controls={`${boxId}-panel`} onClick={() => setOpen((o) => !o)}>
+        They replied
+      </button>
+      <div id={`${boxId}-panel`} className="setup-field" hidden={!open}>
+        <label htmlFor={boxId}>Their reply</label>
+        <textarea
+          id={boxId}
+          className="text-area"
+          rows={4}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${boxId}-error` : undefined}
+        />
+        {error ? <FieldError fieldId={boxId} message={error} /> : null}
+        <div className="action-row">
+          <button type="button" className="btn btn-primary" data-contract="MANUAL.replied" onClick={() => void save()}>
+            Save reply
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReplyCheck({
+  api,
+  items,
+  onDone,
+  onMessage,
+}: {
+  api: ManualApi;
+  items: ManualItem[];
+  onDone: () => Promise<void>;
+  onMessage: (m: string) => void;
+}) {
+  const busy = useRef(false);
+  const answer = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const r = await api.answerCheck();
+      if (r.ok) await onDone();
+      else onMessage(r.message);
+    } finally {
+      busy.current = false;
+    }
+  };
+  return (
+    <div className="manual-check" role="group" aria-labelledby="manual-check-h">
+      <h3 id="manual-check-h">Any replies to these?</h3>
+      <p className="note wrap">Check your inbox for replies to the emails you sent before today. If someone asked you to stop, tell us here.</p>
+      <ul className="manual-list">
+        {items.map((i) => (
+          <li key={i.stepId} className="manual-item">
+            <p className="manual-who wrap">
+              <strong>{i.personName}</strong>
+              {i.company ? ` at ${i.company}` : ""}
+            </p>
+            <RepliedBox api={api} item={i} onChanged={onDone} />
+          </li>
+        ))}
+      </ul>
+      <div className="action-row">
+        <button type="button" className="btn" data-contract="MANUAL.replied" onClick={() => void answer()}>
+          No replies yet
+        </button>
+      </div>
+    </div>
+  );
+}
