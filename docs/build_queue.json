@@ -513,9 +513,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-16"
-      ],
+      "merges_after": [],
       "why": "kits on BP-16's meetings; parallel with BP-15",
       "wave": "P6a",
       "beta_ready": true,
@@ -745,7 +743,6 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-16",
         "BP-17"
       ],
       "why": "consent script from BP-27; enrichment as BP-25 evidence",
