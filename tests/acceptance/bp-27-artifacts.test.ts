@@ -19,7 +19,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import {
   T0, DAY, LATER_KITS, idem, setUpWorkspace, seedAccount, seedMeeting, seedKitRow, seedDeal, count,
-  suppressDomain, spendWholeCap, tableDump, type KitKey,
+  spendWholeCap, tableDump, type KitKey,
 } from "../support/kit-extras";
 import { ARTIFACT_KINDS, artifactLinks, openArtifact, saveArtifact } from "@/lib/kits/artifacts";
 import { CONSENT_REFERENCE } from "@/lib/kits/consent";
@@ -106,6 +106,7 @@ describe("consent script (F-S6-11, D604)", () => {
   });
 });
 
+// The confirm-adds-accounts test needs BP-25's insert path: bp-27-lookalikes.post.test.ts (D606).
 describe("lookalikes fed back to prospecting (F-S6-11, D604)", () => {
   const candidates = [
     { domain: "northwind.example.com", name: "Northwind" },
@@ -114,39 +115,6 @@ describe("lookalikes fed back to prospecting (F-S6-11, D604)", () => {
     { domain: "blocked.example.com", name: "Blocked" },
     { domain: "fabrikam.example.com", name: "Fabrikam" },
   ];
-
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "Given each artifact Then it is linked from its stage kit, the consent script shows its source and date, and lookalikes enter as universe accounts only after the estimate is confirmed (F-S6-11)."
-  it("the estimate writes no account; confirming adds universe accounts (deduped, suppressed skipped) and queues research", async () => {
-    db = await openMemoryDb();
-    const k = await kitAt(db, "handoff");
-    await seedAccount(db, k.ctx.ws, "existing.example.com", "watch");
-    await suppressDomain(db, k.ctx.ws, "blocked.example.com");
-    const before = await tableDump(db, "accounts");
-    const est = await estimateLookalikes(db, k.ctx, { kitId: k.kitId, candidates, nowMs: T0 });
-    expect(est.ok).toBe(true);
-    if (!est.ok) return;
-    const e = est.data!;
-    expect(e.accounts).toBe(2);
-    expect(e.usd).toBeGreaterThan(0);
-    expect(e.skipped).toEqual(expect.arrayContaining([
-      expect.objectContaining({ domain: "existing.example.com" }),
-      expect.objectContaining({ domain: "blocked.example.com", reason: "suppressed" }),
-    ]));
-    expect(await tableDump(db, "accounts")).toBe(before);
-
-    const c = await confirmLookalikes(db, k.ctx, { estimateId: e.estimateId, idempotencyId: idem("look"), nowMs: T0 });
-    expect(c.ok).toBe(true);
-    const added = (await db.query<{ domain_norm: string; status: string }>(
-      "select domain_norm, status from accounts where domain_norm in ('northwind.example.com', 'fabrikam.example.com') order by domain_norm",
-    )).rows;
-    expect(added).toEqual([{ domain_norm: "fabrikam.example.com", status: "universe" }, { domain_norm: "northwind.example.com", status: "universe" }]);
-    expect(await count(db, "select 1 from accounts where domain_norm = 'blocked.example.com'")).toBe(0);
-    expect(await count(db, "select 1 from accounts where domain_norm = 'existing.example.com'")).toBe(1);
-    expect(await count(db, "select 1 from jobs where kind like 'research%'")).toBeGreaterThanOrEqual(1);
-    // Confirming the same estimate again adds nothing (dedupe by domain; UI-91).
-    await confirmLookalikes(db, k.ctx, { estimateId: e.estimateId, idempotencyId: idem("look"), nowMs: T0 });
-    expect(await count(db, "select 1 from accounts where status = 'universe'")).toBe(2);
-  });
 
   // @spec: prompts/BP-27-kit-pipeline-extras.md "| LOOKALIKE.send | \"Add lookalikes to research\" | Owner | Lookalike artifact | Confirms | Accounts queued for research | Research run with estimate | Cost cap: refused with reason |"
   it("over the cost cap the confirm is refused with the reason and nothing is added or queued", async () => {

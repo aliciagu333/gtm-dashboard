@@ -97,21 +97,26 @@ export async function seedClaim(db: Db, ws: string, o: { domain: string; text: s
      values ($1, $2, $3, 'search', 'ok', $4, $5, $6, $6, 'web_page') returning id`,
     [ws, url, new URL(url).hostname, `${o.text}. Stated in public.`, `h${Math.abs(hash(url))}`, iso(T0 - 5 * DAY)],
   );
+  // A verified excerpt carries its offsets and check time (BP-03b, GC-F4; D606).
+  const quote = o.quote ?? o.text.split(/\s+/).slice(0, 10).join(" ");
+  const at = `${o.text}. Stated in public.`.indexOf(quote);
   const claim = await db.query<{ id: string }>(
-    `insert into evidence_claims (workspace_id, subject, field, claim_text, quote, source_id, stated_or_inferred, excerpt_found)
-     values ($1, $2, 'news', $3, $4, $5, 'stated', true) returning id`,
-    [ws, o.domain, o.text, o.quote ?? o.text.split(/\s+/).slice(0, 10).join(" "), src.rows[0].id],
+    `insert into evidence_claims (workspace_id, subject, field, claim_text, quote, source_id, stated_or_inferred, excerpt_found, quote_start, quote_end, checked_at)
+     values ($1, $2, 'news', $3, $4, $5, 'stated', $6, $7, $8, $9) returning id`,
+    [ws, o.domain, o.text, quote, src.rows[0].id, at >= 0, at >= 0 ? at : null, at >= 0 ? at + quote.length : null, iso(T0 - 5 * DAY)],
   );
   return { claimId: claim.rows[0].id, sourceId: src.rows[0].id, url };
 }
 
 /** Untrusted text that must never reach Ask the kit (AI-73): a raw reply body on the account. */
 export async function seedRawReply(db: Db, ws: string, accountId: string, text: string): Promise<void> {
+  // BP-03e's reply columns (D606): a captured Gmail reply and its stored body.
   const r = await db.query<{ id: string }>(
-    "insert into replies (workspace_id, account_id, intent, status) values ($1, $2, 'question_objection', 'needs_owner') returning id",
-    [ws, accountId],
+    `insert into replies (workspace_id, account_id, gmail_message_id, thread_id, from_address, received_at, intent, status)
+     values ($1, $2, $3, $3, 'cfo@brightwell.example.com', $4, 'question_objection', 'needs_owner') returning id`,
+    [ws, accountId, `gm-${++seq}`, iso(T0 - DAY)],
   );
-  await db.query("insert into reply_bodies (workspace_id, reply_id, body) values ($1, $2, $3)", [ws, r.rows[0].id, text]);
+  await db.query("insert into reply_bodies (workspace_id, reply_id, body_text) values ($1, $2, $3)", [ws, r.rows[0].id, text]);
 }
 
 export async function seedMeeting(db: Db, ws: string, accountId: string, o: { startsAtMs?: number; status?: string; ext?: string } = {}): Promise<string> {

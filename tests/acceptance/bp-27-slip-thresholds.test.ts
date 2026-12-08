@@ -10,11 +10,11 @@
 //                                   -> ActionResult (invalid: code "invalid", message names the field and its range)
 //                                 resetSlipThresholds(db, ctx, { idempotencyId, nowMs }) -> ActionResult
 //   BP-04b @/lib/stage/config     readStageRules(db, ws) -> Record<key, { value, isJudgment }>
-//   BP-18  (seam in tests/support/kit-extras.ts) computeSlipFlags
+//   BP-18  slip flags: the recompute tests are in bp-27-slip-flags.post.test.ts (needsProvider BP-18, D606)
 //   @/lib/ui/permissions          can(role, "edit_slip_thresholds")
 import { describe, it, expect, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
-import { T0, idem, setUpWorkspace, seedOpenDeal, slipFlagsFor, count, tableDump, SLIP_DEFAULTS } from "../support/kit-extras";
+import { T0, idem, setUpWorkspace, count, tableDump, SLIP_DEFAULTS } from "../support/kit-extras";
 import { SLIP_LIMITS, saveSlipThresholds, resetSlipThresholds } from "@/lib/pipeline/slip-settings";
 import { readStageRules } from "@/lib/stage/config";
 import { can } from "@/lib/ui/permissions";
@@ -68,34 +68,6 @@ describe("slip-threshold editing (F-S6-08 Should)", () => {
       expect(await count(db, "select 1 from audit_log")).toBe(audit0);
     });
   }
-
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "saving recomputes flags from the stored deals without changing them"
-  it("a shorter window flags a quiet deal at once, a longer one clears it; the deals themselves never change", async () => {
-    db = await openMemoryDb();
-    const ctx = await setUpWorkspace(db, { cycle: "3_6m" }); // no-meeting window 14 days
-    const quiet = await seedOpenDeal(db, ctx.ws, { domain: "quiet.example.com", lastMeetingDaysAgo: 10, nowMs: NOW });
-    const noMeeting = (flags: Array<{ dealId: string; reason: string }>) => flags.filter((f) => f.dealId === quiet && /meeting/i.exec(f.reason) !== null);
-    expect(noMeeting(await slipFlagsFor(db, ctx.ws, NOW))).toEqual([]);
-    const deals0 = await tableDump(db, "deals");
-    expect((await saveSlipThresholds(db, ctx, { values: { slip_no_meeting_days: 7 }, idempotencyId: idem("slip"), nowMs: NOW })).ok).toBe(true);
-    const flagged = noMeeting(await slipFlagsFor(db, ctx.ws, NOW));
-    expect(flagged).toHaveLength(1);
-    expect(await tableDump(db, "deals")).toBe(deals0);
-    expect((await saveSlipThresholds(db, ctx, { values: { slip_no_meeting_days: 30 }, idempotencyId: idem("slip"), nowMs: NOW })).ok).toBe(true);
-    expect(noMeeting(await slipFlagsFor(db, ctx.ws, NOW))).toEqual([]);
-    expect(await tableDump(db, "deals")).toBe(deals0);
-  });
-
-  // @spec: prompts/BP-27-kit-pipeline-extras.md "1–5 for close-date moves"
-  it("close-date moves: a deal moved twice is flagged at 2, not at 3", async () => {
-    db = await openMemoryDb();
-    const ctx = await setUpWorkspace(db, { cycle: "3_6m" }); // close-date moves 2
-    const moved = await seedOpenDeal(db, ctx.ws, { domain: "moved.example.com", lastMeetingDaysAgo: 1, nowMs: NOW, closeDateChanges: 2 });
-    const close = (flags: Array<{ dealId: string; reason: string }>) => flags.filter((f) => f.dealId === moved && /close/i.exec(f.reason) !== null);
-    expect(close(await slipFlagsFor(db, ctx.ws, NOW))).toHaveLength(1);
-    await saveSlipThresholds(db, ctx, { values: { slip_close_date_moves: 3 }, idempotencyId: idem("slip"), nowMs: NOW });
-    expect(close(await slipFlagsFor(db, ctx.ws, NOW))).toEqual([]);
-  });
 
   // @spec: prompts/BP-27-kit-pipeline-extras.md "| SLIP.reset | \"Reset to defaults\" | Owner | Settings → Pipeline | Presses it | Defaults for the sales cycle shown | stage_rules reset; audit row | – |"
   it("Reset to defaults restores the sales cycle's values with an audit row", async () => {

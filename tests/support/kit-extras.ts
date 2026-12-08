@@ -3,20 +3,23 @@
 // assertion. Model calls go to the fake Anthropic of tests/support/ai.ts through the real
 // BP-03a client (callModel), so a test can read every request body the app sent.
 //
-// Upstream seams used here (not built yet on main):
+// Upstream seams used here (D606, as built):
 //   BP-04b  src/lib/stage/actions.ts  pickTraction(db, ctx, { traction, idempotencyId }),
 //                                     pickSalesCycle(db, ctx, { cycle, idempotencyId })
 //           src/lib/stage/config.ts   readStageRules(db, ws) -> Record<key, { value, isJudgment }>
-//   BP-11   src/lib/suppression/suppress.ts  createSuppressor(db).suppress(ws, { domain }, reason)
-//   BP-18   src/lib/pipeline/slip.ts  computeSlipFlags(db, ws, { nowMs }) -> { dealId, reason, text }[]
+//   BP-11   not merged: a domain suppression row is written as BP-11's suppressIn writes it
+//           (suppression_global, domain hash with the founder's pepper, BP-05a's hash.ts).
+//   BP-18   not merged: src/lib/pipeline/board.ts loadBoard(db, ws, { nowMs }) -> deals[].flags,
+//           loaded at run time; the tests that need it are in a needsProvider file (BP-18).
 import type { Db } from "./db";
 import type { ActionContext } from "../../src/lib/db/action";
 import type { CallModelDeps } from "../../src/lib/ai/client";
 import { scripted, okBody, deps } from "./ai";
 import { T0, wsOf, LATER_KITS, type KitKey } from "./kit-extras-sql";
 import { pickTraction, pickSalesCycle } from "../../src/lib/stage/actions";
-import { computeSlipFlags } from "../../src/lib/pipeline/slip";
-import { createSuppressor } from "../../src/lib/suppression/suppress";
+import { domainHash } from "../../src/lib/suppression/hash";
+import type { CallModelRequest } from "../../src/lib/ai/client";
+import { emptyUsage, type ModelResult } from "../../src/lib/ai/types";
 
 export * from "./kit-extras-sql";
 
@@ -40,23 +43,40 @@ export type SalesCycle = keyof typeof SLIP_DEFAULTS;
 const TRACTION = { pre_seed: "no_customers", seed: "customers_1_30", series_a_plus: "repeatable" } as const;
 
 /** A workspace set up the BP-04b way: stage picked, sales cycle answered (slip defaults seeded). */
-export async function setUpWorkspace(db: Db, o: { stage?: keyof typeof TRACTION; cycle?: SalesCycle } = {}): Promise<ActionContext> {
+export async function setUpWorkspace(db: Db, o: { stage?: keyof typeof TRACTION; cycle?: SalesCycle; step0?: boolean } = {}): Promise<ActionContext> {
   const ctx = await ownerCtx(db);
   const t = await pickTraction(db, ctx, { traction: TRACTION[o.stage ?? "seed"], idempotencyId: idem("stage") });
   if (!t.ok) throw new Error(`pickTraction: ${t.message}`);
   const c = await pickSalesCycle(db, ctx, { cycle: o.cycle ?? "3_6m", idempotencyId: idem("cycle") });
   if (!c.ok) throw new Error(`pickSalesCycle: ${c.message}`);
+  // Step 0 done for the current stage (research batches need it, T row): state setup only.
+  if (o.step0) {
+    await db.query(
+      `insert into step0_inputs (workspace_id, stage, payload, completed_at)
+       select id, current_stage, '{}'::jsonb, now() from workspaces where id = $1
+       on conflict (workspace_id, stage) do update set completed_at = now()`,
+      [ctx.ws],
+    );
+  }
   return ctx;
 }
 
 /** BP-18's slip flags, recomputed from the stored deals. */
 export async function slipFlagsFor(db: Db, ws: string, nowMs: number): Promise<Array<{ dealId: string; reason: string; text: string }>> {
-  return computeSlipFlags(db, ws, { nowMs });
+  const name = ["board"][0];
+  const board = (await import(`../../src/lib/pipeline/${name}`)) as {
+    loadBoard(db: Db, ws: string, o: { nowMs: number }): Promise<{ deals: Array<{ dealId: string; flags: Array<{ reason: string; text: string }> }> }>;
+  };
+  const b = await board.loadBoard(db, ws, { nowMs });
+  return b.deals.flatMap((d) => d.flags.map((f) => ({ dealId: d.dealId, reason: f.reason, text: f.text })));
 }
 
 /** Put a domain on the do-not-contact list through BP-11's one write path. */
 export async function suppressDomain(db: Db, ws: string, domain: string): Promise<void> {
-  await createSuppressor(db).suppress(ws, { domain }, "dnc_manual");
+  void ws; // suppression holds in every workspace of the founder (suppression_global)
+  await db.query("insert into suppression_global (email_hash, domain_hash, reason) values (null, $1, 'dnc_manual') on conflict do nothing", [
+    await domainHash(db, domain),
+  ]);
 }
 
 /**
@@ -121,3 +141,22 @@ export function laterKitOutput(o: { claimId: string; stage: KitKey; empty?: stri
 }
 
 export const ALL_LATER: readonly KitKey[] = LATER_KITS;
+
+/**
+ * BP-17's real kit deps (D606): `agentCall`'s queued output becomes agent 11's model answer, and
+ * the test's research stub becomes the one fresh research call (no news hits).
+ */
+export function kitDeps(call: (req: { agent: string; input: unknown; tools?: unknown }) => Promise<unknown>, research: () => Promise<unknown>) {
+  const model = async (req: CallModelRequest): Promise<ModelResult> => {
+    const out = await call({ agent: req.schemaName ?? "unknown", input: req.messages, tools: req.tools });
+    return {
+      outcome: "ok", text: JSON.stringify(out), blocks: [], stopReason: "end_turn", stopDetails: null, usage: emptyUsage(), model: "claude-opus-5-5",
+      requestId: "req_test", attempts: 1, costUsd: 0, errorCode: null, message: null, tokenRetries: 0, toolUseDropped: false,
+    };
+  };
+  const search = async () => {
+    await research();
+    return { status: "ok" as const, results: [], dropped: 0 };
+  };
+  return { model, search };
+}

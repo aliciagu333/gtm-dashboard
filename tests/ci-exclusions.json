@@ -4,6 +4,14 @@
     {
       "file": "tests/acceptance/bp-16-steps.test.ts",
       "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-27-lookalikes.post.test.ts",
+      "provider": "BP-25"
+    },
+    {
+      "file": "tests/acceptance/bp-27-slip-flags.post.test.ts",
+      "provider": "BP-18"
     }
   ],
   "quarantine": []

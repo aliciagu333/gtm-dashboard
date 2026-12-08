@@ -17,7 +17,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { openMemoryDb, type Db } from "../support/db";
 import {
   T0, DAY, KIT_KEYS, LATER_KITS, DEAL_STAGES, LATER_SECTIONS, PACK_SECTIONS, PACK_STAGES,
-  agentCall, laterKitOutput, idem, setUpWorkspace, setSeller, seedAccount, seedMeeting, seedKitRow,
+  agentCall, kitDeps, laterKitOutput, idem, setUpWorkspace, setSeller, seedAccount, seedMeeting, seedKitRow,
   seedConfirmedOutcome, seedClaim, count, type KitKey,
 } from "../support/kit-extras";
 import { KIT_STAGES, KIT_TO_DEAL_STAGE, defaultKitStage, pickKitStage, meetingKitStage } from "@/lib/meetings/kit-stages";
@@ -42,9 +42,11 @@ async function kitFor(d: Db, stage: KitKey, o: { seller?: "enterprise" | "regula
   expect((await pickKitStage(d, ctx, { meetingId, kitStage: stage, idempotencyId: idem("pick") })).ok).toBe(true);
   const pack = o.seller === "enterprise" || o.seller === "regulated";
   const { call } = agentCall({ meeting_kit: [laterKitOutput({ claimId, stage, empty: o.empty, uncited: o.uncited, pack })] });
-  const r = await buildKit(d, ctx as never, { meetingId, kind: stage, call, research, nowMs: T0 });
+  const r = await buildKit(d, ctx as never, { meetingId, kind: stage, ...kitDeps(call, research), nowMs: T0 });
   expect(r.ok).toBe(true);
-  return { ctx, accountId, meetingId, claimId, kit: await getKit(d, ctx.ws, meetingId) };
+  const kit = await getKit(d, ctx.ws, meetingId);
+  if (!kit) throw new Error("the kit was not stored");
+  return { ctx, accountId, meetingId, claimId, kit };
 }
 
 function expectFilledOrNoHistory(sections: Array<{ key: string; items: Array<{ text: string; claimIds: string[] }>; emptyText?: string | null }>) {
