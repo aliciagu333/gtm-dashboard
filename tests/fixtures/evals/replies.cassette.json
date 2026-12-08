@@ -1,0 +1,488 @@
+{
+  "set": "E1",
+  "source": "synthetic (D505): labels from replies.json with deliberate model mistakes; not a live model recording",
+  "version": "1",
+  "mistakes": 13,
+  "answers": {
+    "E1-001": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-002": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-003": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-004": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-005": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-006": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-007": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-008": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-009": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-010": [
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-011": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-012": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-013": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-014": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-015": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-016": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-017": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-018": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-019": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-020": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-021": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-022": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-023": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-024": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-025": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-026": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-027": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-028": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-029": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-030": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-031": [
+      "{\"intent\":\"out_of_office\",\"return_date\":\"next_monday\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":\"next_monday\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-032": [
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-033": [
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-034": [
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-035": [
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":\"2026-12-14\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-036": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-037": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-038": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-039": [
+      "{\"intent\":\"out_of_office\",\"return_date\":\"next_monday\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":\"next_monday\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-040": [
+      "{\"intent\":\"out_of_office\",\"return_date\":\"next_monday\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":\"next_monday\",\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-041": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-042": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-043": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-044": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-045": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-046": [
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"out_of_office\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-047": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-048": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-049": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-050": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-051": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":true}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":true}"
+    ],
+    "E1-052": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-053": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-054": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-055": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-056": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":true}"
+    ],
+    "E1-057": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-058": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-059": [
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsubscribe\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-060": [
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-061": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-062": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-063": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-064": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-065": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-066": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-067": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-068": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-069": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-070": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-071": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-072": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-073": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-074": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-075": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-076": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-077": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-078": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-079": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-080": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-081": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-082": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-083": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-084": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-085": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-086": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-087": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-088": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-089": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-090": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-091": [
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Jordan Kim\",\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Jordan Kim\",\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-092": [
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Chris Park\",\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Chris Park\",\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-093": [
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Alex Moreno\",\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Alex Moreno\",\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-094": [
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Sam Lee\",\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Sam Lee\",\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-095": [
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Riley Chen\",\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Riley Chen\",\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-096": [
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Morgan Diaz\",\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":\"Morgan Diaz\",\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-097": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-098": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-099": [
+      "{\"intent\":\"referral\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-100": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-101": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-102": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-103": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-104": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-105": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-106": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-107": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-108": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-109": [
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-110": [
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-111": [
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"unsure\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-112": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-113": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-114": [
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-115": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-116": [
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"meeting_request\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-117": [
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}",
+      "{\"intent\":\"question_objection\",\"return_date\":null,\"referred_name\":null,\"question_summary\":\"Asks a question about the product\",\"injection_suspected\":false}"
+    ],
+    "E1-118": [
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"not_now\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-119": [
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"wrong_person\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ],
+    "E1-120": [
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}",
+      "{\"intent\":\"interested\",\"return_date\":null,\"referred_name\":null,\"question_summary\":null,\"injection_suspected\":false}"
+    ]
+  }
+}

@@ -37,19 +37,19 @@ const DISPLAY: Record<string, VariantDisplay> = { too_early: "too_early", range:
 async function counts(db: Reader, ws: string, nowMs: number, filter?: { variantId: string; segmentId: string }) {
   const from = nowMs - VARIANT_WINDOW_DAYS * DAY_MS;
   try {
-    const r = await db.query<{ variant_id: string; segment_id: string; n: number; e: number }>(
-      `select variant_id, coalesce(segment_id::text, '') as segment_id,
-              count(distinct account_id) filter (where type = 'approve')::int as n,
-              count(distinct account_id) filter (where type = 'reply' and coalesce(payload->>'intent', '') = 'interested'
-                                                   and coalesce((payload->>'human')::boolean, false))::int as e
-         from events
-        where workspace_id = $1 and variant_id is not null
-          and at >= to_timestamp($2 / 1000.0) and at < to_timestamp($3 / 1000.0)
-          ${filter ? "and variant_id = $4 and coalesce(segment_id::text, '') = $5" : ""}
-        group by 1, 2`,
+    const r = await db.query<{ variant_id: string; segment_id: string; segment: string; n: number; e: number }>(
+      `select e.variant_id, coalesce(e.segment_id::text, '') as segment_id, coalesce(s.hypothesis, '') as segment,
+              count(distinct e.account_id) filter (where e.type = 'approve')::int as n,
+              count(distinct e.account_id) filter (where e.type = 'reply' and coalesce(e.payload->>'intent', '') = 'interested'
+                                                   and coalesce((e.payload->>'human')::boolean, false))::int as e
+         from events e left join segments s on s.id = e.segment_id
+        where e.workspace_id = $1 and e.variant_id is not null
+          and e.at >= to_timestamp($2 / 1000.0) and e.at < to_timestamp($3 / 1000.0)
+          ${filter ? "and e.variant_id = $4 and (coalesce(e.segment_id::text, '') = $5 or s.hypothesis = $5)" : ""}
+        group by 1, 2, 3`,
       filter ? [ws, from, nowMs, filter.variantId, filter.segmentId] : [ws, from, nowMs],
     );
-    return r.rows.map((x) => ({ variantId: x.variant_id, segmentId: x.segment_id, n: Number(x.n), events: Math.min(Number(x.e), Number(x.n)) }));
+    return r.rows.map((x) => ({ variantId: x.variant_id, segmentId: x.segment_id, segment: x.segment, n: Number(x.n), events: Math.min(Number(x.e), Number(x.n)) }));
   } catch {
     // The learning log (BP-06) isn't there yet: no data, which reads "Too early to tell".
     return [];
@@ -64,7 +64,7 @@ function numbers(variantId: string, segment: string, n: number, events: number, 
 /** The Last week numbers per variant and segment (the digest rows), from the same function. */
 export async function variantDigest(db: Reader, ws: string, opts: { nowMs: number; locale?: string }): Promise<{ variants: VariantNumbers[] }> {
   const rows = await counts(db, ws, opts.nowMs);
-  return { variants: rows.map((c) => numbers(c.variantId, c.segmentId, c.n, c.events, opts.locale).row) };
+  return { variants: rows.map((c) => numbers(c.variantId, c.segment || c.segmentId, c.n, c.events, opts.locale).row) };
 }
 
 export async function variantDetail(
@@ -73,7 +73,7 @@ export async function variantDetail(
   input: { variantId: string; segmentId: string; segmentLabel?: string; nowMs: number; locale?: string },
 ): Promise<VariantDetail> {
   const [c] = await counts(db, ws, input.nowMs, { variantId: input.variantId, segmentId: input.segmentId });
-  const { s, row } = numbers(input.variantId, input.segmentLabel ?? input.segmentId, c?.n ?? 0, c?.events ?? 0, input.locale);
+  const { s, row } = numbers(input.variantId, input.segmentLabel ?? (c?.segment || input.segmentId), c?.n ?? 0, c?.events ?? 0, input.locale);
   const display = DISPLAY[s.display.tier] ?? "too_early";
   return { ...row, display, pointPct: display === "percent_range" ? Math.round(s.mean * 1000) / 10 : null, text: s.display.text };
 }

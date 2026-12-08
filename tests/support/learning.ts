@@ -227,6 +227,18 @@ export async function seedVariantOutcomes(
   ws: string,
   o: { variantId: string; segmentId: string; trials: number; positives: number; atMs: number; stage?: string },
 ) {
+  // D616: BP-06's events.segment_id is a segments(id) uuid, so the segment named by the test is a
+  // segments row whose hypothesis is that name; events carry their required `source`.
+  const stage = o.stage ?? "seed";
+  const seg =
+    (await db.query<{ id: string }>("select id from segments where workspace_id = $1 and hypothesis = $2", [ws, o.segmentId])).rows[0]?.id ??
+    (
+      await db.query<{ id: string }>("insert into segments (workspace_id, stage, hypothesis, keep_kill_rule) values ($1, $2, $3, 'keep at 3 meetings') returning id", [
+        ws,
+        stage,
+        o.segmentId,
+      ])
+    ).rows[0].id;
   for (let i = 0; i < o.trials; i++) {
     const acc = (
       await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name) values ($1, $2, $2) returning id", [
@@ -234,16 +246,16 @@ export async function seedVariantOutcomes(
         `${o.variantId.toLowerCase()}-${o.segmentId}-${i}.example.com`,
       ])
     ).rows[0].id;
-    const base = [ws, acc, o.segmentId, o.stage ?? "seed", o.variantId, o.atMs];
+    const base = [ws, acc, seg, stage, o.variantId, o.atMs];
     await db.query(
-      `insert into events (workspace_id, type, account_id, segment_id, stage, variant_id, actor_kind, payload, at)
-       values ($1, 'approve', $2, $3, $4, $5, 'user', '{}'::jsonb, to_timestamp($6 / 1000.0))`,
+      `insert into events (workspace_id, type, account_id, segment_id, stage, variant_id, actor_kind, payload, source, at)
+       values ($1, 'approve', $2, $3, $4, $5, 'user', '{}'::jsonb, 'app', to_timestamp($6 / 1000.0))`,
       base,
     );
     if (i < o.positives) {
       await db.query(
-        `insert into events (workspace_id, type, account_id, segment_id, stage, variant_id, actor_kind, payload, at)
-         values ($1, 'reply', $2, $3, $4, $5, 'user', '{"intent":"interested","human":true}'::jsonb, to_timestamp($6 / 1000.0))`,
+        `insert into events (workspace_id, type, account_id, segment_id, stage, variant_id, actor_kind, payload, source, at)
+         values ($1, 'reply', $2, $3, $4, $5, 'user', '{"intent":"interested","human":true}'::jsonb, 'app', to_timestamp($6 / 1000.0))`,
         base,
       );
     }

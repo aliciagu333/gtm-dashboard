@@ -8,7 +8,7 @@
  * (UI-55); the scroll position is kept per URL for Back.
  */
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import { readAccountList, viewAccountList, type AccountListData, type AccountRow, type SortKey } from "@/lib/accounts/list";
@@ -21,6 +21,7 @@ import { formatCount, formatUsdUpTo } from "@/lib/ui/format-number";
 import { formatShortDate } from "@/lib/ui/format-date";
 import { Button } from "@/components/ds/Button";
 import { NameText } from "@/components/ds/NameText";
+import type React from "react";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
 // BP-19: loaded on demand so lessons stay out of the Accounts first-load bundle (UI-92).
@@ -28,6 +29,10 @@ const LessonsList = dynamic(() => import("@/components/learning/LessonsPanel").t
 const LearningExtras = dynamic(() => import("@/components/learning/LearningExtras").then((m) => m.LearningExtras), { ssr: false });
 const Suggestions = dynamic(() => import("@/components/learning/LessonsPanel").then((m) => m.Suggestions), { ssr: false });
 import type { LessonsView } from "@/lib/app/learning-view";
+import { BulkTriage, SavedViews } from "./TriageBar";
+import { EnrichBar } from "./EnrichBar";
+import type { EnrichDeps } from "@/lib/enrich/actions";
+import { OwnerPicker, type Teammate } from "@/components/team/OwnerPicker";
 
 const PAGE = 200;
 const LESSONS = "lessons";
@@ -64,13 +69,22 @@ export function AccountsScreen({
   zone,
   nowMs,
   initial,
+  enrich,
+  team,
+  headExtra,
 }: {
+  /** A control beside "Research more" (BP-09 Approve all); it reports through this screen's one status line. */
+  headExtra?: (onStatus: (message: string) => void) => React.ReactNode;
   db: Db;
   ws: string;
   zone: string;
   nowMs: () => number;
+  /** BP-32: in a shared workspace, the Owner and Admins pick each account's owner (ACCT.owner). */
+  team?: { ctx: ActionContext; teammates: Teammate[] } | null;
   /** What the app read before it marked storage ready, so the first paint is the real list. */
   initial?: AccountsInitial | null;
+  /** BP-30: data vendors with the founder's own key (none in production). */
+  enrich?: EnrichDeps | null;
 }) {
   const ctx: ActionContext = useMemo(() => ({ role: "owner", ws, actorId: null }), [ws]);
   const locale = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
@@ -102,6 +116,7 @@ export function AccountsScreen({
     const t = setTimeout(() => void loadLearning(), 300);
     return () => clearTimeout(t);
   }, [loadLearning]);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const skipBoardRef = useRef(!!initial);
   const skipListRef = useRef(!!initial);
   const restoredRef = useRef(false);
@@ -221,6 +236,7 @@ export function AccountsScreen({
       <div className="accounts-head">
         <h1>Accounts</h1>
         <ResearchMore db={db} ctx={ctx} zone={zone} nowMs={nowMs} onStatus={setStatus} />
+        {headExtra ? headExtra(setStatus) : null}
       </div>
 
       {!board ? <p className="wrap">Loading your accounts…</p> : null}
@@ -275,8 +291,41 @@ export function AccountsScreen({
                 onClose={() => setUndo(null)}
               />
             ) : null}
+            <SavedViews db={db} ctx={ctx} state={state} onApply={setUrlState} onStatus={setStatus} />
+            {enrich ? (
+              <EnrichBar
+                db={db}
+                ctx={ctx}
+                deps={enrich}
+                nowMs={nowMs}
+                accountIds={selected.size ? [...selected] : (data?.items ?? []).slice(0, shown).map((r) => r.row.accountId)}
+                onDone={() => void loadList()}
+                onStatus={setStatus}
+              />
+            ) : null}
+            <BulkTriage
+              db={db}
+              ctx={ctx}
+              zone={zone}
+              nowMs={nowMs}
+              selected={[...selected]}
+              names={Object.fromEntries((data?.items ?? []).map((r) => [r.row.accountId, r.row.company]))}
+              onDone={() => {
+                setSelected(new Set());
+                void loadList();
+              }}
+              onStatus={setStatus}
+            />
             <AccountList
               view={view}
+              selected={selected}
+              onSelect={(ids, on) =>
+                setSelected((cur) => {
+                  const next = new Set(cur);
+                  for (const id of ids) (on ? next.add(id) : next.delete(id));
+                  return next;
+                })
+              }
               loadError={loadError}
               stage={board.stage}
               state={state}
@@ -286,6 +335,11 @@ export function AccountsScreen({
               open={open}
               segmentEmpty={current ? current.accounts === 0 : (data?.items.length ?? 1) === 0}
               onToggle={(id) => setOpen((o) => ({ ...o, [id]: !o[id] }))}
+              renderOwner={
+                team && team.teammates.length > 1
+                  ? (r) => <OwnerPicker db={db} ctx={team.ctx} accountId={r.accountId} current={r.owner} teammates={team.teammates} onChanged={() => void loadList()} />
+                  : undefined
+              }
               onSort={onSort}
               onFilter={(next) => setUrlState(next)}
               onClear={() => setUrlState({ ...DEFAULT_LIST_STATE, tab: state.tab, sort: state.sort, dir: state.dir })}
@@ -397,7 +451,10 @@ function AccountList(p: {
   zone: string;
   open: Record<string, boolean>;
   segmentEmpty: boolean;
+  selected: Set<string>;
+  onSelect: (ids: string[], on: boolean) => void;
   onToggle: (id: string) => void;
+  renderOwner?: (r: AccountRow) => ReactNode;
   onSort: (k: SortKey) => void;
   onFilter: (s: ListState) => void;
   onClear: () => void;
@@ -474,6 +531,14 @@ function AccountList(p: {
             <option value="over_30_days">Over 30 days ago</option>
           </select>
         </div>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={rows.length > 0 && rows.every((r) => p.selected.has(r.accountId))}
+            onChange={(e) => p.onSelect(rows.map((r) => r.accountId), e.target.checked)}
+          />
+          Select all shown
+        </label>
         <p className="list-count">
           {formatCount(p.view.total, p.locale)} {p.view.total === 1 ? "account" : "accounts"}
         </p>
@@ -505,7 +570,17 @@ function AccountList(p: {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <AccountRowView key={r.accountId} r={r} locale={p.locale} zone={p.zone} open={!!p.open[r.accountId]} onToggle={p.onToggle} />
+              <AccountRowView
+                key={r.accountId}
+                r={r}
+                locale={p.locale}
+                zone={p.zone}
+                open={!!p.open[r.accountId]}
+                onToggle={p.onToggle}
+                checked={p.selected.has(r.accountId)}
+                onCheck={(on) => p.onSelect([r.accountId], on)}
+                owner={p.renderOwner ? p.renderOwner(r) : undefined}
+              />
             ))}
           </tbody>
         </table>
@@ -525,19 +600,35 @@ function AccountRowView({
   zone,
   open,
   onToggle,
+  checked,
+  onCheck,
+  owner,
 }: {
   r: AccountRow;
   locale: string;
   zone: string;
   open: boolean;
   onToggle: (id: string) => void;
+  checked: boolean;
+  onCheck: (on: boolean) => void;
+  owner?: ReactNode;
 }) {
   const whyId = `why-${r.accountId}`;
   const last = r.lastContacted ? formatShortDate(Date.parse(r.lastContacted), zone, locale) : "Never";
   return (
     <tr data-contract="LIST.row">
       <th scope="row" className="wrap" data-label="Company">
+        <span id={`sel-${r.accountId}`} hidden>
+          Select
+        </span>
+        <input
+          type="checkbox"
+          aria-labelledby={`sel-${r.accountId} name-${r.accountId}`}
+          checked={checked}
+          onChange={(e) => onCheck(e.target.checked)}
+        />{" "}
         <a
+          id={`name-${r.accountId}`}
           href={`/accounts/view?id=${encodeURIComponent(r.accountId)}`}
           onClick={() => rememberAccountName(r.accountId, r.company)}
         >
@@ -571,7 +662,7 @@ function AccountRowView({
       <td data-label="Signal">{r.signal ?? "None yet"}</td>
       <td data-label="Evidence">{r.strength}</td>
       <td data-label="Last contacted">{last}</td>
-      <td data-label="Owner">{r.owner}</td>
+      <td data-label="Owner">{owner ?? r.owner}</td>
       <td data-label="Stage">{r.stageTrack}</td>
     </tr>
   );

@@ -6,9 +6,16 @@ import { walk } from "./checks/_util.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { excludedFiles, readExclusions, excludeMode } from "./ci-exclusions.mjs";
+import { readPassingBps } from "./verify.mjs";
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const files = walk(path.join(root, "tests", "db"), { exts: [".test.mjs", ".test.ts"] });
+// D202/D482: a tests/db file listed in tests/ci-exclusions.json (needsProvider until its provider
+// prompt is passing, or quarantine) is left out here too, as the vitest rungs and e2e already do.
+const skip = new Set(excludedFiles({ exclusions: readExclusions(root), mode: excludeMode(), passingBps: readPassingBps(), root }));
+const files = walk(path.join(root, "tests", "db"), { exts: [".test.mjs", ".test.ts"] }).filter(
+  (f) => !skip.has(path.relative(root, f).split(path.sep).join("/")),
+);
 mkdirSync(path.join(root, ".verify"), { recursive: true });
 const write = (o) => writeFileSync(path.join(root, ".verify", "db.json"), JSON.stringify(o, null, 2));
 

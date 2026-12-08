@@ -16,11 +16,20 @@ export function googleDriveTransport(getToken: () => GoogleToken | null): DriveT
     const auth = { Authorization: `Bearer ${t.accessToken}` };
 
     if (req.op === "files.create") {
-      const meta = { name: req.name, parents: (req.parents as string[]) ?? ["appDataFolder"] };
+      const meta = {
+        name: req.name,
+        parents: (req.parents as string[]) ?? ["appDataFolder"],
+        ...(req.appProperties ? { appProperties: req.appProperties } : {}),
+      };
       const form = new FormData();
       form.append("metadata", new Blob([JSON.stringify(meta)], { type: "application/json" }));
       form.append("file", new Blob([req.bytes as unknown as BlobPart]));
-      const r = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name`, { method: "POST", headers: auth, body: form });
+      const r = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name,appProperties`, { method: "POST", headers: auth, body: form });
+      return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
+    }
+    if (req.op === "files.update") {
+      // BP-23: replace a small keep file's content (media upload, metadata unchanged).
+      const r = await fetch(`${UPLOAD}/files/${req.fileId}?uploadType=media&fields=id`, { method: "PATCH", headers: auth, body: new Blob([req.bytes as unknown as BlobPart]) });
       return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.get") {
@@ -28,7 +37,7 @@ export function googleDriveTransport(getToken: () => GoogleToken | null): DriveT
       return r.ok ? { data: new Uint8Array(await r.arrayBuffer()) } : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.list") {
-      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&fields=files(id,name)`, { headers: auth });
+      const r = await fetch(`${DRIVE}/files?spaces=appDataFolder&pageSize=1000&fields=files(id,name,appProperties)`, { headers: auth });
       return r.ok ? await r.json() : await r.json().catch(() => ({ error: { code: r.status } }));
     }
     if (req.op === "files.delete") {

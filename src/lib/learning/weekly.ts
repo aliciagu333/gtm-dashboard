@@ -14,7 +14,7 @@ import type { CompanyStage } from "../contracts/stage-config";
 import type { StoredEvent } from "../contracts/events";
 import { provider } from "../contracts/providers";
 import { countOf, LABEL_WORDS, lessonLabel, posteriorSummary, probBetter, type EvidenceLabel } from "./stats";
-import { isoOf, previousWeekKey, inRange, localWeekday, shortDate, weekKey, weekRange } from "./period";
+import { weekIsoOf, previousWeekKey, inRange, localWeekday, shortDate, weekKey, weekRange } from "./period";
 import { countsForMessageQuality, proposeLesson } from "./guardrails";
 import { evaluateStageRules, thresholdsInForce } from "./rules";
 import { accountsContacted, northStarSettings } from "./north-star";
@@ -294,8 +294,8 @@ export async function runWeeklyLearning(
     healthOf: async (c) => canaryHealth(all, c.changeId),
   });
 
-  const periodStart = isoOf(range.startMs);
-  const periodEnd = isoOf(range.endMs);
+  const periodStart = weekIsoOf(range.startMs);
+  const periodEnd = weekIsoOf(range.endMs);
   const cmp = variantLesson(inWeek);
   if (cmp) {
     const label = lessonLabel({ probBetter: cmp.p, perArmMin: Math.min(cmp.n, cmp.bn), preRegistered: false, replicated: false });

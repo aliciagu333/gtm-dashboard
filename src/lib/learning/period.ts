@@ -100,7 +100,7 @@ export function previousWeekKey(key: string, tz: string): string {
 }
 
 /** ISO-8601 UTC string for an instant (no Date constructor outside the clock, CC-25). */
-export function isoOf(ms: number): string {
+export function weekIsoOf(ms: number): string {
   const p = localParts(ms, "UTC");
   const two = (n: number) => String(n).padStart(2, "0");
   const milli = String(((ms % 1000) + 1000) % 1000).padStart(3, "0");

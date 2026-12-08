@@ -11,7 +11,7 @@ export interface DraftPropertyInput {
   cards: readonly { id: string; untrustedUrls: readonly string[] }[];
 }
 
-export function countWords(text: string): number {
+function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 

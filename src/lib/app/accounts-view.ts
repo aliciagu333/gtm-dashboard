@@ -217,6 +217,13 @@ async function specsFor(db: Db, ws: string, fixture: Exclude<Fixture, "no_step0"
       const seg = await ensureSegment(db, ws, "Seed fintechs");
       return INTL_NAMES.map((name, k) => ({ domain: `intl-${pad2(k + 1)}.example`, name, segmentId: seg, met: (k % 4) + 1 }));
     }
+    case "triage": {
+      const seg = await ensureSegment(db, ws, "Seed fintechs");
+      const out: AccountSpec[] = [];
+      for (let k = 1; k <= 4; k++) out.push({ domain: `triage-${k}.example`, name: `Triage ${k}`, segmentId: seg, met: 6, ageDays: 5 });
+      for (let k = 1; k <= 2; k++) out.push({ domain: `sending-${k}.example`, name: `Sending ${k}`, segmentId: seg, met: 6, ageDays: 5, touchedDaysAgo: 2 });
+      return out;
+    }
     case "bulk_2000":
       return "bulk";
   }
