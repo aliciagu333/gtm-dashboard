@@ -87,6 +87,12 @@ export interface E2EConfig {
   seedLinkedIn?: import("./linkedin-e2e").LinkedInSeed;
   /** BP-14: an in-page stand-in for the optional paste extension. */
   fakeExtension?: { installed: boolean; paste?: "inserted" | "not_focused" };
+  /** BP-15: replies captured as BP-03e stores them (person, company, text, fake triage intent and draft). */
+  seedReplies?: Array<{ person: string; company: string; email: string; text: string; intent?: string; draft?: string; minutesAgo?: number; auto?: boolean }>;
+  /** BP-15: "Sort replies with AI" already on (through the real action). */
+  aiSorting?: boolean;
+  /** BP-15: our step 1 to the first seeded person, for "Show the thread" (needs BP-07's tables). */
+  seedThread?: boolean;
   /** BP-06: the account page seed (src/lib/app/account-e2e.ts): "researched" = Acme with cards,
    *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
    *  SEC-10 payloads in the company name, a quote and a person name. */

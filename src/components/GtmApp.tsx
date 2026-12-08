@@ -101,6 +101,9 @@ const ComplianceToggle = dynamic(() => import("./agency/AgencyScreens").then((m)
 const ManualToday = dynamic(() => import("./today/ManualToday").then((m) => m.ManualToday), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
+// BP-15: replies on Today and "Sort replies with AI" in Settings load on demand (UI-92).
+const RepliesSection = dynamic(() => import("./replies/RepliesSection").then((m) => m.RepliesSection), { ssr: false });
+const AiSortingSetting = dynamic(() => import("./replies/AiSortingSetting").then((m) => m.AiSortingSetting), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
 const BookingPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.BookingPanel), { ssr: false });
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
@@ -134,7 +137,7 @@ export function GtmApp({
   page,
   accountId = null,
 }: {
-  page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" | "agency" | "billing" | "signoff" | "linkedin";
+  page: "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "account" | "meetings" | "agency" | "billing" | "signoff" | "linkedin" | "replies";
   accountId?: string | null;
 }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -149,6 +152,7 @@ export function GtmApp({
   const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
   const [ready, setReady] = useState(false);
+  const [replyCount, setReplyCount] = useState(0);
   const [showActivity, setShowActivity] = useState(false);
   const [moved, setMoved] = useState(false);
   const [permanentOrigin, setPermanentOrigin] = useState("");
@@ -486,7 +490,7 @@ export function GtmApp({
         // The key store exists before the page is ready, so "Save and test" never silently
         // no-ops when pressed right after the page shows (D142, D341).
         // Setup needs it too: step 0's shared-facts agent uses the founder's key (BP-05a).
-        if (page === "home" || page === "settings" || page === "setup" || page === "meetings") {
+        if (page === "home" || page === "settings" || page === "setup" || page === "meetings" || page === "replies") {
           const { KeyStore: KeyStoreCls, memoryBackend, idbBackend } = await import("@/lib/ai/keystore");
           const keyStore = new KeyStoreCls({ backend: cfg ? memoryBackend() : idbBackend() });
           keyStoreRef.current = keyStore;
@@ -1387,6 +1391,7 @@ export function GtmApp({
               onHelp={() => setKeyHelp((v) => !v)}
             />
             <VoicePanel ready={ready} getDb={() => dbRef.current} getWs={() => wsIdRef.current} getE2E={() => cfgRef.current} />
+            {dbRef.current && wsIdRef.current ? <AiSortingSetting db={dbRef.current} ws={wsIdRef.current} /> : null}
             {question ? <AgentQuestion question={question} status={askStatus} onAnswer={onAnswerQuestion} /> : null}
             <DedupeQuestions questions={dedupe} status={dedupeStatus} onAnswer={onAnswerDedupe} />
             <CostPanel
@@ -1670,6 +1675,49 @@ export function GtmApp({
     );
   }
 
+  // BP-15: one reply's card (`/replies?id=`), e.g. from an alert; the same section as Today.
+  if (page === "replies") {
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="today"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          <header className="appbar">
+            <span className="appbar-name wrap">{name}</span>
+            <StatusChip status={chip} onFix={onBackupNow} />
+          </header>
+          <main>
+            <h1>Replies</h1>
+            {ready && dbRef.current && wsIdRef.current ? (
+              <RepliesSection
+                db={dbRef.current}
+                ws={wsIdRef.current}
+                zone={ZONE}
+                getKey={async () => (await keyStoreRef.current?.get()) ?? null}
+                e2e={cfgRef.current}
+                openParam="id"
+              />
+            ) : (
+              <StatusLine message="Loading your replies…" />
+            )}
+            <p>
+              <a href="/">Back to Today</a>
+            </p>
+            {showActivity ? <ActivityLog entries={[]} /> : null}
+          </main>
+          <TabBar role="owner" current="today" />
+        </div>
+      </div>
+    );
+  }
+
   if (page === "bulk") {
     return (
       <main>
@@ -1892,11 +1940,23 @@ export function GtmApp({
             <h2 id="needs-you-h">Needs you</h2>
             {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
             {dbRef.current && wsIdRef.current ? (
-              <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} />
-            ) : (
-              liCount === 0 ? <p className="empty-status">All clear</p> : null
-            )}
-            <p className="wrap">New replies and approvals will appear here.</p>
+              <RepliesSection
+                db={dbRef.current}
+                ws={wsIdRef.current}
+                zone={ZONE}
+                getKey={async () => (await keyStoreRef.current?.get()) ?? null}
+                e2e={cfgRef.current}
+                onCount={setReplyCount}
+                openParam="reply"
+              />
+            ) : null}
+            {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+            {replyCount === 0 && liCount === 0 ? (
+              <>
+                <p className="empty-status">All clear</p>
+                <p className="wrap">New replies and approvals will appear here.</p>
+              </>
+            ) : null}
             <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
             <p className="wrap">
               <a href="/data">Where your data lives</a>
