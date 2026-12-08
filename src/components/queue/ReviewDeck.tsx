@@ -195,6 +195,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs }: ReviewDeckProps) {
             focused={c.id === focused?.id}
             reviewed={reviewed.has(c.id)}
             askingReason={asking === c.id}
+            keyHints={keys.enabled ? { edit: keys.keys.edit, skip: keys.keys.skip, later: keys.keys.later } : null}
             onSkip={() => setAsking(c.id)}
             onLater={() => void verdict(c, "later")}
             onEdit={() => {
