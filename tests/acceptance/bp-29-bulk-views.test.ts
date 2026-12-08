@@ -106,8 +106,8 @@ describe("saved views (F-S8-08, D620)", () => {
     expect((await saveView(db, ownerCtx(ws), { name: "sql", kind: "research", filters: { "status; drop table accounts": ["x"] }, sort })).ok).toBe(false);
     expect((await saveView(db, ownerCtx(ws), { name: "bad kind", kind: "sends", filters, sort } as never)).ok).toBe(false);
     expect(VIEW_LIMIT).toBe(50);
-    for (let i = 1; i < 50; i++) expect((await saveView(db, ownerCtx(ws), { name: `v${i}`, kind: "drafts", filters: {}, sort })).ok).toBe(true);
-    expect(await saveView(db, ownerCtx(ws), { name: "one too many", kind: "drafts", filters: {}, sort })).toMatchObject({ ok: false });
+    for (let i = 1; i < 50; i++) expect((await saveView(db, ownerCtx(ws), { name: `v${i}`, kind: "sequences", filters: {}, sort })).ok).toBe(true);
+    expect(await saveView(db, ownerCtx(ws), { name: "one too many", kind: "sequences", filters: {}, sort })).toMatchObject({ ok: false });
     expect(await count(db, "select * from saved_views")).toBe(50);
   });
 });

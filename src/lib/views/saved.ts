@@ -7,13 +7,13 @@ import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
 
 export const VIEW_LIMIT = 50;
-export const VIEW_KINDS = ["research", "drafts"] as const;
+export const VIEW_KINDS = ["research", "sequences"] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
 /** Filter keys each list understands today. */
 export const VIEW_FILTERS: Record<ViewKind, readonly string[]> = {
   research: ["owner", "tier", "strength", "last", "status", "segment", "stage", "fit_min", "signal", "search"],
-  drafts: ["tier", "status", "segment", "channel", "search"],
+  sequences: ["tier", "status", "segment", "channel", "search"],
 };
 export const VIEW_SORTS = ["rank", "company", "fit", "reason", "signal", "strength", "last_contacted", "owner", "stage_track", "name", "tier", "updated"] as const;
 

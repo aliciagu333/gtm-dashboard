@@ -45,6 +45,10 @@ describe("DB-97 erase_person leaves nothing but the suppression hash", () => {
   it("the audit chain's no-update trigger still rejects a rewrite", async () => {
     // @spec: docs/spec/BUG_PREVENTION.md DB-97 "Audit writers hold only opaque ids and salted hashes, so the chain is never rewritten (D564)"
     db = await openMemoryDb();
+    // A row-level trigger only fires on a row: append one first, so the update has something to rewrite (D568).
+    const ws = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+    await db.raw.query("select audit_append($1, 'system', null, 'db97.probe', null, '{}'::jsonb)", [ws]);
+    expect((await db.query<{ n: number }>("select count(*)::int as n from audit_log")).rows[0].n).toBeGreaterThan(0);
     await expect(db.raw.query("update audit_log set subject = 'x'")).rejects.toThrow();
   });
 });

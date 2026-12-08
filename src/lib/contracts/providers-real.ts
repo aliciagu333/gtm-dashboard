@@ -8,17 +8,18 @@
 import type { PgClient } from "../db/client";
 import { provide, NOT_BUILT, NotBuiltError } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
-import { createSuppressor } from "../suppression/suppress";
-import { createDealsReader } from "../pipeline/deals";
-import { createMeetingsReader } from "../meetings/read";
 import type { Db } from "../db/open";
 import type { LearningCanary } from "./learning-canary";
 import { proofPolicy } from "../research/proof-policy";
 
 // BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
+const suppressorMod = () => import("../suppression/suppress");
+const dealsMod = () => import("../pipeline/deals");
+const meetingsMod = () => import("../meetings/read");
 const events = () => import("../learning/events");
 const legal = () => import("../compliance/legal-identity");
-import { createSendGateProvider, type GateDeps } from "../send/gate";
+import type { GateDeps } from "../send/gate";
+import type { SendGate } from "./send-gate";
 const approvalsRead = () => import("../approval/read");
 
 let registeredOnce = false;
@@ -105,22 +106,28 @@ export function registerRealProviders(): void {
     suppress: async (ws, target, reason) => {
       const db = writableDb();
       if (!db) throw new NotBuiltError("suppression-write");
-      await createSuppressor(db).suppress(ws, target, reason);
+      await (await suppressorMod()).createSuppressor(db).suppress(ws, target, reason);
     },
   });
   // BP-16: the meetings captured from booking emails; no database yet = no meetings.
   provide("meetings-read", {
-    between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
-    forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
+    between: async (ws, from, to) => (appDb ? (await meetingsMod()).createMeetingsReader(appDb).between(ws, from, to) : []),
+    forAccount: async (ws, accountId) => (appDb ? (await meetingsMod()).createMeetingsReader(appDb).forAccount(ws, accountId) : []),
   });
   // BP-17: the deals created when an outcome is confirmed as qualified; no database yet = no deals.
   provide("deals-read", {
-    open: async (ws) => (appDb ? createDealsReader(appDb).open(ws) : []),
-    forAccount: async (ws, accountId) => (appDb ? createDealsReader(appDb).forAccount(ws, accountId) : []),
+    open: async (ws) => (appDb ? (await dealsMod()).createDealsReader(appDb).open(ws) : []),
+    forAccount: async (ws, accountId) => (appDb ? (await dealsMod()).createDealsReader(appDb).forAccount(ws, accountId) : []),
   });
   // BP-12a (GC-A7, CC-20): the one send gate; no writable database or no gate deps = held, 0 room.
   const gateDeps = async () => (sendGateDeps ? await sendGateDeps() : null);
-  provide("send-gate", createSendGateProvider({ db: writableDb, deps: gateDeps }));
+  // The gate module loads on first use (UI-92: the home route's first-load JS stays within budget).
+  let gate: SendGate | null = null;
+  const sendGate = async (): Promise<SendGate> => (gate ??= (await import("../send/gate")).createSendGateProvider({ db: writableDb, deps: gateDeps }));
+  provide("send-gate", {
+    canSend: async (ws, item) => (await sendGate()).canSend(ws, item),
+    capLeftToday: async (ws, mailboxId) => (await sendGate()).capLeftToday(ws, mailboxId),
+  });
   // BP-09: approvals are read from the database; nothing is approved until it is open (fail closed).
   provide("approvals-read", {
     live: async (ws, subject) => (appDb ? (await approvalsRead()).createApprovalsReader(appDb).live(ws, subject) : null),

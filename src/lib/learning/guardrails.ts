@@ -161,7 +161,7 @@ export function refuseChange(change: LessonChange): Refusal | null {
 }
 
 /** Every rule a proposal must pass, in order; the first breach is the refusal. */
-export async function checkProposal(ws: string, p: LessonProposal): Promise<{ refusal: Refusal | null; label: EvidenceLabel }> {
+async function checkProposal(ws: string, p: LessonProposal): Promise<{ refusal: Refusal | null; label: EvidenceLabel }> {
   const label: EvidenceLabel = p.evidence ? lessonLabel(p.evidence) : "directional";
   if (p.autoApply) return { refusal: { rule: "LG-4", reason: "A change never applies itself; the Owner decides." }, label };
   if (p.change) {
