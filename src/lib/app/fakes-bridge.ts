@@ -83,6 +83,10 @@ export interface E2EConfig {
   agency?: { as?: "admin" | "owner"; clients?: number; signoff?: "active" | "expired"; complianceReviewer?: boolean; month?: boolean };
   /** BP-33: a sign-off file shared with this address, opened as the signed-in account. */
   guest?: { sharedWith?: string };
+  /** BP-14: approved accounts with LinkedIn steps due now (statuses in order), pause, notice, pastes today. */
+  seedLinkedIn?: import("./linkedin-e2e").LinkedInSeed;
+  /** BP-14: an in-page stand-in for the optional paste extension. */
+  fakeExtension?: { installed: boolean; paste?: "inserted" | "not_focused" };
   /** BP-06: the account page seed (src/lib/app/account-e2e.ts): "researched" = Acme with cards,
    *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
    *  SEC-10 payloads in the company name, a quote and a person name. */

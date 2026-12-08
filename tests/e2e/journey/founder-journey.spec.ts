@@ -37,6 +37,8 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  *   8. upcoming meeting: the prep kit opens with "Say this" first and sources on every fact
  *   9. after the call: paste notes, the card prefills, confirm; the outcome is saved, a follow-up
  *      draft waits for review and nothing is sent
+ *   7. BP-14: an approved LinkedIn step on Today, copy and open, the founder presses Send, Mark sent;
+ *      in founder-journey-linkedin.spec.ts until BP-07 merges (needsProvider), then folded in (D499)
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), approval (BP-09), reply handling (BP-15).
  */

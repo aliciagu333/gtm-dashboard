@@ -1391,6 +1391,54 @@
         "owner"
       ],
       "tier": 2
+    },
+    {
+      "id": "LI.copy_open",
+      "route": "/linkedin",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "LI.mark_sent",
+      "route": "/linkedin",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "LI.they_replied",
+      "route": "/linkedin",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "LI.assist.enable",
+      "route": "/linkedin",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "LI.assist.paste",
+      "route": "/linkedin",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "LI.cap.set",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
     }
   ]
 }
