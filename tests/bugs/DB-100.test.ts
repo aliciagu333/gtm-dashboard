@@ -18,7 +18,7 @@ describe("DB-100 export isolation and no secrets", () => {
     db = await openMemoryDb();
     const s = await seedSequence(db);
     const ws2 = (await db.query<{ id: string }>("insert into workspaces (name) values ('Canary WS2') returning id")).rows[0].id;
-    await db.query("insert into accounts (workspace_id, domain_norm, status, name) values ($1, 'ws2-canary.example.com', 'queued', 'WS2-CANARY-ROW')", [ws2]);
+    await db.query("insert into accounts (workspace_id, domain_norm, status, name) values ($1, 'ws2-canary.example.com', 'universe', 'WS2-CANARY-ROW')", [ws2]);
     const key = ["sk", "ant", "api03", "k".repeat(30)].join("-");
     const store = new KeyStore({ backend: memoryBackend() });
     await store.save(key);
