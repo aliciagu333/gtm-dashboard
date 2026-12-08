@@ -80,14 +80,18 @@ export async function checkApprovable(
   if (f.live) throw new Refusal("already_approved");
   if (f.version !== version) throw new Refusal("stale_version");
   if (f.state === "sent") throw new Refusal("already_sent");
-  if (f.state !== "ready" && f.state !== "blocked_after_edit") throw new Refusal("not_ready");
+  if (f.state !== "ready" && f.state !== "blocked_after_edit") {
+    // A draft that cannot carry the real footer yet (no legal identity: a first-value preview,
+    // BP-10) is refused with the footer reason, so the founder knows what to do (F-S3-02).
+    const legal = await q.query("select 1 from legal_identity where workspace_id = $1", [f.ws]);
+    throw new Refusal(legal.rows.length === 0 ? "footer_missing" : "not_ready");
+  }
   if (opts.requireEvidence && f.unusual.length > 0 && !f.evidenceOpened) throw new Refusal("evidence_not_opened");
   for (const s of f.steps) {
     if (SENT.has(s.status) || s.channel !== "email") continue;
     if (!s.email || (s.emailStatus !== "valid" && s.emailStatus !== "founder_confirmed")) throw new Refusal("email_invalid");
     if (await suppression.isSuppressed(f.ws, { email: s.email })) throw new Refusal("suppressed");
   }
-  void q;
   return f;
 }
 

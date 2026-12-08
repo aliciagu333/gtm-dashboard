@@ -35,6 +35,7 @@ import { AgentQuestion } from "./ds/AgentQuestion";
 import { CostPanel, type CostView } from "./ds/CostPanel";
 import { BulkEstimate, type BulkEstimateView } from "./ds/BulkEstimate";
 import type { KeyStore } from "@/lib/ai/keystore";
+import type { FirstValueApi } from "@/lib/app/first-value-view";
 import type { MeetingsDeps } from "@/lib/app/meetings-view";
 import dynamic from "next/dynamic";
 import type { SendingController, SendingState } from "@/lib/app/sending";
@@ -111,6 +112,7 @@ const StageQuestions = dynamic(() => import("./approval/StageQuestions").then((m
 const NotificationsList = dynamic(() => import("./approval/NotificationsList").then((m) => m.NotificationsList), { ssr: false });
 const BulkApprove = dynamic(() => import("./approval/BulkApprove").then((m) => m.BulkApprove), { ssr: false });
 const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
+const FirstValue = dynamic(() => import("./setup/FirstValue").then((m) => m.FirstValue), { ssr: false });
 const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
@@ -180,6 +182,8 @@ export function GtmApp({
   // Stage, setup, plain language, agent card and blockers (BP-04b).
   const [plain, setPlain] = useState(false);
   const [today, setToday] = useState<TodayView | null>(null);
+  // BP-10: first value on Today, between setup step 2 and step 3.
+  const [firstValueApi, setFirstValueApi] = useState<FirstValueApi | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [blockerFailed, setBlockerFailed] = useState<Partial<Record<BlockerId, string>>>({});
@@ -487,6 +491,11 @@ export function GtmApp({
           setToday(view);
           setPlain(view.plain);
           setCardOpen(!view.agentCardSeen);
+          const fv = await import("@/lib/app/first-value-view");
+          if (await fv.firstValueDue(db, wsSetup)) {
+            if (cancelled) return;
+            setFirstValueApi(fv.createFirstValueApi(db, wsSetup, cfg, keyStoreRef.current));
+          }
           // BP-11: the manual path and region questions (loaded on demand, UI-92).
           const mv = await import("@/lib/app/manual-view");
           const m = await mv.loadManualToday(db, wsSetup, {
@@ -1810,6 +1819,7 @@ export function GtmApp({
               onChanged={() => void reloadMeetings()}
             />
           ) : null}
+          {firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
           {dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
           {dbRef.current && wsIdRef.current ? (
             <ReviewDeck

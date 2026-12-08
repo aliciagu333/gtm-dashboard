@@ -134,6 +134,21 @@ test.describe("founder journey", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("first value: 3 ranked accounts with sourced reasons and preview drafts that never send (BP-10)", async ({ page }) => {
+    // 5b: step 2 done; first value streams 3 accounts into Today from the scripted Lane fixture (D432).
+    const clean = await gotoApp(page, "/", { ...founder, setupAt: "first_value", firstValue: "three" } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await expect(page.locator("[data-contract='FV.open']")).toHaveCount(3, { timeout: 30_000 });
+    await page.locator("[data-contract='FV.open']").first().click();
+    await expect(page.getByText(/added at setup/i).first()).toBeVisible();
+    const drafts = await dbQuery<{ status: string }>(page, "select s.status from sequences s where s.label = 'first_value'");
+    expect(drafts.map((d) => d.status)).toEqual(["draft", "draft", "draft"]);
+    expect(await dbQuery(page, "select 1 from sends")).toHaveLength(0);
+    await page.locator("[data-contract='FV.continue']").click();
+    await expect(page.getByRole("heading", { name: /where you are/i })).toBeVisible();
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
   test("research step 0: lists customers, confirms the shared facts, and the database records it (BP-05a)", async ({ page }) => {
     // 6: setup is done up to the sales cycle (BP-04a/04b, through the real actions), stage seed.
     const clean = await gotoApp(page, "/setup", { ...founder, setup: "stage_done", stage: "seed" } as Parameters<typeof gotoApp>[2]);

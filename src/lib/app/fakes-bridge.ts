@@ -11,6 +11,9 @@ import type { Transport } from "@/lib/ai/client";
 import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
+  /** BP-10: step 2 done and first value starting (setupAt), what the first-value fakes find, and the founder-day smoke's extra seeds. */
+  firstValue?: "three" | "two" | "blocked";
+  founderDay?: boolean;
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
   email?: string;
   name?: string;
@@ -91,7 +94,7 @@ export interface E2EConfig {
   /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
   drafts?: "unverified";
   /** BP-11: open setup at this step, with every earlier step done (src/lib/app/bp11-e2e.ts). */
-  setupAt?: "inbox" | "health" | "legal";
+  setupAt?: "first_value" | "inbox" | "health" | "legal";
   /** BP-11: the inbox choice is already made. */
   sendMode?: "manual" | "gmail";
   /** BP-11: a complete legal_identity row exists. */
