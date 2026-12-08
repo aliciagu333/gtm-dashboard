@@ -27,6 +27,9 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  * After BP-06:
  *   7. the founder opens a researched account (directly by its id until BP-05b's list links it)
  *      and sees the company heading and the "Why now" line
+ * After BP-16, booking (Settings → Booking):
+ *   8. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
+ *      with one audit row (the booking capture controls have their own Tier 1 e2e)
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
  */
@@ -167,6 +170,21 @@ test.describe("founder journey", () => {
     await waitForStorage(page);
     await expect(page.getByRole("heading", { level: 1, name: /acme/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /^why now:/i })).toBeVisible();
+
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({ page }) => {
+    // 7: Settings → Booking. The link is saved through the action wrapper (booking.link.save).
+    const clean = await gotoApp(page, "/settings?section=booking", { ...founder, gmailConnected: true } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByLabel(/booking link/i).fill("https://cal.com/lane-founder/30min");
+    await page.getByRole("button", { name: /^save link$/i }).click();
+    await expect(page.getByText("Saved — open it once to check it works")).toBeVisible();
+    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(page, "select booking_url, booking_tool from workspaces");
+    expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("booking.link.save");
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

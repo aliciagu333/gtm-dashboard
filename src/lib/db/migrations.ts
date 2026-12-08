@@ -1392,6 +1392,151 @@ begin
 end $fn$;
 `;
 
+// v52 (BP-16, D512, DATA_MODEL §3d/§4): bookings read from the booking tool's own emails in the
+// founder's Gmail (no webhooks, no server, D118). `booking_emails` keeps one row per Gmail message
+// the capture recognised (or refused); `meetings` holds the meetings, deduped by the .ics UID
+// (every UID that ever pointed at the meeting is kept in external_ids, JOB-20);
+// `meeting_suggestions` holds calendar invitations that only the Owner can turn into a meeting.
+// A trigger on meetings stops the account's sequence (GC-C3): queued sends to the account or its
+// contacts are cancelled, and once BP-07's sequence_steps exists every unsent step too (dynamic
+// SQL, so this migration references no table a later prompt builds). The Account guard
+// replied/in_sequence -> meeting (D169) is patched into the live guard function in place, so it
+// keeps whatever guards earlier-numbered migrations added.
+const BOOKING_V52 = `
+alter table workspaces add column booking_url text
+  check (booking_url is null or (booking_url ~* '^https://[^[:space:]/]+\\.[^[:space:]/]+(/[^[:space:]]*)?$' and length(booking_url) <= 500));
+alter table workspaces add column booking_tool text check (booking_tool is null or booking_tool in ('calendly','cal_com','other'));
+alter table workspaces add column booking_test_started_at timestamptz;
+alter table people add column booking_ref text check (booking_ref is null or booking_ref ~ '^[a-z0-9]{10,32}$');
+create unique index people_booking_ref on people (workspace_id, booking_ref) where booking_ref is not null;
+
+create table booking_emails (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  message_id text not null,
+  tool text not null check (tool in ('calendly','cal_com','invitation','unknown')),
+  kind text not null check (kind in ('new','cancelled','rescheduled','unknown')),
+  parsed jsonb not null default '{}'::jsonb,
+  parse_status text not null check (parse_status in ('ok','rejected','unknown_format')),
+  reject_reason text,
+  is_test boolean not null default false,
+  meeting_id uuid,
+  received_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (workspace_id, message_id)
+);
+create index booking_emails_ws_status on booking_emails (workspace_id, parse_status, received_at);
+
+create table meetings (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  account_id uuid references accounts(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  people uuid[] not null default '{}',
+  invitee_email text,
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  attendee_tz text,
+  booking_source text not null check (booking_source in ('calendly','cal_com','other_tool','manual','invitation')),
+  external_id text not null,
+  external_ids text[] not null default '{}',
+  status text not null default 'booked'
+    check (status in ('booked','rescheduled','cancelled','held','no_show','outcome_confirmed')),
+  cancel_seen_at timestamptz,
+  cancel_reason text,
+  rescheduled_from timestamptz,
+  replaced_by uuid references meetings(id) on delete restrict,
+  first_seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, external_id),
+  check (ends_at is null or ends_at > starts_at)
+);
+create index meetings_ws_start on meetings (workspace_id, starts_at);
+create index meetings_account on meetings (account_id);
+alter table booking_emails add constraint booking_emails_meeting_fk foreign key (meeting_id) references meetings(id) on delete restrict;
+
+create table meeting_suggestions (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references workspaces(id) on delete restrict,
+  message_id text not null,
+  external_id text not null,
+  account_id uuid not null references accounts(id) on delete restrict,
+  person_id uuid references people(id) on delete restrict,
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  attendee_tz text,
+  text text not null,
+  status text not null default 'open' check (status in ('open','accepted','dismissed')),
+  meeting_id uuid references meetings(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workspace_id, message_id)
+);
+
+-- GC-C3: a live meeting on an account stops its sequence, in the same transaction as the write.
+create function _meetings_stop_sequence() returns trigger language plpgsql as $fn$
+declare
+  acc_status text;
+begin
+  if new.account_id is null or new.status = 'cancelled' then
+    return new;
+  end if;
+  update sends set status = 'cancelled', cancel_reason = 'meeting_booked'
+   where workspace_id = new.workspace_id and status = 'queued'
+     and (account_id = new.account_id
+          or lower(recipient) in (select lower(p.email) from people p where p.account_id = new.account_id and p.email is not null));
+  if to_regclass('public.sequence_steps') is not null and to_regclass('public.sequences') is not null then
+    execute 'update sequence_steps st set status = ''cancelled'', cancel_reason = ''meeting_booked''
+               from sequences sq
+              where st.sequence_id = sq.id and sq.account_id = $1
+                and st.status in (''draft'',''ready'',''approved'',''scheduled'',''blocked'',''to_paste'',''pasted'')'
+      using new.account_id;
+  end if;
+  select status into acc_status from accounts where id = new.account_id;
+  if acc_status in ('in_sequence','replied') then
+    update accounts set status = 'meeting', status_reason = 'meeting booked' where id = new.account_id;
+  end if;
+  return new;
+end $fn$;
+create trigger meetings_stop_sequence after insert or update of account_id, status on meetings
+  for each row execute function _meetings_stop_sequence();
+
+create function _meetings_touch() returns trigger language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  return new;
+end $fn$;
+create trigger meetings_touch before update on meetings for each row execute function _meetings_touch();
+create trigger meeting_suggestions_touch before update on meeting_suggestions for each row execute function _meetings_touch();
+
+-- D169 guard for replied / in_sequence -> meeting, patched into the live function (D512).
+do $patch$
+declare
+  src text;
+  marker constant text := 'when old.status in (''replied'',''in_sequence'') and new.status = ''meeting'' then ''BP-16 (meeting booked)''';
+  guard constant text := '  if old.status in (''replied'',''in_sequence'') and new.status = ''meeting'' then
+    if not exists (select 1 from meetings m where m.account_id = new.id and m.status <> ''cancelled'') then
+      raise exception ''% to meeting needs a booked meeting (D169)'', old.status;
+    end if;
+    return new;
+  end if;
+  later := case';
+begin
+  src := pg_get_functiondef('_account_transition_guard'::regproc);
+  if position(marker in src) = 0 then
+    raise exception 'BP-16 guard patch: the waits-for-BP-16 line is missing from _account_transition_guard';
+  end if;
+  src := replace(src, marker, 'when false then null');
+  if position('  later := case' in src) = 0 then
+    raise exception 'BP-16 guard patch: no later := case in _account_transition_guard';
+  end if;
+  src := replace(src, '  later := case', guard);
+  execute src;
+end
+$patch$;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -1406,4 +1551,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 11, name: "0011_stage_defaults", sql: STAGE_DEFAULTS_V11 },
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 16, name: "0016_account_page", sql: ACCOUNT_PAGE_V16 },
+  { version: 52, name: "0052_booking", sql: BOOKING_V52 },
 ];
