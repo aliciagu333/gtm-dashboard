@@ -4,6 +4,10 @@
     {
       "file": "tests/acceptance/bp-16-steps.test.ts",
       "provider": "BP-07"
+    },
+    {
+      "file": "tests/acceptance/bp-18-proof.test.ts",
+      "provider": "BP-07"
     }
   ],
   "quarantine": []

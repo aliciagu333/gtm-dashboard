@@ -149,6 +149,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   // BP-17: the Meetings page (its workspace and the agents it uses; null deps = no Claude key yet).
   const [meetingsWs, setMeetingsWs] = useState<string | null>(null);
   const [meetingsDeps, setMeetingsDeps] = useState<MeetingsDeps | null>(null);
+  // BP-18 (UI-06): the pipeline re-reads after each reply and booking check (every TICK_MS while open).
+  const [meetingsRefresh, setMeetingsRefresh] = useState(0);
+  const [dealsAttention, setDealsAttention] = useState<Array<{ dealId: string; company: string; stage: string; reason: string; link: string }>>([]);
+  useEffect(() => {
+    if (page !== "meetings") return;
+    const t = setInterval(() => setMeetingsRefresh((n) => n + 1), TICK_MS);
+    return () => clearInterval(t);
+  }, [page]);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
   // BP-16: booking settings, Today's meetings to check, and the account's meetings.
@@ -486,6 +494,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           const reloadMeetingsToCheck = async () => {
             const m = await bv.loadMeetingsToCheck(db, wsIdRef.current ?? "", ZONE);
             if (!cancelled) setMeetingsToCheck(m);
+            // BP-18: Today's "Deals that need attention" (stalled only, at most 3), after each check.
+            const deals = await (await import("@/lib/pipeline/board")).dealsNeedingAttention(db, wsIdRef.current ?? "", nowMs());
+            if (!cancelled) setDealsAttention(deals);
           };
           if (page === "home") {
             // The Gmail item reads mailboxes, which the e2e seed above may have just written.
@@ -1142,6 +1153,8 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                 nowMs={nowMs}
                 deps={meetingsDeps}
                 initialId={new URLSearchParams(window.location.search).get("id")}
+                initialView={new URLSearchParams(window.location.search).get("view")}
+                refreshKey={meetingsRefresh}
               />
             )}
             {showActivity ? <ActivityLog entries={[]} /> : null}
@@ -1395,6 +1408,21 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               data={meetingsToCheck}
               onChanged={() => void reloadMeetings()}
             />
+          ) : null}
+          {dealsAttention.length ? (
+            <section aria-labelledby="deals-attention-h">
+              <h2 id="deals-attention-h">Deals that need attention</h2>
+              <ul className="plain-list">
+                {dealsAttention.map((d) => (
+                  <li key={d.dealId} className="wrap">
+                    <NameText text={d.company} /> · {d.stage} · {d.reason}{" "}
+                    <a href={d.link} data-contract="SLIP.action">
+                      Suggest next step
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
           <section aria-label="Needs you">
             <h2 id="needs-you-h">Needs you</h2>
