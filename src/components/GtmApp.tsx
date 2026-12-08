@@ -53,6 +53,8 @@ import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
 import { NotificationsPanel, type NotifPrefsView } from "./settings/NotificationsPanel";
+import { NotificationTogglesPanel } from "./settings/NotificationTogglesPanel";
+import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
 import { RightsPanel } from "./data/RightsPanel";
 import type { RightsApi } from "@/lib/app/rights-view";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
@@ -159,6 +161,8 @@ export function GtmApp({
   // BP-23: Your data (export, workspace delete, per-person requests) and Settings -> Notifications.
   const [rights, setRights] = useState<RightsApi | null>(null);
   const [notif, setNotif] = useState<NotifPrefsView | null>(null);
+  const [typePrefs, setTypePrefs] = useState<TypePrefs | null>(null);
+  const [purgeLine, setPurgeLine] = useState<string | null>(null);
   const [wsDeleted, setWsDeleted] = useState(false);
   const [ready, setReady] = useState(false);
   const [replyCount, setReplyCount] = useState(0);
@@ -448,6 +452,25 @@ export function GtmApp({
         // on demand (UI-92); done before data-storage="ready" so a test never sees a half state.
         const wsSetup = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
         wsIdRef.current = wsSetup;
+        // BP-29 (F-S9-08, D623): the 12-month retention purge, leader tab only, after overdue work
+        // is re-evaluated (inside the purge), before any screen reads people.
+        if (!db.readOnly) {
+          const [{ runRetentionPurge, keepAfterPurge }, { verifiedBackup }] = await Promise.all([import("@/lib/retention/purge"), import("@/lib/app/rights-view")]);
+          const zone = cfg?.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+          const at = nowMs();
+          const purge = await runRetentionPurge(db, { ws: wsSetup, nowMs: at, zone });
+          if (purge.removed > 0) {
+            const manager = managerRef.current;
+            void keepAfterPurge(db, {
+              ws: wsSetup,
+              nowMs: at,
+              keep: keepRef.current!,
+              drive: transport,
+              backup: manager ? verifiedBackup(db, () => manager.backupNow()) : null,
+            });
+          }
+          if (cancelled) return;
+        }
         const setupMod = await import("@/lib/app/setup-view");
         const sv = await import("@/lib/app/stage-view");
         if (cfg) await setupMod.seedSetupForE2E(db, wsSetup, cfg);
@@ -639,11 +662,18 @@ export function GtmApp({
           if (!cancelled) setRights(api);
         }
         if (page === "settings") {
-          const [{ readNotifPrefs, defaultNotifPrefs }, { nextDigestAt }] = await Promise.all([import("@/lib/notify/prefs"), import("@/lib/notify/digest")]);
+          const [{ readNotifPrefs, defaultNotifPrefs, readPrefs }, { nextDigestAt }] = await Promise.all([import("@/lib/notify/prefs"), import("@/lib/notify/digest")]);
           const tz = cfg?.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
           const saved = await readNotifPrefs(db, wsSetup);
           const p = saved ? { ...saved, tz } : defaultNotifPrefs(tz);
-          if (!cancelled) setNotif({ ...p, nextLabel: digestLabel(nextDigestAt(p, nowMs()), p.tz) });
+          const types = await readPrefs(db, { ws: wsSetup });
+          const { lastPurge } = await import("@/lib/retention/purge");
+          const lp = await lastPurge(db, { ws: wsSetup });
+          if (!cancelled) setPurgeLine(purgeText(lp, tz));
+          if (!cancelled) {
+            setNotif({ ...p, nextLabel: digestLabel(nextDigestAt(p, nowMs()), p.tz) });
+            setTypePrefs(livePause(types, nowMs()));
+          }
         }
         // BP-14: e2e LinkedIn fixture (BP-07 tables only), then the extension bridge.
         if (page === "linkedin" || page === "home" || page === "settings") {
@@ -997,6 +1027,17 @@ export function GtmApp({
     if (!db || !ws) return;
     const seat = await (await import("@/lib/shared/team")).ownerSeatContext(db, ws);
     setTeam((t) => ({ ...seat, sharingReady: t?.sharingReady ?? false }));
+  }, []);
+
+  const onSaveTypes = useCallback(async (input: { types?: Partial<Record<NotifType, boolean>>; pauseRealtime?: boolean }) => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    if (!db || !ws) return { ok: false as const, message: "Your workspace is still opening. Try again in a moment." };
+    const { savePrefs } = await import("@/lib/notify/prefs");
+    const now = nowMs();
+    const r = await savePrefs(db, { role: "owner", ws }, { ...input, nowMs: now });
+    if (!r.ok) return { ok: false as const, message: r.message };
+    return { ok: true as const, prefs: livePause(r.data as TypePrefs, now) };
   }, []);
 
   const onSignOut = useCallback(() => {
@@ -1464,6 +1505,7 @@ export function GtmApp({
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
             <SignInPanel domain={signinDomain} onSet={onSetDomain} />
             {notif ? <NotificationsPanel prefs={notif} onSave={onSaveNotif} /> : null}
+            {notif && typePrefs ? <NotificationTogglesPanel prefs={typePrefs} pauseLabel={(ms) => digestLabel(ms, notif.tz)} onSave={onSaveTypes} /> : null}
             <section aria-labelledby="where-h">
               <h2 id="where-h">Your data</h2>
               <button
@@ -1476,6 +1518,7 @@ export function GtmApp({
                 Where your data lives
               </button>
               {showWhere ? <DataLocationList /> : null}
+              {purgeLine ? <p className="wrap">{purgeLine}</p> : null}
             </section>
             {dbRef.current ? <KeysPanel db={dbRef.current} ctx={ownerCtx()} /> : null}
             <AiKeyPanel
@@ -2090,6 +2133,19 @@ export function GtmApp({
 }
 
 /** "Tue, Dec 8 at 7:15 AM" in the founder's zone (BP-23 digest). */
+/** "Your data": the last 12-month clean-up and how many people it removed. */
+function purgeText(lp: { atMs: number; removed: number } | null, tz: string): string {
+  const rule = "People with no reply, meeting or open deal are removed 12 months after they were first collected.";
+  if (!lp) return rule;
+  const n = lp.removed;
+  return `${rule} Last clean-up: ${digestLabel(lp.atMs, tz)}, ${n} ${n === 1 ? "person" : "people"} removed.`;
+}
+
+/** A pause that has already ended shows as not paused. */
+function livePause(p: TypePrefs, now: number): TypePrefs {
+  return p.pauseRealtimeUntilMs !== null && p.pauseRealtimeUntilMs <= now ? { ...p, pauseRealtimeUntilMs: null } : p;
+}
+
 function digestLabel(ms: number, tz: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
     .format(ms)

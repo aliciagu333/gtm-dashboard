@@ -39,6 +39,12 @@ export async function smokeCheck({ siteUrl, env, fetch, expectVersion }) {
     }
 
     const hdr = checkDeployedHeaders(headerMap(page), { env });
+    // BP-29 (D625): a self-hoster's local check over plain http on localhost; browsers ignore
+    // HSTS there, so only that one header is not expected. Every other header still is.
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
+      hdr.violations = hdr.violations.filter((v) => !v.startsWith("strict-transport-security"));
+      hdr.ok = hdr.violations.length === 0;
+    }
     if (!hdr.ok) return fail(`The site ${base} is missing security headers: ${hdr.violations.join("; ")}.`, hdr.violations);
 
     if (expectVersion) {

@@ -1546,6 +1546,27 @@
       "roles": [
         "owner"
       ]
+    },
+    {
+      "id": "VIEW.save",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "BULK.triage",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "NOTIF.toggle",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ]
     }
   ]
 }

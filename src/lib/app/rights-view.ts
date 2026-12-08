@@ -90,17 +90,7 @@ export function createRightsApi(d: RightsDeps) {
         signIn: moment(d),
         drive: d.drive,
         keep: d.keep,
-        backup: {
-          takeAndVerify: async () => {
-            const b = await d.backupNow();
-            if (!b.ok || !b.backupId) return { verified: false, fileId: null };
-            const row = await d.db.query<{ f: string | null; v: boolean }>(
-              "select drive_file_id as f, verified_at is not null as v from backups where backup_id = $1",
-              [b.backupId],
-            );
-            return { verified: row.rows[0]?.v === true, fileId: row.rows[0]?.f ?? null };
-          },
-        },
+        backup: verifiedBackup(d.db, d.backupNow),
         idempotencyId: key("dsr.complete"),
         nowMs: nowMs(),
       });
@@ -111,3 +101,18 @@ export function createRightsApi(d: RightsDeps) {
   };
 }
 export type RightsApi = ReturnType<typeof createRightsApi>;
+
+/** A fresh backup, and whether it was verified and which Drive file holds it. */
+export function verifiedBackup(db: Db, backupNow: () => Promise<{ ok: boolean; backupId?: string }>) {
+  return {
+    takeAndVerify: async (): Promise<{ verified: boolean; fileId: string | null }> => {
+      const b = await backupNow();
+      if (!b.ok || !b.backupId) return { verified: false, fileId: null };
+      const row = await db.query<{ f: string | null; v: boolean }>(
+        "select drive_file_id as f, verified_at is not null as v from backups where backup_id = $1",
+        [b.backupId],
+      );
+      return { verified: row.rows[0]?.v === true, fileId: row.rows[0]?.f ?? null };
+    },
+  };
+}

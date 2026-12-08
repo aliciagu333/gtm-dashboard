@@ -69,7 +69,7 @@ const PLANNED: ReadonlyArray<Omit<MigrationOwner, "versions">> = [
   { prompt: "BP-26", creates: ["tasks", "track_items"], uses: ["mailboxes", "sends", "accounts", "people"] },
   { prompt: "BP-27", creates: ["objections", "winloss_records", "kit_questions", "stage_pattern_flags"], uses: ["deals", "meeting_outcomes"] },
   { prompt: "BP-28", creates: ["proposals", "config_changelog"], uses: [] },
-  { prompt: "BP-29", creates: ["saved_views"], uses: [] },
+  { prompt: "BP-29", creates: ["saved_views"], uses: ["people", "notif_prefs"] },
   { prompt: "BP-30", creates: ["call_consents", "meeting_recordings", "rehearsal_sessions", "rehearsal_turns"], uses: ["meetings", "meeting_kits"] },
   { prompt: "BP-31", creates: [], uses: [] },
   { prompt: "BP-32", creates: ["owner_delegations", "owner_away", "owner_requests", "owner_handoffs", "coaching_notes"], uses: ["memberships", "workspaces", "accounts"] },
