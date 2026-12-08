@@ -4,7 +4,7 @@
  * tests and a future worker transport all look the same. Every write is one
  * transaction; a crash leaves the whole change or none of it.
  */
-import { PGlite } from "@electric-sql/pglite";
+import { IdbFs, Mutex, PGlite } from "@electric-sql/pglite";
 
 export interface QueryResult<T> {
   rows: T[];
@@ -77,8 +77,28 @@ export interface TabChannel {
 /** A plain read: it changes nothing, so other tabs need not be told. */
 const READ_ONLY_SQL = /^\s*(select|show|explain)\b/i;
 
+/**
+ * The IndexedDB filesystem, minus the flush after a read (UI-92, D210). PGlite copies its whole
+ * file tree to IndexedDB after every statement outside a transaction, reads included: a full
+ * tree compare that costs about 200 ms a query in Safari's engine and 25 ms in Chrome's. A read
+ * changes no data, so PgliteClient holds the flush while a read-only statement (READ_ONLY_SQL,
+ * the same test the cross-tab notice relies on, D498) runs. Writes flush exactly as before, and
+ * any file a read touched goes to disk with the next write's flush.
+ */
+export class ReadSkippingIdbFs extends IdbFs {
+  /** More than 0 while PgliteClient runs a statement that needs no flush. */
+  held = 0;
+  override async syncToFs(relaxedDurability?: boolean): Promise<void> {
+    if (this.held > 0) return;
+    return super.syncToFs(relaxedDurability);
+  }
+}
+
 /** A PgClient backed by a PGlite database instance (the leader tab's connection). */
 export class PgliteClient implements PgClient {
+  // One statement or transaction at a time (PGlite runs them one at a time anyway), so a held
+  // flush can never swallow another statement's write.
+  private readonly lock = new Mutex();
   private stale = false;
   private reopening: Promise<void> | null = null;
   private reopen: (() => Promise<PGlite>) | null = null;
@@ -119,36 +139,64 @@ export class PgliteClient implements PgClient {
     await this.reopening;
   }
 
+  /** The filesystem whose flush can be held, when this database lives in IndexedDB. */
+  private holdable(): ReadSkippingIdbFs | null {
+    const fs = (this.pg as unknown as { fs?: unknown }).fs;
+    return fs instanceof ReadSkippingIdbFs ? fs : null;
+  }
+
+  /** Run fn with the per-statement flush held (released before any flush of our own). */
+  private async held<T>(fn: () => Promise<T>): Promise<T> {
+    const fs = this.holdable();
+    if (fs) fs.held++;
+    try {
+      return await fn();
+    } finally {
+      if (fs) fs.held--;
+    }
+  }
+
   async query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<T>> {
-    await this.fresh();
-    const r = await this.pg.query<T>(sql, params as unknown[] | undefined);
-    if (!READ_ONLY_SQL.test(sql)) this.notify?.();
-    return { rows: r.rows };
+    return this.lock.runExclusive(async () => {
+      await this.fresh();
+      const readOnly = READ_ONLY_SQL.test(sql);
+      const run = () => this.pg.query<T>(sql, params as unknown[] | undefined);
+      const r = readOnly ? await this.held(run) : await run();
+      if (!readOnly) this.notify?.();
+      return { rows: r.rows };
+    });
   }
 
   async exec(sql: string): Promise<void> {
-    await this.fresh();
-    await this.pg.exec(sql);
-    this.notify?.();
+    return this.lock.runExclusive(async () => {
+      await this.fresh();
+      await this.pg.exec(sql);
+      this.notify?.();
+    });
   }
 
   async transaction<T>(fn: (tx: PgClient) => Promise<T>): Promise<T> {
-    await this.fresh();
-    let wrote = false;
-    const out = (await this.pg.transaction(async (tx) => {
-      const result = await fn(new PgliteTxClient(tx as unknown as RawQueryable));
-      if (this.notify) {
-        const r = await (tx as unknown as RawQueryable).query<{ x: string | null }>("select txid_current_if_assigned()::text as x");
-        wrote = r.rows[0]?.x != null;
-      }
-      return result;
-    })) as T;
-    // PGlite flushes to IndexedDB after a plain query but not after a transaction's COMMIT, so a
-    // committed write could be lost if the tab navigates or closes before the next query. Flush
-    // now, so "saved" always means saved to disk (D352). A no-op for an in-memory database.
-    await this.pg.syncToFs();
-    if (wrote) this.notify?.();
-    return out;
+    return this.lock.runExclusive(async () => {
+      await this.fresh();
+      let wrote = false;
+      // The flush PGlite does after BEGIN is held: the one below covers the whole transaction.
+      const out = (await this.held(() =>
+        this.pg.transaction(async (tx) => {
+          const result = await fn(new PgliteTxClient(tx as unknown as RawQueryable));
+          if (this.notify) {
+            const r = await (tx as unknown as RawQueryable).query<{ x: string | null }>("select txid_current_if_assigned()::text as x");
+            wrote = r.rows[0]?.x != null;
+          }
+          return result;
+        }),
+      )) as T;
+      // PGlite flushes to IndexedDB after a plain query but not after a transaction's COMMIT, so a
+      // committed write could be lost if the tab navigates or closes before the next query. Flush
+      // now, so "saved" always means saved to disk (D352). A no-op for an in-memory database.
+      await this.pg.syncToFs();
+      if (wrote) this.notify?.();
+      return out;
+    });
   }
 
   async close(): Promise<void> {
@@ -157,8 +205,10 @@ export class PgliteClient implements PgClient {
 
   /** Dump the whole database to bytes (a backup export / tab-close snapshot). */
   async dump(): Promise<Blob | File> {
-    await this.fresh();
-    return this.pg.dumpDataDir("none");
+    return this.lock.runExclusive(async () => {
+      await this.fresh();
+      return this.pg.dumpDataDir("none");
+    });
   }
 
   /** Reopen a database from a dump (a reload, or a new device restoring a backup). */
