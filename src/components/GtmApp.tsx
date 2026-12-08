@@ -345,7 +345,7 @@ export function GtmApp({
     }
     setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     // Register the real providers as the app starts (their code loads alongside storage opening).
-    void providersReal();
+    void providersReal().catch(() => undefined);
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
     if (cfg?.drill) applyDrillClock();
