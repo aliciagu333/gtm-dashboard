@@ -15,6 +15,7 @@ import type { OperatorCheck } from "@/lib/ops/operator-status";
 import type { DriveTransport } from "@/lib/backup/drive";
 import { Button } from "@/components/ds/Button";
 import { PauseConfirm } from "./PauseConfirm";
+import { trackUiAction } from "@/lib/app/ui-pending";
 
 export interface SendControlsProps {
   getDb: () => Db | null;
@@ -31,6 +32,8 @@ export interface SendControlsProps {
   confirmSequenceId?: string | null;
   /** How often to re-read the database (pause takes effect within a minute everywhere). */
   refreshMs?: number;
+  /** Any value that changes when the sending state was re-read (e.g. the first operator check): re-reads at once. */
+  refreshKey?: unknown;
 }
 
 interface View {
@@ -44,7 +47,7 @@ interface View {
 const ctxOf = (ws: string) => ({ role: "owner" as const, ws, actorId: null });
 const key = (k: string) => `${k}:${globalThis.crypto.randomUUID()}`;
 
-export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDrive, getSession = () => null, confirmSequenceId, refreshMs = 15_000 }: SendControlsProps) {
+export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDrive, getSession = () => null, confirmSequenceId, refreshMs = 15_000, refreshKey }: SendControlsProps) {
   const [view, setView] = useState<View | null>(null);
   const [holderName, setHolderName] = useState<string | null>(null);
   const [showNext, setShowNext] = useState(false);
@@ -80,7 +83,7 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
     void refresh().catch(() => undefined);
     const t = setInterval(() => void refresh().catch(() => undefined), refreshMs);
     return () => clearInterval(t);
-  }, [refresh, refreshMs]);
+  }, [refresh, refreshMs, refreshKey]);
 
   const onPause = async () => {
     const db = getDb();
@@ -132,6 +135,8 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
         setMessage("Undone — the account is back in your queue.");
       } else setMessage(r.message);
       await refresh();
+    } catch {
+      setMessage("Undo didn't go through. Try again in a minute.");
     } finally {
       setBusy(false);
     }
@@ -150,12 +155,12 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
       ) : (
         <div className="send-strip">
           {paused ? <h3>Sending paused</h3> : null}
-          <p role="status" className="wrap">
+          <p role={paused ? "status" : undefined} className="wrap">
             {view.text}
           </p>
           <div className="action-row">
             {paused ? (
-              <Button contract="SEND.resume.workspace" onClick={() => void onResume()} disabled={busy}>
+              <Button contract="SEND.resume.workspace" onClick={() => void trackUiAction(onResume())} disabled={busy}>
                 Resume sending
               </Button>
             ) : (
@@ -172,7 +177,7 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
       {view.confirmation ? (
         <div className="send-strip">
           <p className="wrap">{view.confirmation}</p>
-          <Button contract="SEND.undo" onClick={() => void onUndo()} disabled={busy}>
+          <Button contract="SEND.undo" onClick={() => void trackUiAction(onUndo())} disabled={busy}>
             Undo
           </Button>
         </div>
@@ -212,7 +217,7 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
         holderName={holderName}
         busy={busy}
         contract={holderName ? "SEND.pause.crossdevice" : "SEND.pause.workspace"}
-        onConfirm={() => void onPause()}
+        onConfirm={() => void trackUiAction(onPause())}
         onCancel={() => setConfirmOpen(false)}
       />
     </section>

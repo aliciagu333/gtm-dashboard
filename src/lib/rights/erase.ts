@@ -80,6 +80,23 @@ export async function erasePersonRows(tx: Q, person: PersonRow, out?: { fileKeys
   if (name && has("evidence_claims", "claim_text", "quote")) {
     await run("delete from evidence_claims where claim_text ilike $1 or quote ilike $1", [`%${name}%`]);
   }
+  // Stored public-page snapshots that name them (D569): masked in place, same length, so other
+  // claims' quote offsets still hold; only under the erase flag (the WEB-32 freeze allows nothing else).
+  if (has("sources", "snapshot_text", "workspace_id")) {
+    // Longest first, so an email that contains the name is masked whole.
+    const needles = [name, person.email?.trim() ?? ""].filter((x) => x.length >= 3).sort((a, b) => b.length - a.length);
+    if (needles.length) {
+      await tx.query("select set_config('gtm.erase_person', 'on', true)");
+      for (const n of needles) {
+        const pattern = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        await run(
+          "update sources set snapshot_text = regexp_replace(snapshot_text, $2, repeat('*', char_length($3)), 'gi') where workspace_id = $1 and snapshot_text ilike $4",
+          [person.workspace_id, pattern, n, `%${n.replace(/[\\%_]/g, "\\$&")}%`],
+        );
+      }
+      await tx.query("select set_config('gtm.erase_person', 'off', true)");
+    }
+  }
   // Meeting kits for meetings they attended; then drop them from the attendee list.
   if (has("meetings", "people") && has("meeting_kits", "meeting_id")) {
     await run(

@@ -198,6 +198,13 @@
       ]
     },
     {
+      "id": "DATA.compare",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "SETUP.back",
       "route": "/setup",
       "roles": [

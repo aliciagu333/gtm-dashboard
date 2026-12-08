@@ -1305,6 +1305,28 @@ $do$;
 // suppression hashes still match after a later sign-up. Only while the database holds no hash at
 // all (no suppression row, no erasure row), only inside a transaction that set the flag, and never
 // a delete: every other change still raises.
+// BP-23 (D569, DATA_MODEL §8, DB-97): erase_person may mask the erased person's name and email
+// inside a stored page snapshot, in place and same length (other claims' quote offsets hold).
+// Only under the transaction-local erase flag, only snapshot_text, only the same length;
+// everything else about a source stays frozen (WEB-32).
+const SNAPSHOT_ERASE_V69 = `
+create or replace function _sources_snapshot_frozen() returns trigger language plpgsql as $fn$
+begin
+  if current_setting('gtm.erase_person', true) = 'on'
+     and new.snapshot_text is distinct from old.snapshot_text
+     and char_length(new.snapshot_text) = char_length(old.snapshot_text)
+     and (to_jsonb(new) - 'snapshot_text') = (to_jsonb(old) - 'snapshot_text') then
+    return new;
+  end if;
+  if new.url is distinct from old.url or new.host is distinct from old.host
+     or new.snapshot_text is distinct from old.snapshot_text or new.content_hash is distinct from old.content_hash
+     or new.outcome is distinct from old.outcome or new.fetched_at is distinct from old.fetched_at then
+    raise exception 'a source snapshot is never changed after it is stored (WEB-32)';
+  end if;
+  return new;
+end $fn$;
+`;
+
 const PEPPER_ADOPT_V68 = `
 create or replace function _founder_pepper_frozen() returns trigger language plpgsql as $fn$
 begin
@@ -2890,6 +2912,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 43, name: "0043_backup_attempts", sql: BACKUP_ATTEMPTS_V43 },
   { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
   { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
+  { version: 69, name: "0069_snapshot_erase", sql: SNAPSHOT_ERASE_V69 },
   { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
   { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
   { version: 73, name: "0073_research_extras", sql: RESEARCH_EXTRAS_V73 },
