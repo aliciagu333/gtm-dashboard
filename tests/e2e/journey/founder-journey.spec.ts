@@ -24,8 +24,11 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-16, booking (Settings → Booking):
+ *   7. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
+ *      with one audit row (the booking capture controls have their own Tier 1 e2e)
  * After BP-25:
- *   7. an account is snoozed until a new signal and followed in the digest (account page), and
+ *   8. an account is snoozed until a new signal and followed in the digest (account page), and
  *      Settings imports the founder's users as evidence; no contact is created
  * Still to add, by the prompt that builds it: the account list and
  * research runs (BP-05b), drafts (BP-07), approval (BP-09), reply handling (BP-15).
@@ -154,8 +157,22 @@ test.describe("founder journey", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({ page }) => {
+    // 7: Settings → Booking. The link is saved through the action wrapper (booking.link.save).
+    const clean = await gotoApp(page, "/settings?section=booking", { ...founder, gmailConnected: true } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByLabel(/booking link/i).fill("https://cal.com/lane-founder/30min");
+    await page.getByRole("button", { name: /^save link$/i }).click();
+    await expect(page.getByText("Saved — open it once to check it works")).toBeVisible();
+    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(page, "select booking_url, booking_tool from workspaces");
+    expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("booking.link.save");
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
   test("research extras: snooze and follow an account, import your own evidence (BP-25)", async ({ page }) => {
-    // 7: an account from the list is snoozed until a new signal and followed in the digest; then
+    // 8: an account from the list is snoozed until a new signal and followed in the digest; then
     // Settings imports the founder's users as evidence (no contact is created).
     const cfg = { ...founder, setup: "complete", stage: "seed", accounts: "list" } as Parameters<typeof gotoApp>[2];
     const clean = await gotoApp(page, "/accounts", cfg);
