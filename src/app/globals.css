@@ -1093,9 +1093,6 @@ input:not([type]) {
   overflow-wrap: anywhere;
 }
 
-/* ---- First value (BP-10) ---------------------------------------------------- */
-.fv-list {
-
 /* BP-15 reply cards (SCREENS_SPEC §3a): their message in plain text, the meaning, the decision
    and the draft, then the Owner's actions. Light and calm: no accent bars. */
 .reply-list {
@@ -1107,16 +1104,6 @@ input:not([type]) {
   list-style: none;
 }
 
-.fv-open {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  width: 100%;
-  text-align: start;
-}
-
-.fv-body {
-  white-space: pre-line;
 .reply-card {
   display: flex;
   flex-direction: column;
@@ -1202,4 +1189,23 @@ input:not([type]) {
 
 .reply-thread-who {
   font-weight: 600;
+}
+
+/* ---- First value (BP-10) ---------------------------------------------------- */
+.fv-list {
+  padding: 0;
+  margin: var(--space-3) 0;
+  list-style: none;
+}
+
+.fv-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: start;
+}
+
+.fv-body {
+  white-space: pre-line;
 }
