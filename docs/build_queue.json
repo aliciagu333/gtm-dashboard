@@ -336,7 +336,7 @@
       "id": "BP-11",
       "title": "Inbox step, manual path, unsubscribe by email link, domain checks (DNS-over-HTTPS), legal identity, setup tracker, region",
       "prompt": "prompts/BP-11-inbox-manual-optout-domain-legal-region.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-10"
       ],
@@ -356,7 +356,7 @@
       "id": "BP-12a",
       "title": "Send gate: canSend, counters, ramp, one sending device, domain guards",
       "prompt": "prompts/BP-12a-send-gate-outbox.md",
-      "status": "todo",
+      "status": "in_progress",
       "depends_on": [
         "BP-11"
       ],
@@ -867,7 +867,7 @@
         "src/lib/contracts/providers.ts (fail-closed defaults)",
         "src/lib/contracts/migration-plan.ts (version blocks + table owners)",
         "src/lib/contracts/routes.ts (routes, Today and Settings sections)",
-        "src/lib/contracts/enums.ts (DATA_MODEL §2 lists)"
+        "src/lib/contracts/enums.ts (DATA_MODEL \u00a72 lists)"
       ]
     }
   },

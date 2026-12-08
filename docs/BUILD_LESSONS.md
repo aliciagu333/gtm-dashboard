@@ -71,3 +71,4 @@
 - "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - Tests-ahead: an @spec tag's note must be a verbatim quote from the named file (or nothing), the path must be the full prompt filename, and a bare `/re/.test(x)` counts as a test to the spec-tag rail; run `node tooling/checks/spec-tags.mjs tests/acceptance` before committing (BP-11 tests-ahead).
+- A consumer can verify against an unmerged provider by committing its DDL as a throwaway local migration plus a stand-in function, running the tests, then dropping that commit before push (BP-11, D442).
