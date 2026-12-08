@@ -7,11 +7,12 @@
 
 import type { PgClient } from "../db/client";
 import { provide, NOT_BUILT } from "./providers";
-import { createEventLog } from "../learning/events";
-import { createDraftInputReader } from "../research/draft-input";
-import { proofPolicy } from "../research/proof-policy";
 import { createSuppressionChecker } from "../suppression/check";
-import { createLegalIdentityReader } from "../compliance/legal-identity";
+import { proofPolicy } from "../research/proof-policy";
+
+// BP-06/07 modules load on first use, so the first-load bundle stays within its budget (UI-92).
+const events = () => import("../learning/events");
+const legal = () => import("../compliance/legal-identity");
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -32,17 +33,17 @@ export function registerRealProviders(): void {
   });
   // BP-06: the real append-only learning log; no database yet = the not-built refusal (fail closed).
   provide("events-append", {
-    append: async (ws, e) => (appDb ? createEventLog(appDb).append(ws, e) : NOT_BUILT["events-append"].append(ws, e)),
-    list: async (ws, f) => (appDb ? createEventLog(appDb).list(ws, f) : []),
+    append: async (ws, e) => (appDb ? (await events()).createEventLog(appDb).append(ws, e) : NOT_BUILT["events-append"].append(ws, e)),
+    list: async (ws, f) => (appDb ? (await events()).createEventLog(appDb).list(ws, f) : []),
   });
   // BP-06: the one draft-input query (no database yet = nothing to draft) and the proof permission function.
   provide("draft-input", {
-    forAccount: async (ws, accountId) => (appDb ? createDraftInputReader(appDb).forAccount(ws, accountId) : null),
+    forAccount: async (ws, accountId) => (appDb ? (await import("../research/draft-input")).createDraftInputReader(appDb).forAccount(ws, accountId) : null),
   });
   provide("proof-policy", proofPolicy);
   // BP-07: the real legal identity reader; no database yet = no identity, so nothing sends (GC-F2).
   provide("legal-identity-read", {
-    current: async (ws) => (appDb ? createLegalIdentityReader(appDb).current(ws) : null),
-    missing: async (ws) => (appDb ? createLegalIdentityReader(appDb).missing(ws) : NOT_BUILT["legal-identity-read"].missing(ws)),
+    current: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).current(ws) : null),
+    missing: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).missing(ws) : NOT_BUILT["legal-identity-read"].missing(ws)),
   });
 }
