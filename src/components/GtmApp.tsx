@@ -1389,6 +1389,7 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                 getKey={async () => (await keyStoreRef.current?.get()) ?? null}
                 e2e={cfgRef.current}
                 onCount={setReplyCount}
+                initialOpen={typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("reply") : null}
               />
             ) : null}
             {replyCount === 0 ? (
