@@ -58,7 +58,7 @@ const PLANNED: ReadonlyArray<Omit<MigrationOwner, "versions">> = [
   { prompt: "BP-13b", creates: [], uses: [] },
   { prompt: "BP-14", creates: ["linkedin_actions"], uses: ["user_settings", "sequence_steps"] },
   { prompt: "BP-15", creates: ["reply_drafts"], uses: ["replies", "approvals", "workspace_dnc", "accounts", "people"] },
-  { prompt: "BP-16", creates: ["meetings", "booking_emails"], uses: ["accounts"] },
+  { prompt: "BP-16", creates: ["meetings", "booking_emails", "meeting_suggestions"], uses: ["accounts", "people", "workspaces", "sends"] },
   { prompt: "BP-17", creates: ["meeting_kits", "meeting_outcomes", "deals"], uses: ["meetings", "accounts"] },
   { prompt: "BP-18", creates: [], uses: ["deals", "proof_items"] },
   { prompt: "BP-19", creates: ["lessons", "lesson_decisions"], uses: ["stage_rules", "sequences", "events"] },

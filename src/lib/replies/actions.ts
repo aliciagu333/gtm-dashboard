@@ -14,6 +14,7 @@ import type { CallModelDeps } from "../ai/client";
 import type { Suppressor } from "../contracts/suppression";
 import { AI_SORTING_SETTING, hasTable, liveDraft, loadReply, notifyChanged } from "./store";
 import { draftReply } from "./drafter";
+import { bookingUrlForDraft } from "./booking";
 import { isOptOutIntent } from "./triage";
 
 const refused = (message: string): { ok: false; code: "invalid"; message: string } => ({ ok: false, code: "invalid", message });
@@ -166,7 +167,7 @@ export async function changeIntent(
     }
   }
   const draft = !toOptOut
-    ? await draftReply({ intent: input.intent, fields: { return_date: null, referred_name: null, question_summary: null, injection_suspected: false }, lastSent: null, cards: [], bookingUrl: deps.bookingUrl }, { ai: deps.ai })
+    ? await draftReply({ intent: input.intent, fields: { return_date: null, referred_name: null, question_summary: null, injection_suspected: false }, lastSent: null, cards: [], bookingUrl: await bookingUrlForDraft(db, { ws: r.ws, personId: r.personId, intent: input.intent, given: deps.bookingUrl }) }, { ai: deps.ai })
     : null;
   const bodies = await hasTable(db, "message_bodies");
   const res = await runAction(db, ctx, {

@@ -20,6 +20,7 @@ import { triageReply, isOptOutIntent, type TriageResult } from "./triage";
 import { draftReply, type DraftResult } from "./drafter";
 import { returnDateFrom, oooResumeDate } from "./ooo";
 import { matchReplyAccount } from "./match";
+import { bookingUrlForDraft } from "./booking";
 import { aiSortingOn, hasTable, loadReply, loadReplies, notifyChanged, UNSENT_STEP_STATUSES, type ReplyRow } from "./store";
 
 export interface BrowserAlert {
@@ -140,7 +141,7 @@ async function handleOnce(db: Db, replyId: string, deps: ReplyDeps): Promise<Han
   // A human reply: a card for the Owner, with a reviewed draft when the rule allows one.
   let draft: DraftResult | null = null;
   if (t.draftAllowed && t.intent) {
-    draft = await draftReply({ intent: t.intent, fields: t.fields, lastSent: await lastSent(db, r), cards: [], bookingUrl: deps.bookingUrl }, { ai: deps.ai });
+    draft = await draftReply({ intent: t.intent, fields: t.fields, lastSent: await lastSent(db, r), cards: [], bookingUrl: await bookingUrlForDraft(db, { ws: r.ws, personId: r.personId, intent: t.intent, given: deps.bookingUrl }) }, { ai: deps.ai });
   }
   const drafted = draft?.status === "drafted" ? draft : null;
   const alert = t.intent !== null && POSITIVE_ALERT_INTENTS.includes(t.intent);

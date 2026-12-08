@@ -24,8 +24,11 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-16, booking (Settings → Booking):
+ *   7. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
+ *      with one audit row (the booking capture controls have their own Tier 1 e2e)
  * After BP-15 (reply handling, Tier 2 screens):
- *   7. a reply arrives (as BP-03e's check stores it): Today shows it under Needs you, the founder
+ *   8. a reply arrives (as BP-03e's check stores it): Today shows it under Needs you, the founder
  *      opens the reply card, reads their message and "We think they mean", and closes it with
  *      "Don't reply" (Undo offered); Settings shows "Sort replies with AI" off by default
  * Still to add, by the prompt that builds it: the account list and
@@ -155,8 +158,22 @@ test.describe("founder journey", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({ page }) => {
+    // 7: Settings → Booking. The link is saved through the action wrapper (booking.link.save).
+    const clean = await gotoApp(page, "/settings?section=booking", { ...founder, gmailConnected: true } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByLabel(/booking link/i).fill("https://cal.com/lane-founder/30min");
+    await page.getByRole("button", { name: /^save link$/i }).click();
+    await expect(page.getByText("Saved — open it once to check it works")).toBeVisible();
+    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(page, "select booking_url, booking_tool from workspaces");
+    expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("booking.link.save");
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
   test("a reply waits under Needs you, its card opens and closes with Don't reply (BP-15)", async ({ page }) => {
-    // 7: one reply captured for Dana at Brightwell Freight; "Sort replies with AI" is off (default).
+    // 8: one reply captured for Dana at Brightwell Freight; "Sort replies with AI" is off (default).
     const reply = { person: "Dana Reyes", company: "Brightwell Freight", email: "dana@brightwell.example.com", text: "Thanks. Can we talk Thursday?", minutesAgo: 40 };
     const clean = await gotoApp(page, "/", { ...founder, seedReplies: [reply] } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);

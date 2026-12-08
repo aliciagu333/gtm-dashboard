@@ -8,6 +8,7 @@
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
+import { createMeetingsReader } from "../meetings/read";
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -30,5 +31,10 @@ export function registerRealProviders(): void {
   // the reply modules stay out of the first-load bundle (UI-92).
   provide("reply-intents", {
     since: async (ws, fromIso) => (appDb ? (await import("../replies/read")).createReplyIntentReader(appDb).since(ws, fromIso) : []),
+  });
+  // BP-16: the meetings captured from booking emails; no database yet = no meetings.
+  provide("meetings-read", {
+    between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
+    forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
   });
 }

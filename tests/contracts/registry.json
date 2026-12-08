@@ -729,6 +729,78 @@
       "tier": 2
     },
     {
+      "id": "BOOK.booked",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.suggest.accept",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.unmatched.link",
+      "route": "/",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.capture.test",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 1
+    },
+    {
+      "id": "BOOK.link.save",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.health.fix",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.link.open",
+      "route": "/settings",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.link.skip",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
+      "id": "BOOK.link.done",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ],
+      "tier": 2
+    },
+    {
       "id": "REPLY.approve",
       "route": "/",
       "roles": [
