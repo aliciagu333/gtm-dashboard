@@ -64,7 +64,7 @@ export async function seedPersonEverywhere(db: Db): Promise<Everywhere> {
       [s.ws, s.accountId, JSON.stringify([s.personId])],
     )
   ).rows[0].id;
-  await db.query("insert into meeting_kits (workspace_id, meeting_id, stage, kit_version, content) values ($1, $2, 'discovery', 1, $3::jsonb)", [
+  await db.query("insert into meeting_kits (workspace_id, meeting_id, stage, kind, company_stage, kit_version, content) values ($1, $2, 'discovery', 'discovery', 'seed', 1, $3::jsonb)", [
     s.ws,
     meetingId,
     JSON.stringify({ attendees: [{ name: ERASE.name, email: ERASE.email }], notes: ERASE.marker }),
