@@ -45,6 +45,9 @@ import { term } from "@/lib/ui/terms";
 import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
+import type { GoogleIdentity } from "@/lib/auth/domain";
+import type { SignInOutcome } from "./settings/SignInPanel";
+import { DataLocationList } from "./DataLocationList";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 import { sampleEntry, enterSampleSession, reloadForSample, setActiveSampleDb, takeSampleClear, type SampleEntry } from "@/lib/sample/browser";
@@ -79,6 +82,7 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
@@ -173,6 +177,9 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
   const [blockerBusy, setBlockerBusy] = useState<BlockerId | null>(null);
   const [basics, setBasics] = useState<ActiveConfig | null>(null);
   const [settingsStatus, setSettingsStatus] = useState("");
+  // BP-31: the company sign-in rule and the data-location list on Settings.
+  const [signinDomain, setSigninDomain] = useState<string | null>(null);
+  const [showWhere, setShowWhere] = useState(false);
   // Accounts (BP-05b): the workspace the screen reads, and the placeholder account page.
   const [accountsWs, setAccountsWs] = useState<string | null>(null);
   const [accountsInitial, setAccountsInitial] = useState<AccountsInitial | null>(null);
@@ -194,6 +201,8 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
   const dbRef = useRef<Db | null>(null);
   const managerRef = useRef<BackupManager | null>(null);
   const tokenRef = useRef<GoogleToken | null>(null);
+  // BP-31: who Google says is signed in (email, verified, Workspace domain), for the domain rule.
+  const identityRef = useRef<GoogleIdentity | null>(null);
   const sharedRef = useRef<SharedToken | null>(null);
   const keyStoreRef = useRef<KeyStore | null>(null);
   const wsIdRef = useRef<string | null>(null);
@@ -249,6 +258,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
         expiresAtMs: nowMs() + 3_600_000,
       };
       tokenRef.current = token;
+      identityRef.current = { email: token.email, email_verified: cfg.emailVerified ?? true, hd: cfg.hd ?? null };
       sharedRef.current.set(token);
       setEmail(token.email);
       setName(cfg.name ?? token.email);
@@ -347,6 +357,13 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
         }
         dbRef.current = db;
         setRealProvidersDb(db);
+        // BP-31 (D644): the sign-in mirror follows the database (so a restored backup keeps the rule).
+        {
+          const [{ buildBackupHeader }, domainMod] = await Promise.all([import("@/lib/backup/header"), import("@/lib/auth/domain")]);
+          const restriction = (await buildBackupHeader(db)).domain_restriction;
+          domainMod.writeMirror(restriction);
+          if (!cancelled) setSigninDomain(restriction);
+        }
         const transport = cfg ? fakeDriveTransport({ quota: cfg.driveQuota }) : googleDriveTransport(() => tokenRef.current);
         const store = new DriveBackupStore({ transport, getToken: () => tokenRef.current, nowMs });
         managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
@@ -569,15 +586,21 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
     let resp: unknown;
     let accountEmail: string | null;
     let displayName: string | null;
+    let hd: string | null;
+    let emailVerified: boolean;
     if (cfg) {
       resp = fakeSignInResponse(cfg.signin ?? "success");
       accountEmail = cfg.email ?? "founder@example.com";
       displayName = cfg.name ?? accountEmail;
+      hd = cfg.hd ?? null;
+      emailVerified = cfg.emailVerified ?? true;
     } else {
       const g = await requestGoogleToken(CLIENT_ID, SIGNIN_REQUEST_SCOPES);
       resp = g.resp;
       accountEmail = g.accountEmail;
       displayName = g.name;
+      hd = g.hd ?? null;
+      emailVerified = g.emailVerified ?? false;
     }
     const r = interpretTokenResponse(resp, { nowMs: nowMs(), neededScopes: SIGNIN_SCOPES, accountEmail });
     if (!r.ok) {
@@ -585,7 +608,23 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
       if (r.code === "admin_blocked") setAdminGuide(true);
       return;
     }
-    await connect(r.token, displayName);
+    // BP-31 (D640): the company domain rule, checked before anything opens; a refusal only discards.
+    const identity: GoogleIdentity = { email: accountEmail ?? "", email_verified: emailVerified, hd };
+    const { completeSignIn, readMirror } = await import("@/lib/auth/domain");
+    const admitted = await completeSignIn(
+      { restriction: readMirror(), identity, token: r.token },
+      {
+        openDatabase: async () => {
+          identityRef.current = identity;
+          await connect(r.token, displayName);
+        },
+        readDrive: async () => {},
+        discardToken: () => {
+          tokenRef.current = null;
+        },
+      },
+    );
+    if (!admitted.ok) setError(admitted.message);
   }, [connect]);
 
   const onSample = useCallback(() => {
@@ -644,6 +683,24 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
     setPhase("signed_out");
     setNotice("Everything on this device was deleted. Your Drive backups are untouched.");
   }, [deleteText]);
+
+  // BP-31 (SIGNIN.domain): turn the company sign-in rule on or off.
+  const onSetDomain = useCallback(async (domain: string | null): Promise<SignInOutcome> => {
+    const db = dbRef.current;
+    const ws = wsIdRef.current;
+    const identity = identityRef.current;
+    if (!db || !ws) return { ok: false, message: "Your workspace is still opening. Try again in a moment." };
+    if (domain !== null && !identity) return { ok: false, message: "Sign in with Google again, then turn this on." };
+    const { setDomainRestriction } = await import("@/lib/auth/domain");
+    const r = await setDomainRestriction(db, { role: "owner", ws }, {
+      domain,
+      currentIdentity: identity ?? { email: "", email_verified: false, hd: null },
+    });
+    if (!r.ok) return { ok: false, message: r.message };
+    const saved = r.data?.domain ?? null;
+    setSigninDomain(saved);
+    return { ok: true, message: saved ? `Saved. Only accounts from ${saved} can sign in.` : "Saved. Any Google account can sign in." };
+  }, []);
 
   const onSaveKey = useCallback(async () => {
     const db = dbRef.current;
@@ -1009,6 +1066,20 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
           <>
             <SampleSettings db={dbRef.current} ws={wsIdRef.current} sample={false} signedIn={phase === "connected"} />
             <BasicsPanel config={basics} plain={plain} handlers={basicsHandlers} />
+            <SignInPanel domain={signinDomain} onSet={onSetDomain} />
+            <section aria-labelledby="where-h">
+              <h2 id="where-h">Your data</h2>
+              <button
+                type="button"
+                className="btn"
+                data-contract="DATA.where"
+                aria-expanded={showWhere}
+                onClick={() => setShowWhere((v) => !v)}
+              >
+                Where your data lives
+              </button>
+              {showWhere ? <DataLocationList /> : null}
+            </section>
             <AiKeyPanel
               keyMasked={keyMasked}
               status={keyStatus}
@@ -1150,6 +1221,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
           <dt>Where data is</dt>
           <dd>This browser (a real database) and your Google Drive app folder.</dd>
         </dl>
+        <DataLocationList />
         <div className="stack">
           <button type="button" data-contract="DATA.backup_now" onClick={onBackupNow} disabled={!ready}>
             Back up now
@@ -1227,7 +1299,7 @@ function GtmAppPage({ page, sample }: { page: PageName; sample: SampleEntry | nu
     return (
       <main>
         <h1 className="sr-only">Sign in</h1>
-        <SignIn onGoogle={onGoogle} onSample={onSample} error={error} adminGuide={adminGuide} />
+        <SignIn onGoogle={onGoogle} onSample={onSample} error={error} adminGuide={adminGuide} clientId={CLIENT_ID} />
       </main>
     );
   }
