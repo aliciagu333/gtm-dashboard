@@ -14,7 +14,7 @@ import { isSkipReason, laterAccountTx, skipAccountTx, type SkipReason, type Tria
 
 export const BULK_ACTIONS = Object.freeze(["skip", "later", "research_again"] as const);
 export type BulkAction = (typeof BULK_ACTIONS)[number];
-export const BULK_KINDS = ["accounts", "drafts"] as const;
+export const BULK_KINDS = ["accounts", "sequences"] as const;
 export type BulkKind = (typeof BULK_KINDS)[number];
 export const BULK_MAX = 500;
 export const BULK_BATCH = 100;
@@ -89,7 +89,7 @@ export async function runBulk(db: Db, ctx: ActionContext, input: BulkInput): Pro
         const out: { id: string; outcome: TriageOutcome }[] = [];
         for (const id of chunk) {
           let outcome: TriageOutcome;
-          if (input.kind === "drafts") outcome = { ok: false, reason: DRAFTS_LATER };
+          if (input.kind === "sequences") outcome = { ok: false, reason: DRAFTS_LATER };
           else if (input.action === "later") outcome = await laterAccountTx(tx, { ws: ctx.ws, id, nowMs: input.nowMs });
           else outcome = await skipAccountTx(tx, { ws: ctx.ws, id, reason: input.reason as SkipReason });
           out.push({ id, outcome });
