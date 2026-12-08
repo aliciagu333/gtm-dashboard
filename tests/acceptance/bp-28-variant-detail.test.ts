@@ -22,7 +22,7 @@ afterEach(async () => {
 });
 
 describe("BP-28 variant detail (F-S7-08)", () => {
-  // @spec: prompts/BP-28-learning-extras.md "Given a variant Then its detail matches the digest numbers from the same function, and a variant with no data says \"Too early to tell\" (F-S7-08)."
+  // @spec: prompts/BP-28-learning-extras.md "Given a variant Then its detail matches the digest numbers from the same function; no data says \"Too early to tell\" (F-S7-08)."
   it("detail numbers equal the Last week digest and BP-19's posteriorSummary for the same counts", async () => {
     const d = (db = await openMemoryDb());
     const ws = await wsOf(d);
@@ -39,7 +39,7 @@ describe("BP-28 variant detail (F-S7-08)", () => {
     expect(detail.mean).toBeLessThan(detail.high90);
   });
 
-  // @spec: prompts/BP-28-learning-extras.md "fewer than 20 trials shows counts and \"Too early to tell\", no point percentage under 100."
+  // @spec: prompts/BP-28-learning-extras.md "Under 20 trials: counts and \"Too early to tell\"."
   it("a variant with no data, and one with 19 trials, say Too early to tell with counts and no percentage", async () => {
     const d = (db = await openMemoryDb());
     const ws = await wsOf(d);

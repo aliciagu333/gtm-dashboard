@@ -27,7 +27,7 @@ describe("BP-28 comparison thresholds (F-S7-04, D611)", () => {
     expect(S(0.001, 400)).toBe("behind");
   });
 
-  // @spec: prompts/BP-28-learning-extras.md "Given P(B>A) values on each side of 0.90 and 0.10, and arms of 19, 20, 39 and 40 trials Then states read ahead / no clear difference / behind / Too early accordingly (F-S7-04)."
+  // @spec: prompts/BP-28-learning-extras.md "Given P(B>A) on each side of 0.90 and 0.10 and arms of 19, 20, 39, 40 trials Then states read ahead / no clear difference / behind / Too early (F-S7-04)."
   it("arms of 19, 20, 39 and 40 trials: too early / no clear difference / no clear difference / decided", () => {
     for (const p of [0.95, 0.05, 0.5]) expect(S(p, 19)).toBe("too_early");
     for (const p of [0.95, 0.05, 0.5]) expect(S(p, 20)).toBe("no_clear_difference");
@@ -70,7 +70,7 @@ describe("BP-28 comparison thresholds (F-S7-04, D611)", () => {
 });
 
 describe("BP-28 comparison words on screen (F-S7-04, LEARNING §3)", () => {
-  // @spec: prompts/BP-28-learning-extras.md "below 20 trials per arm \"Too early to tell\", 20–39 \"no clear difference\" with counts"
+  // @spec: prompts/BP-28-learning-extras.md "under 20 per arm \"Too early to tell\"; 20-39 \"no clear difference\" with counts"
   it("too early says so; 20–39 says no clear difference with both counts; no percentage under 20", () => {
     const early = comparisonText({ pBBeatsA: 0.97, nA: 19, nB: 19, eventsA: 1, eventsB: 4 });
     expect(early).toMatch(/Too early to tell/);

@@ -34,7 +34,7 @@ async function applied() {
 }
 
 describe("BP-28 What changed badge (F-S7-07)", () => {
-  // @spec: prompts/BP-28-learning-extras.md "Given an applied lesson Then every draft generated under its version shows a \"What changed\" badge linking to it, and older drafts show none (F-S7-07)."
+  // @spec: prompts/BP-28-learning-extras.md "Given an applied lesson Then drafts generated under its version show a \"What changed\" badge linking to it, older drafts none (F-S7-07)."
   it("every draft under the new version has a badge linking to its changelog row; version-1 drafts have none", async () => {
     const { d, ws, id } = await applied();
     const rand = seeded(5);
@@ -55,7 +55,7 @@ describe("BP-28 What changed badge (F-S7-07)", () => {
     }
   });
 
-  // @spec: prompts/BP-28-learning-extras.md "drafts generated before the change show no badge, and a regenerated draft gets the new one"
+  // @spec: prompts/BP-28-learning-extras.md "a badge on drafts generated under an applied version (older drafts show none)"
   it("after Keep, a regenerated draft gets the new version and its badge", async () => {
     const { d, ws } = await applied();
     expect((await keepChange(d, ownerActor(ws), { configKey: "skeletons", nowMs: T_FRI + 3 * DAY })).ok).toBe(true);

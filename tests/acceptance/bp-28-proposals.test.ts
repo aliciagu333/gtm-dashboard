@@ -92,7 +92,7 @@ const newVersionShare = async (d: Db, ws: string, newVersion: number, n = 1000) 
 };
 
 describe("BP-28 weekly cycle: one proposal per bucket (F-S7-06, LG-4, R6)", () => {
-  // @spec: prompts/BP-28-learning-extras.md "one per bucket per weekly cycle (the BP-19 Last week cycle; created when the app is open on or after Friday, caught up at the next open), buckets features, processes, research methods, audits, front/back end (R6)"
+  // @spec: prompts/BP-28-learning-extras.md "One proposal per bucket per weekly cycle (created when the app is open on or after Friday, caught up at next open)."
   it("Thursday writes nothing; Friday writes one per bucket; a second open the same cycle writes none", async () => {
     const { d, ws } = await setup();
     const thu = await runWeeklyProposals(d, ws, { nowMs: T_THU }, proposerModel(BUCKETS.map(proposalFor)));
@@ -108,7 +108,7 @@ describe("BP-28 weekly cycle: one proposal per bucket (F-S7-06, LG-4, R6)", () =
     expect(await count(d, "select 1 from proposals where status <> 'proposed'")).toBe(0);
   });
 
-  // @spec: prompts/BP-28-learning-extras.md "created when the app is open on or after Friday, caught up at the next open"
+  // @spec: prompts/BP-28-learning-extras.md "created when the app is open on or after Friday, caught up at next open"
   it("app closed over Friday: the cycle is caught up once at Monday's open, under last week's cycle", async () => {
     const { d, ws } = await setup();
     const mon = await runWeeklyProposals(d, ws, { nowMs: T_NEXT_MON }, proposerModel(BUCKETS.map(proposalFor)));
@@ -198,7 +198,7 @@ describe("BP-28 approval path: Owner, regression, canary (F-S7-06, LG-4, D613)",
     expect((await proposalView(d, ws, id, { nowMs: T_FRI })).status).toBe("proposed");
   });
 
-  // @spec: prompts/BP-28-learning-extras.md "BP-20's regression runner (recorded set, public synthetic cases only, any live part counted against the cost cap and shown first) must pass or Approve stays disabled with the reason"
+  // @spec: prompts/BP-28-learning-extras.md "The regression run uses the recorded set and public synthetic cases only; any live part counts against the cost cap and is shown first."
   it("over the cost cap: the live cost is estimated first, the suite never runs, Approve stays disabled saying why", async () => {
     const { d, ws } = await setup();
     const id = await propose(d, ws);
@@ -215,7 +215,7 @@ describe("BP-28 approval path: Owner, regression, canary (F-S7-06, LG-4, D613)",
     expect(await count(d, "select 1 from agent_configs")).toBe(1);
   });
 
-  // @spec: prompts/BP-28-learning-extras.md "Owner approves → BP-20's regression runner"
+  // @spec: prompts/BP-28-learning-extras.md "Owner approves, BP-20's regression runner must pass (else Approve is disabled with the reason), then BP-19's canary and auto-rollback, then Keep or Undo."
   it("Owner approves with a passing suite: a new immutable version, BP-19's canary at ≤20%, a changelog row and an audit row", async () => {
     const { d, ws } = await setup();
     const before = (await d.query("select * from agent_configs where version = 1")).rows[0];
@@ -248,7 +248,7 @@ describe("BP-28 approval path: Owner, regression, canary (F-S7-06, LG-4, D613)",
     expect(await count(d, "select 1 from audit_log where action like 'proposal.approve%'")).toBe(1);
   });
 
-  // @spec: prompts/BP-28-learning-extras.md "Status updates; canary starts or proposal closes"
+  // @spec: prompts/BP-28-learning-extras.md "PROPOSAL.approve / .decline"
   it("Decline closes the proposal: no version, no canary, no changelog; an audit row", async () => {
     const { d, ws } = await setup();
     const id = await propose(d, ws);
@@ -291,7 +291,7 @@ describe("BP-28 rollback during a canary (LG-5, F-S7-06)", () => {
 });
 
 describe("BP-28 one canary per config key (D613)", () => {
-  // @spec: prompts/BP-28-learning-extras.md "Given two proposals on the same config key Then the second waits and only one canary runs"
+  // @spec: prompts/BP-28-learning-extras.md "Given two proposals on one config key Then the second waits and only one canary runs"
   it("the second proposal on the same prompt waits as queued behind the first; only one canary runs", async () => {
     const { d, ws } = await setup();
     const first = await propose(d, ws, { bucket: "processes", title: "Shorter first emails" });
@@ -382,7 +382,7 @@ describe("BP-28 reuses BP-19 and BP-20 (CC-09, D613)", () => {
     if (statSync(abs).isFile()) return [abs];
     return readdirSync(abs).flatMap((f) => files(path.join(p, f)));
   };
-  // @spec: prompts/BP-28-learning-extras.md "this prompt calls them and never writes a second copy (CC-09)"
+  // @spec: prompts/BP-28-learning-extras.md "call them, never write a second copy (CC-09)"
   it("BP-28's code imports BP-19's canary and defines no canary, rollback or posterior function of its own", () => {
     const src = BP28_SRC.flatMap(files).filter((f) => /\.tsx?$/.test(f));
     expect(src.length, "BP-28 source files exist").toBeGreaterThan(0);

@@ -21,12 +21,14 @@ test.describe("Accounts → Lessons: improvement proposals (BP-28, F-S7-06)", ()
     const approve = c.locator("[data-contract='PROPOSAL.approve']");
     await expect(approve).toBeEnabled();
     const audit0 = await n(page, "select 1 from audit_log");
+    // D616: the complete-setup fixture already holds the step-0 config, so the base is read, not assumed to be 1.
+    const base = (await readDb<{ v: number }>(page, "select max(version)::int as v from agent_configs"))[0].v;
     await approve.click(); // @ctl:PROPOSAL.approve
     await expect(c.getByText(/canary/i)).toBeVisible();
     await expect(c.getByText(/20%/)).toBeVisible();
     const p = await readDb<{ status: string; from_version: number; to_version: number }>(page, "select status, from_version, to_version from proposals where config_key = 'skeletons'");
-    expect(p).toEqual([{ status: "canary", from_version: 1, to_version: 2 }]);
-    expect(await n(page, "select 1 from config_changelog where version = 2 and config_key = 'skeletons'")).toBe(1);
+    expect(p).toEqual([{ status: "canary", from_version: base, to_version: base + 1 }]);
+    expect(await n(page, `select 1 from config_changelog where version = ${base + 1} and config_key = 'skeletons'`)).toBe(1);
     expect(await n(page, "select 1 from audit_log")).toBeGreaterThan(audit0);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
