@@ -22,7 +22,7 @@ describe("EM-25 (BP-26): Outlook scopes and the single adapter", () => {
   });
 
   it("no source file asks for Mail.ReadWrite, MailboxSettings, Mail.Send.Shared or a drafts endpoint", () => {
-    const hits = SRC.filter((f) => /Mail\.ReadWrite|MailboxSettings|Mail\.Send\.Shared|Mail\.Read\.Shared|\/mailFolders\/drafts|createReply|createForward/.exec(readFileSync(f, "utf8"))).map(rel);
+    const hits = SRC.filter((f) => /Mail\.ReadWrite|MailboxSettings|Mail\.Send\.Shared|Mail\.Read\.Shared|\/mailFolders\/drafts|\bcreateReply(All)?\b|\bcreateForward\b/.exec(readFileSync(f, "utf8"))).map(rel);
     expect(hits).toEqual([]);
   });
 

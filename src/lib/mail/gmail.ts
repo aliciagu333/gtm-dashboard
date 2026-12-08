@@ -87,7 +87,7 @@ export function classifyGmailError(status: number, body: unknown): GmailErrorCod
   const reasons = errorReasons(body).join(" ");
   if (/invalid_grant/i.test(reasons) || status === 401) return "needs_sign_in";
   if (/domainPolicy|admin_policy_enforced|org_internal|accessNotConfigured.*admin/i.test(reasons)) return "admin_blocked";
-  if (status === 429 || /rateLimitExceeded|userRateLimitExceeded|RESOURCE_EXHAUSTED|quotaExceeded/i.test(reasons)) return "rate_limited";
+  if (status === 429 || /rateLimitExceeded|userRateLimitExceeded|dailyLimitExceeded|RESOURCE_EXHAUSTED|quotaExceeded/i.test(reasons)) return "rate_limited";
   if (status === 403 && /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficient.*scope/i.test(reasons)) return "scope_missing";
   if (status === 404) return "not_found";
   if (status >= 500) return "server_error";
@@ -162,7 +162,10 @@ export class GmailAdapter implements MailAdapter {
     }
     if (res.status >= 200 && res.status < 300) return { ok: true, data: map(res.body) };
     const code = classifyGmailError(res.status, res.body);
-    return { ok: false, code, message: MESSAGES[code], status: res.status, ...(res.retryAfterMs ? { retryAfterMs: res.retryAfterMs } : {}) };
+    // `detail`: Gmail's own reason words (e.g. "dailyLimitExceeded", "Retry after <time>") for
+    // the send path's quota handling (EM-03, EM-17). Never shown to the founder as is.
+    const detail = errorReasons(res.body).join(" ").slice(0, 500);
+    return { ok: false, code, message: MESSAGES[code], status: res.status, ...(res.retryAfterMs ? { retryAfterMs: res.retryAfterMs } : {}), ...(detail ? { detail } : {}) };
   }
 
   /** A cheap read that proves the token still works (EM-22) and gives the current historyId. */
@@ -269,6 +272,17 @@ export class GmailAdapter implements MailAdapter {
       }
       return msg;
     });
+  }
+
+  /** The account's send-as addresses (users.settings.sendAs.list; gmail.readonly is enough, BP-11 GC-A8). */
+  listSendAs(): Promise<GmailResult<{ sendAsEmail: string; isPrimary: boolean; verificationStatus: string }[]>> {
+    return this.call("GET", "settings/sendAs", undefined, undefined, (b) =>
+      ((b as { sendAs?: { sendAsEmail?: string; isPrimary?: boolean; verificationStatus?: string }[] }).sendAs ?? []).map((a) => ({
+        sendAsEmail: String(a.sendAsEmail ?? ""),
+        isPrimary: a.isPrimary === true,
+        verificationStatus: String(a.verificationStatus ?? ""),
+      })),
+    );
   }
 
   /** A message with its calendar parts filled in, fetching any part Gmail stores apart (BP-16). */

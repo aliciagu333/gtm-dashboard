@@ -24,7 +24,7 @@ export type MailErrorCode =
 
 export type MailResult<T> =
   | { ok: true; data: T }
-  | { ok: false; code: MailErrorCode; message: string; status?: number; retryAfterMs?: number };
+  | { ok: false; code: MailErrorCode; message: string; status?: number; retryAfterMs?: number; detail?: string };
 
 /** The provider's handle for one message and its thread (Gmail threadId / Graph conversationId). */
 export interface MessageRef {

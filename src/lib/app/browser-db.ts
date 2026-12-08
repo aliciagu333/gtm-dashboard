@@ -6,7 +6,7 @@
  * migrations, and exposes the test-restore used by the backup verifier. Only ever called from
  * a useEffect, never during server prerender (PGlite needs the browser).
  */
-import { PgliteClient } from "@/lib/db/client";
+import { PgliteClient, type TabChannel } from "@/lib/db/client";
 import { openDatabase, type Db } from "@/lib/db/open";
 import type { MigrateOptions } from "@/lib/db/migrate";
 
@@ -40,8 +40,13 @@ function forceBufferedWasm(): void {
 export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: MigrateOptions }): Promise<Db> {
   forceBufferedWasm();
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = await PGlite.create(opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard");
-  return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
+  const dataDir = opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard";
+  const client = new PgliteClient(await PGlite.create(dataDir));
+  // Another tab's write makes this tab's copy old: reopen before the next query (D498).
+  if (typeof BroadcastChannel !== "undefined") {
+    client.watchOtherTabs(new BroadcastChannel(`gtm-db:${dataDir}`) as unknown as TabChannel, () => PGlite.create(dataDir));
+  }
+  return openDatabase(client, opts.migrateOptions ?? {});
 }
 
 const COUNTED = ["workspaces", "memberships", "settings_local", "audit_log", "diagnostics", "backups", "devices"];
