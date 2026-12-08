@@ -36,7 +36,8 @@ async function insertRow(db: PgClient, table: string, row: Record<string, unknow
 
 /** Steps before `setupAt` are done, through the real actions (idempotent ids). */
 async function seedSetupAt(db: Db, ws: string, cfg: E2EConfig, nowMs: number): Promise<void> {
-  if (!cfg.setupAt) return;
+  // BP-10's "first_value" stops right after step 2 (setup-view.ts seeds it); a stage would end first value.
+  if (!cfg.setupAt || cfg.setupAt === "first_value") return;
   const base: E2EConfig = { ...cfg, setup: "complete", stage: cfg.stage ?? "pre_seed" };
   await seedSetupForE2E(db, ws, base);
   await seedStageForE2E(db, ws, base);
