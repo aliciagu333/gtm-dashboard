@@ -1577,6 +1577,8 @@ begin
   return new;
 end
 $fn$;
+`;
+
 // BP-08 (D401, migration block 22-24): review_actions (DATA_MODEL §3c), one verdict per subject
 // version (UI-07, UI-52), a skip needs its reason; shortcut on/off and the edit-rate nudge's seen
 // flag in user_settings (key_remaps exists since v11, D400). subject_id has no foreign key: a
