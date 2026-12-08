@@ -26,7 +26,7 @@ const NOW = () => {
 };
 
 describe("isolation between clients (F-S8-03)", () => {
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a user of client workspace X Then nothing from client Y is in X's database or Drive folder, except suppression hashes (F-S8-03)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a user of client workspace X Then nothing from client Y is in X's database or Drive folder except suppression hashes (F-S8-03)."
   it("client X's folder holds nothing of client Y; only hashed suppression crosses, as bare hashes", async () => {
     const drive = createFakeSharedDrive({ nowMs: NOW() });
     const team = await makeTeam();
@@ -48,13 +48,13 @@ describe("isolation between clients (F-S8-03)", () => {
 });
 
 describe("pending Owner and sign-off gate sends (F-S8-04, GC-A7)", () => {
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given an agency-managed workspace with the Owner pending or sign-off missing Then nothing can send; Given the agency Admin trying to remove the Owner Then it is refused (F-S8-04, GC-A7)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given an agency-managed workspace with the Owner pending or sign-off missing Then nothing can send; given the agency Admin trying to remove the Owner Then refused (F-S8-04, GC-A7)."
   it("pending Owner and missing sign-off each block sends; the agency Admin cannot remove the Owner", async () => {
     const db = await openMemoryDb();
     try {
       const ws = await wsOf(db);
       await db.query("update workspaces set agency_managed = true where id = $1", [ws]);
-      await chooseApprover(db, ownerCtx(ws, { role: "admin" }), { choice: "someone_else", email: "founder@acme.example", nowMs: T0 });
+      await chooseApprover(db, ownerCtx(ws), { choice: "someone_else", email: "founder@acme.example", nowMs: T0 });
       expect(await sendBlockedReasons(db, ws)).toEqual(expect.arrayContaining(["owner_pending", "signoff_missing"]));
       await activatePendingOwner(db, { ws, signedInEmail: "founder@acme.example", deviceId: "d-founder", nowMs: T0 + 1000 });
       expect(await sendBlockedReasons(db, ws)).toEqual(["signoff_missing"]);
@@ -67,7 +67,7 @@ describe("pending Owner and sign-off gate sends (F-S8-04, GC-A7)", () => {
     }
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "a client who never accepts leaves it blocked with \"waiting for {name}\""
+  // @spec: prompts/BP-33-agency-client-workspaces.md "a client who never accepts leaves it blocked \"waiting for {name}\""
   it("a client who never accepts leaves the workspace blocked with 'waiting for {name}'", async () => {
     const drive = createFakeSharedDrive({ nowMs: NOW() });
     const team = await makeTeam();
@@ -79,7 +79,7 @@ describe("pending Owner and sign-off gate sends (F-S8-04, GC-A7)", () => {
 });
 
 describe("cross-client needs-attention list (F-S8-16, D661)", () => {
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given the cross-client list Then it shows counts for every workspace the Admin can open and no content (F-S8-16)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given the cross-client list Then it shows counts only for workspaces the Admin can open, loaded from counts files, never opening more than one workspace database at a time (F-S8-16, D661)."
   it("counts only, for every client the Admin can open, with one listing call", async () => {
     const drive = createFakeSharedDrive({ nowMs: NOW() });
     const team = await makeTeam();
@@ -94,7 +94,7 @@ describe("cross-client needs-attention list (F-S8-16, D661)", () => {
     for (const r of rows) expect(Object.keys(r).sort()).toEqual(["approvalsWaiting", "clientId", "clientName", "label", "replies", "risks", "state"]);
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given 30 client workspaces Then the cross-client list loads from counts files only and never opens more than one workspace database at a time (F-S8-16, D661)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "never opening more than one workspace database at a time (F-S8-16, D661)."
   it("switching through 30 workspaces never has more than one database open", async () => {
     let open = 0;
     let maxSeen = 0;

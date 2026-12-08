@@ -33,7 +33,7 @@ const snap = (id: string, canary: string) => ({
 });
 
 describe("weekly client reports and hidden categories (F-S8-10, F-S5-09)", () => {
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given 3 client workspaces Then there is one weekly report per workspace, each with only its own data (F-S8-10)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given 3 client workspaces Then there is one weekly report per workspace with only its own data (F-S8-10)."
   it("one report per workspace, each with only its own data and counts with denominators", () => {
     const reports = ["X", "Y", "Z"].map((id) => buildClientReport(snap(id, `CANARY-${id}`), { hiddenCategories: [] }));
     expect(reports.map((r: { workspaceId: string }) => r.workspaceId)).toEqual(["X", "Y", "Z"]);
@@ -44,7 +44,7 @@ describe("weekly client reports and hidden categories (F-S8-10, F-S5-09)", () =>
     }
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given hidden categories Then they are absent from the client's view (F-S5-09)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given hidden categories Then they are absent from the client's view, and opt-out/unsubscribe/bounce cannot be hidden (F-S5-09)."
   it("hidden categories are absent from the client view; opt-out, unsubscribe and bounce can never be hidden", async () => {
     const r = buildClientReport(snap("X", "c"), { hiddenCategories: ["not_now", "wrong_person"] });
     const cats = r.replies.map((x: { category: string }) => x.category);
@@ -68,7 +68,7 @@ describe("compliance review (F-S8-09, D117, D662)", () => {
   const ctx = (team: Awaited<ReturnType<typeof makeTeam>>) => ({ pinnedOwnerKey: team.pinnedOwnerKey, certificates: [team.certs], initialState: { owners: { A1: USERS.member }, complianceRequired: true } });
   const seqTarget = { kind: "sequence", id: "S1" };
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given compliance review on Then every draft passes the reviewer before the Owner sees it, and the reviewer can never approve a send (F-S8-09, GC-A1)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given compliance review on Then every draft passes the reviewer before the Owner sees it and the reviewer can never approve a send"
   it("the Owner's approval waits for Claims OK on the current hash; the reviewer can never approve", async () => {
     const team = await makeTeam({ flags: { admin: ["compliance_reviewer"] } });
     const draft = await op(team, "member", "draft.edit", { target: seqTarget, payload: { body: "v1", contentHash: "h1" }, atMs: T0 + 1 });
@@ -81,7 +81,7 @@ describe("compliance review (F-S8-09, D117, D662)", () => {
     expect(r.rejected.map((x: { reason: string }) => x.reason)).toEqual(["compliance_pending", "forbidden"]);
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given compliance review on and a draft edited after \"Claims OK\" Then approval is refused until reviewed again (F-S8-09, D662)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "an edit after \"Claims OK\" refuses approval until re-reviewed (F-S8-09, GC-A1, D662)."
   it("an edit after Claims OK voids it; approval waits for a new review", async () => {
     const team = await makeTeam({ flags: { member: ["compliance_reviewer"] } });
     const ops = [
@@ -94,7 +94,7 @@ describe("compliance review (F-S8-09, D117, D662)", () => {
     expect(r.rejected.map((x: { reason: string }) => x.reason)).toEqual(["compliance_pending"]);
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a Member without the compliance_reviewer flag Then \"Claims OK\" / \"Needs change\" are hidden and their review ops are rejected; Given the flag set by the Owner Then they appear; Given an Admin trying to set the flag Then refused (D117)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a Member without the `compliance_reviewer` flag Then \"Claims OK\" / \"Needs change\" are hidden and their review ops rejected; the flag set by the Owner makes them appear; an Admin trying to set it is refused (D117)."
   it("no flag: review ops rejected; only the Owner can set the flag", async () => {
     const team = await makeTeam();
     const noFlag = await op(team, "member", "compliance.claims_ok", { target: seqTarget, payload: { contentHash: "h1", note: "ok" } });
@@ -112,7 +112,7 @@ describe("agency billing (F-S9-07, D663, R37)", () => {
     { id: "fee", label: "Monthly retainer", amountUsd: 2000 },
     { id: "mtg", label: "Per meeting (5 × $100)", amountUsd: 500 },
   ];
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a month of agency activity Then each client gets one usage statement whose counts match the client's own meter and a downloadable invoice built only from the agency's fee lines, with no payment step in the product (F-S9-07, R37, D663)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a month of agency activity Then each client gets one usage statement matching the client's own meter and an invoice built only from the agency's fee lines, with no payment step (F-S9-07, R37)."
   it("counts match the meter; the total is fee lines only; AI cost is information; numbering and revisions; disputes keep the original", () => {
     const s = buildStatement({ client: "acme", month: "2026-12", tz: "America/Los_Angeles", meter, feeLines, existing: [] });
     expect(s.number).toBe("202612-acme-1");
@@ -130,7 +130,7 @@ describe("agency billing (F-S9-07, D663, R37)", () => {
     expect(csv).not.toMatch(/(^|,)"?=/m);
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "PDF is the browser's Save as PDF from a print stylesheet (no new dependency)"
+  // @spec: prompts/BP-33-agency-client-workspaces.md "PDF via the browser's print stylesheet"
   it("the invoice prints with the browser's Save as PDF from a print stylesheet; no new dependency", () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { dependencies?: Record<string, string> };
     for (const dep of Object.keys(pkg.dependencies ?? {})) expect(dep).not.toMatch(/pdf|stripe|paypal|invoice/i);
@@ -138,7 +138,7 @@ describe("agency billing (F-S9-07, D663, R37)", () => {
 });
 
 describe("every BP-33 control has a contract row and an e2e test (BR-2)", () => {
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given any control in the contract When used Then the screen and data change as its row says (BR-2)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Tier 1 controls (each needs a contract row + e2e asserting screen and database"
   it("the ten controls are registered with their roles and driven by the e2e spec", () => {
     const reg = JSON.parse(readFileSync(path.join(ROOT, "tests/contracts/registry.json"), "utf8")) as { controls: Array<{ id: string }> };
     const spec = readFileSync(path.join(ROOT, "tests/e2e/bp-33-agency.spec.ts"), "utf8");

@@ -66,7 +66,7 @@ export interface SignedOp extends UnsignedOp {
   sig: string;
 }
 
-export type RejectReason = "schema" | "revoked" | "role_changed" | "stale_version" | "forbidden" | "signature" | "uncertified";
+export type RejectReason = "schema" | "revoked" | "role_changed" | "stale_version" | "forbidden" | "signature" | "uncertified" | "compliance_pending";
 export interface SecurityEvent {
   kind: "certificate_not_signed_by_owner" | "bad_signature" | "uncertified_device" | "forbidden_op" | "revoked_device_wrote";
   deviceId?: string;
@@ -91,12 +91,16 @@ export interface MergeState {
   contentHashes: Record<string, string>;
   /** Item id -> approved content hash. */
   approvals: Record<string, string>;
+  /** BP-33: item id -> content hash the compliance reviewer marked "Claims OK" (an edit voids it). */
+  claimsOk: Record<string, string>;
+  /** BP-33: user id -> member flags the Owner set or removed after the certificate (D117). */
+  flagChanges: Record<string, Record<string, boolean>>;
   audit: AuditEntry[];
 }
 export interface MergeContext {
   pinnedOwnerKey: string;
   certificates: Certificates[];
-  initialState?: { owners?: Record<string, string>; parents?: Record<string, string>; suppression?: string[] };
+  initialState?: { owners?: Record<string, string>; parents?: Record<string, string>; suppression?: string[]; complianceRequired?: boolean };
 }
 export interface MergeResult {
   state: MergeState;
@@ -219,7 +223,13 @@ const SCHEMAS: Record<string, { fields: Record<string, FieldSpec>; example: Reco
   "workspace.redaction": { fields: { on: "boolean" }, example: { on: true } },
   "cap.lower": { fields: { cap: "number" }, example: { cap: 20 } },
   "cap.raise": { fields: { cap: "number" }, example: { cap: 40 } },
+  // BP-33 compliance review (D117, D662): never approves a send; binds to the content hash it checked.
+  "compliance.claims_ok": { fields: { contentHash: "string", ...NOTE }, example: { contentHash: "h-example", note: "Claims match sources" } },
+  "compliance.needs_change": { fields: { contentHash: "string", ...NOTE }, example: { contentHash: "h-example", note: "Source is two years old" } },
+  "member.set_flag": { fields: { flag: "string", on: "boolean" }, example: { flag: "compliance_reviewer", on: true } },
+  "workspace.require_compliance": { fields: { on: "boolean" }, example: { on: true } },
 };
+const MEMBER_FLAGS = new Set(["compliance_reviewer"]);
 const GENERIC = { fields: NOTE, example: {} as Record<string, unknown> };
 const schemaFor = (type: string) => SCHEMAS[type] ?? (rowForOp(type) ? GENERIC : null);
 
@@ -257,6 +267,7 @@ function validPayload(op: SignedOp): boolean {
   if (op.type === "account.update" && !ACCOUNT_FIELDS.has(p.field as string)) return false;
   if (op.type === "member.sharing_level" && !["private", "subject_only", "shared"].includes(p.level as string)) return false;
   if (op.type === "member.role" && !["admin", "member", "viewer"].includes(p.role as string)) return false;
+  if (op.type === "member.set_flag" && !MEMBER_FLAGS.has(p.flag as string)) return false;
   return true;
 }
 
@@ -332,8 +343,11 @@ export async function mergeOps(ctx: MergeContext, ops: SignedOp[]): Promise<Merg
     fields: {},
     contentHashes: {},
     approvals: {},
+    claimsOk: {},
+    flagChanges: {},
     audit: [],
   };
+  let complianceRequired = ctx.initialState?.complianceRequired === true;
   const suppression = new Set(ctx.initialState?.suppression ?? []);
   const accepted: SignedOp[] = [];
   const ownerOf = (id: string): string | undefined => state.owners[id] ?? (parents[id] ? state.owners[parents[id]] : undefined);
@@ -358,7 +372,9 @@ export async function mergeOps(ctx: MergeContext, ops: SignedOp[]): Promise<Merg
     const creates = known === undefined && (op.type === "draft.edit" || op.type === "account.update");
     const owned = known === op.actorUserId || creates;
     const delegations = cert.delegations.filter((d) => d.userId === op.actorUserId).map((d) => d.power);
-    const decision = row ? decideCell(row, me.role, { owned, delegations, flags: me.flags }) : { ok: false };
+    const flagSet = new Set(me.flags);
+    for (const [f, on] of Object.entries(state.flagChanges[op.actorUserId] ?? {})) (on ? flagSet.add(f) : flagSet.delete(f));
+    const decision = row ? decideCell(row, me.role, { owned, delegations, flags: [...flagSet] }) : { ok: false };
     if (!decision.ok) {
       const firstRole = certs.flatMap((c) => c.members).find((m) => m.userId === op.actorUserId)?.role;
       rejected.push({ op, reason: firstRole && firstRole !== me.role ? "role_changed" : "forbidden" });
@@ -372,8 +388,21 @@ export async function mergeOps(ctx: MergeContext, ops: SignedOp[]): Promise<Merg
         rejected.push({ op, reason: "stale_version" });
         continue;
       }
+      // BP-33 (F-S8-09, D662): with compliance review on, approval waits for "Claims OK" on this exact text.
+      if (complianceRequired && state.claimsOk[op.target.id] !== op.payload.contentHash) {
+        rejected.push({ op, reason: "compliance_pending" });
+        continue;
+      }
       state.approvals[op.target.id] = op.payload.contentHash as string;
     }
+    if (op.type === "compliance.claims_ok" || op.type === "compliance.needs_change") {
+      const current = state.contentHashes[op.target.id];
+      if (current !== undefined && current !== op.payload.contentHash) {
+        rejected.push({ op, reason: "stale_version" });
+        continue;
+      }
+    }
+    if (op.type === "workspace.require_compliance") complianceRequired = op.payload.on === true;
     apply(state, suppression, op, creates);
     accepted.push(op);
     state.audit.push({
@@ -402,8 +431,18 @@ function apply(state: MergeState, suppression: Set<string>, op: SignedOp, create
       break;
     case "draft.edit":
       state.contentHashes[op.target.id] = op.payload.contentHash as string;
-      // An edit by anyone means the old approval no longer covers the text.
+      // An edit by anyone means the old approval (and any "Claims OK") no longer covers the text.
       delete state.approvals[op.target.id];
+      delete state.claimsOk[op.target.id];
+      break;
+    case "compliance.claims_ok":
+      state.claimsOk[op.target.id] = op.payload.contentHash as string;
+      break;
+    case "compliance.needs_change":
+      delete state.claimsOk[op.target.id];
+      break;
+    case "member.set_flag":
+      (state.flagChanges[op.target.id] ??= {})[op.payload.flag as string] = op.payload.on === true;
       break;
     case "suppression.add":
       suppression.add(op.target.id);

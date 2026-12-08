@@ -1,4 +1,5 @@
 import { SHARED_V94 } from "./sql/shared-v94";
+import { AGENCY_V97 } from "./sql/agency-v97";
 /**
  * Forward-only, numbered migrations (DATA_MODEL §0, §3a, §7). Each migration is run
  * once by the leader tab inside one transaction (except `ALTER TYPE ... ADD VALUE`,
@@ -1354,4 +1355,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 12, name: "0012_research_engine", sql: RESEARCH_ENGINE_V12 },
   { version: 52, name: "0052_booking", sql: BOOKING_V52 },
   { version: 94, name: "0094_shared_workspaces", sql: SHARED_V94 },
+  { version: 97, name: "0097_agency", sql: AGENCY_V97 },
 ];

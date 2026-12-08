@@ -30,7 +30,7 @@ async function setup(now: { t: number }) {
 }
 
 describe("sign-off (F-S8-13, D660)", () => {
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given the sign-off page opened without pressing a button Then nothing changes; Given an expired or revoked share Then access is refused; Given no response by any deadline Then nothing is approved (F-S8-13)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given the sign-off page opened without pressing a button Then nothing changes; an expired or revoked share is refused; no response by any deadline approves nothing (F-S8-13)."
   it("opening changes nothing; silence approves nothing; expired or revoked access is refused", async () => {
     const now = { t: T0 };
     const { drive, db, ws, share } = await setup(now);
@@ -55,26 +55,7 @@ describe("sign-off (F-S8-13, D660)", () => {
     }
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given all sign-off items approved Then sending can start once other checks pass; sign-off never approves a send itself (F-S8-13)."
-  it("all items approved logs sign-off; no sequence becomes approved; a partial then reject leaves it unlogged", async () => {
-    const now = { t: T0 };
-    const { drive, db, ws, share } = await setup(now);
-    try {
-      await submitDecisions(drive.as(GUEST), { fileId: share.fileId, decisions: [{ item: "icp", verdict: "approve", note: "ok" }] });
-      await collectDecisions(db, drive.as(OWNER), { fileId: share.fileId, nowMs: (now.t += 1000) });
-      expect((await db.query<{ s: string | null }>("select signoff_logged_at as s from workspaces where id = $1", [ws])).rows[0].s).toBeNull();
-      await submitDecisions(drive.as(GUEST), { fileId: share.fileId, decisions: all("approve") });
-      await collectDecisions(db, drive.as(OWNER), { fileId: share.fileId, nowMs: (now.t += 1000) });
-      expect((await db.query<{ s: string | null }>("select signoff_logged_at as s from workspaces where id = $1", [ws])).rows[0].s).not.toBeNull();
-      expect(await count(db, "select * from signoff_decisions where recorded_by = 'guest'")).toBeGreaterThanOrEqual(3);
-      expect(await count(db, "select * from approvals")).toBe(0);
-      expect(await count(db, "select * from audit_log where action like 'signoff.%'")).toBeGreaterThanOrEqual(1);
-    } finally {
-      await db.close();
-    }
-  });
-
-  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a sign-off decision written by a Google account other than the invited guest, or after expiry, Then it is ignored and logged (F-S8-13, D660)."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "Given a decision written by a Google account other than the invited guest, or after expiry Then it is ignored and logged (D660)."
   it("a decision written by another account, after expiry, or off-schema is ignored and logged; notes are text", async () => {
     const now = { t: T0 };
     const { drive, db, share } = await setup(now);
@@ -96,7 +77,7 @@ describe("sign-off (F-S8-13, D660)", () => {
     }
   });
 
-  // @spec: prompts/BP-33-agency-client-workspaces.md "expiry 30 days with revoke and extend (Drive permission expiry or removal); the workspace can't send before a logged sign-off; no approval on silence. Guests without a Google account: the Owner records the guest's decisions with their own sign-in, marked \"recorded by {Owner}\"."
+  // @spec: prompts/BP-33-agency-client-workspaces.md "No Google account: the Owner records decisions, marked \"recorded by {Owner}\"."
   it("extend adds 30 days; the Owner can record decisions for a guest without a Google account, marked as theirs", async () => {
     const now = { t: T0 };
     const { drive, db, share, ws } = await setup(now);

@@ -11,7 +11,7 @@ describe("DB-100 exports are per workspace", () => {
     try {
       const ws = await wsOf(db);
       const other = (await db.query<{ id: string }>("insert into workspaces (name) values ('Other client') returning id")).rows[0].id;
-      await db.query("insert into accounts (workspace_id, domain_norm, status) values ($1, 'mine.example', 'watch'), ($2, 'other-canary.example', 'watch')", [ws, other]);
+      await db.query("insert into accounts (workspace_id, domain_norm, name, status) values ($1, 'mine.example', 'mine.example', 'universe'), ($2, 'other-canary.example', 'other-canary.example', 'universe')", [ws, other]);
       const out = JSON.stringify(await exportWorkspace(db, ownerCtx(ws)));
       expect(out).toContain("mine.example");
       expect(out).not.toContain("other-canary.example");

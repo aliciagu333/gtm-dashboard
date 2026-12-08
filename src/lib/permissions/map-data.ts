@@ -591,6 +591,10 @@ export const PERMISSION_ROWS: readonly MapRow[] = [
     "area": "Settings",
     "action": "Give or remove the compliance-reviewer flag (D117; a flag on an Admin or Member, not a role)",
     "op": "member.flag",
+    "alsoOps": [
+      "member.set_flag",
+      "workspace.require_compliance"
+    ],
     "cells": {
       "owner": "allow",
       "admin": "deny",
@@ -602,6 +606,10 @@ export const PERMISSION_ROWS: readonly MapRow[] = [
     "area": "Drafts",
     "action": "Compliance review: \"Claims OK\" / \"Needs change\" (only with the compliance-reviewer flag; never approves sends)",
     "op": "compliance.review",
+    "alsoOps": [
+      "compliance.claims_ok",
+      "compliance.needs_change"
+    ],
     "cells": {
       "owner": "deny",
       "admin": "flag",
