@@ -20,8 +20,8 @@ import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
 import type { DefaultsEdit } from "@/lib/stage/validate";
-import { readE2EConfig, fakeSignInResponse, fakeDriveTransport, type E2EConfig, applyDrillClock } from "@/lib/app/fakes-bridge";
-import { registerRealProviders, setRealProvidersDb, setRealSendGateDeps } from "@/lib/contracts/providers-real";
+import { readE2EConfig, applyDrillClock } from "@/lib/app/e2e-config";
+import type { E2EConfig } from "@/lib/app/fakes-bridge";
 import type { LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
 import { SignIn } from "./SignIn";
@@ -62,7 +62,13 @@ import type { ManualApi, ManualView } from "@/lib/app/manual-view";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
 // Contracts wave (D203): home prompts register their real modules; the rest stay fail-closed.
-registerRealProviders();
+// Loaded when the app starts, not in the first-load bundle (UI-92, D211): every provider read
+// before it registers gets the fail-closed default, and none is read before the database opens.
+const providersReal = () =>
+  import("@/lib/contracts/providers-real").then((m) => {
+    m.registerRealProviders();
+    return m;
+  });
 
 type Phase = "loading" | "signed_out" | "sample" | "connected";
 
@@ -224,12 +230,17 @@ export function GtmApp({
   const [limitError, setLimitError] = useState<string | null>(null);
   const [limitStatus, setLimitStatus] = useState<string | null>(null);
   const [sendBlockerItems, setSendBlockerItems] = useState<import("@/lib/send/gate").SendBlocker[]>([]);
+  // BP-12b: the send confirmation (with Undo) to show on Today, set by the e2e seed only for now.
+  const [confirmSequenceId, setConfirmSequenceId] = useState<string | null>(null);
 
   // Stage, setup, plain language, agent card and blockers (BP-04b).
   const [plain, setPlain] = useState(false);
   const [today, setToday] = useState<TodayView | null>(null);
   // BP-10: first value on Today, between setup step 2 and step 3.
   const [firstValueApi, setFirstValueApi] = useState<FirstValueApi | null>(null);
+  // Today's database-backed panels mount only after this page's seed and loads are done, so a
+  // panel that reads once on mount never reads a half-seeded database (deck, asks, stage questions).
+  const [storageReady, setStorageReady] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [blockerFailed, setBlockerFailed] = useState<Partial<Record<BlockerId, string>>>({});
@@ -346,6 +357,8 @@ export function GtmApp({
       setTeamSection(TEAM_SECTIONS.includes(sec as TeamSection) ? (sec as TeamSection) : null);
     }
     setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
+    // Register the real providers as the app starts (their code loads alongside storage opening).
+    void providersReal().catch(() => undefined);
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
     if (cfg?.drill) applyDrillClock();
@@ -413,9 +426,9 @@ export function GtmApp({
         const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
         const fakes = drillMod ? drillMod.drillFakes(cfg?.email ?? "founder@example.com") : null;
         if (drillMod && cfg?.drillNewestBackupFromDevice) await drillMod.stageOlderBackupFrom(cfg.drillNewestBackupFromDevice);
-        const transport = fakes ? fakes.drive : cfg ? fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown }) : googleDriveTransport(() => tokenRef.current);
+        const transport = fakes ? fakes.drive : cfg ? (await import("@/lib/app/fakes-bridge")).fakeDriveTransport({ quota: cfg.driveQuota, down: cfg.driveDown || cfg.drive === "down" }) : googleDriveTransport(() => tokenRef.current);
         dbRef.current = db;
-        setRealProvidersDb(db);
+        (await providersReal()).setRealProvidersDb(db);
         // BP-31 (D644): the sign-in mirror follows the database (so a restored backup keeps the rule).
         {
           const [{ buildBackupHeader }, domainMod] = await Promise.all([import("@/lib/backup/header"), import("@/lib/auth/domain")]);
@@ -452,7 +465,7 @@ export function GtmApp({
           if (cancelled) return;
           db = out.db;
           dbRef.current = db;
-          setRealProvidersDb(db);
+          (await providersReal()).setRealProvidersDb(db);
           setLaunchNotes(out.notes);
           if (out.result.recovery === "pending") {
             // Keep trying the post-restore check; the hold line goes when it finishes.
@@ -574,6 +587,11 @@ export function GtmApp({
         if (cfg?.account && cfg.drafts) await (await import("@/lib/app/drafts-e2e")).seedDraftsForE2E(db, wsSetup, cfg);
         // BP-11: setup step, send mode, legal identity, outreach and manual-path fixtures.
         if (cfg) await (await import("@/lib/app/bp11-e2e")).seedBp11ForE2E(db, wsSetup, cfg, { page, nowMs: nowMs() });
+        // BP-12b: sending lock, scheduled steps, pause and the send confirmation (e2e only).
+        if (cfg?.sending || cfg?.scheduled || cfg?.paused || cfg?.confirmation) {
+          const s12 = await (await import("@/lib/app/bp12b-e2e")).seedBp12bForE2E(db, wsSetup, cfg, { deviceId: DEVICE_ID, deviceName: "This browser", nowMs: nowMs() });
+          if (!cancelled) setConfirmSequenceId(s12.confirmSequenceId);
+        }
         if (cfg?.seedDeck) await (await import("@/lib/app/deck-e2e")).seedDeckForE2E(db, wsSetup, cfg.seedDeck);
         if (cfg?.seedQuestion && page === "home") {
           const { openQuestion } = await import("@/lib/jobs/questions");
@@ -593,7 +611,7 @@ export function GtmApp({
         }
         // BP-09: approval fixtures (e2e only; approvals only through approveSequence).
         if (cfg?.seedDeck?.unusual || cfg?.seedBulk || cfg?.seedApproved) await (await import("@/lib/app/approval-e2e")).seedApprovalForE2E(db, wsSetup, cfg, nowMs());
-        if (cfg?.backupVerified) {
+        if (cfg?.backupVerified || cfg?.sending === "here") {
           const v = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");
           if (Number(v.rows[0].n) === 0) await managerRef.current?.backupNow();
         }
@@ -854,6 +872,10 @@ export function GtmApp({
             deviceId: DEVICE_ID,
             deviceName: "This browser",
             transport: gmailTransport,
+            // BP-12b e2e only: the operator flag (status.json) says sending is off.
+            ...(cfg?.operatorStatus === "off"
+              ? { readOperator: async () => ({ ok: false as const, reason: "off" as const, message: "Sending is paused for now. Try again later.", checkedAtMs: nowMs() }) }
+              : {}),
             notify: (r) => {
               if (typeof Notification !== "undefined" && Notification.permission === "granted") {
                 new Notification("New reply", { body: `${r.from} replied. Their follow-ups are stopped.` });
@@ -861,6 +883,8 @@ export function GtmApp({
             },
           });
           sendingRef.current = controller;
+          // BP-12b e2e: "sending: here" also has a started send session (the founder's click in real use).
+          if (cfg?.sending === "here" && gmailTokenRef.current) await controller.startSession().catch(() => undefined);
           setSending(await controller.state());
           const bv = await import("@/lib/app/booking-view");
           const reloadMeetingsToCheck = async () => {
@@ -871,7 +895,7 @@ export function GtmApp({
             if (!cancelled) setDealsAttention(deals);
           };
           // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
-          setRealSendGateDeps(() => controller.gateDeps());
+          (await providersReal()).setRealSendGateDeps(() => controller.gateDeps());
           const first = await controller.state();
           setSending(first);
           if (first.limit) setLimitInput(String(first.limit.cap));
@@ -918,7 +942,10 @@ export function GtmApp({
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
         await learningCode;
-        if (!cancelled) document.body.dataset.storage = "ready";
+        if (!cancelled) {
+          setStorageReady(true);
+          document.body.dataset.storage = "ready";
+        }
         // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
         // after the page is ready so they never slow opening (UI-92). Its code is already loaded,
         // so leaving the page cancels no download. Never throws.
@@ -946,7 +973,7 @@ export function GtmApp({
     let hd: string | null;
     let emailVerified: boolean;
     if (cfg) {
-      resp = await fakeSignInResponse(cfg.signin ?? "success");
+      resp = await (await import("@/lib/app/fakes-bridge")).fakeSignInResponse(cfg.signin ?? "success");
       accountEmail = cfg.email ?? "founder@example.com";
       displayName = cfg.name ?? accountEmail;
       hd = cfg.hd ?? null;
@@ -1319,6 +1346,20 @@ export function GtmApp({
     }
   }, [limitInput, refreshSending]);
 
+  /** SEND.pause.mailbox (BP-12b): Settings -> Sending, after the confirmation. */
+  const onPauseMailbox = useCallback(async () => {
+    const controller = sendingRef.current;
+    if (!controller) return;
+    setSendingBusy(true);
+    try {
+      const r = await controller.pauseMailbox();
+      setSessionError(r.ok ? null : r.message);
+      await refreshSending();
+    } finally {
+      setSendingBusy(false);
+    }
+  }, [refreshSending]);
+
   const onCheckWatcher = useCallback(async () => {
     const controller = sendingRef.current;
     if (!controller) return;
@@ -1488,7 +1529,7 @@ export function GtmApp({
   }
 
   if (page === "settings") {
-    return <SettingsPage icpEdit={icpEdit} setSettingsStatus={setSettingsStatus} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
+    return <SettingsPage icpEdit={icpEdit} setSettingsStatus={setSettingsStatus} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} teamSection={teamSection} ready={ready} dbRef={dbRef} agencyEnv={agencyEnv} laterSection={laterSection} wsIdRef={wsIdRef} enrichDeps={enrichDeps} basics={basics} plain={plain} basicsHandlers={basicsHandlers} signinDomain={signinDomain} onSetDomain={onSetDomain} notif={notif} onSaveNotif={onSaveNotif} typePrefs={typePrefs} onSaveTypes={onSaveTypes} showWhere={showWhere} setShowWhere={setShowWhere} purgeLine={purgeLine} ownerCtx={ownerCtx} keyMasked={keyMasked} keyStatus={keyStatus} keyHelp={keyHelp} keyInput={keyInput} setKeyInput={setKeyInput} onSaveKey={onSaveKey} onRemoveKey={onRemoveKey} setKeyHelp={setKeyHelp} cfgRef={cfgRef} question={question} askStatus={askStatus} onAnswerQuestion={onAnswerQuestion} dedupe={dedupe} dedupeStatus={dedupeStatus} onAnswerDedupe={onAnswerDedupe} costView={costView} capInput={capInput} capError={capError} capStatus={capStatus} setCapInput={setCapInput} onSaveCap={onSaveCap} sending={sending} connectError={connectError} connectCode={connectCode} sessionError={sessionError} showCapture={showCapture} watcherResult={watcherResult} sendingBusy={sendingBusy} onConnectGmail={onConnectGmail} setShowCapture={setShowCapture} onSession={onSession} onDecide={onDecide} onCheckWatcher={onCheckWatcher} limitInput={limitInput} limitError={limitError} limitStatus={limitStatus} setLimitInput={setLimitInput} onLimitSave={onLimitSave} onPauseMailbox={onPauseMailbox} accountsWs={accountsWs} bookingView={bookingView} gmailTokenRef={gmailTokenRef} sendingRef={sendingRef} reloadBooking={reloadBooking} settingsStatus={settingsStatus} showActivity={showActivity} />;
   }
 
   if (page === "linkedin") {
@@ -1632,6 +1673,8 @@ export function GtmApp({
               deviceId={DEVICE_ID}
               getDrive={() => driveRef.current}
               getSession={() => (email ? { signedIn: true, email } : null)}
+              confirmSequenceId={confirmSequenceId}
+              refreshKey={sending}
             />
           ) : null}
           {sending?.unconfirmed.map((u) => (
@@ -1651,9 +1694,9 @@ export function GtmApp({
               onChanged={() => void reloadMeetings()}
             />
           ) : null}
-          {firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
-          {dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
-          {dbRef.current && wsIdRef.current ? (
+          {storageReady && firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current ? (
             <ReviewDeck
               db={dbRef.current}
               ws={wsIdRef.current}
@@ -1663,8 +1706,8 @@ export function GtmApp({
               approveFails={cfgRef.current?.approveFails}
             />
           ) : null}
-          {dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
-          {dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
           {dealsAttention.length ? (
             <section aria-labelledby="deals-attention-h">
               <h2 id="deals-attention-h">Deals that need attention</h2>

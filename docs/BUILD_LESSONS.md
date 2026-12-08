@@ -68,6 +68,7 @@
 - "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - A tests-ahead branch names functions before the code exists; run the dup-exports rung on the merged tree first, since a tests-ahead name (BP-07 `checkSteps`) can clash with an earlier prompt's export (D392).
+- Bundled web workers load chunks with importScripts, which the page's Trusted Types rule blocks: ship the database worker as plain ES modules (tooling/copy-db-worker.mjs); and PGlite's worker protocol flushes to IndexedDB per wire message, so measure query time (not just page load) after any worker change (D206).
 - Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).
 - A fake model that cites "the first source" must parse the source refs it was given, not the first bracket in the JSON-encoded request (D522).
 - Tests-ahead: an @spec tag's note must be a verbatim quote from the named file (or nothing), the path must be the full prompt filename, and a bare `/re/.test(x)` counts as a test to the spec-tag rail; run `node tooling/checks/spec-tags.mjs tests/acceptance` before committing (BP-11 tests-ahead).
