@@ -24,8 +24,11 @@ import { gotoApp, dbQuery, waitForStorage } from "../_support";
  *   6. a seed-stage founder lists 3 best and 3 lost customers, the shared-facts agent (fake
  *      model) finds what they have in common, the founder edits one and confirms, and setup
  *      moves on to step 5; the database holds the finished step 0 and a new config version
+ * After BP-16, booking (Settings → Booking):
+ *   7. the founder saves their Cal.com booking link, sees the saved line, and the database holds it
+ *      with one audit row (the booking capture controls have their own Tier 1 e2e)
  * After BP-24 (onboarding extras):
- *   7. the guided first week saves today's task, Ctrl/⌘K finds an action and "?" lists the keys,
+ *   8. the guided first week saves today's task, Ctrl/⌘K finds an action and "?" lists the keys,
  *      the founder tries the sample company, where the tip of the day names the person who
  *      replied and can be turned off, then goes back to their own workspace
  * Still to add, by the prompt that builds it: the account list and
@@ -155,10 +158,24 @@ test.describe("founder journey", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("booking: saves the booking link in Settings and the database records it (BP-16)", async ({ page }) => {
+    // 7: Settings → Booking. The link is saved through the action wrapper (booking.link.save).
+    const clean = await gotoApp(page, "/settings?section=booking", { ...founder, gmailConnected: true } as Parameters<typeof gotoApp>[2]);
+    await waitForStorage(page);
+    await page.getByLabel(/booking link/i).fill("https://cal.com/lane-founder/30min");
+    await page.getByRole("button", { name: /^save link$/i }).click();
+    await expect(page.getByText("Saved — open it once to check it works")).toBeVisible();
+    const ws = await dbQuery<{ booking_url: string; booking_tool: string }>(page, "select booking_url, booking_tool from workspaces");
+    expect(ws[0]).toEqual({ booking_url: "https://cal.com/lane-founder/30min", booking_tool: "cal_com" });
+    const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
+    expect(audit.map((r) => r.action)).toContain("booking.link.save");
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
   test("first week guide, command menu, shortcut sheet, sample company and tip of the day (BP-24)", async ({ page }) => {
     const clean = await gotoApp(page, "/", founder);
     await waitForStorage(page);
-    // 7a: the guided first week saves progress.
+    // 8a: the guided first week saves progress.
     const week = page.getByRole("region", { name: /your first week/i });
     await expect(week).toContainText("0 of 7 done");
     await week.getByRole("button", { name: /mark as done/i }).click();
@@ -166,7 +183,7 @@ test.describe("founder journey", () => {
     const guide = await dbQuery<{ done: number }>(page, "select jsonb_array_length(value->'done') as done from settings_local where name = 'guide'");
     expect(Number(guide[0].done)).toBe(1);
 
-    // 7b: Ctrl+K (⌘K on a Mac) opens the command menu over the browser's own shortcut.
+    // 8b: Ctrl+K (⌘K on a Mac) opens the command menu over the browser's own shortcut.
     const mac = await page.evaluate(() => /Mac|iPhone|iPad/i.test(`${navigator.platform} ${navigator.userAgent}`));
     await page.keyboard.press(mac ? "Meta+k" : "Control+k");
     const menu = page.getByRole("dialog", { name: /find an action/i });
@@ -180,7 +197,7 @@ test.describe("founder journey", () => {
     await expect(page.getByRole("dialog", { name: /keyboard shortcuts/i })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // 7c: the sample company: Today's tip names the person who replied, and tips can be turned off.
+    // 8c: the sample company: Today's tip names the person who replied, and tips can be turned off.
     await page.goto("/settings");
     await waitForStorage(page);
     await page.waitForLoadState("networkidle"); // a reload follows: let lazy chunks finish (D579)

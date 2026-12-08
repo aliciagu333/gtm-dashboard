@@ -9,6 +9,7 @@ import { assertRealDb } from "../sample/guard";
 import type { PgClient } from "../db/client";
 import { provide } from "./providers";
 import { createSuppressionChecker } from "../suppression/check";
+import { createMeetingsReader } from "../meetings/read";
 
 let registeredOnce = false;
 let appDb: Pick<PgClient, "query"> | null = null;
@@ -29,5 +30,10 @@ export function registerRealProviders(): void {
   // BP-05a (GC-D3): the real suppression check; no database yet = suppressed (fail closed).
   provide("suppression-check", {
     isSuppressed: async (ws, target) => (appDb ? createSuppressionChecker(appDb).isSuppressed(ws, target) : true),
+  });
+  // BP-16: the meetings captured from booking emails; no database yet = no meetings.
+  provide("meetings-read", {
+    between: async (ws, from, to) => (appDb ? createMeetingsReader(appDb).between(ws, from, to) : []),
+    forAccount: async (ws, accountId) => (appDb ? createMeetingsReader(appDb).forAccount(ws, accountId) : []),
   });
 }

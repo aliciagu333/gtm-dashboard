@@ -71,3 +71,4 @@
 - "Page crashed" on Firefox only: run with `DEBUG=pw:browser` to see the content process's signal, and bisect in a throwaway spec with a fresh context per try; a segfault inside axe is the browser, not the screen (D376).
 - E2E that clicks a link or goes Back/Forward: wait for storage and network idle first, or the error check counts the requests the navigation cancelled (D377).
 - A sample or second database in the same page: give it its own IndexedDB name, mark it in memory (WeakSet) and make the safety paths refuse the mark, rather than flag rows inside the real database (D576).
+- Playwright strict mode: a card `[data-contract=X]` locator also matches its buttons when they carry contracts, and `getByRole("alert")` can match a second alert on the page; scope both to the container (D512).
