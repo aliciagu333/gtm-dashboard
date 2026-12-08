@@ -34,7 +34,10 @@ export const ROUTES: readonly RouteEntry[] = [
   { path: "/replies", home: "BP-15", rail: "today", params: ["id"], adds: ["BP-26"] },
   { path: "/linkedin", home: "BP-14", rail: "today" },
   { path: "/meetings", home: "BP-17", rail: "meetings", params: ["view", "id"], adds: ["BP-16", "BP-18", "BP-27", "BP-30"] },
-  { path: "/clients", home: "BP-33", rail: null },
+  // BP-33 (D666): the contract registry and tests-first e2e name /agency and /signoff; "/clients" retired.
+  { path: "/agency", home: "BP-33", rail: "settings" },
+  { path: "/agency/billing", home: "BP-33", rail: "settings" },
+  { path: "/signoff", home: "BP-33", rail: null, params: ["f"] },
 ];
 
 /** Today sections, top to bottom (SCREENS_SPEC §1), with the prompt that fills each. */
@@ -70,6 +73,8 @@ export const SETTINGS_SECTIONS = [
   { id: "notifications", home: "BP-23" },
   { id: "recording", home: "BP-30" },
   { id: "members", home: "BP-32" },
+  { id: "signoff", home: "BP-33" },
+  { id: "client-view", home: "BP-33" },
 ] as const;
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];

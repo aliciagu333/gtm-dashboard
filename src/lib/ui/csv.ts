@@ -7,17 +7,18 @@
  * (the round trip restores every original value). Every field is quoted, inner quotes doubled,
  * and lines end with CRLF (RFC 4180).
  */
-const DANGEROUS = /^[=+\-@\t\r\n＝＋－＠]/;
-const ESCAPED = /^'[=+\-@\t\r\n＝＋－＠']/;
+// Dangerous after any leading spaces too (DB-95): " =1+1" still runs as a formula in some apps.
+const DANGEROUS = /^(?:[\t\r\n]| *[=+\-@＝＋－＠])/;
+const isDangerous = (v: string) => DANGEROUS.test(v);
 
 /** Neutralizes a formula-leading cell by prefixing '. Safe values are returned unchanged. */
 export function escapeCsvCell(value: string): string {
-  return DANGEROUS.test(value) || value.startsWith("'") ? `'${value}` : value;
+  return isDangerous(value) || value.startsWith("'") ? `'${value}` : value;
 }
 
 /** Reverses escapeCsvCell: drops the one ' that escapeCsvCell added, and nothing else. */
 export function unescapeCsvCell(cell: string): string {
-  return ESCAPED.test(cell) ? cell.slice(1) : cell;
+  return cell.startsWith("'") && (isDangerous(cell.slice(1)) || cell[1] === "'") ? cell.slice(1) : cell;
 }
 
 /** One escaped, quoted CSV field (inner quotes doubled). */

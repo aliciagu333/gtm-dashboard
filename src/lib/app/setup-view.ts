@@ -34,6 +34,7 @@ import { ackDataNotice, confirmProfile, readSetupState, readSite, saveTextDraft 
 import { callModelWithBudget } from "@/lib/cost/guarded";
 import { nowMs } from "@/lib/clock";
 import { founderZone } from "./cost-view";
+import { createFirstValueApi } from "./first-value-view";
 
 /** The e2e setup flags this module honours (window.__GTM_E2E__ only, never in production). */
 export interface SetupE2EFlags {
@@ -45,6 +46,8 @@ export interface SetupE2EFlags {
   offering?: "product" | "services";
   /** Register the test stand-in for step 3 (D167) when no prompt has registered one. */
   fakeStep3?: boolean;
+  /** BP-10: step 2 done, so Today shows first value starting. */
+  setupAt?: "first_value";
 }
 
 const flags = (cfg: E2EConfig | null): SetupE2EFlags => (cfg ?? {}) as SetupE2EFlags;
@@ -55,7 +58,8 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 export async function seedSetupForE2E(db: Db, ws: string, cfg: E2EConfig): Promise<void> {
   const f = flags(cfg);
   // BP-05a's "stage_done" (steps up to the sales cycle) includes BP-04a's steps.
-  const done = f.setup === "company_done" || f.setup === "complete" || f.setup === "stage_done";
+  // BP-10's setupAt "first_value": step 2 done, first value about to start.
+  const done = f.setup === "company_done" || f.setup === "complete" || f.setup === "stage_done" || f.setupAt === "first_value";
   if (f.noticeAcked || done) await ackDataNotice(db, ownerCtx(ws));
   if (done) {
     const s = await readSetupState(db, ws);
@@ -302,6 +306,10 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
   registerSendingSteps(registry, db, { founderEmail });
   registerBookingStep(registry, db);
   if (flags(cfg).fakeStep3) registerTestStep3(registry); // a no-op now: BP-04b's real step 3 holds order 30
+  // BP-10 first value, right after step 2. It never blocks setup (always "done"), so a founder who
+  // leaves resumes at step 3; it shows when step 2's "Looks right" moves on. In e2e it shows only
+  // when the test asks for the first-value fakes, so earlier prompts' setup e2e keep their flow (D433).
+  if (!cfg || (cfg as { firstValue?: string }).firstValue) registry.register({ id: "first_value", order: 25, home: "BP-10", isDone: async () => true });
   const ctx = ownerCtx(ws);
   const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
   const said = (r: { ok: true } | { ok: false; message: string }): string | null => (r.ok ? null : r.message);
@@ -324,6 +332,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
     pickCycle: async (cycle) => said(await pickSalesCycle(db, ctx, { cycle, idempotencyId: idem("cycle") })),
     savePace: async (minutes, weeklyGoal) => said(await savePace(db, ctx, { minutes, weeklyGoal, idempotencyId: idem("pace") })),
     step0: step0Api(db, ws, cfg, keyStore),
+    firstValue: createFirstValueApi(db, ws, cfg, keyStore),
     sending: sendingApi(db, ws, cfg, founderEmail, keyStore, opts.gmail ?? (() => null)),
     saveBookingLink: async (url) => {
       const r = await (await import("@/lib/booking/actions")).saveBookingLink(db, ctx, { url, idempotencyId: idem("booking-link") });

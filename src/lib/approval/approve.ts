@@ -17,6 +17,7 @@ import { approvalMessage, approvedToast, type ApprovalCode } from "./feedback";
 import { UNUSUAL_LABELS, type UnusualReason } from "./unusual";
 import { NEEDS_REVIEW } from "../queue/copy";
 import { nowMs as clockNowMs } from "../clock";
+import { notifyIn } from "../notify/notify";
 import { ONE_DAY_MS, utcDayKey, dayStartMs, weekdayUtc } from "./time";
 
 /** Who is approving: GC-A1 needs a user (never a job or an agent), a click or key, a Google session. */
@@ -80,14 +81,18 @@ export async function checkApprovable(
   if (f.live) throw new Refusal("already_approved");
   if (f.version !== version) throw new Refusal("stale_version");
   if (f.state === "sent") throw new Refusal("already_sent");
-  if (f.state !== "ready" && f.state !== "blocked_after_edit") throw new Refusal("not_ready");
+  if (f.state !== "ready" && f.state !== "blocked_after_edit") {
+    // A draft that cannot carry the real footer yet (no legal identity: a first-value preview,
+    // BP-10) is refused with the footer reason, so the founder knows what to do (F-S3-02).
+    const legal = await q.query("select 1 from legal_identity where workspace_id = $1", [f.ws]);
+    throw new Refusal(legal.rows.length === 0 ? "footer_missing" : "not_ready");
+  }
   if (opts.requireEvidence && f.unusual.length > 0 && !f.evidenceOpened) throw new Refusal("evidence_not_opened");
   for (const s of f.steps) {
     if (SENT.has(s.status) || s.channel !== "email") continue;
     if (!s.email || (s.emailStatus !== "valid" && s.emailStatus !== "founder_confirmed")) throw new Refusal("email_invalid");
     if (await suppression.isSuppressed(f.ws, { email: s.email })) throw new Refusal("suppressed");
   }
-  void q;
   return f;
 }
 
@@ -129,10 +134,12 @@ export async function writeApproval(
   );
   // One in-app notification (D410). Names only, never a message body.
   const person = f.steps.find((s) => s.personName)?.personName ?? null;
-  await tx.query("insert into notifications_outbox (workspace_id, type, channel, payload) values ($1, 'approval', 'in_app', $2::jsonb)", [
-    ctx.ws,
-    JSON.stringify({ title: `Approved: ${f.name}`, accountId: f.accountId, sequenceId: f.sequenceId, person, method: how.method, link: `/accounts/view?id=${f.accountId}` }),
-  ]);
+  await notifyIn(tx, {
+    ws: ctx.ws,
+    type: "approval",
+    realtime: false,
+    payload: { title: `Approved: ${f.name}`, accountId: f.accountId, sequenceId: f.sequenceId, person, method: how.method, link: `/accounts/view?id=${f.accountId}` },
+  });
   return { approvalId: a.rows[0].id, contentHash };
 }
 

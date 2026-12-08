@@ -11,6 +11,9 @@ import type { Transport } from "@/lib/ai/client";
 import { shiftClock } from "@/lib/clock";
 
 export interface E2EConfig {
+  /** BP-10: step 2 done and first value starting (setupAt), what the first-value fakes find, and the founder-day smoke's extra seeds. */
+  firstValue?: "three" | "two" | "blocked";
+  founderDay?: boolean;
   signin?: "success" | "popup_blocked" | "admin_block" | "partial_scopes";
   email?: string;
   name?: string;
@@ -61,15 +64,55 @@ export interface E2EConfig {
    * BP-05b: Accounts screen fixture seeded after the stage (and step 0, unless "no_step0"):
    * three_segments (3 segments, 40/12/0 accounts), list (Anvil, Birch, Cobalt), list_long (list
    * plus Filler 01..60), preseed_floor / preseed_below (80 / 79 first-touched pre-seed accounts),
-   * intl_names (UI-93 name corpus), bulk_2000 (2,000 accounts), no_step0 (stage only).
+   * intl_names (UI-93 name corpus), bulk_2000 (2,000 accounts), no_step0 (stage only),
+   * triage (BP-29: Triage 1..4 before approval, Sending 1..2 already in sequence).
    */
-  accounts?: "three_segments" | "list" | "list_long" | "preseed_floor" | "preseed_below" | "intl_names" | "bulk_2000" | "no_step0";
+  accounts?: "three_segments" | "list" | "list_long" | "preseed_floor" | "preseed_below" | "intl_names" | "bulk_2000" | "no_step0" | "triage";
   /** BP-05b: the Accounts list read throws "accounts read failed (test)" once. */
   failAccountsRead?: boolean;
   /** BP-05a: one researched account (acme.example) with its 10 criterion checks. */
   seedAccount?: boolean;
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
+  /**
+   * BP-19: learning fixture. last_week: a change at canary 20% (first_email_length, 3 meetings
+   * from 60 accounts vs 1 from 58, Directional) and 2 proposed lessons, the Last week card shown
+   * whatever the weekday; rule_prompt: the seed rule "Change segment or angle, not wording".
+   */
+  learning?: "last_week" | "rule_prompt";
+  /** BP-28: proposals (with the fake regression outcome), an applied change and variant counts (src/lib/app/learning-extras.ts). */
+  seedBp28?: import("./learning-extras").Bp28Seed;
+  /** BP-30 also uses seedAccounts (below): plain accounts for the Enrich button. */
+  /** BP-30: tests/e2e/_support.ts injects the test-only fixture vendor (D630). */
+  fixtureVendor?: boolean;
+  /** BP-23: "Lane Demo" with one person (Mirela Okonkwo-Vance), an opted-out address and two Drive backups. */
+  rights?: "seeded";
+  /** BP-23: minutes since the last "Sign in with Google" click (step-up, SEC-45). */
+  signInAgeMin?: number;
+  /** BP-23: every fake Drive call fails. */
+  driveDown?: boolean;
+  /** BP-23: the IANA zone the app reads instead of the browser's. */
+  tz?: string;
+  /** BP-32: a shared-workspace team on the fake Drive (src/lib/app/team-e2e.ts). */
+  team?: { as?: "owner" | "admin" | "member" | "viewer"; members?: boolean; workspaces?: number };
+  /** BP-32: "Who approves sends?" not answered yet (every other e2e starts with "Me"). */
+  firstRun?: boolean;
+  /** BP-32: plain accounts for the owner picker. */
+  seedAccounts?: { count: number };
+  /** BP-33: an agency on the fake multi-user Drive (src/lib/app/agency-e2e.ts). */
+  agency?: { as?: "admin" | "owner"; clients?: number; signoff?: "active" | "expired"; complianceReviewer?: boolean; month?: boolean };
+  /** BP-33: a sign-off file shared with this address, opened as the signed-in account. */
+  guest?: { sharedWith?: string };
+  /** BP-14: approved accounts with LinkedIn steps due now (statuses in order), pause, notice, pastes today. */
+  seedLinkedIn?: import("./linkedin-e2e").LinkedInSeed;
+  /** BP-14: an in-page stand-in for the optional paste extension. */
+  fakeExtension?: { installed: boolean; paste?: "inserted" | "not_focused" };
+  /** BP-15: replies captured as BP-03e stores them (person, company, text, fake triage intent and draft). */
+  seedReplies?: Array<{ person: string; company: string; email: string; text: string; intent?: string; draft?: string; minutesAgo?: number; auto?: boolean }>;
+  /** BP-15: "Sort replies with AI" already on (through the real action). */
+  aiSorting?: boolean;
+  /** BP-15: our step 1 to the first seeded person, for "Show the thread" (needs BP-07's tables). */
+  seedThread?: boolean;
   /** BP-06: the account page seed (src/lib/app/account-e2e.ts): "researched" = Acme with cards,
    *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
    *  SEC-10 payloads in the company name, a quote and a person name. */
@@ -81,7 +124,7 @@ export interface E2EConfig {
   /** BP-07: Acme's draft sequence (src/lib/app/drafts-e2e.ts) with one Unverified fact; needs account. */
   drafts?: "unverified";
   /** BP-11: open setup at this step, with every earlier step done (src/lib/app/bp11-e2e.ts). */
-  setupAt?: "inbox" | "health" | "legal";
+  setupAt?: "first_value" | "inbox" | "health" | "legal";
   /** BP-11: the inbox choice is already made. */
   sendMode?: "manual" | "gmail";
   /** BP-11: a complete legal_identity row exists. */
@@ -144,24 +187,32 @@ export function fakeSignInResponse(scenario?: string): unknown {
 }
 
 /** An in-browser Drive appDataFolder that stores the real backup bytes for round-trip tests. */
-export function fakeDriveTransport(opts: { quota?: boolean } = {}): DriveTransport {
-  const files = new Map<string, Uint8Array>();
+export function fakeDriveTransport(opts: { quota?: boolean; down?: boolean } = {}): DriveTransport {
+  const files = new Map<string, { name: string; bytes: Uint8Array }>();
   let seq = 0;
   return (req: Record<string, unknown>) => {
+    // BP-23: driveDown makes every call fail as a network error would.
+    if (opts.down) return { error: { code: 503, message: "backend error" } };
     switch (req.op) {
       case "files.create":
         if (opts.quota) return { error: { code: 403, errors: [{ reason: "storageQuotaExceeded", domain: "global" }] } };
         {
           const id = `drv_${++seq}`;
-          files.set(id, req.bytes as Uint8Array);
+          files.set(id, { name: String(req.name ?? `${id}.enc`), bytes: req.bytes as Uint8Array });
           return { id, name: req.name };
         }
+      case "files.update": {
+        const f = files.get(req.fileId as string);
+        if (!f) return { error: { code: 404, message: "not found" } };
+        files.set(req.fileId as string, { name: f.name, bytes: req.bytes as Uint8Array });
+        return { id: req.fileId };
+      }
       case "files.get": {
-        const b = files.get(req.fileId as string);
-        return b ? { data: b } : { error: { code: 404, message: "not found" } };
+        const f = files.get(req.fileId as string);
+        return f ? { data: f.bytes } : { error: { code: 404, message: "not found" } };
       }
       case "files.list":
-        return { files: [...files.keys()].map((id) => ({ id, name: `${id}.enc` })) };
+        return { files: [...files.entries()].map(([id, f]) => ({ id, name: f.name })) };
       case "files.delete":
         files.delete(req.fileId as string);
         return {};

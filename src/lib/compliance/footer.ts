@@ -27,7 +27,7 @@ export interface FooterParts {
 }
 
 export const FOOTER_RULE = "—";
-export const OPT_OUT_LINE = 'Not relevant? Reply "no" and I won\'t write again.';
+export const FOOTER_OPT_OUT_LINE = 'Not relevant? Reply "no" and I won\'t write again.';
 export const UNSUBSCRIBE_LABEL = "Unsubscribe:";
 export const PRIVACY_LABEL = "Privacy notice:";
 
@@ -68,7 +68,7 @@ export function renderFooter(legal: LegalIdentityFields, sender: FooterSender): 
   if (!address) throw new FooterError("postal address");
   if (!privacy) throw new FooterError("privacy notice link");
   if (!unsubscribe) throw new FooterError("unsubscribe link");
-  return [FOOTER_RULE, `${name}, ${entity}`, address, OPT_OUT_LINE, `${UNSUBSCRIBE_LABEL} ${unsubscribe}`, `${PRIVACY_LABEL} ${privacy}`].join("\n");
+  return [FOOTER_RULE, `${name}, ${entity}`, address, FOOTER_OPT_OUT_LINE, `${UNSUBSCRIBE_LABEL} ${unsubscribe}`, `${PRIVACY_LABEL} ${privacy}`].join("\n");
 }
 
 const URL_RE = /https:\/\/[^\s<>"]+/i;

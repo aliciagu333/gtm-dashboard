@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://linear.app",
+  "delayMs": 4536,
+  "response": {
+   "id": "msg_fixture_cd81158f",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://linear.app\",\"published_at\":null,\"company_domain\":\"linear.app\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Linear\",\"quote\":\"Linear builds project management software for growing companies of\"},{\"field\":\"product_category\",\"value\":\"project management software\",\"quote\":\"Linear builds project management software for growing companies of every size\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5616,
+  "response": {
+   "id": "msg_fixture_fbde2815",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"project management software\",\"customer\":\"teams that buy project management software\",\"value\":\"less manual work with project management software\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://cedar-retail-linear.example/news",
+  "delayMs": 5184,
+  "response": {
+   "id": "msg_fixture_4c1eda4e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://cedar-retail-linear.example/news\",\"published_at\":null,\"company_domain\":\"cedar-retail-linear.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Cedar Retail\",\"quote\":\"Cedar Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Cedar Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"project management software tools\",\"quote\":\"Cedar Retail now works with Linear style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Cedar Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for cedar-retail-linear.example",
+  "delayMs": 7344,
+  "response": {
+   "id": "msg_fixture_d074f211",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Cedar Retail and project management software\",\"body\":\"Hi {first_name},\\n\\nSaw that Cedar Retail opened a new support team in Denver this spring. Linear helps teams that buy project management software get less manual work with project management software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://orbit-education-linear.example/news",
+  "delayMs": 5184,
+  "response": {
+   "id": "msg_fixture_fb6d6d48",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://orbit-education-linear.example/news\",\"published_at\":null,\"company_domain\":\"orbit-education-linear.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Orbit Education\",\"quote\":\"Orbit Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Orbit Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"project management software tools\",\"quote\":\"Orbit Education now works with Linear style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Orbit Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for orbit-education-linear.example",
+  "delayMs": 7344,
+  "response": {
+   "id": "msg_fixture_f1cee4a3",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Orbit Education and project management software\",\"body\":\"Hi {first_name},\\n\\nSaw that Orbit Education opened a new support team in Denver this spring. Linear helps teams that buy project management software get less manual work with project management software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://cedar-logistics-linear.example/news",
+  "delayMs": 5184,
+  "response": {
+   "id": "msg_fixture_5babf698",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://cedar-logistics-linear.example/news\",\"published_at\":null,\"company_domain\":\"cedar-logistics-linear.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Cedar Logistics\",\"quote\":\"Cedar Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Cedar Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"project management software tools\",\"quote\":\"Cedar Logistics now works with Linear style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Cedar Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for cedar-logistics-linear.example",
+  "delayMs": 7344,
+  "response": {
+   "id": "msg_fixture_cfc95cd3",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Cedar Logistics and project management software\",\"body\":\"Hi {first_name},\\n\\nSaw that Cedar Logistics opened a new support team in Denver this spring. Linear helps teams that buy project management software get less manual work with project management software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://cedar-dental-linear.example/news",
+  "delayMs": 5184,
+  "response": {
+   "id": "msg_fixture_791a9fa2",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://cedar-dental-linear.example/news\",\"published_at\":null,\"company_domain\":\"cedar-dental-linear.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Cedar Dental clinics\",\"quote\":\"Cedar Dental clinics serves dental clinics companies across North America\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Cedar Dental clinics opened a new support team in Denver to\"},{\"field\":\"integration_named\",\"value\":\"project management software tools\",\"quote\":\"Cedar Dental clinics now works with Linear style tools for its dental\"},{\"field\":\"customer_named\",\"value\":\"Acme dental\",\"quote\":\"Customers like Acme dental use Cedar Dental clinics for faster weekly\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for cedar-dental-linear.example",
+  "delayMs": 7344,
+  "response": {
+   "id": "msg_fixture_289e7969",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Cedar Dental clinics and project management software\",\"body\":\"Hi {first_name},\\n\\nSaw that Cedar Dental clinics opened a new support team in Denver this spring. Linear helps teams that buy project management software get less manual work with project management software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

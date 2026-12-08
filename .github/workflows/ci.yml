@@ -266,6 +266,33 @@ jobs:
       - name: Gate ${{ matrix.browser }} (every shard green, every listed test run)
         run: node tooling/ci-shards.mjs e2e-gate ${{ matrix.browser }} "$E2E_SHARDS" .verify/parts
 
+  # BP-29 (F-S9-01, D622, D625): the self-host guide runs as written. A fresh clone in an empty
+  # directory runs docs/SELF_HOST.md's own `selfhost` blocks (install, build, serve out/, smoke)
+  # with no secrets and no paid service. Runs on pushes to main and by hand, not on every PR
+  # (finish-today CI load, D202); never a gate of verify or deploy.
+  selfhost:
+    name: self-host from the docs
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: fresh-clone
+          persist-credentials: false
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "24"
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+      - name: Run the guide's selfhost blocks (tooling/checks/selfhost-guide.mjs)
+        working-directory: fresh-clone
+        run: node tooling/checks/selfhost-guide.mjs docs/SELF_HOST.md
+
   verify:
     name: verify
     needs: [ladder, e2e-shard, mutation-shard]

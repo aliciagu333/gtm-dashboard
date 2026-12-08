@@ -13,8 +13,8 @@ import { subscribeChanges, type ChangeChannel } from "../db/changes";
 import { NEEDS_REVIEW } from "./copy";
 import type { ItemKind } from "./build";
 
-export const SKIP_REASONS = ["wrong_fit", "bad_timing", "already_talking", "other"] as const;
-export type SkipReason = (typeof SKIP_REASONS)[number];
+export const DECK_SKIP_REASONS = ["wrong_fit", "bad_timing", "already_talking", "other"] as const;
+export type SkipReason = (typeof DECK_SKIP_REASONS)[number];
 export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
   wrong_fit: "Wrong fit",
   bad_timing: "Bad timing",
@@ -124,7 +124,7 @@ export async function recordVerdict(
   input: { itemId: string; version: number; verdict: Verdict; reason?: SkipReason; seconds?: number; openedEvidence?: boolean },
 ): Promise<VerdictResult> {
   if (input.verdict !== "skip" && input.verdict !== "later") return { ok: false, code: "invalid", message: "That isn't a verdict." };
-  if (input.verdict === "skip" && !SKIP_REASONS.includes(input.reason as SkipReason)) {
+  if (input.verdict === "skip" && !DECK_SKIP_REASONS.includes(input.reason as SkipReason)) {
     return { ok: false, code: "invalid", message: "Pick a reason to skip." };
   }
   try {

@@ -65,12 +65,35 @@ export function isApproveOrSend(name: string): boolean {
 
 class VersionConflictError extends Error {}
 
+/** SEC-35 (D545): listeners told about every refused (forbidden) action, e.g. the security alerts. */
+type DeniedListener = (db: Db, ctx: ActionContext, action: string) => Promise<void>;
+const deniedListeners = new Set<DeniedListener>();
+
+/** Registers a denial listener; returns the function that removes it. */
+export function onActionDenied(fn: DeniedListener): () => void {
+  deniedListeners.add(fn);
+  return () => deniedListeners.delete(fn);
+}
+
+async function reportDenied(db: Db, ctx: ActionContext, action: string): Promise<void> {
+  for (const fn of deniedListeners) {
+    try {
+      await fn(db, ctx, action);
+    } catch {
+      // A listener failure never changes the refusal the caller gets.
+    }
+  }
+}
+
 export async function runAction<T>(db: Db, ctx: ActionContext, spec: ActionSpec<T>): Promise<ActionResult<T>> {
   if (isApproveOrSend(spec.name) && (getAppMode() === "sample" || isSampleDb(db) || isSampleDb(db.raw))) {
     return { ok: false, code: "sample_mode", message: MESSAGES.sample_mode };
   }
   const allow = spec.allowRoles ?? ["owner"];
-  if (!allow.includes(ctx.role)) return { ok: false, code: "forbidden", message: MESSAGES.forbidden };
+  if (!allow.includes(ctx.role)) {
+    await reportDenied(db, ctx, spec.name);
+    return { ok: false, code: "forbidden", message: MESSAGES.forbidden };
+  }
 
   if (spec.validate) {
     const verdict = spec.validate(spec.input);
