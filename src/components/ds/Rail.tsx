@@ -6,6 +6,7 @@
  */
 import { railItemsFor, type Role, type RailItem } from "@/lib/ui/permissions";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
+import { TeamSwitcher, type TeamWorkspace } from "../team/TeamSwitcher";
 
 const RAIL_CONTRACT: Record<RailItem, string> = {
   today: "SHELL.rail.today",
@@ -34,6 +35,7 @@ export function Rail({
   workspaces = [],
   onActivity,
   onSignOut,
+  teamWorkspaces,
 }: {
   role: Role;
   current: RailItem;
@@ -42,6 +44,8 @@ export function Rail({
   workspaces?: string[];
   onActivity?: () => void;
   onSignOut?: () => void;
+  /** BP-32: shared workspaces with your role in each (F-S8-02). */
+  teamWorkspaces?: TeamWorkspace[];
 }) {
   const items = railItemsFor(role);
   // The rail itself is the navigation landmark, so every rail element (workspace, links,
@@ -49,7 +53,9 @@ export function Rail({
   return (
     <nav className="rail" aria-label="Main">
       <div className="rail-ws">
-        {workspaces.length > 1 ? (
+        {teamWorkspaces && teamWorkspaces.length > 1 ? (
+          <TeamSwitcher workspaces={teamWorkspaces} currentId={teamWorkspaces[0].id} />
+        ) : workspaces.length > 1 ? (
           <WorkspaceSwitcher current={workspace} workspaces={workspaces} />
         ) : (
           <span className="rail-ws-name wrap">{workspace}</span>

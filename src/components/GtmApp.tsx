@@ -49,6 +49,10 @@ import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
 import { DataLocationList } from "./DataLocationList";
 import type { SetupApi, SetupView } from "@/lib/app/setup-types";
+import type { ActionContext } from "@/lib/db/action";
+import type { TeamWorkspace } from "./team/TeamSwitcher";
+import type { Teammate } from "./team/OwnerPicker";
+import { TEAM_SECTIONS, type TeamSection } from "./team/sections";
 import { DedupeQuestions, type DedupeQuestion } from "./ds/DedupeQuestions";
 import type { BookingSettingsView, MeetingsToCheck, AccountMeetingLine } from "@/lib/app/booking-view";
 
@@ -73,6 +77,8 @@ const ReportProblem = dynamic(() => import("./ds/ReportProblem").then((m) => m.R
 // The setup wizard (BP-04a/04b) and Settings -> Basics (BP-04b) show on their own pages only, so
 // they load on demand and stay out of Today's first-load bundle (UI-92, D358).
 const SetupWizard = dynamic(() => import("./setup/SetupWizard").then((m) => m.SetupWizard), { ssr: false });
+const TeamSettings = dynamic(() => import("./team/TeamSettings").then((m) => m.TeamSettings), { ssr: false });
+const ApproverStep = dynamic(() => import("./team/ApproverStep").then((m) => m.ApproverStep), { ssr: false });
 const SignInPanel = dynamic(() => import("./settings/SignInPanel").then((m) => m.SignInPanel), { ssr: false });
 const BasicsPanel = dynamic(() => import("./settings/BasicsPanel").then((m) => m.BasicsPanel), { ssr: false });
 // BP-16 booking screens load on demand (UI-92).
@@ -83,6 +89,7 @@ const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
 const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV;
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID ?? "";
+const ROLE_WORD = { owner: "Owner", admin: "Admin", member: "Member", viewer: "Viewer" } as const;
 const WORKSPACE = "Lane"; // v1: one founder/workspace (D118)
 const sleepMs = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
@@ -161,6 +168,12 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
   const [dedupeStatus, setDedupeStatus] = useState<string | null>(null);
   // Setup wizard (BP-04a) and Settings -> Your data reached from it.
   const [setup, setSetup] = useState<{ api: SetupApi; view: SetupView } | null>(null);
+  // BP-32: this browser's role and seat in a shared workspace (the Owner when working alone).
+  const [team, setTeam] = useState<{ ctx: ActionContext; membershipId: string | null; sharingReady: boolean } | null>(null);
+  const [teamWs, setTeamWs] = useState<TeamWorkspace[] | undefined>(undefined);
+  const [approverDone, setApproverDone] = useState(true);
+  const [teamSection, setTeamSection] = useState<TeamSection | null>(null);
+  const [teammates, setTeammates] = useState<Teammate[]>([]);
   const [fromSetup, setFromSetup] = useState(false);
 
   const cfgRef = useRef<E2EConfig | null>(null);
@@ -198,6 +211,10 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     let cancelled = false;
     let tickTimer: ReturnType<typeof setInterval> | null = null;
     document.body.dataset.hydrated = "true";
+    {
+      const sec = new URLSearchParams(window.location.search).get("section");
+      setTeamSection(TEAM_SECTIONS.includes(sec as TeamSection) ? (sec as TeamSection) : null);
+    }
     setFromSetup(new URLSearchParams(window.location.search).get("from") === "setup");
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
@@ -279,6 +296,29 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         const sv = await import("@/lib/app/stage-view");
         if (cfg) await setupMod.seedSetupForE2E(db, wsSetup, cfg);
         if (cfg) await sv.seedStageForE2E(db, wsSetup, cfg);
+        // BP-32: shared-workspace seat (e2e team on the fake Drive, or the Owner working alone).
+        {
+          const teamMod = await import("@/lib/shared/team");
+          const seat = cfg
+            ? await (await import("@/lib/app/team-e2e")).seedTeamForE2E(db, wsSetup, cfg)
+            : await teamMod.ownerSeatContext(db, wsSetup);
+          if (!cancelled) {
+            const roleWord = teamMod.ROLE_WORDS[seat.ctx.role];
+            setTeam({ ...seat, sharingReady: !!cfg?.team });
+            setApproverDone(await teamMod.approverChosen(db));
+            const tm = await teamMod.loadTeam(db, wsSetup, nowMs());
+            setTeammates(tm.members.filter((m) => m.status === "active" && m.role !== "viewer" && m.userId).map((m) => ({ userId: m.userId as string, label: m.label })));
+            if (cfg?.team?.workspaces && cfg.team.workspaces > 1) {
+              setTeamWs(
+                Array.from({ length: cfg.team.workspaces }, (_, i) => ({
+                  id: i === 0 ? wsSetup : `e2e-ws-${i}`,
+                  name: i === 0 ? WORKSPACE : `Client workspace ${i}`,
+                  role: i === 0 ? roleWord : "Viewer",
+                })),
+              );
+            }
+          }
+        }
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
         if (cfg?.backupVerified) {
@@ -981,7 +1021,13 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
     return (
       <main>
         <h1 className="sr-only">Setup</h1>
-        {!ready || !setup ? <StatusLine message="Loading your setup…" /> : <SetupWizard api={setup.api} initial={setup.view} />}
+        {!ready || !setup || !team ? (
+          <StatusLine message="Loading your setup…" />
+        ) : !approverDone && dbRef.current ? (
+          <ApproverStep db={dbRef.current} ctx={team.ctx} nowMs={nowMs} onDone={() => setApproverDone(true)} />
+        ) : (
+          <SetupWizard api={setup.api} initial={setup.view} />
+        )}
       </main>
     );
   }
@@ -993,8 +1039,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         role="owner"
         current="settings"
         workspace={WORKSPACE}
-        roleBadge="Owner"
+        roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
         workspaces={[WORKSPACE]}
+        teamWorkspaces={teamWs}
         onActivity={() => setShowActivity((v) => !v)}
         onSignOut={onSignOut}
       />
@@ -1005,7 +1052,20 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         </header>
       <main>
         <h1>Settings</h1>
-        {!ready ? (
+        {teamSection ? (
+          !ready || !team || !dbRef.current ? (
+            <StatusLine message="Loading your settings…" />
+          ) : (
+            <>
+              <TeamSettings db={dbRef.current} ctx={team.ctx} myMembershipId={team.membershipId} section={teamSection} nowMs={nowMs} sharingReady={team.sharingReady} />
+              <p>
+                <a href="/settings" data-contract="SETTINGS.team.back">
+                  All settings
+                </a>
+              </p>
+            </>
+          )
+        ) : !ready ? (
           <StatusLine message="Loading your settings…" />
         ) : (
           <>
@@ -1059,6 +1119,26 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
               onDecide={onDecide}
               onCheckWatcher={onCheckWatcher}
             />
+            <section aria-labelledby="team-links-h">
+              <h2 id="team-links-h">Team</h2>
+              <ul>
+                <li>
+                  <a href="/settings?section=people" data-contract="SETTINGS.team.people">People and roles</a>
+                </li>
+                <li>
+                  <a href="/settings?section=workspace" data-contract="SETTINGS.team.viewers">What Viewers see</a>
+                </li>
+                <li>
+                  <a href="/settings?section=away" data-contract="SETTINGS.team.away">Away dates</a>
+                </li>
+                <li>
+                  <a href="/settings?section=sharing" data-contract="SETTINGS.team.sharing">Your email with the team</a>
+                </li>
+                <li>
+                  <a href="/settings?section=audit" data-contract="SETTINGS.team.audit">Audit log</a>
+                </li>
+              </ul>
+            </section>
             {bookingView && dbRef.current ? (
               <BookingPanel
                 db={dbRef.current}
@@ -1093,8 +1173,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
           role="owner"
           current="accounts"
           workspace={WORKSPACE}
-          roleBadge="Owner"
+          roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
           workspaces={[WORKSPACE]}
+          teamWorkspaces={teamWs}
           onActivity={() => setShowActivity((v) => !v)}
           onSignOut={onSignOut}
         />
@@ -1111,7 +1192,14 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
                   <StatusLine message="Loading your accounts…" />
                 </>
               ) : (
-                <AccountsScreen db={dbRef.current} ws={accountsWs} zone={ZONE} nowMs={nowMs} initial={accountsInitial} />
+                <AccountsScreen
+                  db={dbRef.current}
+                  ws={accountsWs}
+                  zone={ZONE}
+                  nowMs={nowMs}
+                  initial={accountsInitial}
+                  team={team && (team.ctx.role === "owner" || team.ctx.role === "admin") ? { ctx: team.ctx, teammates } : null}
+                />
               )
             ) : (
               <>
@@ -1279,8 +1367,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         role="owner"
         current="today"
         workspace={WORKSPACE}
-        roleBadge="Owner"
+        roleBadge={team ? ROLE_WORD[team.ctx.role] : "Owner"}
         workspaces={[WORKSPACE]}
+        teamWorkspaces={teamWs}
         onActivity={() => setShowActivity((v) => !v)}
         onSignOut={onSignOut}
       />
@@ -1318,6 +1407,9 @@ export function GtmApp({ page }: { page: "home" | "data" | "settings" | "bulk" |
         </header>
         <main>
           <h1 className="sr-only">Today</h1>
+          {team?.ctx.role === "viewer" ? (
+            <p className="notice wrap">View-only: you can see each account&rsquo;s reasons, stage and outcomes. Draft and reply text stay private.</p>
+          ) : null}
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} />

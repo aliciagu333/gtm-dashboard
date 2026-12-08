@@ -31,7 +31,9 @@ export function cspDirectives(opts: CspOptions = {}): Record<string, string[]> {
     // else, and the founder's database (PGlite, a Postgres compiled to WebAssembly) cannot open
     // without it. Without it the live site loads and then never opens any data (D191). JS eval,
     // new Function and inline scripts stay blocked.
-    "script-src": ["'self'", "'wasm-unsafe-eval'", ...scriptHashes.map((h) => `'${h}'`)],
+    // Google Picker (BP-32, D652, SEC-50): the one off-site script host, used only by the sharing
+    // module to let a member open the shared workspace folder with the drive.file scope.
+    "script-src": ["'self'", "'wasm-unsafe-eval'", "https://apis.google.com", ...scriptHashes.map((h) => `'${h}'`)],
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com"],
     "img-src": ["'self'", "data:"],
@@ -40,7 +42,8 @@ export function cspDirectives(opts: CspOptions = {}): Record<string, string[]> {
     "base-uri": ["'self'"],
     "frame-ancestors": ["'none'"],
     "form-action": ["'self'"],
-    "frame-src": ["'none'"],
+    // Google Picker's dialog is a docs.google.com frame (BP-32, D652); nothing else may be framed.
+    "frame-src": ["https://docs.google.com"],
     // Workers (the service worker) only from this site. No blob: — the database runs on the page,
     // and a blob worker would run code outside script-src (D191).
     "worker-src": ["'self'"],

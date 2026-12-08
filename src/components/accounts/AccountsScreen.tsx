@@ -7,7 +7,7 @@
  * estimate. Fit is only ever "Meets N of 10" (UI-59). Tab, sort and filters live in the URL
  * (UI-55); the scroll position is kept per URL for Back.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import { readAccountList, viewAccountList, type AccountListData, type AccountRow, type SortKey } from "@/lib/accounts/list";
@@ -22,6 +22,7 @@ import { Button } from "@/components/ds/Button";
 import { NameText } from "@/components/ds/NameText";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { UndoToast } from "@/components/ds/UndoToast";
+import { OwnerPicker, type Teammate } from "@/components/team/OwnerPicker";
 
 const PAGE = 200;
 const LESSONS = "lessons";
@@ -58,11 +59,14 @@ export function AccountsScreen({
   zone,
   nowMs,
   initial,
+  team,
 }: {
   db: Db;
   ws: string;
   zone: string;
   nowMs: () => number;
+  /** BP-32: in a shared workspace, the Owner and Admins pick each account's owner (ACCT.owner). */
+  team?: { ctx: ActionContext; teammates: Teammate[] } | null;
   /** What the app read before it marked storage ready, so the first paint is the real list. */
   initial?: AccountsInitial | null;
 }) {
@@ -256,6 +260,11 @@ export function AccountsScreen({
               open={open}
               segmentEmpty={current ? current.accounts === 0 : (data?.items.length ?? 1) === 0}
               onToggle={(id) => setOpen((o) => ({ ...o, [id]: !o[id] }))}
+              renderOwner={
+                team && team.teammates.length > 1
+                  ? (r) => <OwnerPicker db={db} ctx={team.ctx} accountId={r.accountId} current={r.owner} teammates={team.teammates} onChanged={() => void loadList()} />
+                  : undefined
+              }
               onSort={onSort}
               onFilter={(next) => setUrlState(next)}
               onClear={() => setUrlState({ ...DEFAULT_LIST_STATE, tab: state.tab, sort: state.sort, dir: state.dir })}
@@ -368,6 +377,7 @@ function AccountList(p: {
   open: Record<string, boolean>;
   segmentEmpty: boolean;
   onToggle: (id: string) => void;
+  renderOwner?: (r: AccountRow) => ReactNode;
   onSort: (k: SortKey) => void;
   onFilter: (s: ListState) => void;
   onClear: () => void;
@@ -475,7 +485,15 @@ function AccountList(p: {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <AccountRowView key={r.accountId} r={r} locale={p.locale} zone={p.zone} open={!!p.open[r.accountId]} onToggle={p.onToggle} />
+              <AccountRowView
+                key={r.accountId}
+                r={r}
+                locale={p.locale}
+                zone={p.zone}
+                open={!!p.open[r.accountId]}
+                onToggle={p.onToggle}
+                owner={p.renderOwner ? p.renderOwner(r) : undefined}
+              />
             ))}
           </tbody>
         </table>
@@ -495,12 +513,14 @@ function AccountRowView({
   zone,
   open,
   onToggle,
+  owner,
 }: {
   r: AccountRow;
   locale: string;
   zone: string;
   open: boolean;
   onToggle: (id: string) => void;
+  owner?: ReactNode;
 }) {
   const whyId = `why-${r.accountId}`;
   const last = r.lastContacted ? formatShortDate(Date.parse(r.lastContacted), zone, locale) : "Never";
@@ -541,7 +561,7 @@ function AccountRowView({
       <td data-label="Signal">{r.signal ?? "None yet"}</td>
       <td data-label="Evidence">{r.strength}</td>
       <td data-label="Last contacted">{last}</td>
-      <td data-label="Owner">{r.owner}</td>
+      <td data-label="Owner">{owner ?? r.owner}</td>
       <td data-label="Stage">{r.stageTrack}</td>
     </tr>
   );

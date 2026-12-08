@@ -321,6 +321,12 @@ function e2eIgnoreEnv() {
   return { PW_TEST_IGNORE: files.join(",") };
 }
 
+/** Vitest test files left out of this run (D202, D659), for vitest.config.ts under Stryker. */
+function vitestExcludeEnv() {
+  const files = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /\.test\.m?ts$/.test(f));
+  return { VITEST_EXCLUDE: files.join(",") };
+}
+
 function playwrightListCount(browser) {
   const files = currentPrScope().e2eFiles || [];
   const r = sh("pnpm", ["exec", "playwright", "test", ...files, "--list", `--project=${browser}`, "--reporter=json"], e2eIgnoreEnv());
@@ -436,7 +442,7 @@ function mutationShard(shardArg) {
     const shardConf = shardStrykerConfig({ conf, assigned, index, mode, reportFile: path.relative(ROOT, reportPath) });
     const confPath = path.join(dir, `stryker-shard-${index}.conf.json`);
     writeFileSync(confPath, JSON.stringify(shardConf, null, 2));
-    exitCode = shLive("pnpm", ["exec", "stryker", "run", path.relative(ROOT, confPath)]).status ?? 1;
+    exitCode = shLive("pnpm", ["exec", "stryker", "run", path.relative(ROOT, confPath)], vitestExcludeEnv()).status ?? 1;
   } else {
     writeFileSync(reportPath, JSON.stringify({ files: {} }));
   }

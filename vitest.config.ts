@@ -17,6 +17,10 @@ export default defineConfig({
       "out/**",
       ".next/**",
       "tooling/rail-fixtures/**",
+      // D202/D659: tests/ci-exclusions.json entries for this run, passed by the mutation runners
+      // (Stryker reads this config, not verify's --exclude flags), so a needsProvider test never
+      // fails Stryker's dry run before its provider merges.
+      ...(process.env.VITEST_EXCLUDE ? process.env.VITEST_EXCLUDE.split(",") : []),
     ],
     // CC-26: a committed `.only` fails the run in CI.
     allowOnly: !isCI,
