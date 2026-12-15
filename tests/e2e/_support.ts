@@ -58,6 +58,11 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("requestfailed", (r) => {
     const u = r.url();
+    // D222: a lazy JS chunk whose download the test's own reload/navigation cancelled is not an
+    // app failure (Chromium ERR_ABORTED, WebKit "cancelled", Firefox NS_BINDING_ABORTED); any
+    // other failure of a localhost request still counts.
+    const cancelled = /ERR_ABORTED|cancel|NS_BINDING_ABORTED/i.test(r.failure()?.errorText ?? "");
+    if (cancelled && /\/_next\/static\/chunks\/[^/]+\.js$/.test(u)) return;
     if (u.startsWith("http://localhost")) errors.push(`requestfailed: ${u}`);
   });
   await page.addInitScript((c) => {
