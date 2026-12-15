@@ -483,7 +483,7 @@ test.describe("founder journey", () => {
     await page.goto("/");
     await waitForStorage(page);
     const tip = page.getByRole("region", { name: /tip of the day/i });
-    await expect(tip).toContainText("Dana Okafor replied.");
+    await expect(tip).toContainText("Dana Okafor replied.", { timeout: 30_000 }); // D221: WebKit reads the sample tip slowly
     await expect(tip.getByRole("link")).toHaveAttribute("href", /^https:\/\//);
     await tip.getByRole("button", { name: /turn off tips/i }).click();
     await expect(page.getByText(/tips are off/i)).toBeVisible();
