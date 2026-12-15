@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, scanAxe, type E2EConfig } from "./_support";
 
 // BP-12b tests-first (tests-ahead draft, D461): pause, resume, the mailbox pause, the pause from a
 // device without the sending lock, Undo on the send confirmation, "What sends next" and the
@@ -46,7 +45,7 @@ const auditN = async (page: Page, action: string) =>
 const pausedAt = async (page: Page) => (await dbQuery<{ p: string | null }>(page, "select paused_at as p from workspaces"))[0].p;
 
 test.describe("Pause and resume (BP-12b, F-S4-10)", () => {
-  test("@ctl:SEND.pause.workspace Pause sending shows Sending paused, blocks scheduled steps and writes an audit row", async ({ page }) => {
+  test("@ctl:SEND.pause.workspace Pause sending shows Sending paused, blocks scheduled steps and writes an audit row", async ({ page, browserName }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "SEND.pause.workspace | \"Pause sending\" | Owner | Sending active | Confirms | Blockers \"Sending paused\"; status strip shows Paused | workspaces.paused_at; scheduled steps blocked; audit row"
     const clean = await go(page, "/", base);
     await waitForStorage(page);
@@ -58,7 +57,7 @@ test.describe("Pause and resume (BP-12b, F-S4-10)", () => {
     const n = await dbQuery<{ n: number }>(page, "select count(*)::int as n from sequence_steps where status = 'scheduled'");
     expect(n[0].n).toBe(0);
     expect(await auditN(page, "send.pause")).toBe(1);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect((await scanAxe(page, browserName)).violations /* D664: Firefox scans a static copy */).toEqual([]);
     // D465: axe's own Google Fonts fetch is a connect-src CSP log, not the app's (D193/D368).
     expect(withoutAxeFontFetch(clean.errors), clean.errors.join("\n")).toEqual([]);
   });

@@ -182,7 +182,7 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
           </Button>
         </div>
       ) : null}
-      {message ? (
+      {message && message !== view.text ? (
         <p role="alert" className="wrap">
           {message}
         </p>

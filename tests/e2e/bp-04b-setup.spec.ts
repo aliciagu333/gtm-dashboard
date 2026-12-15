@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, scanAxe, type E2EConfig } from "./_support";
 
 // BP-04b tests-first (tests-ahead draft): setup step 3 "Where you are", the sales-cycle
 // question and step 5 "Time and pace". Every control test checks the screen AND the database
@@ -175,13 +174,13 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("steps 3 and 5 pass axe, work by keyboard and reflow at 320 px", async ({ page }) => {
+  test("steps 3 and 5 pass axe, work by keyboard and reflow at 320 px", async ({ page, browserName }) => {
     // @spec: prompts/BP-04b design_checks "axe shows 0 violations; keyboard path works; 320 px reflow works"
     await page.setViewportSize({ width: 320, height: 800 });
     const clean = await gotoApp(page, "/setup", atStep3 as E2EConfig);
     await waitForStorage(page);
     await expect(page.getByRole("heading", { name: /where you are/i })).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect((await scanAxe(page, browserName)).violations /* D664: Firefox scans a static copy */).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     // Keyboard only: focus the first answer, choose it, then Continue.
     await page.getByRole("radio", { name: /no customers yet/i }).focus();
@@ -195,7 +194,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.keyboard.press("Enter");
     await finishStep0(page); // D365: step 0 comes before step 5
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect((await scanAxe(page, browserName)).violations /* D664: Firefox scans a static copy */).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     const appErrors = withoutAxeFontFetch(clean.errors); // D368
     expect(appErrors, appErrors.join("\n")).toEqual([]);
