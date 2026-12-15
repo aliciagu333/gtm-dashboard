@@ -28,7 +28,7 @@ describe("12-month retention purge (F-S9-08, GC-G4, D623)", () => {
     const dealt = await seedPerson(db, { firstCollectedMs: old });
     await seedOpenDeal(db, dealt);
     const recent = await seedPerson(db, { firstCollectedMs: T0 - 11 * MONTH });
-    await db.query("insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values ('h-gone', null, 'unsubscribe_link', to_timestamp($1 / 1000.0))", [old]);
+    await db.query("insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'unsubscribe_link', to_timestamp($1 / 1000.0))", [old]);
     const audits = await count(db, "select * from audit_log");
 
     const r = await runRetentionPurge(db, { ws, nowMs: T0 });

@@ -298,6 +298,17 @@ async function rawSendGate(db: Db, sendId: string, deps: GateDeps): Promise<Gate
   ) as GateChecks;
   const g = await runGate(checks);
   if (!g.ok) {
+    // After a restore the device check also refuses (no session or verified backup yet); the
+    // drills ask whether the restore hold itself refuses, so it is read on its own as well (D213).
+    if (g.check !== "restore_hold") {
+      let hold: { pass?: unknown } | undefined;
+      try {
+        hold = await all.restore_hold();
+      } catch {
+        hold = { pass: undefined };
+      }
+      if (hold?.pass !== true) return { ok: false, code: `restore_hold+${g.check}`, message: g.reason };
+    }
     const block = g.check === "sending_device" ? backupSendBlocked(deps.backup, deps.nowMs) : { blocked: false };
     const coded = withCode(g);
     const code = block.blocked && block.reason ? `${g.check}:${block.reason}` : coded.ok ? g.check : coded.code;

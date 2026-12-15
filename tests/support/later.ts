@@ -64,7 +64,7 @@ export async function seedScheduledStep(db: Db, p: { ws: string; accountId: stri
 }
 
 export async function seedHumanReply(db: Db, p: { ws: string; personId: string }, atMs: number) {
-  await db.query("insert into replies (workspace_id, person_id, intent, intent_by, status, received_at) values ($1, $2, 'interested', 'agent', 'needs_owner', to_timestamp($3 / 1000.0))", [p.ws, p.personId, atMs]);
+  await db.query("insert into replies (workspace_id, person_id, provider_message_id, thread_id, from_address, intent, intent_by, status, received_at) values ($1, $2, gen_random_uuid()::text, gen_random_uuid()::text, 'prospect@example.com', 'interested', 'model', 'needs_owner', to_timestamp($3 / 1000.0))", [p.ws, p.personId, atMs]);
 }
 
 export async function seedMeeting(db: Db, p: { ws: string; accountId: string }, startsAtMs: number, status = "booked") {

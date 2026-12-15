@@ -35,6 +35,27 @@ interface CanSendMod {
 /** The send gate for an approved reply: { ok } or { ok: false, reason } in plain words. */
 export async function canSend(db: Db, item: { kind: "reply"; replyId: string }, opts: { nowMs: number }): Promise<{ ok: true } | { ok: false; reason: string }> {
   const m = await later<CanSendMod>("send/can-send.ts");
+  // D213: a reply is not a sequence step, so BP-12a's step gate cannot load it. The outbox holds a
+  // reply (as every send) on the mailbox's reply-capture health (BP-03e/BP-15 replyGate); the seam
+  // asks that same check first for the reply's mailbox, then the step gate as before.
+  // The reply's mailbox, else the mailbox of the send in its thread, else the workspace's first mailbox.
+  const mb = (
+    await db.query<{ mailbox_id: string | null }>(
+      `select coalesce(r.mailbox_id,
+                (select s.mailbox_id from sends s where s.workspace_id = r.workspace_id and s.provider_thread_id = r.thread_id order by s.created_at desc limit 1),
+                (select m.id from mailboxes m where m.workspace_id = r.workspace_id order by m.created_at limit 1)) as mailbox_id
+         from replies r where r.id = $1`,
+      [item.replyId],
+    )
+  ).rows[0]?.mailbox_id;
+  if (mb) {
+    const cap = await later<{
+      getCaptureView(db: Db, id: string, o: { nowMs: number }): Promise<unknown>;
+      replyGate(v: unknown): { ok: true } | { ok: false; message: string };
+    }>("mail/capture.ts");
+    const rg = cap.replyGate(await cap.getCaptureView(db, mb, { nowMs: opts.nowMs }));
+    if (!rg.ok) return { ok: false, reason: rg.message };
+  }
   let d: GateLike;
   if (m.createSendGate) {
     const ws = (await db.query<{ workspace_id: string }>("select workspace_id from replies where id = $1", [item.replyId])).rows[0]?.workspace_id ?? "";
