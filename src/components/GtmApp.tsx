@@ -143,6 +143,8 @@ const ZONE = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions
 const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
+/** BP-13b (D218): time between post-restore re-checks (one Gmail search each) while sending is held. */
+const HOLD_RETRY_MS = 5_000;
 
 
 /**
@@ -393,6 +395,10 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
   useEffect(() => {
     let cancelled = false;
     let tickTimer: ReturnType<typeof setInterval> | null = null;
+    // BP-13b (D218): the post-restore re-check starts once the page is ready, so the founder always
+    // sees the hold line while it is on; one try per round, spaced out, never two at once.
+    let holdTimer: ReturnType<typeof setTimeout> | null = null;
+    let startHoldRetry: (() => void) | null = null;
     document.body.dataset.hydrated = "true";
     {
       const sec = new URLSearchParams(window.location.search).get("section");
@@ -576,12 +582,16 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
           setLaunchNotes(out.notes);
           if (out.result.recovery === "pending") {
             // Keep trying the post-restore check; the hold line goes when it finishes.
-            const timer = setInterval(async () => {
-              const r = await lv.resumeInBrowser({ ...launchDeps, db: dbRef.current! }).catch(() => null);
-              if (!r || r.result.recovery === "pending") return;
-              clearInterval(timer);
-              setLaunchNotes((prev) => (prev ? { ...prev, hold: null } : prev));
-            }, 3000);
+            const retry = () => {
+              holdTimer = setTimeout(async () => {
+                if (cancelled) return;
+                const r = await lv.resumeInBrowser({ ...launchDeps, db: dbRef.current! }, 1).catch(() => null);
+                if (cancelled) return;
+                if (!r || r.result.recovery === "pending") return retry();
+                setLaunchNotes((prev) => (prev ? { ...prev, hold: null } : prev));
+              }, HOLD_RETRY_MS);
+            };
+            startHoldRetry = retry;
           }
         }
         // BP-23 runs after any restore above, so a restored database replays erasures too.
@@ -614,6 +624,7 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
               const h = await headerStatus(db0, { nowMs: nowMs() });
               setLaunchNotes((prev) => ({ restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem }));
             },
+            operator: async () => (sendingRef.current ? (await sendingRef.current.gateDeps()).operator : null),
             renewTokens: () => {
               if (tokenRef.current) tokenRef.current = { ...tokenRef.current, expiresAtMs: nowMs() + 3_600_000 };
               if (gmailTokenRef.current) gmailTokenRef.current = { ...gmailTokenRef.current, expiresAtMs: nowMs() + 3_600_000 };
@@ -1073,6 +1084,7 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
         if (!cancelled) {
           setStorageReady(true);
           document.body.dataset.storage = "ready";
+          startHoldRetry?.();
         }
         // BP-19: the security alerts hook and the weekly learning job (idempotent by week, D542),
         // after the page is ready so they never slow opening (UI-92). Its code is already loaded,
@@ -1087,6 +1099,7 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
     return () => {
       cancelled = true;
       if (tickTimer) clearInterval(tickTimer);
+      if (holdTimer) clearTimeout(holdTimer);
       delete document.body.dataset.storage;
     };
   }, [refreshChip]);

@@ -25,6 +25,11 @@ import { startSendSession, type SendSession } from "@/lib/send/session";
 import { GMAIL_SCOPES, SIGNIN_SCOPES } from "@/lib/auth/scopes";
 import type { GoogleToken } from "@/lib/auth/token";
 import { readBackupMeta, backupMeta } from "@/lib/backup/manager";
+import { GATE_ORDER, GATE_REASONS, gateChecks, runGate, type GateChecks, type GateDeps } from "@/lib/send/gate";
+import { withCode } from "@/lib/send/can-send";
+import { backupSendBlocked, readSendReadiness } from "@/lib/backup/send-readiness";
+import { createSuppressionChecker } from "@/lib/suppression/check";
+import type { OperatorCheck } from "@/lib/ops/operator-status";
 
 const KEY = {
   clock: "gtm-drill:clock",
@@ -186,6 +191,42 @@ export interface BridgeDeps {
   refresh: () => Promise<void>;
   /** Tokens are renewed after the clock moves (sign-in is not what the drills test). */
   renewTokens: () => void;
+  /** The app's latest operator status check (what the real send gate reads), or null before it has one. */
+  operator: () => Promise<OperatorCheck | null>;
+}
+
+/**
+ * Raw-send gate (D213, D218), the browser twin of tests/support/drills.ts rawSendGate. The drills
+ * queue a send with no sequence step (queueSend), and BP-12a's gate loads the step in most checks,
+ * so a raw send runs, in GATE_ORDER and through BP-12a's own gateChecks and runGate, the checks that
+ * do not read a step: operator, sending device (this bridge's lease and session, a verified backup
+ * within 24 h, DB-112/113) and BP-13's restore hold (DB-101); then BP-13's suppression checker on the
+ * recipient, as the gate's suppression check does for a step. After a restore the device check also
+ * refuses, so the hold is read on its own as well. A backup refusal names its reason in the code.
+ */
+const RAW_SEND_CHECKS: readonly string[] = ["operator", "sending_device", "restore_hold"];
+async function rawSendGate(db: Db, sendId: string, deps: GateDeps): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
+  const all = gateChecks(db, `raw-send:${sendId}`, deps);
+  const checks = Object.fromEntries(GATE_ORDER.map((c) => [c, RAW_SEND_CHECKS.includes(c) ? all[c] : () => ({ pass: true as const })])) as GateChecks;
+  const g = await runGate(checks);
+  if (!g.ok) {
+    if (g.check !== "restore_hold") {
+      const hold = await Promise.resolve()
+        .then(() => all.restore_hold())
+        .catch(() => ({ pass: undefined }));
+      if (hold.pass !== true) return { ok: false, code: `restore_hold+${g.check}`, message: g.reason };
+    }
+    const block = g.check === "sending_device" ? backupSendBlocked(deps.backup, deps.nowMs) : { blocked: false as const };
+    const coded = withCode(g);
+    const code = block.blocked && block.reason ? `${g.check}:${block.reason}` : coded.ok ? g.check : coded.code;
+    return { ok: false, code, message: g.reason };
+  }
+  const send = (await db.query<{ ws: string; to: string }>("select workspace_id as ws, recipient as to from sends where id = $1", [sendId])).rows[0];
+  if (!send) return { ok: false, code: "unknown_send", message: "This email is not in the outbox." };
+  if (await createSuppressionChecker(db).isSuppressed(send.ws, { email: send.to })) {
+    return { ok: false, code: "suppressed", message: GATE_REASONS.suppression };
+  }
+  return { ok: true };
 }
 
 const ctxOf = (ws: string) => ({ role: "owner" as const, ws, actorId: null });
@@ -239,7 +280,8 @@ export async function installDrillBridge(d: BridgeDeps): Promise<void> {
       gmail: gmail(),
       mailboxId,
     });
-    sessions.set(deviceId, s.ok ? s.session : null);
+    // A session that could not start (e.g. no verified backup yet) is tried again next time.
+    if (s.ok) sessions.set(deviceId, s.session);
     return s.ok ? s.session : null;
   }
 
@@ -289,9 +331,23 @@ export async function installDrillBridge(d: BridgeDeps): Promise<void> {
       return { sendId: q.sendId, messageId: q.messageId };
     },
     async trySend(sendId: string) {
-      const g = await provider("send-gate").canSend(d.ws, { stepId: sendId });
-      if (!g.ok) return { result: "gate_refused", code: `${g.check}: ${g.reason}` };
-      return { result: (await process(d.getDb(), sendId, "this-device")).result };
+      const db = d.getDb();
+      const deviceId = "this-device";
+      const mailboxId = (await getActiveMailbox(db))?.id ?? "";
+      const token = d.fakes.googleDisabled() ? null : d.fakes.gmailToken();
+      const g = await rawSendGate(db, sendId, {
+        operator: await d.operator(),
+        deviceId,
+        lease: readJson(KEY.lease, null),
+        session: await session(db, deviceId, mailboxId),
+        token,
+        backup: await readSendReadiness(db),
+        zone: ZONE,
+        signedInEmail: token?.email ?? "",
+        nowMs: nowMs(),
+      });
+      if (!g.ok) return { result: "gate_refused", code: g.code };
+      return { result: (await process(db, sendId, deviceId)).result };
     },
     async processSend(sendId: string) {
       return { result: (await process(d.getDb(), sendId, "this-device")).result };

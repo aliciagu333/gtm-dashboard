@@ -19,6 +19,11 @@ const HOLD_TEXT = "Checking for replies since your backup — sending resumes wh
 const COUNTED = ["sends", "settings_local", "audit_log"];
 
 test.describe("BP-13b data-safety drills", () => {
+  // D218: each drill opens the database from empty two or three times (new context, purge,
+  // restore) and some wait for the post-restore re-check; 30 s is the budget for one open.
+  // Same precedent as D358/D387; no step or assertion changed.
+  test.beforeEach(() => test.slow());
+
   test("@drill:1 Safari purge after 7 days restores from Drive, counts match, sending held until verified", async ({ page }) => {
     await openDrill(page);
     const q = await drill<{ sendId: string }>(page, "queue", DANA, "bdrill1");
