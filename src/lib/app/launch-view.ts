@@ -84,7 +84,7 @@ export async function launchInBrowser(d: BrowserLaunchDeps): Promise<{ db: Db; r
 }
 
 /** Retry the post-restore catch-up; LaunchNotes drops the hold line when it finishes. */
-export async function resumeInBrowser(d: BrowserLaunchDeps): Promise<{ result: LaunchResult; notes: LaunchNotesView }> {
-  const result = await resumeRecovery(launchDeps(d, { db: d.db }));
+export async function resumeInBrowser(d: BrowserLaunchDeps, attempts?: number): Promise<{ result: LaunchResult; notes: LaunchNotesView }> {
+  const result = await resumeRecovery(launchDeps(d, { db: d.db }), attempts);
   return { result, notes: notesFrom(result, isProvided("restore-hold")) };
 }

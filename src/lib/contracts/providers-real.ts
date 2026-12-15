@@ -113,11 +113,13 @@ export function registerRealProviders(): void {
     missing: async (ws) => (appDb ? (await legal()).createLegalIdentityReader(appDb).missing(ws) : NOT_BUILT["legal-identity-read"].missing(ws)),
   });
   // BP-11 (GC-D6, GC-D1): the real suppress(); no writable database yet = refused loudly, never dropped.
+  // BP-13/BP-23 (DB-101, D218): every suppression is also added to the add-only Drive keep file, so
+  // one made after the newest backup is merged back by the post-restore catch-up.
   provide("suppression-write", {
     suppress: async (ws, target, reason) => {
       const db = writableDb();
       if (!db) throw new NotBuiltError("suppression-write");
-      await (await suppressorMod()).createSuppressor(db).suppress(ws, target, reason);
+      await (await suppressorMod()).createSuppressor(db, { drive: appDrive() }).suppress(ws, target, reason);
     },
   });
   // BP-13 (DB-101): the post-restore hold; loaded on first use (UI-92). A catch-up without Drive

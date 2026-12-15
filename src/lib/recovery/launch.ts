@@ -349,11 +349,11 @@ export async function openApp(deps: LaunchDeps): Promise<LaunchResult> {
   };
 }
 
-/** Retry the post-restore catch-up (a few quick tries); the hold clears only when it finishes. */
-export async function resumeRecovery(deps: LaunchDeps): Promise<LaunchResult> {
+/** Retry the post-restore catch-up (a few quick tries, or `attempts`); the hold clears only when it finishes. */
+export async function resumeRecovery(deps: LaunchDeps, attempts = RESUME_ATTEMPTS): Promise<LaunchResult> {
   const db = deps.db;
   let state: "none" | "pending" | "done" = await recoveryState(deps, db);
-  for (let i = 0; state === "pending" && i < RESUME_ATTEMPTS; i++) {
+  for (let i = 0; state === "pending" && i < attempts; i++) {
     if (await catchUpOnce(deps, db)) state = "done";
   }
   return {
