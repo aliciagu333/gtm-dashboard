@@ -691,6 +691,11 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
         if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
         // BP-28: proposals, an applied change and variant counts (e2e only).
         if (cfg?.seedBp28) await (await import("@/lib/app/learning-extras")).seedLearningExtrasForE2E(db, wsSetup, cfg.seedBp28);
+        // BP-28: Today's drafts under config versions 1 and 2, for the "What changed" badge. Today
+        // only, so the Accounts fixtures (which seed only into an empty account list) are untouched.
+        if (cfg?.seedBp28?.applied && page === "home") {
+          await (await import("@/lib/app/deck-e2e")).seedDeckForE2E(db, wsSetup, { drafts: 2 }, { key: "learn", configVersions: [1, 2] });
+        }
         if (cfg?.rights === "seeded") await (await import("@/lib/app/rights-e2e")).seedRightsForE2E(db, wsSetup, transport);
         // BP-06: the account page seed (e2e only; real actions for the account and its people).
         if (cfg?.account) await (await import("@/lib/app/account-e2e")).seedAccountForE2E(db, wsSetup, cfg);

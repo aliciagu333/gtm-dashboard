@@ -167,11 +167,12 @@ interface BodyRow {
   claim_ids: string[];
   unverified_ack_by: string | null;
   agent_run_id: string | null;
+  config_version: number | null;
 }
 
 async function newestBody(q: Db | PgClient, stepId: string): Promise<BodyRow | null> {
   const r = await q.query<BodyRow>(
-    `select id, version, subject, body, author, claim_ids, unverified_ack_by, agent_run_id::text as agent_run_id
+    `select id, version, subject, body, author, claim_ids, unverified_ack_by, agent_run_id::text as agent_run_id, config_version
        from message_bodies where step_id = $1 order by version desc, created_at desc, id desc limit 1`,
     [stepId],
   );
@@ -370,9 +371,9 @@ export async function saveDraftEdit(db: Db, ctx: ActionContext, input: { stepId:
       const claims = encodeClaims(after.sentences.map((s) => byText.get(s) ?? []));
       const version = Number(prev.version) + 1;
       await tx.query(
-        `insert into message_bodies (workspace_id, step_id, version, subject, body, author, claim_ids, agent_run_id)
-         values ($1, $2, $3, $4, $5, 'owner', $6, $7)`,
-        [ctx.ws, stepId, version, prev.subject, text, claims, prev.agent_run_id],
+        `insert into message_bodies (workspace_id, step_id, version, subject, body, author, claim_ids, agent_run_id, config_version)
+         values ($1, $2, $3, $4, $5, 'owner', $6, $7, $8)`,
+        [ctx.ws, stepId, version, prev.subject, text, claims, prev.agent_run_id, prev.config_version],
       );
       // An edit sends the step back for checks (it can't stay ready or approved unseen).
       await tx.query("update sequence_steps set status = 'draft' where id = $1 and status in ('ready','approved')", [stepId]);
@@ -601,9 +602,9 @@ async function draftFor(db: Db, ctx: ActionContext, raw: unknown, mode: "regener
             const stepId = existing.rows[i].id;
             const v = await tx.query<{ v: number }>("select coalesce(max(version), 0)::int as v from message_bodies where step_id = $1", [stepId]);
             await tx.query(
-              `insert into message_bodies (workspace_id, step_id, version, subject, body, author, claim_ids, agent_run_id)
-               values ($1, $2, $3, $4, $5, 'agent', $6, $7)`,
-              [ctx.ws, stepId, Number(v.rows[0].v) + 1, p.subject, p.body, p.claims, runId],
+              `insert into message_bodies (workspace_id, step_id, version, subject, body, author, claim_ids, agent_run_id, config_version)
+               values ($1, $2, $3, $4, $5, 'agent', $6, $7, $8)`,
+              [ctx.ws, stepId, Number(v.rows[0].v) + 1, p.subject, p.body, p.claims, runId, wi.stageVersion > 0 ? wi.stageVersion : null],
             );
             // Regenerate voids any approval: every step goes back to draft for review.
             await tx.query("update sequence_steps set status = 'draft', chosen_option = null, day_offset = $2 where id = $1", [stepId, p.dayOffset]);
@@ -632,6 +633,7 @@ async function draftFor(db: Db, ctx: ActionContext, raw: unknown, mode: "regener
     evidenceLevel: wi.evidence ?? null,
     skeletonId: seq.steps[0]?.skeletonId ?? null,
     agentRunId: runId,
+    configVersion: wi.stageVersion > 0 ? wi.stageVersion : null,
     idempotencyId: `sequence.save:${runId}`,
   });
   if (!saved.ok) return saved;

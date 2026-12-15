@@ -36,6 +36,8 @@ export interface DeckCardView {
   statusWords: string;
   stepIds: string[];
   later: boolean;
+  /** The stage config version the drafts were written under (BP-28's "What changed" badge); null if unknown. */
+  configVersion: number | null;
 }
 
 export interface DeckView {
@@ -60,13 +62,15 @@ interface Row {
   verdict: string | null;
   step_ids: string[] | null;
   later_at: string | Date | null;
+  config_version: number | null;
 }
 
 export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs: number; keepReviewed?: string[] }): Promise<DeckView> {
   const r = await db.query<Row>(
     `select s.id, s.version, a.id as account_id, a.name, a.domain_norm, a.tier, a.trigger_at,
             ra.verdict, ra.created_at as later_at,
-            (select array_agg(st.id order by st.step_no) from sequence_steps st where st.sequence_id = s.id) as step_ids
+            (select array_agg(st.id order by st.step_no) from sequence_steps st where st.sequence_id = s.id) as step_ids,
+            (select max(mb.config_version)::int from message_bodies mb join sequence_steps st on st.id = mb.step_id where st.sequence_id = s.id) as config_version
        from sequences s
        join accounts a on a.id = s.account_id
        left join review_actions ra on ra.subject_id = s.id and ra.subject_version = s.version
@@ -88,6 +92,7 @@ export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs:
       statusWords: NEEDS_REVIEW,
       stepIds: x.step_ids ?? [],
       later: x.verdict === "later",
+      configVersion: x.config_version == null ? null : Number(x.config_version),
     };
   });
   const laterAt = new Map(r.rows.filter((x) => x.verdict === "later").map((x) => [x.id, toMs(x.later_at as string)]));

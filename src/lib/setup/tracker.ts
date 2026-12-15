@@ -89,7 +89,7 @@ export async function readSetupTracker(db: Reader, a: { ws: string; nowMs: numbe
   const item = (key: TrackerKey, label: string, done: boolean, blocking = true): TrackerItem => ({ key, label, done, blocking, fixHref: TRACKER_HREF[key] });
   return [
     item("domain", "Your sending domain is checked", domain),
-    item("authentication", "Your email passes SPF, DKIM and DMARC", auth),
+    item("authentication", "SPF, DKIM and DMARC are set up for your domain", auth),
     item("reply_capture", "Replies are caught", replyCapture),
     item("voice", "Your writing voice is set", voice),
     item("icp", "Your ideal customer is described", icp),

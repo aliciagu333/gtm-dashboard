@@ -22,6 +22,8 @@ import { createApproveCard, type ApproveOutcome } from "@/lib/approval/card-stat
 import { deckCounter, approvalMessage } from "@/lib/approval/feedback";
 import { DeckSequence } from "./DeckSequence";
 import { Button } from "@/components/ds/Button";
+import { WhatChangedBadge } from "@/components/learning/LearningExtras";
+import type { WhatChangedBadge as Badge } from "@/lib/proposals/changelog";
 
 export interface ReviewDeckProps {
   db: Db;
@@ -101,6 +103,31 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   }, [db, ws, nowMs, seen]);
 
   const cards: DeckCardView[] = useMemo(() => view?.cards ?? [], [view]);
+  // BP-28 (F-S7-07): a draft written under an applied config version shows "What changed".
+  const [badges, setBadges] = useState<Record<number, Badge | null>>({});
+  const versionsKey = useMemo(
+    () => [...new Set(cards.map((c) => c.configVersion).filter((v): v is number => v != null))].sort((a, b) => a - b).join(","),
+    [cards],
+  );
+  useEffect(() => {
+    if (!versionsKey) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { whatChangedBadge } = await import("@/lib/proposals/changelog");
+        const st = await db.query<{ stage: string | null }>("select current_stage as stage from workspaces where id = $1", [ws]);
+        const stage = st.rows[0]?.stage ?? "";
+        const out: Record<number, Badge | null> = {};
+        for (const v of versionsKey.split(",").map(Number)) out[v] = await whatChangedBadge(db, ws, { stage, configVersion: v });
+        if (!cancelled) setBadges(out);
+      } catch {
+        // No badge is shown when the changelog can't be read; the draft itself is unaffected.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [db, ws, versionsKey]);
   // Edit-rate nudge (F-S3-13a): re-checked whenever the deck view changes.
   const [nudge, setNudge] = useState(false);
   useEffect(() => {
@@ -133,7 +160,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   const shown: DeckCardView[] = useMemo(() => {
     const ghosts = seen
       .filter((id) => reviewed.has(id) && !cards.some((c) => c.id === id) && id === focusId)
-      .map((id) => ({ id, version: 0, kind: "draft" as const, accountId: "", title: "", domain: "", tier: null, recommendation: 0, statusWords: "", stepIds: [], later: false }));
+      .map((id) => ({ id, version: 0, kind: "draft" as const, accountId: "", title: "", domain: "", tier: null, recommendation: 0, statusWords: "", stepIds: [], later: false, configVersion: null }));
     return [...ghosts, ...cards];
   }, [cards, seen, reviewed, focusId]);
 
@@ -386,6 +413,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
             onApprove={() => void approve(c, "click")}
             onOpenEvidence={() => void openEvidence(c)}
           >
+            {c.configVersion != null ? <WhatChangedBadge badge={badges[c.configVersion] ?? null} /> : null}
             {opened === c.id && c.accountId ? <DeckSequence db={db} ctx={ctx} accountId={c.accountId} editing={editing === c.id} /> : null}
           </DeckCard>
         ))}

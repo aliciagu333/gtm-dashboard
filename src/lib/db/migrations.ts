@@ -3129,6 +3129,13 @@ create trigger config_changelog_append_only before update or delete on config_ch
   for each row execute function _config_changelog_append_only();
 `;
 
+// BP-28 follow-up (D217): DATA_MODEL §3e says message_bodies carry config_version, but BP-07 did
+// not add it. A body records the stage config version it was drafted under, so Today's draft card
+// can show BP-28's "What changed" badge (F-S7-07). Null for bodies written before this column.
+const BODY_CONFIG_VERSION_V83 = `
+alter table message_bodies add column config_version integer check (config_version is null or config_version >= 1);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -3156,6 +3163,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 61, name: "0061_learning", sql: LEARNING_V61 },
   { version: 62, name: "0062_sequence_arms", sql: SEQUENCE_ARMS_V62 },
   { version: 82, name: "0082_proposals", sql: PROPOSALS_V82 },
+  { version: 83, name: "0083_body_config_version", sql: BODY_CONFIG_VERSION_V83 },
   { version: 58, name: "0058_pipeline", sql: PIPELINE_V58 },
   { version: 64, name: "0064_judge_reports", sql: JUDGE_REPORTS_V64 },
   { version: 34, name: "0034_send_gate", sql: SEND_GATE_V34 },

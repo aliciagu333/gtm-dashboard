@@ -15,13 +15,18 @@ export interface DeckSeed {
   drafts?: number;
 }
 
-export async function seedDeckForE2E(db: Db, ws: string, seed: DeckSeed): Promise<void> {
+/**
+ * `opts` (BP-28's seed): a separate set of deck accounts (`key` names them and their idempotency
+ * id) whose draft i was written under `configVersions[i]` (message_bodies.config_version).
+ */
+export async function seedDeckForE2E(db: Db, ws: string, seed: DeckSeed, opts: { key?: string; configVersions?: Array<number | null> } = {}): Promise<void> {
   const n = Math.max(0, Math.min(40, seed.drafts ?? 0));
   if (n === 0) return;
+  const key = opts.key ?? "deck";
   const footer = renderFooter(E2E_LEGAL, { name: "Lane Founder", company: E2E_LEGAL.legal_entity, unsubscribeUrl: UNSUBSCRIBE_TEMPLATE });
   await runAction(db, { role: "owner", ws, actorId: null }, {
     name: "e2e.seed.deck",
-    idempotencyId: `e2e-deck:${ws}:${n}`,
+    idempotencyId: `e2e-${key}:${ws}:${n}`,
     run: async (tx) => {
       await tx.query(
         `insert into legal_identity (workspace_id, legal_entity, postal_address, privacy_url, sender_name, retention_months)
@@ -29,8 +34,8 @@ export async function seedDeckForE2E(db: Db, ws: string, seed: DeckSeed): Promis
         [ws, E2E_LEGAL.legal_entity, E2E_LEGAL.postal_address, E2E_LEGAL.privacy_url, E2E_LEGAL.retention_months],
       );
       for (let i = 0; i < n; i++) {
-        const domain = `deck${i + 1}.example`;
-        const name = `Deck Co ${i + 1}`;
+        const domain = `${key}${i + 1}.example`;
+        const name = key === "deck" ? `Deck Co ${i + 1}` : `${key[0].toUpperCase()}${key.slice(1)} Co ${i + 1}`;
         const acc = (
           await tx.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name, tier) values ($1, $2, $3, $4) returning id", [
             ws,
@@ -56,7 +61,10 @@ export async function seedDeckForE2E(db: Db, ws: string, seed: DeckSeed): Promis
           )
         ).rows[0].id;
         const body = ["Hi Dana,", `I saw ${name} is growing its support team. Worth 15 minutes next week?`, "Best,\nLane", footer].join("\n\n");
-        await tx.query("insert into message_bodies (workspace_id, step_id, subject, body, author, claim_ids) values ($1, $2, 'support onboarding', $3, 'agent', '{}')", [ws, step, body]);
+        await tx.query(
+          "insert into message_bodies (workspace_id, step_id, subject, body, author, claim_ids, config_version) values ($1, $2, 'support onboarding', $3, 'agent', '{}', $4)",
+          [ws, step, body, opts.configVersions?.[i] ?? null],
+        );
         await tx.query("update sequence_steps set status = 'ready' where id = $1", [step]);
         await tx.query("update sequences set status = 'ready' where id = $1", [seq]);
       }

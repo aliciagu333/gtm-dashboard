@@ -18,6 +18,8 @@ export interface DeckCardData {
   statusWords: string;
   domain?: string;
   tier?: string | null;
+  /** BP-28: the config version the drafts were written under (data-config-version). */
+  configVersion?: number | null;
 }
 
 export interface DeckApproval {
@@ -68,7 +70,9 @@ export function DeckCard({
   const off = busy || reviewed;
   const reasonId = `approve-why-${card.id}`;
   return (
-    <article className={focused ? "deck-card deck-card-focused" : "deck-card"} data-item-id={card.id} data-version={card.version} aria-current={focused ? "true" : undefined}>
+    <article className={focused ? "deck-card deck-card-focused" : "deck-card"} data-item-id={card.id} data-version={card.version}
+      data-config-version={card.configVersion ?? undefined}
+      aria-current={focused ? "true" : undefined}>
       <h3 className="deck-card-title">{card.title}</h3>
       <p className="deck-card-meta">
         {card.domain ? <span>{card.domain}</span> : null}

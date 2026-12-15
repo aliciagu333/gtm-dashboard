@@ -27,6 +27,8 @@ export interface SaveSequenceInput {
   evidenceLevel?: "strong" | "some" | "none" | null;
   skeletonId?: string | null;
   agentRunId?: string | null;
+  /** The stage config version the drafts were written under (message_bodies.config_version, D217). */
+  configVersion?: number | null;
   idempotencyId?: string;
 }
 
@@ -85,9 +87,9 @@ export async function saveSequence(db: Db, ctx: ActionContext, input: SaveSequen
         const stepId = step.rows[0].id;
         stepIds.push(stepId);
         await tx.query(
-          `insert into message_bodies (workspace_id, step_id, version, subject, body, author, claim_ids, agent_run_id)
-           values ($1, $2, 1, $3, $4, 'agent', $5, $6)`,
-          [ctx.ws, stepId, s.subject, s.body, s.claimIds, input.agentRunId ?? null],
+          `insert into message_bodies (workspace_id, step_id, version, subject, body, author, claim_ids, agent_run_id, config_version)
+           values ($1, $2, 1, $3, $4, 'agent', $5, $6, $7)`,
+          [ctx.ws, stepId, s.subject, s.body, s.claimIds, input.agentRunId ?? null, input.configVersion ?? null],
         );
       }
       return { sequenceId, version, stepIds };
