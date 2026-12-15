@@ -118,78 +118,87 @@ export function CommandMenu({
         Search <span className="muted">{platform === "mac" ? "⌘K" : "Ctrl+K"}</span>
       </button>
       )}
+      {/* A closed dialog keeps no contents in the page (D219): its labels are not page text until it opens. */}
       <dialog ref={menuRef} className="card report-dialog" aria-labelledby="cmdk-title">
-        <h2 id="cmdk-title">Find an action</h2>
-        <label className="field" htmlFor="cmdk-input">
-          Type what you want to do
-          <input
-            id="cmdk-input"
-            className="report-text"
-            value={query}
-            autoComplete="off"
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && shown[0]) {
-                e.preventDefault();
-                run(shown[0]);
-              }
-            }}
-          />
-        </label>
-        {shown.length === 0 ? (
-          <p className="muted">Nothing matches. Try another word.</p>
-        ) : (
-          <ul className="plain-list cmdk-list" aria-label="Actions">
-            {shown.map((c) => (
-              <li key={c.id}>
-                <button type="button" className="btn cmdk-item" data-contract="CMDK.run" data-command={c.id} onClick={() => run(c)}>
-                  {c.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="action-row">
-          <button type="button" className="btn" onClick={() => setMenu(false)}>
-            Close
-          </button>
-        </div>
+        {menu ? (
+          <>
+            <h2 id="cmdk-title">Find an action</h2>
+            <label className="field" htmlFor="cmdk-input">
+              Type what you want to do
+              <input
+                id="cmdk-input"
+                className="report-text"
+                value={query}
+                autoComplete="off"
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && shown[0]) {
+                    e.preventDefault();
+                    run(shown[0]);
+                  }
+                }}
+              />
+            </label>
+            {shown.length === 0 ? (
+              <p className="muted">Nothing matches. Try another word.</p>
+            ) : (
+              <ul className="plain-list cmdk-list" aria-label="Actions">
+                {shown.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" className="btn cmdk-item" data-contract="CMDK.run" data-command={c.id} onClick={() => run(c)}>
+                      {c.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="action-row">
+              <button type="button" className="btn" onClick={() => setMenu(false)}>
+                Close
+              </button>
+            </div>
+          </>
+        ) : null}
       </dialog>
       <dialog ref={sheetRef} className="card report-dialog" aria-labelledby="sheet-title" data-contract="HELP.sheet">
-        <h2 id="sheet-title">Keyboard shortcuts</h2>
-        <table className="stack-table">
-          <thead>
-            <tr>
-              <th scope="col">Action</th>
-              <th scope="col">Key</th>
-            </tr>
-          </thead>
-          <tbody>
-            {globalShortcuts(platform).map((r) => (
-              <tr key={r.label}>
-                <td>{r.label}</td>
-                <td>
-                  <kbd>{r.key}</kbd>
-                </td>
-              </tr>
-            ))}
-            {deckRows.map((r) => (
-              <tr key={r.action}>
-                <td>{deckKeys?.labels[r.action] ?? r.action}</td>
-                <td>
-                  {r.key === null ? "Off" : <kbd>{r.key.toUpperCase()}</kbd>}
-                  {r.remapped ? <span className="muted"> (changed by you)</span> : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="note wrap">Keys never act while you are typing in a field.</p>
-        <div className="action-row">
-          <button type="button" className="btn" onClick={() => setSheet(false)}>
-            Close
-          </button>
-        </div>
+        {sheet ? (
+          <>
+            <h2 id="sheet-title">Keyboard shortcuts</h2>
+            <table className="stack-table">
+              <thead>
+                <tr>
+                  <th scope="col">Action</th>
+                  <th scope="col">Key</th>
+                </tr>
+              </thead>
+              <tbody>
+                {globalShortcuts(platform).map((r) => (
+                  <tr key={r.label}>
+                    <td>{r.label}</td>
+                    <td>
+                      <kbd>{r.key}</kbd>
+                    </td>
+                  </tr>
+                ))}
+                {deckRows.map((r) => (
+                  <tr key={r.action}>
+                    <td>{deckKeys?.labels[r.action] ?? r.action}</td>
+                    <td>
+                      {r.key === null ? "Off" : <kbd>{r.key.toUpperCase()}</kbd>}
+                      {r.remapped ? <span className="muted"> (changed by you)</span> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="note wrap">Keys never act while you are typing in a field.</p>
+            <div className="action-row">
+              <button type="button" className="btn" onClick={() => setSheet(false)}>
+                Close
+              </button>
+            </div>
+          </>
+        ) : null}
       </dialog>
     </>
   );

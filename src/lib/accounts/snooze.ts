@@ -83,6 +83,16 @@ export interface WokenAccount {
  */
 export async function wakeSnoozed(db: Db, ws: string, opts: { nowMs: number }): Promise<WokenAccount[]> {
   if (db.readOnly) return [];
+  // Read first: an open with nothing due writes nothing, so it costs no IndexedDB flush (UI-92, D219).
+  const any = await db.query(
+    `select 1 from accounts
+      where workspace_id = $1
+        and ((not snooze_signal and snoozed_until is not null and snoozed_until <= to_timestamp($2 / 1000.0))
+             or (snooze_signal and snooze_fired is not null))
+      limit 1`,
+    [ws, opts.nowMs],
+  );
+  if (any.rows.length === 0) return [];
   const w = await db.writeInfra(`snooze.wake:${ws}:${crypto.randomUUID()}`, (tx) =>
     tx.query<{ id: string; reason: "date" | "signal"; name: string | null; domain_norm: string }>(
     `with due as (

@@ -23,7 +23,8 @@ export async function seedTeamForE2E(
   cfg: { team?: TeamE2E; firstRun?: boolean; email?: string; seedAccounts?: { count: number } },
 ): Promise<{ ctx: ActionContext; membershipId: string | null }> {
   const ownerCtx: ActionContext = { role: "owner", ws, actorId: null };
-  if (!cfg.firstRun) {
+  // Read first, so a reload of an e2e page writes nothing (UI-92, D219).
+  if (!cfg.firstRun && (await db.query("select 1 from workspaces where id = $1 and approver_choice is null", [ws])).rows.length) {
     await db.query("update workspaces set approver_choice = 'me' where id = $1 and approver_choice is null", [ws]);
   }
   if (cfg.team?.members) {

@@ -155,7 +155,9 @@ const HOLD_RETRY_MS = 5_000;
  * WebKit never finishing storage opening in CI.
  */
 async function preloadLearning(page: string): Promise<void> {
-  const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config")];
+  // The provider registry too: runLearningOnOpen reads events through it after ready, and a
+  // reload right after ready must not cancel its download (D219).
+  const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config"), import("@/lib/contracts/providers")];
   if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"));
   await Promise.all(parts);
 }
@@ -510,9 +512,16 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
         // BP-19: fetch the learning code this page will use alongside storage opening and finish it
         // before data-storage="ready", so leaving the page never cancels a half-loaded chunk.
         const learningCode = preloadLearning(page).catch(() => undefined);
-        const [{ initBrowserDb, restoreAndCount }, { DriveBackupStore }, { googleDriveTransport }, { BackupManager: BackupManagerCls }] =
+        // Start opening the database (its worker loads PGlite and reads IndexedDB, the longest step
+        // of opening) while the rest of the storage code downloads, not after it (UI-92, D219).
+        const started = sampleNow ? null : import("@/lib/app/db-worker-start").then((m) => m.startDbWorker(!!cfg));
+        started?.catch(() => undefined); // awaited through dbOpening below
+        const browserDbCode = import("@/lib/app/browser-db");
+        const dbOpening = started ? browserDbCode.then((m) => m.initBrowserDb({ e2e: !!cfg, started })) : null;
+        dbOpening?.catch(() => undefined); // awaited below; this only keeps an early return quiet
+        const [{ restoreAndCount }, { DriveBackupStore }, { googleDriveTransport }, { BackupManager: BackupManagerCls }] =
           await Promise.all([
-            import("@/lib/app/browser-db"),
+            browserDbCode,
             import("@/lib/backup/drive"),
             import("@/lib/backup/drive-transport"),
             import("@/lib/backup/manager"),
@@ -521,7 +530,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           await openSamplePage(cfg);
           return;
         }
-        let db = await initBrowserDb({ e2e: !!cfg });
+        if (!dbOpening) return;
+        let db = await dbOpening;
         if (cancelled) return;
         // BP-24 (D571, D576): finish a "Clear sample data" asked for on the last page, before
         // anything opens the sample again: delete its database, and a founder gets one audit row.

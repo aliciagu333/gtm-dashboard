@@ -60,7 +60,8 @@ export async function seedSetupForE2E(db: Db, ws: string, cfg: E2EConfig): Promi
   // BP-05a's "stage_done" (steps up to the sales cycle) includes BP-04a's steps.
   // BP-10's setupAt "first_value": step 2 done, first value about to start.
   const done = f.setup === "company_done" || f.setup === "complete" || f.setup === "stage_done" || f.setupAt === "first_value";
-  if (f.noticeAcked || done) await ackDataNotice(db, ownerCtx(ws));
+  // Read first, so a reload of an e2e page writes nothing (UI-92, D219).
+  if ((f.noticeAcked || done) && (await readSetupState(db, ws)).noticeAckAt === null) await ackDataNotice(db, ownerCtx(ws));
   if (done) {
     const s = await readSetupState(db, ws);
     if (!s.profile?.confirmed_at) {

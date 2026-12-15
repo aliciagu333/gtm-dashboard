@@ -53,10 +53,14 @@ export async function runMigrations(
   migrations: Migration[],
   opts: MigrateOptions = {},
 ): Promise<MigrateResult> {
-  await client.exec(
-    "create table if not exists schema_version (version integer primary key, name text not null, checksum text not null, applied_at timestamptz not null default now())",
-  );
-
+  // Create the version table only when it is missing: a DDL statement on every open makes the
+  // database worker flush to IndexedDB (UI-92, D219), and a quiet open writes nothing.
+  const has = await client.query<{ t: string | null }>("select to_regclass('schema_version')::text as t");
+  if (!has.rows[0]?.t) {
+    await client.exec(
+      "create table if not exists schema_version (version integer primary key, name text not null, checksum text not null, applied_at timestamptz not null default now())",
+    );
+  }
   const sorted = [...migrations].sort((a, b) => a.version - b.version);
   const codeVersion = maxVersion(migrations);
   const appliedRows = await client.query<{ version: number; checksum: string }>(
