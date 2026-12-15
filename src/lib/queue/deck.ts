@@ -69,11 +69,15 @@ export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs:
   const r = await db.query<Row>(
     `select s.id, s.version, a.id as account_id, a.name, a.domain_norm, a.tier, a.trigger_at,
             ra.verdict, ra.created_at as later_at,
-            (select array_agg(st.id order by st.step_no) from sequence_steps st where st.sequence_id = s.id) as step_ids,
-            (select max(mb.config_version)::int from message_bodies mb join sequence_steps st on st.id = mb.step_id where st.sequence_id = s.id) as config_version
+            st.step_ids, st.config_version
        from sequences s
        join accounts a on a.id = s.account_id
        left join review_actions ra on ra.subject_id = s.id and ra.subject_version = s.version
+       left join lateral (
+         select array_agg(q.id order by q.step_no) as step_ids,
+                (select max(mb.config_version)::int from message_bodies mb where mb.step_id = any(array_agg(q.id))) as config_version
+           from sequence_steps q where q.sequence_id = s.id
+       ) st on true
       where s.workspace_id = $1 and s.status in ('draft', 'ready') and a.status = 'awaiting_owner'
         and (ra.verdict is null or ra.verdict = 'later')`,
     [ws],
