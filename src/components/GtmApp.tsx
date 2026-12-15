@@ -129,6 +129,8 @@ const StageQuestions = dynamic(() => import("./approval/StageQuestions").then((m
 const NotificationsList = dynamic(() => import("./approval/NotificationsList").then((m) => m.NotificationsList), { ssr: false });
 const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
 const FirstValue = dynamic(() => import("./setup/FirstValue").then((m) => m.FirstValue), { ssr: false });
+// BP-32/BP-33: a teammate's queue in place of the Owner's deck (only the Owner approves sends).
+const TeamDrafts = dynamic(() => import("./team/TeamDrafts").then((m) => m.TeamDrafts), { ssr: false });
 const ReviewDeck = dynamic(() => import("./queue/ReviewDeck").then((m) => m.ReviewDeck), { ssr: false });
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "development build";
 
@@ -187,6 +189,8 @@ type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "
  */
 export function GtmApp({ page, accountId = null }: { page: PageName; accountId?: string | null }) {
   const [entry, setEntry] = useState<SampleEntry | null>(null);
+  // The menu lists only what this seat's role may do (BP-24); the page reports its seat (BP-32).
+  const [role, setRole] = useState<ActionContext["role"]>("owner");
   useEffect(() => {
     setEntry(sampleEntry());
   }, []);
@@ -194,11 +198,11 @@ export function GtmApp({ page, accountId = null }: { page: PageName; accountId?:
     <>
       {entry ? <SampleBanner entry={entry} /> : null}
       <CommandMenu
-        role="owner"
+        role={role}
         mode={entry ? "sample" : "connected"}
         buttonless
       />
-      <GtmAppPage page={page} accountId={accountId} sample={entry} />
+      <GtmAppPage page={page} accountId={accountId} sample={entry} onRole={setRole} />
     </>
   );
 }
@@ -212,7 +216,7 @@ function SearchButton() {
   );
 }
 
-function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accountId?: string | null; sample: SampleEntry | null }) {
+function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName; accountId?: string | null; sample: SampleEntry | null; onRole: (role: ActionContext["role"]) => void }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -345,6 +349,9 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
   const [outlookApi, setOutlookApi] = useState<import("@/lib/app/outlook-view").OutlookApi | null>(null);
   // BP-32: this browser's role and seat in a shared workspace (the Owner when working alone).
   const [team, setTeam] = useState<{ ctx: ActionContext; membershipId: string | null; sharingReady: boolean } | null>(null);
+  useEffect(() => {
+    if (team) onRole(team.ctx.role);
+  }, [team, onRole]);
   const [teamWs, setTeamWs] = useState<TeamWorkspace[] | undefined>(undefined);
   const [approverDone, setApproverDone] = useState(true);
   const [teamSection, setTeamSection] = useState<TeamSection | null>(null);
@@ -664,6 +671,8 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
             : cfg
             ? await (await import("@/lib/app/team-e2e")).seedTeamForE2E(db, wsSetup, cfg)
             : await teamMod.ownerSeatContext(db, wsSetup);
+          // BP-32/BP-33: a prepared draft for a teammate's queue (e2e only; the real store).
+          if (cfg?.seedDraft) await (await import("@/lib/app/team-drafts-e2e")).seedTeamDraftForE2E(db, wsSetup, cfg.seedDraft, seat.ctx);
           if (!cancelled) {
             const roleWord = teamMod.ROLE_WORDS[seat.ctx.role];
             setTeam({ ...seat, sharingReady: !!cfg?.team });
@@ -1817,7 +1826,10 @@ function GtmAppPage({ page, accountId = null, sample }: { page: PageName; accoun
           ) : null}
           {storageReady && firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
           {storageReady && dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
-          {storageReady && dbRef.current && wsIdRef.current ? (
+          {storageReady && dbRef.current && wsIdRef.current && team && (team.ctx.role === "admin" || team.ctx.role === "member") ? (
+            <TeamDrafts db={dbRef.current} ctx={team.ctx} flags={cfgRef.current?.agency?.complianceReviewer ? ["compliance_reviewer"] : []} nowMs={nowMs} />
+          ) : null}
+          {storageReady && dbRef.current && wsIdRef.current && (!team || team.ctx.role === "owner") ? (
             <ReviewDeck
               db={dbRef.current}
               ws={wsIdRef.current}
