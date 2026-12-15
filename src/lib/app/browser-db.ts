@@ -10,6 +10,7 @@ import { PgliteClient } from "@/lib/db/client";
 import { openDatabase, type Db } from "@/lib/db/open";
 import type { MigrateOptions } from "@/lib/db/migrate";
 import { forceBufferedWasm } from "./buffered-wasm";
+import type { PGliteWorker } from "@electric-sql/pglite/worker";
 
 /**
  * PGlite's worker client makes three extra round trips to the database worker around every
@@ -26,14 +27,9 @@ function skipBlobRoundTrips(pg: object): void {
   lite._getWrittenBlob = async () => undefined;
 }
 
-export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: MigrateOptions }): Promise<Db> {
-  forceBufferedWasm();
-  const dataDir = opts.e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard";
-  const { PGliteWorker } = await import("@electric-sql/pglite/worker");
-  // One worker per tab; PGlite elects one tab's worker to own the database and routes every
-  // tab's queries to it, so tabs never hold separate copies (issue 128, DB-107).
-  const worker = new Worker("/db/worker.js", { type: "module" });
-  const pg = await PGliteWorker.create(worker, { dataDir, id: dataDir });
+export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: MigrateOptions; started?: Promise<PGliteWorker> }): Promise<Db> {
+  // `started`: the worker the page already began opening (startDbWorker, UI-92, D219).
+  const pg = await (opts.started ?? (await import("./db-worker-start")).startDbWorker(opts.e2e));
   skipBlobRoundTrips(pg);
   return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
 }
