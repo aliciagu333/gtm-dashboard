@@ -19,10 +19,14 @@ test("@ctl:REC.setting @ctl:REC.consent @ctl:REC.upload recording is off by defa
   const clean = await open(page, { ...signedIn, seedMeeting: { held: true } }, "/meetings");
   await expect(page.locator("[data-contract='REC.upload']")).toHaveCount(0);
   await page.goto("/settings?section=meetings");
+  await waitForStorage(page); // D667: as every other spec does after a navigation
   const setting = page.locator("[data-contract='REC.setting']");
   await expect(setting.getByRole("switch")).not.toBeChecked();
   await setting.getByRole("switch").click(); // @ctl:REC.setting
+  // D667: wait for the saved switch before leaving the page; navigating at once dropped the in-flight write.
+  await expect(setting.getByRole("status")).toHaveText(/recording is on/i);
   await page.goto("/meetings");
+  await waitForStorage(page);
   const upload = page.locator("[data-contract='REC.upload']");
   await expect(upload).toBeDisabled();
   await page.locator("[data-contract='REC.consent']").getByRole("checkbox", { name: /everyone on this call agreed to recording/i }).check(); // @ctl:REC.consent

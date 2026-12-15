@@ -104,6 +104,7 @@ export function MeetingTools({
   storageOk,
   agents,
   nowMs,
+  hasKit = true,
 }: {
   db: Db;
   ctx: ActionContext;
@@ -112,9 +113,12 @@ export function MeetingTools({
   storageOk: boolean;
   agents: MeetingAgents;
   nowMs: () => number;
+  /** Practice is built from the meeting's kit, so it shows once the kit exists. */
+  hasKit?: boolean;
 }) {
   const [enabled, setEnabled] = useState(false);
   const [consented, setConsented] = useState(false);
+  const [consentSaving, setConsentSaving] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [session, setSession] = useState<{ id: string; notice?: string } | null>(null);
@@ -128,12 +132,19 @@ export function MeetingTools({
   }, [db, ctx.ws, meetingId]);
   const onConsent = async (checked: boolean) => {
     if (!checked) return;
+    // The box shows ticked at once; it unticks again if the consent was not saved.
+    setConsented(true);
+    setConsentSaving(true);
     const r = await confirmConsent(db, ctx, { meetingId, scriptVersion: 1, nowMs: nowMs() });
-    if (r.ok) setConsented(true);
-    else setStatus(r.message);
+    setConsentSaving(false);
+    if (!r.ok) {
+      setConsented(false);
+      setStatus(r.message);
+    }
   };
   const onUpload = async (estimateSeen = true) => {
-    if (!file || !files) return;
+    if (!files) return;
+    if (!file) return setStatus("Choose a transcript or a recording first.");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const r = await uploadRecording(db, ctx, { meetingId, file: { name: file.name, type: file.type, bytes }, estimateSeen, nowMs: nowMs() }, { files, storage: { status: storageOk ? "ok" : "low" }, agents });
     setStatus(r.ok ? (r.notice ?? "Transcript read. Check the outcome fields it filled.") : (r.message ?? "That file wasn't added."));
@@ -159,6 +170,7 @@ export function MeetingTools({
     setStatus(fb.points.length ? fb.points.map((p) => p.text).join(" · ") : (fb.message ?? "No feedback to give yet"));
     setSession(null);
   };
+  if (!enabled && !hasKit && !status) return null;
   return (
     <section aria-labelledby={`tools-${meetingId}`}>
       <h3 id={`tools-${meetingId}`}>Recording and practice</h3>
@@ -175,14 +187,16 @@ export function MeetingTools({
             <input type="file" accept=".txt,.vtt,.srt,.md,audio/*,video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
           <p className="wrap">Audio and video stay on this device and are not turned into text, because that needs a paid service.</p>
-          <button type="button" className="btn" data-contract="REC.upload" disabled={!consented || !file || !files} onClick={() => void onUpload()}>
+          <button type="button" className="btn" data-contract="REC.upload" disabled={!consented || consentSaving || !files} onClick={() => void onUpload()}>
             Add to this meeting
           </button>
         </>
       ) : null}
-      <button type="button" className="btn" data-contract="REHEARSE.start" onClick={() => void onPractice()}>
-        Practise this meeting
-      </button>
+      {hasKit ? (
+        <button type="button" className="btn" data-contract="REHEARSE.start" onClick={() => void onPractice()}>
+          Practise this meeting
+        </button>
+      ) : null}
       {session ? (
         <div>
           {session.notice ? <p className="wrap">{session.notice}</p> : null}

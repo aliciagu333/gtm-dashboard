@@ -86,6 +86,8 @@ export function TeamSettings({ db, ctx, myMembershipId, section, nowMs, sharingR
   const [handoffTo, setHandoffTo] = useState<TeamMemberView | null>(null);
   const [awayFrom, setAwayFrom] = useState("");
   const [awayUntil, setAwayUntil] = useState("");
+  // The sharing level picked here shows at once; it goes back if the save fails.
+  const [pickedLevel, setPickedLevel] = useState<SharingLevel | null>(null);
 
   const refresh = useCallback(async () => setTeam(await loadTeam(db, ctx.ws, nowMs())), [db, ctx.ws, nowMs]);
   useEffect(() => {
@@ -375,8 +377,11 @@ export function TeamSettings({ db, ctx, myMembershipId, section, nowMs, sharingR
                   type="radio"
                   name="share-level"
                   value={v}
-                  checked={me.sharingLevel === v}
-                  onChange={() => void report(setSharingLevel(db, ctx, { membershipId: me.id, level: v }), "Saved.")}
+                  checked={(pickedLevel ?? me.sharingLevel) === v}
+                  onChange={() => {
+                    setPickedLevel(v);
+                    void report(setSharingLevel(db, ctx, { membershipId: me.id, level: v }), "Saved.").then(() => setPickedLevel(null));
+                  }}
                 />
                 {l}
               </label>

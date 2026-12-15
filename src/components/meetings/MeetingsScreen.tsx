@@ -21,6 +21,8 @@ import type {
 import type { Kit } from "@/lib/meetings/kit";
 import type { Outcome } from "@/lib/meetings/outcome";
 import type { UpcomingMeeting } from "@/lib/meetings/prep";
+import type { PrivateFiles } from "@/lib/meetings/private-files";
+import { meetingAgents } from "@/lib/app/meeting-agents";
 
 const PipelineView = dynamic(
   () => import("./PipelineView").then((m) => m.PipelineView),
@@ -31,6 +33,9 @@ type Clock = () => number;
 
 // BP-27 extras load on demand, so the first-load budget holds (tests/perf).
 const KitExtras = dynamic(() => import("./KitExtras").then((m) => m.KitExtras), { ssr: false });
+// BP-30 recording and practice tools and BP-32's coaching note, mounted on each meeting card.
+const MeetingTools = dynamic(() => import("../later/LaterPanels").then((m) => m.MeetingTools), { ssr: false });
+const CoachNote = dynamic(() => import("../team/CoachNote").then((m) => m.CoachNote), { ssr: false });
 const PipelineExtras = dynamic(() => import("./PipelineExtras").then((m) => m.PipelineExtras), { ssr: false });
 
 const RUNGS: Array<[string, string]> = [
@@ -83,6 +88,29 @@ export function MeetingsScreen({
   const [alerts, setAlerts] = useState<UpcomingMeeting[]>([]);
   const [openId, setOpenId] = useState<string | null>(initialId);
   const [status, setStatus] = useState<string | null>(null);
+  // BP-30: this device's private file store (null where the browser has none) and free space.
+  const [files, setFiles] = useState<PrivateFiles | null>(null);
+  const [storageOk, setStorageOk] = useState(true);
+  // BP-32: the coaching note is for a teammate, so it shows once the workspace has one.
+  const [hasTeam, setHasTeam] = useState(false);
+  const agents = useMemo(() => meetingAgents(deps), [deps]);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const { opfsPrivateFiles } = await import("@/lib/meetings/private-files");
+      const f = await opfsPrivateFiles().catch(() => null);
+      const est = await globalThis.navigator?.storage?.estimate?.().catch(() => null);
+      const free = est && typeof est.quota === "number" ? est.quota - (est.usage ?? 0) : null;
+      const team = await db.query<{ n: number }>("select count(*)::int as n from memberships where workspace_id = $1 and status = 'active' and role <> 'owner'", [ctx.ws]);
+      if (cancelled) return;
+      setFiles(f);
+      setStorageOk(free === null || free > 100 * 1024 * 1024);
+      setHasTeam(Number(team.rows[0]?.n ?? 0) > 0);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [db, ctx.ws]);
 
   const reload = useCallback(async () => {
     const [{ loadMeetingsView }, { dueAlerts }] = await Promise.all([
@@ -212,6 +240,8 @@ export function MeetingsScreen({
                       >
                         {c.past ? "Open meeting" : "Open prep"}
                       </Button>
+                      <MeetingTools db={db} ctx={ctx} meetingId={c.meetingId} files={files} storageOk={storageOk} agents={agents} nowMs={nowMs} hasKit={c.hasKit} />
+                      {hasTeam && c.hasKit && ctx.role === "owner" ? <CoachNote db={db} ctx={ctx} meetingId={c.meetingId} /> : null}
                     </li>
                   ))}
                 </ul>

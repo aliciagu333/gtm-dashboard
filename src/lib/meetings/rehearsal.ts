@@ -29,14 +29,21 @@ const tableExists = async (db: Pick<Db, "query">, t: string) =>
 /** The latest kit for the meeting, flattened to items that carry an id. */
 export async function kitFor(db: Pick<Db, "query">, ws: string, meetingId: string): Promise<{ version: number; stage: string; items: KitItem[] } | null> {
   if (!(await tableExists(db, "meeting_kits"))) return null;
-  const r = await db.query<{ v: number; stage: string; content: { sections?: Record<string, Array<{ id?: unknown; text?: unknown }>> } }>(
+  type RawItem = { id?: unknown; text?: unknown };
+  const r = await db.query<{ v: number; stage: string; content: { sections?: Record<string, RawItem[]> | Array<{ key?: unknown; items?: RawItem[] }> } }>(
     "select kit_version as v, stage, content from meeting_kits where workspace_id = $1 and meeting_id::text = $2 order by kit_version desc limit 1",
     [ws, meetingId],
   );
   const k = r.rows[0];
   if (!k) return null;
   const items: KitItem[] = [];
-  for (const [section, list] of Object.entries(k.content?.sections ?? {})) {
+  const raw = k.content?.sections ?? {};
+  // BP-17 stores sections as a list of { key, items: [{ text, refs }] } with no item ids: each item's
+  // id is then its section key and place ("pains.0"), stable for one kit version.
+  const sections: Array<[string, RawItem[]]> = Array.isArray(raw)
+    ? raw.filter((s) => typeof s?.key === "string").map((s) => [s.key as string, (Array.isArray(s.items) ? s.items : []).map((it, i) => ({ ...it, id: typeof it?.id === "string" ? it.id : `${String(s.key)}.${i}` }))])
+    : Object.entries(raw);
+  for (const [section, list] of sections) {
     for (const it of Array.isArray(list) ? list : []) {
       if (typeof it?.id === "string" && typeof it?.text === "string") items.push({ id: it.id, section, text: it.text.slice(0, 400) });
     }
