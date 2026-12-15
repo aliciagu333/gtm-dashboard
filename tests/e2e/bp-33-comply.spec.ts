@@ -20,7 +20,7 @@ test("@ctl:COMPLY.toggle @ctl:COMPLY.review the Owner turns on review; a flagged
   await page.locator("[data-contract='COMPLY.toggle']").getByRole("switch").click(); // @ctl:COMPLY.toggle
   await expect(page.getByText(/saved/i).first()).toBeVisible();
   const p2 = await page.context().newPage();
-  const clean2 = await open(p2, { ...signedIn, agency: { as: "admin", clients: 1, complianceReviewer: true }, seedDraft: { ownedByMe: false } }, "/drafts");
+  const clean2 = await open(p2, { ...signedIn, agency: { as: "admin", clients: 1, complianceReviewer: true }, seedDraft: { ownedByMe: false } }, "/"); // D668: the review queue is on Today ("/"); there is no /drafts route
   await expect(p2.getByRole("button", { name: /^approve/i })).toHaveCount(0);
   await p2.locator("[data-contract='COMPLY.review']").first().getByRole("button", { name: /claims ok/i }).click(); // @ctl:COMPLY.review
   await expect(p2.getByText(/sent to the owner|moved to the owner/i)).toBeVisible();

@@ -867,7 +867,7 @@
     },
     {
       "id": "DRAFT.propose",
-      "route": "/drafts",
+      "route": "/",
       "roles": [
         "admin",
         "member"
@@ -1015,7 +1015,7 @@
     },
     {
       "id": "COMPLY.review",
-      "route": "/drafts",
+      "route": "/",
       "roles": [
         "admin",
         "member"

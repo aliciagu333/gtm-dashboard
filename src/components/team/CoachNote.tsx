@@ -23,10 +23,11 @@ export function CoachNote({ db, ctx, meetingId }: { db: Db; ctx: ActionContext; 
       setText("");
     }
   };
+  const id = `coach-note-${meetingId ?? "kit"}`;
   return (
     <div className="field" data-contract="COACH.note">
-      <label htmlFor="coach-note">Coaching note (only your first sales hire sees it)</label>
-      <textarea id="coach-note" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
+      <label htmlFor={id}>Coaching note (only your first sales hire sees it)</label>
+      <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
       <Button contract="CMP.coach.save" onClick={() => void onSave()}>
         Save
       </Button>

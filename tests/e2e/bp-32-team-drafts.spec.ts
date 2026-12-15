@@ -16,7 +16,7 @@ const n = async (page: Page, sql: string) => (await dbQuery<{ n: number }>(page,
 const people = (page: Page) => page.getByRole("region", { name: /people/i });
 
 test("@ctl:DRAFT.propose a Member proposes; the Owner would see Approve instead", async ({ page }) => {
-  const clean = await open(page, { ...signedIn, team: { as: "member", members: true }, seedDraft: { ownedByMe: true } }, "/drafts");
+  const clean = await open(page, { ...signedIn, team: { as: "member", members: true }, seedDraft: { ownedByMe: true } }, "/"); // D668: the review queue is on Today ("/"); there is no /drafts route
   await expect(page.getByRole("button", { name: /^approve/i })).toHaveCount(0);
   await page.locator("[data-contract='DRAFT.propose']").first().click(); // @ctl:DRAFT.propose
   await expect(page.getByText(/waiting for/i).first()).toBeVisible();

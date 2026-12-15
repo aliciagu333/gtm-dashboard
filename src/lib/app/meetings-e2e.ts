@@ -95,6 +95,10 @@ export function fakeMeetingsDeps(cfg: MeetingsE2EConfig): MeetingsDeps {
         JSON.stringify({ stage_reached: "discovery", next_step: "Working session with the support lead", next_step_date: "2026-12-18", ladder_rung: null, objections: ["Already use a wiki"], qualification: {}, qualified: false }),
       );
     }
+    // BP-30 practice (meeting-agents.ts): the buyer and the feedback cite the first kit item.
+    const kitItem = /"id":"([a-z_]+\.\d+)"/.exec(content.replace(/\\"/g, '"'))?.[1] ?? null;
+    if (req.schemaName === "rehearsal_buyer") return result(JSON.stringify({ reply: "How would that work for a team our size?", kit_item_id: kitItem }));
+    if (req.schemaName === "rehearsal_feedback") return result(JSON.stringify({ points: kitItem ? [{ kit_item_id: kitItem, text: "Ask about ramp time sooner." }] : [] }));
     return result(null);
   };
   const qx: Quarantine = {
