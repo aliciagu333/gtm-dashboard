@@ -34,7 +34,10 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     // D207: on loaded CI runners Firefox's Settings/Gmail and journey tests run close to 30 s
     // (31.6 s seen) and then time out with no wrong behaviour; they get a 60 s per-test budget.
-    { name: "firefox", use: { ...devices["Desktop Firefox"] }, timeout: 60_000 },
+    // D229: on the same loaded runners single UI updates after a click (Copied, "2 added", an
+    // enrich write) took over the 5 s default wait (main runs 49731273175, 49733105966) and pass
+    // locally 3 of 3; Firefox assertions wait up to 15 s. Every assertion stays as written.
+    { name: "firefox", use: { ...devices["Desktop Firefox"] }, timeout: 60_000, expect: { timeout: 15_000 } },
     // D358: WebKit opens the IndexedDB-backed e2e database slowly (11-17 s on a loaded runner),
     // and a test that reloads opens it more than once, so it gets a longer per-test budget.
     { name: "webkit", use: { ...devices["Desktop Safari"] }, timeout: 90_000 },
