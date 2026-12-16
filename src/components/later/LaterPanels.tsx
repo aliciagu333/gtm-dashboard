@@ -120,6 +120,7 @@ export function MeetingTools({
   const [consented, setConsented] = useState(false);
   const [consentSaving, setConsentSaving] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [session, setSession] = useState<{ id: string; notice?: string } | null>(null);
   const [turns, setTurns] = useState<{ who: "You" | "Buyer"; text: string }[]>([]);
@@ -145,9 +146,17 @@ export function MeetingTools({
   const onUpload = async (estimateSeen = true) => {
     if (!files) return;
     if (!file) return setStatus("Choose a transcript or a recording first.");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const r = await uploadRecording(db, ctx, { meetingId, file: { name: file.name, type: file.type, bytes }, estimateSeen, nowMs: nowMs() }, { files, storage: { status: storageOk ? "ok" : "low" }, agents });
-    setStatus(r.ok ? (r.notice ?? "Transcript read. Check the outcome fields it filled.") : (r.message ?? "That file wasn't added."));
+    // D225: one upload at a time; the status below appears only once the row is committed.
+    setUploading(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const r = await uploadRecording(db, ctx, { meetingId, file: { name: file.name, type: file.type, bytes }, estimateSeen, nowMs: nowMs() }, { files, storage: { status: storageOk ? "ok" : "low" }, agents });
+      setStatus(r.ok ? (r.notice ?? "Transcript read. Check the outcome fields it filled.") : (r.message ?? "That file wasn't added."));
+    } catch {
+      setStatus("That file wasn't added. Try again.");
+    } finally {
+      setUploading(false);
+    }
   };
   const onPractice = async () => {
     const r = await startRehearsal(db, ctx, { meetingId, nowMs: nowMs() }, { agents });
@@ -187,7 +196,7 @@ export function MeetingTools({
             <input type="file" accept=".txt,.vtt,.srt,.md,audio/*,video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
           <p className="wrap">Audio and video stay on this device and are not turned into text, because that needs a paid service.</p>
-          <button type="button" className="btn" data-contract="REC.upload" disabled={!consented || consentSaving || !files} onClick={() => void onUpload()}>
+          <button type="button" className="btn" data-contract="REC.upload" disabled={!consented || consentSaving || uploading || !files} onClick={() => void onUpload()}>
             Add to this meeting
           </button>
         </>

@@ -160,7 +160,8 @@ async function preloadLearning(page: string): Promise<void> {
   // The provider registry too: runLearningOnOpen reads events through it after ready, and a
   // reload right after ready must not cancel its download (D219).
   const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config"), import("@/lib/contracts/providers")];
-  if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"));
+  // D225: the review deck's code too, so it does not appear late and push the Last week card down.
+  if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"), import("./queue/ReviewDeck"));
   await Promise.all(parts);
 }
 
@@ -1926,7 +1927,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               redactNames={[name, email].filter((v): v is string => !!v)}
             />
           </section>
-          {ready && dbRef.current && wsIdRef.current ? (
+          {/* D225: mounts with the panels above it (storageReady), so its Keep/Undo never move
+              under the pointer when those panels load after it. */}
+          {storageReady && dbRef.current && wsIdRef.current ? (
             <LastWeekCard
               db={dbRef.current}
               ws={wsIdRef.current}
