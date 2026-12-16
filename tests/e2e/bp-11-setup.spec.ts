@@ -67,6 +67,8 @@ test.describe("Manual path on Today (BP-11, F-S4-01, GC-D7)", () => {
     if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const clean = await go(page, "/", manualDue);
     await waitForStorage(page);
+    // D230: Today's Review panel mounts last; a click before it lands was sometimes lost in Firefox.
+    await expect(page.getByRole("region", { name: "Review accounts" })).toBeVisible();
     await page.locator("[data-contract='MANUAL.copy']").first().click(); // @ctl:MANUAL.copy
     await expect(page.getByText(/^copied/i).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /open your email app/i })).toBeVisible();
