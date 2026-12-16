@@ -93,7 +93,7 @@ export async function seedAccount(
   return { ws, accountId, domain, people };
 }
 
-// D600: the steps carry the GC-F1 footer and the workspace has its legal identity, so a blocked
+// D599: the steps carry the GC-F1 footer and the workspace has its legal identity, so a blocked
 // step can be approved again (the footer guard checks it on the way back through ready).
 const LEGAL = { entity: "Avery Labs Inc.", address: "1 Market St, San Francisco, CA 94105", privacy: "https://example.com/privacy" };
 const FOOTER = `${LEGAL.entity}, ${LEGAL.address}. Privacy: ${LEGAL.privacy}. Reply "unsubscribe" to opt out.`;
@@ -118,7 +118,7 @@ export async function seedSteps(db: Db, w: World, statuses: string[], personInde
     ids.push(id);
   }
   // Written as a draft so the bodies above do not raise its version (GC-A2 trigger), then marked
-  // approved (D600: the tests-ahead 'live' status is not a sequences status).
+  // approved (D599: the tests-ahead 'live' status is not a sequences status).
   await asFixture(db, () => db.query("update sequences set status = 'approved' where id = $1 and status = 'draft'", [seqId]));
   return ids;
 }
@@ -143,7 +143,7 @@ export async function seedReply(
       db,
       `insert into replies (workspace_id, person_id, account_id, from_address, received_at, folder, is_auto_reply, source, intent, intent_by, status, provider_message_id, thread_id)
        values ($1, $2, $3, $4, ${TS(5)}, 'inbox', $6, 'gmail_check', $7, 'code', 'captured', $8, $9) returning id`,
-      // D600: the provider message and thread ids are required (BP-03e, CC-10); the fixture names them.
+      // D599: the provider message and thread ids are required (BP-03e, CC-10); the fixture names them.
       [w.ws, person.id, w.accountId, person.email, r.receivedAtMs ?? T0, r.auto ?? false, r.intent, `<${idem("msg")}@mail.example.com>`, idem("thread")],
     ))();
   await db.query("insert into reply_bodies (reply_id, workspace_id, subject, body_text) values ($1, $2, $3, $4)", [id, w.ws, r.subject ?? "Re: Support onboarding", r.text]);
@@ -163,7 +163,8 @@ export async function seedSignal(db: Db, w: World, o: { kind?: "news" | "hiring"
     [w.ws, url, w.domain, `h-${url}`, o.kind ?? "funding", o.publishedAtMs, o.seenAtMs ?? o.publishedAtMs],
   );
   await db.query(
-    "insert into evidence_claims (workspace_id, subject, claim_text, quote, source_id, stated_or_inferred, excerpt_found) values ($1, $2, 'Raised a Series A', 'Brightwell raises a Series A', $3, 'stated', true)",
+    // D599: a found excerpt carries its offsets and check time (evidence_claims check, GC-F4).
+    "insert into evidence_claims (workspace_id, subject, claim_text, quote, source_id, stated_or_inferred, excerpt_found, quote_start, quote_end, checked_at) values ($1, $2, 'Raised a Series A', 'Brightwell raises a Series A', $3, 'stated', true, 0, 28, now())",
     [w.ws, w.domain, sourceId],
   );
   return sourceId;
@@ -177,12 +178,13 @@ export async function suppress(db: Db, ws: string, email: string): Promise<void>
   await createSuppressor(db).suppress(ws, { email }, "reply_opt_out");
 }
 
-/** When the account was lost (or its sequence ended): an account_status_history row at `atMs`. */
+/** When the account was lost (or its sequence ended): an account_status_history row at `atMs`.
+ * D599: the history table's time column is `at` (BP-05a), not created_at. */
 export async function seedLostAt(db: Db, w: World, atMs: number, to: "lost" | "ended" = "lost"): Promise<void> {
   await asFixture(db, async () => {
     if (to === "lost") {
       await db.query("update accounts set status = 'lost' where id = $1", [w.accountId]);
-      await db.query(`insert into account_status_history (workspace_id, account_id, "from", "to", reason, created_at) values ($1, $2, 'opportunity', 'lost', 'closed lost: timing', ${TS(3)})`, [w.ws, w.accountId, atMs]);
+      await db.query(`insert into account_status_history (workspace_id, account_id, "from", "to", reason, at) values ($1, $2, 'opportunity', 'lost', 'closed lost: timing', ${TS(3)})`, [w.ws, w.accountId, atMs]);
     } else {
       // A finished sequence: every step sent, the sequence ended, the account still in_sequence.
       await db.query("update sequences set status = 'ended' where account_id = $1", [w.accountId]);
@@ -212,7 +214,7 @@ export async function seedMeetingRequestDraft(db: Db, w: World, o: { approved?: 
     "Hi Dana,\n\nHappy to talk. Would either of these work?\n\nAvery",
   ]);
   if (o.approved) {
-    // D600: an approval row is written only after the Owner gate (GC-A6), as the approval functions do.
+    // D599: an approval row is written only after the Owner gate (GC-A6), as the approval functions do.
     await db.query("begin");
     try {
       await db.query("select approval_gate($1::uuid, 'user', 'click', true, 'owner')", [w.ws]);

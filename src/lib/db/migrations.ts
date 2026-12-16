@@ -3136,6 +3136,15 @@ const BODY_CONFIG_VERSION_V83 = `
 alter table message_bodies add column config_version integer check (config_version is null or config_version >= 1);
 `;
 
+// v77 (BP-26 part 2, D599): a no-show follow-up offers 2 new times as a draft for approval
+// (tasks.draft_id, D595), but a missed meeting has no reply to answer. Such a draft belongs to its
+// task: reply_id may be null only for a draft a task owns (it is reached through tasks.draft_id).
+const TASK_DRAFTS_V77 = `
+alter table reply_drafts alter column reply_id drop not null;
+alter table reply_drafts add column person_id uuid references people(id) on delete cascade;
+alter table reply_drafts add constraint reply_drafts_reply_or_person check (reply_id is not null or person_id is not null);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: "0001_core", sql: CORE_V1 },
   { version: 2, name: "0002_backups_devices", sql: BACKUPS_DEVICES_V2 },
@@ -3177,6 +3186,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
   { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
   { version: 76, name: "0076_sending_extras", sql: SENDING_EXTRAS_V76 },
+  { version: 77, name: "0077_task_drafts", sql: TASK_DRAFTS_V77 },
   { version: 79, name: "0079_kit_pipeline_extras", sql: KIT_PIPELINE_EXTRAS_V79 },
   { version: 73, name: "0073_research_extras", sql: RESEARCH_EXTRAS_V73 },
 ];
