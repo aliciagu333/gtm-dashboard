@@ -132,7 +132,10 @@ function runDb() {
   const testsRun = j?.testsRun ?? 0;
   let failed = j?.failed ?? 0;
   if (!j || (d.status && failed === 0)) failed = Math.max(failed, 1);
-  return { testsRun, failed, detail: (d.stdout + d.stderr).slice(-1500) };
+  // D239: name the failing tests first; the tail alone cut them off in CI logs.
+  const all = d.stdout + d.stderr;
+  const notOk = all.split("\n").filter((l) => /^\s*not ok\b|^\s+(error|message|failureType):/.test(l)).slice(0, 40).join("\n");
+  return { testsRun, failed, detail: (notOk ? notOk + "\n...\n" : "") + all.slice(-1500) };
 }
 
 function runPlaywright(args, tag) {

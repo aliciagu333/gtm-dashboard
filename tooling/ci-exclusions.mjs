@@ -39,8 +39,11 @@ export function isTier1Test(file, root = process.env.CLAUDE_PROJECT_DIR || proce
  *  A quarantine entry for a Tier 1 test is ignored here (the test still runs) and reported by checkExclusions. */
 export function excludedFiles({ exclusions, mode, passingBps = [], root }) {
   const out = new Set(exclusions.quarantine.filter((q) => !isTier1Test(q.file, root)).map((q) => norm(q.file)));
+  // D239: a pull request skips a needsProvider test only while its provider is not passing, the
+  // same rule as main. Skipping them on every PR (D202) let PRs go green while main went red.
+  void mode;
   for (const t of exclusions.needsProvider) {
-    if (mode === "pr" || !passingBps.includes(t.provider)) out.add(norm(t.file));
+    if (!passingBps.includes(t.provider)) out.add(norm(t.file));
   }
   return [...out].sort();
 }

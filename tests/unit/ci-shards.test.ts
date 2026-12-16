@@ -497,8 +497,10 @@ describe("CI exclusions and the manual mutation run (D202)", () => {
   const ex = (o: Partial<{ needsProvider: { file: string; provider: string }[]; quarantine: { file: string; issue: number }[] }>) => ({ needsProvider: [], quarantine: [], ...o });
   const t = { file: "tests/unit/needs-04a.test.ts", provider: "BP-04a" };
 
-  it("a needs-provider test never runs on a PR; on main it runs once its provider is passing", () => {
-    expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "pr", passingBps: ["BP-04a"] })).toEqual([t.file]);
+  it("a needs-provider test runs on a PR and on main once its provider is passing (D239)", () => {
+    // D239: PRs follow main's rule, so a PR is never greener than main will be.
+    expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "pr", passingBps: ["BP-04a"] })).toEqual([]);
+    expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "pr", passingBps: [] })).toEqual([t.file]);
     expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "main", passingBps: [] })).toEqual([t.file]);
     expect(excludedFiles({ exclusions: ex({ needsProvider: [t] }), mode: "main", passingBps: ["BP-04a"] })).toEqual([]);
   });
@@ -536,7 +538,7 @@ describe("CI exclusions and the manual mutation run (D202)", () => {
       else expect(st, st.split("\n")[0]).toMatch(/if: (\$\{\{ )?matrix\.shard != 0( && |\n)/);
     }
     expect(ci).toMatch(/name: verify\n/);
-    expect(ci).toMatch(/E2E_SHARDS: \$\{\{ github\.event_name == 'pull_request' && 2 \|\| 4 \}\}/); // D237
+    expect(ci).toMatch(/E2E_SHARDS: 4\n/); // D237, D239
   });
 });
 
