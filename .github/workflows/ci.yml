@@ -171,8 +171,9 @@ jobs:
 
   mutation-shard:
     name: mutation shard ${{ matrix.shard }}
-    # D202: only a manual run on main mutates; a pull request and a push to main skip all 8 legs.
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    # D202: only a manual run on main mutates. D231: a pull request or a push runs one empty leg
+    # (shard 0, every step skipped) instead of skipping the job, because a skipped job anywhere up
+    # the needs chain made GitHub skip deploy even with verify and e2e green.
     runs-on: ubuntu-latest
     # A hung Stryker child held a main run for hours (GitHub's default limit is 6 h), and main
     # runs are never cancelled (D186), so every later main run and its deploy queued behind it.
@@ -183,43 +184,49 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[1, 2, 3, 4, 5, 6, 7, 8]' || '[0]') }}
     steps:
+      - name: No mutation on this run (D202, only a manual run on main mutates)
+        if: matrix.shard == 0
+        run: echo "mutation runs only by hand on main (D202)"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: matrix.shard != 0
         with:
           fetch-depth: 0 # to list the changed files
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        if: matrix.shard != 0
         with:
           node-version: "24"
       - name: Docs-only change? (audit #2; the gate re-checks this itself)
+        if: matrix.shard != 0
         id: scope
         run: node tooling/ci-shards.mjs scope >> "$GITHUB_OUTPUT"
       - name: Enable pnpm
-        if: steps.scope.outputs.docs_only != 'true'
+        if: matrix.shard != 0 && (steps.scope.outputs.docs_only != 'true')
         run: |
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
           echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
       - name: Cache the pnpm store (keyed on the lockfile)
-        if: steps.scope.outputs.docs_only != 'true'
+        if: matrix.shard != 0 && (steps.scope.outputs.docs_only != 'true')
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: ${{ env.PNPM_STORE }}
           key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile --ignore-scripts
-        if: steps.scope.outputs.docs_only != 'true'
+        if: matrix.shard != 0 && (steps.scope.outputs.docs_only != 'true')
       - name: Restore the mutation report of the last green main run (PRs only)
-        if: ${{ steps.scope.outputs.docs_only != 'true' && github.event_name == 'pull_request' }}
+        if: ${{ matrix.shard != 0 && (steps.scope.outputs.docs_only != 'true' && github.event_name == 'pull_request') }}
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: reports/stryker-incremental-shard-*.json
           key: stryker-incremental-${{ github.event.pull_request.base.sha }}
           restore-keys: stryker-incremental-
       - name: Mutation testing, shard ${{ matrix.shard }} (incremental on PRs, every mutant on main)
-        if: steps.scope.outputs.docs_only != 'true'
+        if: matrix.shard != 0 && (steps.scope.outputs.docs_only != 'true')
         run: node tooling/ci-shards.mjs mutation-shard ${{ matrix.shard }}/${{ env.MUTATION_SHARDS }}
       - name: Upload shard result
-        if: always()
+        if: matrix.shard != 0 && (always())
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: parts-mutation-${{ matrix.shard }}

@@ -26,8 +26,13 @@ test("@ctl:ENRICH.key @ctl:ENRICH.run a fixture vendor key connects; Enrich show
   const key = page.locator("[data-contract='ENRICH.key']");
   await key.getByLabel(/key/i).fill("fx-wrong");
   await key.getByRole("button", { name: /save/i }).click(); // @ctl:ENRICH.key
+  // D233: each save clears the field when it finishes, so the next key is typed only after that;
+  // otherwise a slow first save emptied the good key and the run used the wrong one.
+  await expect(key.getByLabel(/key/i)).toHaveValue("");
+  await expect.poll(() => n(page, "select 1 from audit_log where action = 'enrich.key_saved'")).toBe(1);
   await key.getByLabel(/key/i).fill(["fx", "good", "key"].join("-"));
   await key.getByRole("button", { name: /save/i }).click();
+  await expect.poll(() => n(page, "select 1 from audit_log where action = 'enrich.key_saved'")).toBe(2);
   await expect(key.getByText(/connected/i)).toBeVisible();
   await page.goto("/accounts");
   await waitForStorage(page);

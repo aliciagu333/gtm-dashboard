@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, waitForToday, withoutAxeFontFetch, type E2EConfig } from "./_support";
 
 // BP-11 tests-first (tests-ahead draft, D441): setup steps 6 (Inbox), 8 (Sending health) and
 // 9 (Legal), the setup tracker, the manual path on Today, and the region question. Every
@@ -66,9 +66,7 @@ test.describe("Manual path on Today (BP-11, F-S4-01, GC-D7)", () => {
     // @spec: prompts/BP-11 MANUAL.copy "\"Copied\" and \"Open your email app\"; selectable text shown · Step to_paste → pasted; audit row"
     if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const clean = await go(page, "/", manualDue);
-    await waitForStorage(page);
-    // D230: Today's Review panel mounts last; a click before it lands was sometimes lost in Firefox.
-    await expect(page.getByRole("region", { name: "Review accounts" })).toBeVisible();
+    await waitForToday(page); // D230/D232
     await page.locator("[data-contract='MANUAL.copy']").first().click(); // @ctl:MANUAL.copy
     await expect(page.getByText(/^copied/i).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /open your email app/i })).toBeVisible();

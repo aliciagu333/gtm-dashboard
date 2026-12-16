@@ -137,6 +137,16 @@ export async function waitForStorage(page: Page): Promise<void> {
 }
 
 /**
+ * D232: Today keeps mounting panels after storage opens, the Review panel last. On loaded Firefox
+ * runners a click sent before that sometimes never reached its handler (D230, issue #171), so
+ * tests that click on Today wait for it first. Assertions are unchanged.
+ */
+export async function waitForToday(page: Page): Promise<void> {
+  await waitForStorage(page);
+  await page.getByRole("region", { name: "Review accounts" }).waitFor({ state: "visible", timeout: 30_000 });
+}
+
+/**
  * axe on the page as it is now (D664). In Firefox the scan runs on a static copy of the live
  * page's DOM and styles in a second tab: Playwright's Firefox build (1.65.1) segfaults its
  * content process when axe walks a large live page of this app (the browser database's
