@@ -2002,6 +2002,34 @@
       ]
     },
     {
+      "id": "DISCONF.set",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DISCONF.set.save",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DISCONF.none",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "DISCONF.none.save",
+      "route": "/accounts/view",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "SAMPLE.open",
       "route": "/settings",
       "roles": [

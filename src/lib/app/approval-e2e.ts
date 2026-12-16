@@ -103,7 +103,11 @@ async function seedFit(q: PgClient, ws: string, accountId: string, nowMs: number
       [ws, accountId, c.id, state, state === "unknown" ? null : claim, nowMs - 10 * DAY, nowMs, nowMs + 150 * DAY],
     );
   }
-  await q.query("insert into account_hypotheses (workspace_id, account_id, sentence, why_them_claim, why_now_claim) values ($1, $2, 'Support load is growing fast', $3, $3)", [ws, accountId, claim]);
+  // BP-25 (D583): with What argues against answered ("None found" with a note).
+  await q.query(
+    "insert into account_hypotheses (workspace_id, account_id, sentence, why_them_claim, why_now_claim, against_none_found, against_none_note) values ($1, $2, 'Support load is growing fast', $3, $3, true, 'Checked reviews and forums: nothing argues against.')",
+    [ws, accountId, claim],
+  );
 }
 
 export async function seedApprovalForE2E(db: Db, ws: string, cfg: E2EConfig, nowMs: number): Promise<void> {
@@ -142,7 +146,16 @@ export async function seedApprovalForE2E(db: Db, ws: string, cfg: E2EConfig, now
           await seedFit(q, ws, s.accountId, nowMs, { compliance: i >= eligible ? "unknown" : "met" });
         }
       }
-      for (let i = 0; i < (cfg.seedApproved?.accounts ?? 0); i++) made.push(await seedSequence(q, ws, i, { prefix: "live" }));
+      for (let i = 0; i < (cfg.seedApproved?.accounts ?? 0); i++) {
+        const s = await seedSequence(q, ws, i, { prefix: "live" });
+        // BP-25 (D583): the card answers What argues against, or approval is refused (the bulk
+        // accounts get theirs from seedFit's card).
+        await q.query(
+          "insert into account_hypotheses (workspace_id, account_id, sentence, against_none_found, against_none_note) values ($1, $2, 'Support load is growing fast', true, 'Checked reviews and forums: nothing argues against.')",
+          [ws, s.accountId],
+        );
+        made.push(s);
+      }
       return null;
     },
   });

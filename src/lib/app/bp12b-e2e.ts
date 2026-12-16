@@ -97,6 +97,13 @@ async function seedLiveApproval(db: Db, ws: string, sequenceId: string): Promise
       );
       await tx.query("set local session_replication_role = origin");
     }
+    // BP-25 (D583): the fixture's card answers What argues against, as an approved one must.
+    await tx.query(
+      `insert into account_hypotheses (workspace_id, account_id, sentence, against_none_found, against_none_note)
+       select s.workspace_id, s.account_id, 'Seeded card', true, 'Checked reviews and forums: nothing argues against.'
+         from sequences s where s.id = $1 and not account_against_answered(s.account_id)`,
+      [sequenceId],
+    );
     await tx.query("select approval_gate($1, 'user', 'click', true, 'owner')", [ws]);
     const v = await tx.query<{ version: number }>("select version from sequences where id = $1", [sequenceId]);
     await tx.query(

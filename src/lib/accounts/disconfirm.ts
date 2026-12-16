@@ -18,6 +18,8 @@ export const DISCONF_MESSAGES = {
   note_too_long: `Keep the note under ${NOTE_MAX} characters.`,
   saved_against: "Saved what argues against.",
   saved_none: "Saved: none found.",
+  text_missing: "Write what argues against this account, or pick None found.",
+  text_too_long: "Keep it under 1000 characters.",
 } as const;
 
 export type DisconfirmResult = ActionResult<{ message: string }> | { ok: false; code: "counter_searches_missing" | "not_found"; message: string };
@@ -61,6 +63,58 @@ export async function setAgainst(db: Db, ctx: ActionContext, input: { accountId:
         await tx.query(
           "update account_hypotheses set against_claim = $2, against_none_found = false, against_none_note = null, updated_at = now() where id = $1",
           [id, input.claimId],
+        );
+        return { message: DISCONF_MESSAGES.saved_against };
+      },
+    });
+  } catch (e) {
+    if (e instanceof Missing) return { ok: false, code: "not_found", message: DISCONF_MESSAGES.not_found };
+    throw e;
+  }
+}
+
+const AGAINST_HOST = "founder-input.invalid";
+const TEXT_MAX = 1000;
+
+/**
+ * DISCONF.set with the founder's own words: the text becomes founder evidence (a sources row with
+ * provenance founder_input at the reserved never-resolving host, as founder imports are, D580) and
+ * a disconfirming card citing it, which then becomes What argues against. Founder input is trusted
+ * (it never passes through the quarantined extractor, which is for fetched pages).
+ */
+export async function writeAgainst(db: Db, ctx: ActionContext, input: { accountId: string; text: string; idempotencyId: string; nowMs: number }): Promise<DisconfirmResult> {
+  if (!UUID.test(String(input?.accountId))) return { ok: false, code: "not_found", message: DISCONF_MESSAGES.not_found };
+  const text = typeof input.text === "string" ? input.text.replace(/\s+/g, " ").trim() : "";
+  if (text === "") return { ok: false, code: "invalid", message: DISCONF_MESSAGES.text_missing };
+  if (text.length > TEXT_MAX) return { ok: false, code: "invalid", message: DISCONF_MESSAGES.text_too_long };
+  try {
+    return await runAction(db, ctx, {
+      name: "account.disconfirm.set",
+      idempotencyId: input.idempotencyId,
+      subject: `account:${input.accountId}`,
+      input: { written: true },
+      run: async (tx) => {
+        const a = await tx.query<{ d: string }>("select domain_norm as d from accounts where id = $1 and workspace_id = $2", [input.accountId, ctx.ws]);
+        if (!a.rows[0]) throw new Missing();
+        const src = await tx.query<{ id: string }>(
+          `insert into sources (workspace_id, url, host, publisher, kind, provenance, outcome, media_type, snapshot_text,
+                                content_hash, size_bytes, lang, truncated, fetched_at)
+           values ($1, $2, $3, 'founder', 'founder_input', 'founder_input', 'ok', 'text/plain', $4,
+                   'sha256-' || encode(sha256(convert_to($4, 'UTF8')), 'hex'), octet_length($4), null, false, to_timestamp($5::double precision / 1000.0))
+           returning id`,
+          [ctx.ws, `https://${AGAINST_HOST}/against/${input.accountId}/${crypto.randomUUID()}`, AGAINST_HOST, text, input.nowMs],
+        );
+        // A card quote is at most 14 words (BP-03c); the full text stays in the source.
+        const quote = text.split(" ").slice(0, 14).join(" ");
+        const claim = await tx.query<{ id: string }>(
+          `insert into evidence_claims (workspace_id, subject, claim_text, quote, source_id, stated_or_inferred, disconfirming, excerpt_found, quote_start, quote_end, checked_at)
+           values ($1, $2, $3, $4, $5, 'stated', true, true, 0, $6, to_timestamp($7::double precision / 1000.0)) returning id`,
+          [ctx.ws, a.rows[0].d, text, quote, src.rows[0].id, quote.length, input.nowMs],
+        );
+        const id = await latestCard(tx, ctx.ws, input.accountId);
+        await tx.query(
+          "update account_hypotheses set against_claim = $2, against_none_found = false, against_none_note = null, updated_at = now() where id = $1",
+          [id, claim.rows[0].id],
         );
         return { message: DISCONF_MESSAGES.saved_against };
       },

@@ -138,16 +138,31 @@ export async function seedAccountForE2E(db: Db, ws: string, cfg: E2EConfig): Pro
       const contactText = `Priya Shah, Chief Financial Officer at Acme, owns the finance budget. Reach her at priya.shah@acme.example.`;
       const contact = await source({ url: "https://acme.example/contact", text: contactText, daysOld: 15 });
       const priyaCard = await claim(contact, contactText, "Priya Shah, Chief Financial Officer at Acme, owns the finance budget", "person_name: Priya Shah", "person_name");
+      // BP-25 part 2: Wei Chen (VP Operations, user lead) on the team page too, for the Series A+
+      // buying group; group "two" leaves him out (fewer than 3 roles).
+      if (cfg.stage === "series_a_plus" && cfg.group !== "two") {
+        const weiText = "Wei Chen, VP Operations at Acme, leads the team that reconciles invoices.";
+        const wei = await source({ url: "https://acme.example/team/operations", text: weiText, daysOld: 20 });
+        const weiCard = await claim(wei, weiText, "Wei Chen, VP Operations at Acme, leads the team", "person_name: Wei Chen", "person_name");
+        await tx.query(
+          `insert into people (workspace_id, account_id, name, title, role_reason, role_tag, source_claim_ids)
+           values ($1, $2, 'Wei Chen', 'VP Operations', 'User lead: runs invoice reconciliation', 'user_lead', $3::uuid[])`,
+          [ws, accountId, [weiCard]],
+        );
+      }
+      if (cfg.counterSearches !== undefined) {
+        await tx.query("update accounts set counter_searches = $2 where id = $1", [accountId, cfg.counterSearches]);
+      }
       if (janeId) {
         await tx.query(
-          `update people set role_reason = 'Champion: runs the month-end close', email_status = 'valid',
+          `update people set role_reason = 'Champion: runs the month-end close', role_tag = 'champion', email_status = 'valid',
                   email_verified_via = 'published_source', email_checked_at = now(), region = 'us', source_claim_ids = $2::uuid[]
             where id = $1`,
           [janeId, [janeTeam, janePress]],
         );
       }
       if (priyaId) {
-        await tx.query("update people set role_reason = 'Economic buyer: owns the finance budget', source_claim_ids = $2::uuid[] where id = $1", [
+        await tx.query("update people set role_reason = 'Economic buyer: owns the finance budget', role_tag = 'economic_buyer', source_claim_ids = $2::uuid[] where id = $1", [
           priyaId,
           [priyaCard],
         ]);
