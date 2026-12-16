@@ -158,6 +158,9 @@ export async function waitForToday(page: Page): Promise<void> {
 export async function scanAxe(page: Page, browserName: string, include?: string): Promise<Awaited<ReturnType<AxeBuilder["analyze"]>>> {
   const builder = (p: Page) => (include ? new AxeBuilder({ page: p }).include(include) : new AxeBuilder({ page: p }));
   if (browserName !== "firefox") return builder(page).analyze();
+  // D238: the copy is a snapshot, so take it only once the screen has rendered its landmark and
+  // heading (a live scan used to give the page that time while it ran).
+  await page.locator("main h1, [role='main'] h1").first().waitFor({ state: "attached", timeout: 30_000 }).catch(() => undefined);
   const html = await page.evaluate(() => {
     for (const el of document.querySelectorAll("input")) {
       if (el.type === "checkbox" || el.type === "radio") el.toggleAttribute("checked", el.checked);
