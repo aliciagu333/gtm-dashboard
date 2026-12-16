@@ -24,7 +24,8 @@ export default defineConfig({
     retry: 0,
     // D134 (approved by Alicia, M107): PGlite tests take ~1 s alone, up to ~7 s under
     // parallel load; 20 s is headroom, not a retry. A hung test still fails.
-    testTimeout: 20000,
+    // D240: CI runners under full-suite load pushed a 2 s drill test past 20 s; CI gets 60 s.
+    testTimeout: isCI ? 60000 : 20000,
     reporters: isCI ? ["default", "junit"] : ["default"],
     outputFile: { junit: ".verify/junit/unit.xml" },
   },

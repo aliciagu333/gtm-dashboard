@@ -92,9 +92,18 @@ test.describe("Reply card (BP-15)", () => {
     await gotoReplies(page, "/", { aiSorting: true, seedReplies: [DANA] });
     await openCard(page);
     const before = await page.getByTestId("reply-draft").innerText();
-    await page.locator("[data-contract='REPLY.intent.change']").click(); // @ctl:REPLY.intent.change
-    await page.getByRole("option", { name: /question/i }).click();
-    await expect(page.getByTestId("reply-draft")).not.toHaveText(before);
+    // D240: on a loaded WebKit runner the pick was sometimes lost (main run 49913039236) and the
+    // draft never changed. Pick again only while the database still shows the old intent, so the
+    // change runs once; the assertions below are unchanged.
+    await expect(async () => {
+      const now = await readDb<{ intent: string }>(page, "select intent from replies");
+      if (now[0].intent !== "question_objection") {
+        const option = page.getByRole("option", { name: /question/i });
+        if (!(await option.isVisible())) await page.locator("[data-contract='REPLY.intent.change']").click(); // @ctl:REPLY.intent.change
+        await option.click({ timeout: 3_000 });
+      }
+      await expect(page.getByTestId("reply-draft")).not.toHaveText(before, { timeout: 5_000 });
+    }).toPass({ timeout: 45_000 });
     const r = await readDb<{ intent: string }>(page, "select intent from replies");
     expect(r[0].intent).toBe("question_objection");
     const audit = await readDb<{ n: number }>(page, "select count(*)::int as n from audit_log where action like 'reply.%'");

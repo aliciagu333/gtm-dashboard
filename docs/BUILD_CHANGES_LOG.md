@@ -32,6 +32,7 @@ Newest rules win. Product code and safety rules (docs/spec/GUARDRAILS_CODE.md) w
 | D231 | 12-16 | `mutation-shard` always runs (one empty shard-0 leg off manual runs) so a skipped job up the needs chain no longer skips `deploy` | Staging or production not updating after a green main run: look for a skipped job anywhere up deploy's needs chain |
 | D237 | 12-16 | CI e2e: one Playwright worker per runner, 4 shards per engine; every axe scan goes through `scanAxe` | Random e2e failures (lost first click, slow render) on loaded runners: check `workers` in playwright.config.ts |
 | D239 | 12-16 | PRs follow main's needsProvider rule (a test is skipped only while its provider is not passing); PRs also use 4 e2e shards; the DB rung names its failing tests | A PR green but main red: compare `excludedFiles` modes; a DB rung failure with no name: `runDb` in tooling/verify.mjs |
+| D240 | 12-16 | Unit tests get 60 s on CI (20 s locally); bp-08 Today tests wait for the deck before clicking | A unit test timing out only in CI; a Today click with no effect: use waitForToday |
 
 ## Merging in batches (D202)
 Merge 3 to 5 green PRs together so main runs once per batch. If main goes red, re-run the batch's PRs one at a time to find the culprit, revert it, and continue. A red main stops merges until fixed.
