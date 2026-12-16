@@ -15,6 +15,10 @@ export default defineConfig({
   // D202: specs left out of this run (tests/ci-exclusions.json), set by tooling/ci-shards.mjs.
   testIgnore: process.env.PW_TEST_IGNORE ? process.env.PW_TEST_IGNORE.split(",") : undefined,
   fullyParallel: true,
+  // D237: on CI one test at a time per runner. With two workers on a 4-core runner, early clicks
+  // and slow card renders failed a different test on most main runs (D229-D235); runs are split
+  // into more shards instead (ci.yml E2E_SHARDS).
+  workers: process.env.CI ? 1 : undefined,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [["list"], ["junit", { outputFile: ".verify/junit/e2e.xml" }]] : "list",

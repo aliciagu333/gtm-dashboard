@@ -536,7 +536,7 @@ describe("CI exclusions and the manual mutation run (D202)", () => {
       else expect(st, st.split("\n")[0]).toMatch(/if: (\$\{\{ )?matrix\.shard != 0( && |\n)/);
     }
     expect(ci).toMatch(/name: verify\n/);
-    expect(ci).toMatch(/E2E_SHARDS: \$\{\{ github\.event_name == 'pull_request' && 1 \|\| 2 \}\}/);
+    expect(ci).toMatch(/E2E_SHARDS: \$\{\{ github\.event_name == 'pull_request' && 2 \|\| 4 \}\}/); // D237
   });
 });
 

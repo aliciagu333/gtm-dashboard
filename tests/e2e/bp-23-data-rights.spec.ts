@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, type E2EConfig, scanAxe } from "./_support";
 
 // BP-23 tests-first (tests-ahead draft): Settings → Notifications (digest time and zone, "Also
 // email it to me") and the "Your data" page (/data, BP-01b; explainer from BP-04a) with its
@@ -44,12 +43,12 @@ test.describe("BP-23 Settings → Notifications", () => {
 });
 
 test.describe("BP-23 Your data", () => {
-  test("the data page lists where data lives, its buttons work, and it passes axe", async ({ page }) => {
+  test("the data page lists where data lives, its buttons work, and it passes axe", async ({ page, browserName }) => {
     await gotoApp(page, "/data", cfg());
     await waitForStorage(page);
     for (const where of [/this device/i, /Google Drive/i, /Anthropic/i]) await expect(page.getByText(where).first()).toBeVisible();
     for (const id of ["DATA.export", "DATA.delete_ws", "DSR.log"]) await expect(page.locator(`[data-contract='${id}']`)).toBeVisible();
-    const axe = await new AxeBuilder({ page }).analyze();
+    const axe = await scanAxe(page, browserName);
     expect(axe.violations).toEqual([]);
   });
 

@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, waitForToday, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, waitForToday, withoutAxeFontFetch, type E2EConfig, scanAxe } from "./_support";
 
 // BP-11 tests-first (tests-ahead draft, D441): setup steps 6 (Inbox), 8 (Sending health) and
 // 9 (Legal), the setup tracker, the manual path on Today, and the region question. Every
@@ -266,12 +265,12 @@ test.describe("BP-11 accessibility", () => {
     ["legal step", "/setup", { ...base, setupAt: "legal" }],
     ["manual items on Today", "/", manualDue],
   ] as Array<[string, string, Cfg]>) {
-    test(`${name}: axe finds 0 violations and the page reflows at 320 px`, async ({ page }) => {
+    test(`${name}: axe finds 0 violations and the page reflows at 320 px`, async ({ page, browserName }) => {
       // @spec: prompts/BP-11 design_checks "axe shows 0 violations; keyboard path works; 320 px reflow works"
       await page.setViewportSize({ width: 320, height: 800 });
       const clean = await go(page, path, cfg);
       await waitForStorage(page);
-      const results = await new AxeBuilder({ page }).analyze();
+      const results = await scanAxe(page, browserName);
       expect(results.violations.map((v) => v.id)).toEqual([]);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       expect(overflow).toBe(false);

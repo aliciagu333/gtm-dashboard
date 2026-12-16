@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, waitForStorage, dbQuery, STORAGE_OPEN_TIMEOUT_MS } from "./_support";
+import { gotoApp, waitForStorage, dbQuery, STORAGE_OPEN_TIMEOUT_MS, scanAxe } from "./_support";
 
 // BP-07, lean mode (D197, D200): the Tier 1 control DRAFT.ack ("Keep as is" on an Unverified
 // chip; audit row) keeps its own e2e asserting the screen and the database (BR-2). The Tier 2
@@ -47,10 +46,10 @@ test.describe("Draft sequence on the account page (BP-07)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("the drafts section has no axe violations", async ({ page }) => {
+  test("the drafts section has no axe violations", async ({ page, browserName }) => {
     await openDrafts(page);
     await page.getByRole("button", { name: /why this wording/i }).first().click();
-    const results = await new AxeBuilder({ page }).include("[aria-labelledby='drafts-title']").analyze();
+    const results = await scanAxe(page, browserName, "[aria-labelledby='drafts-title']");
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 
