@@ -120,3 +120,71 @@ function refusalResult(e: unknown): { ok: false; code: "invalid"; message: strin
   if (e instanceof RegionRefusal) return { ok: false, code: "invalid", message: e.message };
   throw e;
 }
+
+// ---- PERSON.region.set: the one region gate (BP-06 field, BP-11 rules, BP-26 bulk) ------------
+const ALL_REGIONS = new Set<string>(["us", "eu", "uk", "ca", "other", "unknown"]);
+export const REGION_SET_MESSAGES = {
+  person: "We couldn't find that person.",
+  region: "Pick US, UK, EU, Canada or Other.",
+  forbidden: "You don't have permission to do that.",
+} as const;
+
+/** True when moving from `from` to `to` adds (or changes) the notice an email must carry (GC-A2). */
+export function addsNotice(from: string | null, to: Region): boolean {
+  const next = noticeFor(to);
+  const prev = noticeFor((ALL_REGIONS.has(String(from)) ? from : "unknown") as Region);
+  return next !== null && prev !== next;
+}
+
+/**
+ * GC-A2 for a region change: a change that adds a required notice blocks the person's approved
+ * unsent steps until the Owner approves the new sequence version (the live approval is voided and
+ * the version raised, as a body edit would).
+ */
+async function blockApprovedForNotice(tx: Pick<import("../db/client").PgClient, "query">, ws: string, personId: string): Promise<number> {
+  const seqs = await tx.query<{ sequence_id: string }>(
+    `select distinct sequence_id from sequence_steps
+      where person_id = $1 and workspace_id = $2 and status in ('approved','scheduled','preflight','to_paste')`,
+    [personId, ws],
+  );
+  for (const { sequence_id } of seqs.rows) {
+    await tx.query("update sequences set version = version + 1 where id = $1", [sequence_id]);
+    await tx.query("update approvals set undone_at = now(), void_reason = 'region: a required notice was added' where subject_type = 'sequence' and subject_id = $1 and undone_at is null", [sequence_id]);
+    await tx.query(
+      "update sequence_steps set status = 'blocked' where sequence_id = $1 and person_id = $2 and status in ('approved','scheduled','preflight','to_paste')",
+      [sequence_id, personId],
+    );
+    await tx.query("update sequences set status = 'ready' where id = $1 and status = 'approved'", [sequence_id]);
+  }
+  return seqs.rows.length;
+}
+
+/**
+ * PERSON.region.set (US / UK / EU / Canada / Other, or back to unknown): the single region edit and
+ * the only code path that changes a person's region. The bulk "Set region" calls this per person.
+ */
+export async function setPersonRegion(
+  db: Db,
+  ctx: ActionContext,
+  input: { personId: string; region: string; idempotencyId: string },
+): Promise<ActionResult<{ region: Region; blockedSequences: number }>> {
+  if (ctx.role !== "owner") return { ok: false, code: "forbidden", message: REGION_SET_MESSAGES.forbidden };
+  if (!ALL_REGIONS.has(String(input?.region))) return { ok: false, code: "invalid", message: REGION_SET_MESSAGES.region };
+  const p = await db.query<{ id: string; region: string | null }>("select id, region from people where id::text = $1 and workspace_id = $2", [input.personId, ctx.ws]);
+  const person = p.rows[0];
+  if (!person) return { ok: false, code: "invalid", message: REGION_SET_MESSAGES.person };
+  const region = input.region as Region;
+  return runAction(db, ctx, {
+    name: "person.region.set",
+    idempotencyId: input.idempotencyId,
+    input,
+    subject: person.id,
+    run: async (tx) => {
+      const cur = await tx.query<{ region: string | null }>("select region from people where id = $1 for update", [person.id]);
+      const from = cur.rows[0]?.region ?? "unknown";
+      await tx.query("update people set region = $2, region_source = case when $2 = 'unknown' then region_source else 'owner' end where id = $1", [person.id, region]);
+      const blockedSequences = from !== region && addsNotice(from, region) ? await blockApprovedForNotice(tx, ctx.ws, person.id) : 0;
+      return { region, blockedSequences };
+    },
+  });
+}
