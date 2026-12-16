@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, scanAxe, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, waitForToday, withoutAxeFontFetch, scanAxe, type E2EConfig } from "./_support";
 
 // BP-12b tests-first (tests-ahead draft, D461): pause, resume, the mailbox pause, the pause from a
 // device without the sending lock, Undo on the send confirmation, "What sends next" and the
@@ -48,7 +48,7 @@ test.describe("Pause and resume (BP-12b, F-S4-10)", () => {
   test("@ctl:SEND.pause.workspace Pause sending shows Sending paused, blocks scheduled steps and writes an audit row", async ({ page, browserName }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "SEND.pause.workspace | \"Pause sending\" | Owner | Sending active | Confirms | Blockers \"Sending paused\"; status strip shows Paused | workspaces.paused_at; scheduled steps blocked; audit row"
     const clean = await go(page, "/", base);
-    await waitForStorage(page);
+    await waitForToday(page);
     await page.locator("[data-contract='SEND.pause.workspace']").click(); // @ctl:SEND.pause.workspace
     await page.getByRole("dialog").getByRole("button", { name: /pause sending/i }).click();
     await expect(page.getByText("Sending paused").first()).toBeVisible();
@@ -65,7 +65,7 @@ test.describe("Pause and resume (BP-12b, F-S4-10)", () => {
   test("@ctl:SEND.resume.workspace Resume sending clears the pause and shows the next send time", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "SEND.resume.workspace | \"Resume sending\" | Owner | Paused by a person | Presses it | Sending resumes; next send time shown | paused_at cleared; audit row"
     await go(page, "/", { ...base, paused: "owner" });
-    await waitForStorage(page);
+    await waitForToday(page);
     await page.locator("[data-contract='SEND.resume.workspace']").click(); // @ctl:SEND.resume.workspace
     await expect(page.getByText(/next send \d{1,2}:\d{2}/i).first()).toBeVisible();
     expect(await pausedAt(page)).toBeNull();
@@ -75,7 +75,7 @@ test.describe("Pause and resume (BP-12b, F-S4-10)", () => {
   test("@ctl:SEND.resume.workspace a health pause cannot be resumed here: the checklist reason shows", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Health pause: \"Only {Owner} can resume, after the checklist\""
     await go(page, "/", { ...base, paused: "health" });
-    await waitForStorage(page);
+    await waitForToday(page);
     await page.locator("[data-contract='SEND.resume.workspace']").click(); // @ctl:SEND.resume.workspace
     await expect(page.getByText(/can resume, after the checklist/i)).toBeVisible();
     expect(await pausedAt(page)).not.toBeNull();
@@ -97,7 +97,7 @@ test.describe("Pause and resume (BP-12b, F-S4-10)", () => {
   test("@ctl:SEND.pause.crossdevice on a device without the sending lock, Pause says the sender confirms within a minute", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "SEND.pause.crossdevice | \"Pause sending\" pressed on a device without the sending lock | Owner | Another device is sending | Confirms | \"Paused — {device} confirms within a minute\", then Paused"
     await go(page, "/", { ...base, sending: { holder: "Office desktop" } });
-    await waitForStorage(page);
+    await waitForToday(page);
     await page.locator("[data-contract='SEND.pause.crossdevice']").click(); // @ctl:SEND.pause.crossdevice
     await page.getByRole("dialog").getByRole("button", { name: /pause sending/i }).click();
     await expect(page.getByText("Paused — Office desktop confirms within a minute")).toBeVisible();
@@ -107,7 +107,7 @@ test.describe("Pause and resume (BP-12b, F-S4-10)", () => {
   test("@ctl:SEND.pause.crossdevice with Drive unreachable, it says to pause on the sending device", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Drive unreachable: \"Couldn't reach Drive — open {device} and pause there\""
     await go(page, "/", { ...base, sending: { holder: "Office desktop" }, drive: "down" });
-    await waitForStorage(page);
+    await waitForToday(page);
     await page.locator("[data-contract='SEND.pause.crossdevice']").click(); // @ctl:SEND.pause.crossdevice
     await page.getByRole("dialog").getByRole("button", { name: /pause sending/i }).click();
     await expect(page.getByText("Couldn't reach Drive — open Office desktop and pause there")).toBeVisible();
@@ -118,7 +118,7 @@ test.describe("Send confirmation and What sends next (BP-12b, F-S4-03)", () => {
   test("@ctl:SEND.undo Undo before the first send puts the account back in the queue", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "SEND.undo | \"Undo\" on the send confirmation | Owner | Approved, first send not yet handed off | Presses it | Back in the queue as approved-not-scheduled | Steps unscheduled; audit row"
     await go(page, "/", { ...base, confirmation: true });
-    await waitForStorage(page);
+    await waitForToday(page);
     await expect(page.getByText(/today \d+ of \d+/i).first()).toBeVisible();
     await page.locator("[data-contract='SEND.undo']").click(); // @ctl:SEND.undo
     const s = await dbQuery<{ n: number }>(page, "select count(*)::int as n from sequence_steps where status in ('scheduled', 'approved')");
@@ -131,7 +131,7 @@ test.describe("Send confirmation and What sends next (BP-12b, F-S4-03)", () => {
   test("@ctl:SEND.next.view What sends next lists time, person and mailbox", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "SEND.next.view | \"What sends next\" (status strip link) | Owner | Sending active | Opens it | Next sends with time, person and mailbox; blocked items with reasons | None"
     await go(page, "/", base);
-    await waitForStorage(page);
+    await waitForToday(page);
     const before = await auditN(page, "send.pause");
     await page.locator("[data-contract='SEND.next.view']").click(); // @ctl:SEND.next.view
     await expect(page.getByText("dana@example.com").first()).toBeVisible();
@@ -144,7 +144,7 @@ test.describe("Send confirmation and What sends next (BP-12b, F-S4-03)", () => {
   test("@ctl:SEND.next.view nothing scheduled shows the empty state", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Nothing scheduled: empty state"
     await go(page, "/", { ...base, outreach: [], scheduled: 0 });
-    await waitForStorage(page);
+    await waitForToday(page);
     await page.locator("[data-contract='SEND.next.view']").click(); // @ctl:SEND.next.view
     await expect(page.getByText(/nothing (is )?scheduled/i).first()).toBeVisible();
   });
@@ -154,7 +154,7 @@ test.describe("Operator kill switch (BP-12b, GC-I2)", () => {
   test("@ctl:KILL.operator with status.json off, the app shows Sending stopped by the operator and never Sending", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "Every open app shows \"Sending stopped by the operator\" at its next session check"
     await go(page, "/", { ...base, operatorStatus: "off" });
-    await waitForStorage(page);
+    await waitForToday(page);
     await expect(page.locator("[data-contract='KILL.operator']")).toContainText("Sending stopped by the operator"); // @ctl:KILL.operator
     const sends = await dbQuery<{ n: number }>(page, "select count(*)::int as n from sends");
     expect(sends[0].n).toBe(0);
@@ -166,7 +166,7 @@ test.describe("Times in the recipient's zone (UI-33)", () => {
   test("@ctl:SEND.next.view a browser in Tokyo shows the Los Angeles recipient's time with its zone, and no hydration error", async ({ page }) => {
     // @spec: prompts/BP-12b-scheduler-sequences-pause.md "day boundaries and \"3 clean days\" in the mailbox's IANA zone"
     const clean = await go(page, "/", base);
-    await waitForStorage(page);
+    await waitForToday(page);
     await page.locator("[data-contract='SEND.next.view']").click(); // @ctl:SEND.next.view
     await expect(page.getByText(/los angeles|pacific|PT\b/i).first()).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
