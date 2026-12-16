@@ -70,6 +70,10 @@ export interface SequenceFacts {
   evidenceOpened: boolean;
   unusual: UnusualReason[];
   state: ApprovableState;
+  /** BP-25 (D582): the account is snoozed (until a signal, or a date still ahead). */
+  snoozed: boolean;
+  /** BP-25 (D583): the latest card has neither What argues against nor None found. */
+  againstMissing: boolean;
 }
 
 export function stateOf(steps: StepFact[], live: boolean): ApprovableState {
@@ -84,8 +88,12 @@ export function stateOf(steps: StepFact[], live: boolean): ApprovableState {
 export async function loadSequenceFacts(db: Q, ws: string, sequenceId: string): Promise<SequenceFacts | null> {
   const s = await db.query<{
     id: string; version: number; status: string; account_id: string; a_status: string; domain_norm: string; name: string; segment_id: string | null; regulated: boolean;
+    snoozed: boolean; against_missing: boolean;
   }>(
-    `select s.id, s.version, s.status, s.account_id, a.status as a_status, a.domain_norm, a.name, a.segment_id, w.regulated
+    `select s.id, s.version, s.status, s.account_id, a.status as a_status, a.domain_norm, a.name, a.segment_id, w.regulated,
+            (a.snooze_signal or coalesce(a.snoozed_until > now(), false)) as snoozed,
+            not coalesce((select h.against_claim is not null or h.against_none_found from account_hypotheses h
+                           where h.account_id = a.id order by h.created_at desc, h.id desc limit 1), false) as against_missing
        from sequences s join accounts a on a.id = s.account_id join workspaces w on w.id = s.workspace_id
       where s.id = $1 and s.workspace_id = $2`,
     [sequenceId, ws],
@@ -141,6 +149,8 @@ export async function loadSequenceFacts(db: Q, ws: string, sequenceId: string): 
     evidenceOpened: ev.rows.length > 0,
     unusual,
     state: stateOf(steps, !!live),
+    snoozed: !!seq.snoozed,
+    againstMissing: !!seq.against_missing,
   };
 }
 

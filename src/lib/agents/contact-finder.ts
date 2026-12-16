@@ -254,7 +254,12 @@ async function storeContact(
     const p = existing.rows[0];
     const ids = [...new Set([...(p.source_claim_ids ?? []), ...k.cardIds])];
     await db.writeInfra(`contact.refresh:${p.id}:${crypto.randomUUID()}`, async (tx) => {
-      await tx.query("update people set source_claim_ids = $2::uuid[], role_reason = coalesce(nullif(btrim(role_reason), ''), $3) where id = $1", [p.id, ids, c.role_reason]);
+      await tx.query("update people set source_claim_ids = $2::uuid[], role_reason = coalesce(nullif(btrim(role_reason), ''), $3), role_tag = coalesce(role_tag, $4) where id = $1", [
+        p.id,
+        ids,
+        c.role_reason,
+        k.roleTag,
+      ]);
     });
     return { personId: p.id, name: c.name, roleTag: k.roleTag, fn, roleReason: c.role_reason, cardIds: k.cardIds, emailStatus: p.email_status };
   }
@@ -287,9 +292,9 @@ async function storeContact(
   await db.writeInfra(`contact.found:${personId}:${crypto.randomUUID()}`, async (tx) => {
     await tx.query(
       `update people set role_reason = $2, source_claim_ids = $3::uuid[], email_status = $4,
-              email_verified_via = $5, email_checked_at = case when $6 then now() else email_checked_at end
+              email_verified_via = $5, email_checked_at = case when $6 then now() else email_checked_at end, role_tag = $7
         where id = $1`,
-      [personId, c.role_reason, k.cardIds, status, via, c.email ? true : false],
+      [personId, c.role_reason, k.cardIds, status, via, c.email ? true : false, k.roleTag],
     );
   });
   return { personId, name: c.name, roleTag: k.roleTag, fn, roleReason: c.role_reason, cardIds: k.cardIds, emailStatus: status };

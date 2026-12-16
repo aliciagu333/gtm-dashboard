@@ -8,7 +8,7 @@
 import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
 
-export type ReviewGap = "why_them" | "why_now" | "email" | "stale_criterion" | "sequence";
+export type ReviewGap = "why_them" | "why_now" | "email" | "stale_criterion" | "sequence" | "disconfirm";
 
 export const GAP_WORDS: Record<ReviewGap, string> = {
   why_them: "We couldn't confirm why this company fits yet.",
@@ -16,6 +16,8 @@ export const GAP_WORDS: Record<ReviewGap, string> = {
   email: "No contact has a verified email yet.",
   stale_criterion: "Some evidence is out of date and needs a fresh check.",
   sequence: "The sequence isn't ready yet: every step needs to pass its checks.",
+  // BP-25 (D583): What argues against, or None found.
+  disconfirm: "One more answer needed: what argues against this account, or None found.",
 };
 
 /** The gap codes keeping this account out of review (empty when it may enter). */

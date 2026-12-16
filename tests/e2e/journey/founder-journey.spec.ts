@@ -54,8 +54,9 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  *       and confirms; the record is confirmed, "what nearly stopped it" joins the objection log once,
  *       and nothing is sent
  * After BP-25:
- *  11. an account is snoozed until a new signal and followed in the digest (account page), and
- *      Settings imports the founder's users as evidence; no contact is created
+ *  11. an account is snoozed until a new signal and followed in the digest (account page), its
+ *      card gets "None found" with a note under What argues against (part 2), and Settings
+ *      imports the founder's users as evidence (parsed in a Web Worker); no contact is created
  * After BP-24 (onboarding extras):
  *  10. the guided first week saves today's task, Ctrl/⌘K finds an action and "?" lists the keys,
  *      the founder tries the sample company, where the tip of the day names the person who
@@ -431,6 +432,15 @@ test.describe("founder journey", () => {
       "select a.snooze_signal as sig, f.timing from accounts a join account_follows f on f.account_id = a.id",
     );
     expect(acct).toEqual([{ sig: true, timing: "digest" }]);
+    // 11b (BP-25 part 2, D583): the card needs What argues against before review; research has
+    // not searched for counter-evidence here, so "None found" needs the founder's note.
+    await expect(page.getByText("One more answer needed").first()).toBeVisible();
+    await page.locator("[data-contract='DISCONF.none']").click();
+    await page.getByRole("textbox", { name: /note/i }).fill("Checked their reviews and forum: nothing argues against.");
+    await page.locator("[data-contract='DISCONF.none.save']").click();
+    await expect(page.getByText(/none found: checked their reviews/i).first()).toBeVisible();
+    await expect(page.getByText("One more answer needed")).toHaveCount(0);
+    expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from account_hypotheses where against_none_found and against_none_note is not null")).toEqual([{ n: 1 }]);
 
     await page.goto("/settings");
     await waitForStorage(page);
@@ -444,7 +454,7 @@ test.describe("founder journey", () => {
     expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from sources where provenance = 'founder_input'")).toEqual([{ n: 1 }]);
     expect(await dbQuery<{ n: number }>(page, "select count(*)::int as n from people")).toEqual(people);
     const audit = await dbQuery<{ action: string }>(page, "select action from audit_log order by ws, seq");
-    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["account.snooze", "account.follow"]));
+    expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(["account.snooze", "account.follow", "account.disconfirm.none"]));
 
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });

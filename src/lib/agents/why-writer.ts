@@ -199,11 +199,24 @@ export async function runWhyWriter(db: Db, deps: WhyWriterDeps, args: { ws: stri
   }
 
   await db.writeInfra(`why_writer:${accountId}:${crypto.randomUUID()}`, async (tx) => {
+    // BP-25 (D583): a rewrite without its own answer keeps the founder's What argues against.
+    let note: string | null = null;
+    if (!againstClaim && !againstNone) {
+      const prev = await tx.query<{ c: string | null; f: boolean; note: string | null }>(
+        "select against_claim as c, against_none_found as f, against_none_note as note from account_hypotheses where account_id::text = $1 and workspace_id = $2 order by created_at desc, id desc limit 1",
+        [accountId, ws],
+      );
+      if (prev.rows[0]) {
+        againstClaim = prev.rows[0].c;
+        againstNone = !!prev.rows[0].f;
+        note = prev.rows[0].note;
+      }
+    }
     await tx.query(
       `insert into account_hypotheses
-         (workspace_id, account_id, sentence, why_them_claim, why_now_claim, why_you_proof, against_claim, against_none_found, rows, headline)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)`,
-      [ws, accountId, out.hypothesis, themClaim, nowClaim, proofId, againstClaim, againstNone, JSON.stringify(rows), out.decision_headline],
+         (workspace_id, account_id, sentence, why_them_claim, why_now_claim, why_you_proof, against_claim, against_none_found, against_none_note, rows, headline)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11)`,
+      [ws, accountId, out.hypothesis, themClaim, nowClaim, proofId, againstClaim, againstNone, note, JSON.stringify(rows), out.decision_headline],
     );
     if (gaps.length > 0) {
       // Held at tier B/C (AGENTS §3 agent 5 "Fail"): never A without a sourced Why them and Why now.

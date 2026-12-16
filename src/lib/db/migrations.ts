@@ -2198,6 +2198,74 @@ alter table accounts add column universe_light boolean not null default false;
 create index accounts_ws_watch_checked on accounts (workspace_id, watch_checked_at nulls first) where status = 'watch';
 `;
 
+// BP-25 part 2 (D583, D586, D673): the disconfirming-evidence rule. An account enters the Owner's
+// review (queued -> awaiting_owner, the review gate's new "disconfirm" gap) and an approval row is
+// written only when the latest card has What argues against (against_claim) or None found
+// (against_none_found; the columns are BP-06's). Approved and in-sequence accounts are untouched
+// (no backfill; the checks run only on those two moves, and Undo's way back is not one of them).
+// The researcher's counter-evidence searches are logged on the account (accounts.counter_searches),
+// which None found without a note needs (2 or more, AGENTS agent 3). people.role_tag keeps the contact finder's role for the
+// buying-group view (no second finder).
+const DISCONFIRM_V74 = `
+-- The buying-group view (F-S2-05) reads the role BP-06's contact finder mapped each person to.
+alter table people add column role_tag text check (role_tag is null or role_tag ~ '^[a-z][a-z_]{0,39}$');
+alter table accounts add column counter_searches integer not null default 0 check (counter_searches >= 0);
+alter table account_hypotheses add constraint account_hypotheses_none_note_len
+  check (against_none_note is null or length(against_none_note) between 1 and 1000);
+
+create function account_against_answered(p_account uuid) returns boolean language sql stable as $fn$
+  select coalesce((select h.against_claim is not null or h.against_none_found
+                     from account_hypotheses h where h.account_id = p_account
+                    order by h.created_at desc, h.id desc limit 1), false)
+$fn$;
+
+-- The review gate (BP-06/BP-07's account_review_gaps, enforced by accounts_transition_guard on
+-- queued -> awaiting_owner) gains the disconfirm gap: "One more answer needed".
+create or replace function account_review_gaps(p_account uuid) returns text[] language plpgsql stable as $fn$
+declare h record; gaps text[] := array[]::text[]; seq uuid;
+begin
+  select why_them_claim, why_now_claim into h from account_hypotheses
+   where account_id = p_account order by created_at desc, id desc limit 1;
+  if h.why_them_claim is null then gaps := array_append(gaps, 'why_them'); end if;
+  if h.why_now_claim is null then gaps := array_append(gaps, 'why_now'); end if;
+  if not exists (select 1 from people where account_id = p_account)
+     or exists (select 1 from people where account_id = p_account
+                 and not (email_status = 'founder_confirmed'
+                          or (email_status = 'valid' and cardinality(source_claim_ids) > 0))) then
+    gaps := array_append(gaps, 'email');
+  end if;
+  if exists (select 1 from criterion_checks where account_id = p_account and state = 'met'
+              and expires_at is not null and expires_at < now()) then
+    gaps := array_append(gaps, 'stale_criterion');
+  end if;
+  select id into seq from sequences where account_id = p_account
+     and status not in ('ended','superseded','cancelled') limit 1;
+  if seq is null
+     or not exists (select 1 from sequence_steps where sequence_id = seq)
+     or exists (select 1 from sequence_steps where sequence_id = seq and status <> 'ready') then
+    gaps := array_append(gaps, 'sequence');
+  end if;
+  if not account_against_answered(p_account) then
+    gaps := array_append(gaps, 'disconfirm');
+  end if;
+  return gaps;
+end $fn$;
+
+create function _approvals_disconfirm_guard() returns trigger language plpgsql as $fn$
+declare acc uuid;
+begin
+  if new.subject_type = 'sequence' then
+    select account_id into acc from sequences where id = new.subject_id;
+    if acc is not null and not account_against_answered(acc) then
+      raise exception 'One more answer needed: an approval needs What argues against (against_claim) or None found (against_none_found) (D583)';
+    end if;
+  end if;
+  return new;
+end $fn$;
+create trigger approvals_disconfirm_guard before insert on approvals
+  for each row execute function _approvals_disconfirm_guard();
+`;
+
 // v76 (BP-26, D590, D592, D595; DATA_MODEL §3c/§3d): sending and reply extras.
 // - tasks: one dated task per (kind, source_ref), so a re-run never doubles a task (not-now,
 //   no-show slots, out-of-office delegate, referral, re-engagement). draft_id points at the
@@ -3183,6 +3251,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 67, name: "0067_notify_rights", sql: NOTIFY_RIGHTS_V67 },
   { version: 68, name: "0068_pepper_adopt", sql: PEPPER_ADOPT_V68 },
   { version: 69, name: "0069_snapshot_erase", sql: SNAPSHOT_ERASE_V69 },
+  { version: 74, name: "0074_disconfirm", sql: DISCONFIRM_V74 },
   { version: 85, name: "0085_extras", sql: EXTRAS_V85 },
   { version: 88, name: "0088_later_data", sql: LATER_DATA_V88 },
   { version: 76, name: "0076_sending_extras", sql: SENDING_EXTRAS_V76 },

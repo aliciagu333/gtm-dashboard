@@ -67,6 +67,11 @@ export async function seedDeckForE2E(db: Db, ws: string, seed: DeckSeed, opts: {
         );
         await tx.query("update sequence_steps set status = 'ready' where id = $1", [step]);
         await tx.query("update sequences set status = 'ready' where id = $1", [seq]);
+        // BP-25 (D583): the card answers What argues against, or approval is refused.
+        await tx.query(
+          "insert into account_hypotheses (workspace_id, account_id, sentence, against_none_found, against_none_note) values ($1, $2, $3, true, 'Checked reviews and forums: nothing argues against.')",
+          [ws, acc, `${name} is growing its support team.`],
+        );
       }
       return null;
     },

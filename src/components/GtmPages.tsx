@@ -133,6 +133,8 @@ const DedupeQuestions = dynamic(
 );
 // BP-25: snooze/follow (account page) and research extras (Settings) load on their own (UI-92).
 const SnoozeFollow = dynamic(() => import("./research/SnoozeFollow").then((m) => m.SnoozeFollow), { ssr: false });
+const WhatArguesAgainst = dynamic(() => import("./research/AgainstAndGroup").then((m) => m.WhatArguesAgainst), { ssr: false });
+const BuyingGroupSection = dynamic(() => import("./research/AgainstAndGroup").then((m) => m.BuyingGroupSection), { ssr: false });
 const ResearchExtras = dynamic(() => import("./research/ResearchExtras").then((m) => m.ResearchExtras), { ssr: false });
 const NorthStarSettings = dynamic(
   () => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings),
@@ -1251,6 +1253,13 @@ export function AccountsPage(p: AccountsPageProps) {
               ) : null}
               {ready && accountName && accountsWs && dbRef.current ? (
                 <SnoozeFollow db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} nowMs={nowMs} />
+              ) : null}
+              {/* BP-25 part 2: What argues against (DISCONF.*) and the Series A+ buying group (GROUP.view). */}
+              {ready && accountName && accountsWs && dbRef.current ? (
+                <>
+                  <WhatArguesAgainst db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} nowMs={nowMs} />
+                  <BuyingGroupSection db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} />
+                </>
               ) : null}
               <p>
                 <a href="/accounts">Back to Accounts</a>

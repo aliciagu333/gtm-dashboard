@@ -215,6 +215,12 @@ export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: s
         input.accountId,
         input.nowMs,
       ]);
+      // BP-25 (D583): the counter-evidence searches are logged, so "None found" can rest on them.
+      await tx.query("update accounts set counter_searches = greatest(counter_searches, $3) where id::text = $2 and workspace_id = $1", [
+        input.ws,
+        input.accountId,
+        trace.filter((t) => t.kind === "counter_search").length,
+      ]);
     });
     return { status: "done", stopReason: null, trace };
   } catch (e) {
