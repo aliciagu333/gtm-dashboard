@@ -16,6 +16,8 @@ import { NameText } from "./ds/NameText";
 import type { OpenQuestion } from "./GtmApp";
 import { CMDK_EVENT } from "@/lib/cmdk/event";
 
+// BP-26 part 2: follow-up panels on Accounts, Replies and Meetings.
+const FollowUps = dynamic(() => import("./followups/FollowUps").then((m) => m.FollowUps), { ssr: false });
 // BP-24: Settings in the sample, and the app-bar Search button that opens the one ⌘K menu (D572).
 const SampleSettings = dynamic(() => import("./extras/SampleSettings").then((m) => m.SampleSettings), { ssr: false });
 
@@ -131,6 +133,8 @@ const DedupeQuestions = dynamic(
 );
 // BP-25: snooze/follow (account page) and research extras (Settings) load on their own (UI-92).
 const SnoozeFollow = dynamic(() => import("./research/SnoozeFollow").then((m) => m.SnoozeFollow), { ssr: false });
+const WhatArguesAgainst = dynamic(() => import("./research/AgainstAndGroup").then((m) => m.WhatArguesAgainst), { ssr: false });
+const BuyingGroupSection = dynamic(() => import("./research/AgainstAndGroup").then((m) => m.BuyingGroupSection), { ssr: false });
 const ResearchExtras = dynamic(() => import("./research/ResearchExtras").then((m) => m.ResearchExtras), { ssr: false });
 const NorthStarSettings = dynamic(
   () => import("./learning/NorthStarSettings").then((m) => m.NorthStarSettings),
@@ -1059,6 +1063,7 @@ export function MeetingsPage(p: MeetingsPageProps) {
               refreshKey={meetingsRefresh}
             />
           )}
+          {ready && meetingsWs && dbRef.current ? <FollowUps db={dbRef.current} ws={meetingsWs} page="meetings" zone={ZONE} nowMs={nowMs} /> : null}
           {showActivity ? <ActivityLog entries={[]} /> : null}
         </main>
         <TabBar role="owner" current="meetings" />
@@ -1249,6 +1254,13 @@ export function AccountsPage(p: AccountsPageProps) {
               {ready && accountName && accountsWs && dbRef.current ? (
                 <SnoozeFollow db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} nowMs={nowMs} />
               ) : null}
+              {/* BP-25 part 2: What argues against (DISCONF.*) and the Series A+ buying group (GROUP.view). */}
+              {ready && accountName && accountsWs && dbRef.current ? (
+                <>
+                  <WhatArguesAgainst db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} nowMs={nowMs} />
+                  <BuyingGroupSection db={dbRef.current} ws={accountsWs} accountId={new URLSearchParams(window.location.search).get("id") ?? ""} />
+                </>
+              ) : null}
               <p>
                 <a href="/accounts">Back to Accounts</a>
               </p>
@@ -1256,6 +1268,7 @@ export function AccountsPage(p: AccountsPageProps) {
           )}
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {/* BP-13: hard bounces and "Use {name} instead" (BOUNCE.suggest). */}
+          {page === "accounts" && ready && accountsWs && dbRef.current ? <FollowUps db={dbRef.current} ws={accountsWs} page="accounts" zone={ZONE} nowMs={nowMs} /> : null}
           {page === "accounts" && ready && accountsWs && dbRef.current ? (
             <BouncePanel
               db={dbRef.current}
@@ -1434,6 +1447,7 @@ export function RepliesPage(p: RepliesPageProps) {
         </header>
         <main>
           <h1>Replies</h1>
+          {ready && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="replies" zone={ZONE} nowMs={nowMs} /> : null}
           {ready && dbRef.current && wsIdRef.current ? (
             <RepliesSection
               db={dbRef.current}

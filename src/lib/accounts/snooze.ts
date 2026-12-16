@@ -1,6 +1,7 @@
 // BP-25 Snooze (F-S2-10, D582): until a date or until a new signal. Offered only before approval
 // (universe, watch, queued, awaiting_owner); canSend and the sequence state machine are untouched.
-// The approval hold (code "snoozed", bulk HOLD_LABELS.snoozed) lands with BP-09 (D586).
+// While snoozed, approval is held: approveSequence refuses with code "snoozed" and bulk approve
+// holds the account back (HOLD_LABELS.snoozed), BP-25 part 2 (D586).
 import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
 

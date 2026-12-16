@@ -24,10 +24,8 @@ import { readE2EConfig, applyDrillClock } from "@/lib/app/e2e-config";
 import type { E2EConfig } from "@/lib/app/fakes-bridge";
 import type { LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
-import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
 import { TabBar } from "./ds/TabBar";
-import { ActivityLog } from "./ds/ActivityLog";
 import { StatusLine } from "./ds/StatusLine";
 import { NameText } from "./ds/NameText";
 import type { CostView } from "./ds/CostPanel";
@@ -42,7 +40,6 @@ import type { ActiveConfig } from "@/lib/stage/config";
 import type { BlockerId } from "@/lib/setup/blockers";
 import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import { term } from "@/lib/ui/terms";
-import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
@@ -84,6 +81,12 @@ export interface OpenQuestion {
 // Settings -> Sending pulls the mail library (Reply watcher script, consent rules), so it loads on
 // demand and stays out of the first-load bundle (UI-92 performance budget).
 // BP-24 extras load on their own so first-load JS stays inside the 200 KB budget.
+// BP-26 part 2: follow-up panels, loaded only when shown (UI-92).
+// D227: shown only on demand, so they load when first shown (keeps first-load JS under the UI-92 budget).
+const SignIn = dynamic(() => import("./SignIn").then((m) => m.SignIn), { ssr: false });
+const ActivityLog = dynamic(() => import("./ds/ActivityLog").then((m) => m.ActivityLog), { ssr: false });
+const AgentCard = dynamic(() => import("./today/AgentCard").then((m) => m.AgentCard), { ssr: false });
+const FollowUps = dynamic(() => import("./followups/FollowUps").then((m) => m.FollowUps), { ssr: false });
 const SampleBanner = dynamic(() => import("./extras/SampleBanner").then((m) => m.SampleBanner), { ssr: false });
 const CommandMenu = dynamic(() => import("./extras/CommandMenu").then((m) => m.CommandMenu), { ssr: false });
 const GuidePanel = dynamic(() => import("./extras/TodayExtras").then((m) => m.GuidePanel), { ssr: false });
@@ -715,8 +718,10 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
         // BP-05a: a researched account or an open dedupe question (real actions only).
         if (cfg?.seedAccount || cfg?.seedDedupe) await (await import("@/lib/app/research-e2e")).seedResearchForE2E(db, wsSetup, cfg);
         // BP-26: Outlook already connected (e2e only, through the real action and the fake MSAL).
-        if (cfg?.seedBp26 && (page === "setup" || page === "settings")) {
+        if (cfg?.seedBp26) {
           await (await import("@/lib/app/outlook-view")).seedBp26ForE2E(db, wsSetup, cfg.seedBp26, { nowMs, founderEmail: cfg.email ?? "founder@example.com" });
+          // BP-26 part 2: follow-up fixtures (not-now, slots, out-of-office, referral, no-show, region, re-engage).
+          await (await import("@/lib/app/followups-e2e")).seedFollowupsForE2E(db, wsSetup, cfg.seedBp26, { nowMs: nowMs(), zone: ZONE });
         }
         // BP-19: learning fixtures (e2e only); the weekly job runs once storage is ready (below).
         if (cfg?.learning) await (await import("@/lib/app/learning-e2e")).seedLearningForE2E(db, wsSetup, cfg);
@@ -1055,6 +1060,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           };
           // BP-12a: the send-gate provider reads this tab's gate deps (fail closed until set).
           (await providersReal()).setRealSendGateDeps(() => controller.gateDeps());
+          // JOB-44 (BP-26): jobs that came due while the app was closed (a no-show at 3 am) run
+          // before the send loop's first tick.
+          await (await import("@/lib/jobs/on-open")).runOnOpen(db, { ws: wsIdRef.current ?? "", nowMs: nowMs(), zone: ZONE }).catch(() => undefined);
           const first = await controller.state();
           setSending(first);
           if (first.limit) setLimitInput(String(first.limit.cap));
@@ -1076,6 +1084,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
             tickTimer = setInterval(() => {
               void (async () => {
                 await prep.runPrepNotifications(db, { ws: wsIdRef.current ?? "", nowMs: nowMs(), zone: ZONE }).catch(() => undefined);
+                // BP-26: the no-show scan while the app is open (well within 1 hour of a missed start).
+                await (await import("@/lib/jobs/on-open")).runOnOpen(db, { ws: wsIdRef.current ?? "", nowMs: nowMs(), zone: ZONE }).catch(() => undefined);
                 if (!gmailTokenRef.current) return;
                 await controller.tick();
                 await reloadMeetingsToCheck();
@@ -1900,6 +1910,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               />
             ) : null}
             {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+            {storageReady && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="home" zone={ZONE} nowMs={nowMs} /> : null}
             {replyCount === 0 && liCount === 0 ? (
               <>
                 <p className="empty-status">All clear</p>

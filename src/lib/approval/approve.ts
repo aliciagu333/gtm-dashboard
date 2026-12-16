@@ -93,6 +93,11 @@ export async function checkApprovable(
     if (!s.email || (s.emailStatus !== "valid" && s.emailStatus !== "founder_confirmed")) throw new Refusal("email_invalid");
     if (await suppression.isSuppressed(f.ws, { email: s.email })) throw new Refusal("suppressed");
   }
+  // BP-25: holds, checked last so a card that fails a check above is named for that check. Bulk
+  // turns these two into "held back" rows (HOLD_LABELS); single approval refuses with the reason.
+  // The database refuses the approval row as well when the disconfirming answer is missing (D583).
+  if (f.snoozed) throw new Refusal("snoozed");
+  if (f.againstMissing) throw new Refusal("disconfirm_missing");
   return f;
 }
 
@@ -340,7 +345,10 @@ async function approvalViewIn(db: Pick<PgClient, "query">, ws: string, sequenceI
   const needsReapproval = !f.live && !!lastA?.undone_at && /^edit/.test(lastA.void_reason ?? "");
   const from = opts.shownVersion ?? (needsReapproval ? Number(lastA.subject_version) : f.version);
   const diff = from < f.version ? await diffSince(db, sequenceId, from) : [];
-  const allowed = canApprove({ role: opts.role ?? "owner" }, { state: f.state, unusual: f.unusual, evidenceOpened: f.evidenceOpened });
+  const policy = canApprove({ role: opts.role ?? "owner" }, { state: f.state, unusual: f.unusual, evidenceOpened: f.evidenceOpened });
+  // BP-25: a snoozed account, or a card without What argues against, cannot be approved yet.
+  const hold = !policy.allowed || f.live ? null : f.snoozed ? "snoozed" : f.againstMissing ? "disconfirm_missing" : null;
+  const allowed = hold ? { allowed: false as const, reason: approvalMessage(hold) } : policy;
   return {
     sequenceId,
     accountId: f.accountId,

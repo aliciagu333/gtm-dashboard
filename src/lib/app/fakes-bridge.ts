@@ -78,7 +78,7 @@ export interface E2EConfig {
   /** BP-05a: an open "Same company?" or "Same person?" question. */
   seedDedupe?: "company" | "person";
   /** BP-26: the fake MSAL popup's answer, and Outlook already connected with queued sends. */
-  seedBp26?: { outlookMsal?: "ok" | "consent_required" | "admin_approval"; outlookConnected?: { queuedSends?: number } };
+  seedBp26?: { outlookMsal?: "ok" | "consent_required" | "admin_approval"; outlookConnected?: { queuedSends?: number } } & import("./followups-e2e").Bp26FollowupSeed;
   /**
    * BP-19: learning fixture. last_week: a change at canary 20% (first_email_length, 3 meetings
    * from 60 accounts vs 1 from 58, Directional) and 2 proposed lessons, the Last week card shown
@@ -124,6 +124,11 @@ export interface E2EConfig {
    *  a hypothesis, Jane Lee and Priya Shah; "no_contacts" = no people, no hypothesis; "xss" =
    *  SEC-10 payloads in the company name, a quote and a person name. */
   account?: "researched" | "no_contacts" | "xss";
+  /** BP-25 part 2, with account "researched": "two" = the Series A+ buying group has only Jane Lee
+   *  and Priya Shah (Wei Chen, user lead, is left out). */
+  group?: "two";
+  /** BP-25 part 2, with account "researched": counter-evidence searches research logged for Acme. */
+  counterSearches?: 0 | 2;
   /** BP-06: the DNS-over-HTTPS fake fails (network), so "Verify again" can't check. */
   dohDown?: boolean;
   /** BP-06: what the recorded contact-finder fake finds (Omar Diaz, or nobody). */

@@ -32,7 +32,24 @@ const SEED_SESSION = { signedIn: true, email: "founder@example.com" };
 function asOwnerClick<C extends object>(ctx: C): C {
   return { actorKind: "user", gesture: "click", session: SEED_SESSION, ...ctx };
 }
+// BP-25 (D583, D673): approval needs the card's What argues against. A seed that approves through
+// this seam answers it first ("None found" with a note, the founder's own answer), as BP-09's
+// seedSequence does; a card that already answers is left as it is. State setup only (D145).
+type RawReader = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }> };
+export async function answerAgainst(db: RawReader, ws: string, sequenceId: string): Promise<void> {
+  const r = await db.query("select s.account_id, account_against_answered(s.account_id) as ok from sequences s where s.id = $1 and s.workspace_id = $2", [sequenceId, ws]);
+  const row = r.rows[0];
+  if (!row || row.ok) return;
+  const note = "Checked reviews and forums: nothing argues against.";
+  const latest = await db.query("select id from account_hypotheses where account_id = $1 order by created_at desc, id desc limit 1", [row.account_id]);
+  if (latest.rows[0]) {
+    await db.query("update account_hypotheses set against_none_found = true, against_none_note = $2 where id = $1", [latest.rows[0].id, note]);
+  } else {
+    await db.query("insert into account_hypotheses (workspace_id, account_id, sentence, against_none_found, against_none_note) values ($1, $2, 'Seeded card', true, $3)", [ws, row.account_id, note]);
+  }
+}
 export async function approveSequence(...a: Parameters<ApprovalModule["approveSequence"]>): Promise<ApprovalResult> {
+  await answerAgainst(a[0] as RawReader, a[1].ws, a[2].sequenceId);
   const r = await (await approvalModule()).approveSequence(a[0], asOwnerClick(a[1]), a[2]);
   if (r.ok) await recordTestApproval(a[0] as Reader, a[1].ws, a[2].sequenceId, a[2].version);
   return r;

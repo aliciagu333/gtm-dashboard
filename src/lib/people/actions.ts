@@ -116,25 +116,5 @@ export async function confirmPersonEmail(
   });
 }
 
-/** Region field (US / UK / EU / Canada / Other); "unknown" stays unknown and is asked at send time. */
-export async function setPersonRegion(
-  db: Db,
-  ctx: ActionContext,
-  // region arrives from the UI as a string and is checked at run time against REGIONS.
-  input: { personId: string; region: string; idempotencyId: string },
-): Promise<ActionResult<{ region: Region }>> {
-  if (ctx.role !== "owner") return { ok: false, code: "forbidden", message: PEOPLE_MESSAGES.forbidden };
-  const person = await loadPerson(db, ctx.ws, input.personId);
-  if (!person) return { ok: false, code: "invalid", message: PEOPLE_MESSAGES.person };
-  return runAction(db, ctx, {
-    name: "person.region.set",
-    idempotencyId: input.idempotencyId,
-    input,
-    subject: person.id,
-    validate: () => ((REGIONS as readonly string[]).includes(input.region) ? true : PEOPLE_MESSAGES.region),
-    run: async (tx) => {
-      await tx.query("update people set region = $2 where id = $1", [person.id, input.region]);
-      return { region: input.region as Region };
-    },
-  });
-}
+/** Region field (US / UK / EU / Canada / Other): one gate (BP-26), the single edit in compliance/region, which also applies GC-A2. */
+export { setPersonRegion } from "../compliance/region";

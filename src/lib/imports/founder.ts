@@ -11,7 +11,8 @@
  *  - a cell a spreadsheet would run as a formula (= + - @, tab, CR) is stored neutralised
  *    (SEC-31's writer rule, applied on the way in).
  * More than MAX_IMPORT_ROWS rows: the whole file is refused and nothing is imported.
- * parseFounderCsv is pure and DOM-free so the screen can run it in a Web Worker.
+ * parseFounderCsv (./csv-parse) is pure and DOM-free; the screen runs it in a Web Worker
+ * (./csv-worker-client, BP-25 part 2) and passes the result as `parsed`.
  */
 import type { Db } from "../db/open";
 import type { PgClient } from "../db/client";
@@ -30,141 +31,21 @@ export const FOUNDER_IMPORT_KINDS: readonly FounderImportKind[] = ["users", "wai
 export const FOUNDER_HOST = "founder-input.invalid";
 const URL_PREFIX = `https://${FOUNDER_HOST}/import/`;
 
-export interface BadRow {
-  /** Spreadsheet line number: the header is row 1. */
-  row: number;
-  reason: string;
-}
-
-export interface ParsedFounderCsv {
-  header: string[];
-  rows: { line: number; cells: Record<string, string> }[];
-  bad: BadRow[];
-}
+import { parseFounderCsv, QUOTE_MESSAGE, isParsedFounderCsv, type BadRow, type ParsedFounderCsv } from "./csv-parse";
+export { parseFounderCsv, isParsedFounderCsv, type BadRow, type ParsedFounderCsv };
 
 export const IMPORT_MESSAGES = {
   tooMany: `This file has more than ${MAX_IMPORT_ROWS.toLocaleString("en-US")} rows. Split it into smaller files and import them one at a time.`,
   empty: "This file is empty.",
   columns: 'The file needs a "name" column and an "email" column.',
   kind: "Choose what this list is: users, waitlist, wins or losses.",
-  quote: "A quote mark in this row isn't closed properly, so its values may be split wrongly.",
+  quote: QUOTE_MESSAGE,
   name: "This row has no name.",
   email: "The email address in this row doesn't look right.",
   domain: "The company website in this row doesn't look right.",
 } as const;
 
-// ---------------------------------------------------------------------------------------
-// Parsing (pure)
-// ---------------------------------------------------------------------------------------
-
-function detectDelimiter(text: string): string {
-  let comma = 0;
-  let semi = 0;
-  let tab = 0;
-  let inQuote = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === '"') inQuote = !inQuote;
-    else if (inQuote) continue;
-    else if (c === "\n" || c === "\r") break;
-    else if (c === ",") comma++;
-    else if (c === ";") semi++;
-    else if (c === "\t") tab++;
-  }
-  if (semi > comma && semi >= tab) return ";";
-  if (tab > comma && tab > semi) return "\t";
-  return ",";
-}
-
-/** RFC 4180 records: fields, plus whether a quote was left open or closed badly. */
-function records(text: string, delim: string): { fields: string[]; broken: boolean }[] {
-  const out: { fields: string[]; broken: boolean }[] = [];
-  let fields: string[] = [];
-  let field = "";
-  let broken = false;
-  let i = 0;
-  const n = text.length;
-  const endRecord = () => {
-    fields.push(field);
-    field = "";
-    if (!(fields.length === 1 && fields[0] === "" && !broken)) out.push({ fields, broken });
-    fields = [];
-    broken = false;
-  };
-  while (i < n) {
-    const c = text[i];
-    if (c === '"' && field === "") {
-      // Quoted field.
-      i++;
-      let closed = false;
-      while (i < n) {
-        const q = text.indexOf('"', i);
-        if (q < 0) {
-          field += text.slice(i);
-          i = n;
-          break;
-        }
-        field += text.slice(i, q);
-        if (text[q + 1] === '"') {
-          field += '"';
-          i = q + 2;
-        } else {
-          i = q + 1;
-          closed = true;
-          break;
-        }
-      }
-      if (!closed) broken = true;
-      // Text after a closing quote, before the delimiter: keep it, report the row.
-      while (i < n && text[i] !== delim && text[i] !== "\n" && text[i] !== "\r") {
-        broken = true;
-        field += text[i];
-        i++;
-      }
-      continue;
-    }
-    if (c === delim) {
-      fields.push(field);
-      field = "";
-      i++;
-    } else if (c === "\r" || c === "\n") {
-      endRecord();
-      i += c === "\r" && text[i + 1] === "\n" ? 2 : 1;
-    } else {
-      let j = i;
-      while (j < n && text[j] !== delim && text[j] !== "\r" && text[j] !== "\n") j++;
-      field += text.slice(i, j);
-      i = j;
-    }
-  }
-  if (field !== "" || fields.length > 0) endRecord();
-  return out;
-}
-
-/** Parses a founder CSV. Pure: no DOM, no database, so it runs in a Web Worker. */
-export function parseFounderCsv(text: string): ParsedFounderCsv {
-  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  const recs = records(body, detectDelimiter(body));
-  if (recs.length === 0) return { header: [], rows: [], bad: [] };
-  const header = recs[0].fields.map((h, i) => h.trim() || `column ${i + 1}`);
-  const rows: ParsedFounderCsv["rows"] = [];
-  const bad: BadRow[] = [];
-  for (let k = 1; k < recs.length; k++) {
-    const line = k + 1; // spreadsheet row: the header is row 1
-    const r = recs[k];
-    if (r.broken) {
-      bad.push({ row: line, reason: IMPORT_MESSAGES.quote });
-      continue;
-    }
-    const extra = r.fields.slice(header.length).some((v) => v.trim() !== "");
-    if (r.fields.length < header.length || extra) {
-      bad.push({ row: line, reason: `This row has ${r.fields.length} values but the file has ${header.length} columns.` });
-      continue;
-    }
-    rows.push({ line, cells: Object.fromEntries(header.map((h, i) => [h, r.fields[i] ?? ""])) });
-  }
-  return { header, rows, bad };
-}
+// Parsing (pure) lives in ./csv-parse, which the CSV worker also loads (BP-25 part 2).
 
 // ---------------------------------------------------------------------------------------
 // Neutralising and the stored row text
@@ -264,6 +145,8 @@ export interface ImportFounderInput {
   kind: FounderImportKind;
   fileName: string;
   text: string;
+  /** The same text already parsed off the main thread (parseCsvOffMainThread). */
+  parsed?: ParsedFounderCsv;
   idempotencyId: string;
   nowMs: number;
 }
@@ -318,7 +201,8 @@ async function suppressedRows(tx: PgClient, list: Candidate[]): Promise<Set<numb
 
 export async function importFounderEvidence(db: Db, ctx: ActionContext, input: ImportFounderInput): Promise<ImportFounderResult> {
   const text = typeof input.text === "string" ? input.text : "";
-  const parsed = parseFounderCsv(text);
+  // The screen parses in the CSV worker and passes the result; anything else is parsed here.
+  const parsed = isParsedFounderCsv(input.parsed) ? input.parsed : parseFounderCsv(text);
   const total = parsed.rows.length + parsed.bad.length;
   if (total > MAX_IMPORT_ROWS) return { ok: false, code: "too_many_rows", message: IMPORT_MESSAGES.tooMany };
 

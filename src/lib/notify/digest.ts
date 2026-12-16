@@ -37,6 +37,7 @@ const LABELS: Record<string, string> = {
   research_finished: "research finished",
   weekly_lessons: "weekly lessons",
   approval_done: "approvals done",
+  followed_signal: "new signals on accounts you follow",
 };
 const label = (t: string) => LABELS[t] ?? t.replace(/_/g, " ");
 

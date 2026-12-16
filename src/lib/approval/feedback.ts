@@ -30,6 +30,8 @@ export const APPROVAL_MESSAGES = {
   batch_closed: "This summary is closed. Open Approve all again.",
   not_eligible: "This account no longer meets the bar for Approve all.",
   failed: "Not approved. Something went wrong; try again.",
+  snoozed: "This account is snoozed. Bring it back to approve it.",
+  disconfirm_missing: "One more answer needed: what argues against this account, or None found.",
 } as const;
 
 export type ApprovalCode = keyof typeof APPROVAL_MESSAGES;

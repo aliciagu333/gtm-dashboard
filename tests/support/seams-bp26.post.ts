@@ -11,7 +11,17 @@ export { listAccounts } from "../../src/lib/accounts/list";
 export const { setPersonRegion } = await load("compliance", "region");
 
 // BP-09 (tests-ahead/bp-09 / bp-11 seams): approve_sequence() is the only approval write path.
-export const { approveSequence } = await load("approval", "approve");
+// BP-09 shipped approveSequence(db, ApprovalCtx, ...): GC-A1 needs a signed-in user's click, so the
+// seam adds that to the tests' plain owner context (D599: seam adaptation, assertions unchanged).
+const approval = await load("approval", "approve");
+// The fixture sequence has no research behind it, so it is flagged unusual: the Owner opens the
+// evidence first, as on the card (DECK.evidence.open), then approves.
+export const approveSequence = async (db: unknown, ctx: { role: string; ws: string; actorId: string | null }, input: { sequenceId: string; version: number; idempotencyId?: string }) => {
+  // BP-25 (D673): approval needs the card's What argues against; answered first as tests/support/seams.ts does.
+  await (await import("./seams")).answerAgainst(db as Parameters<typeof import("./seams").answerAgainst>[0], ctx.ws, input.sequenceId);
+  await approval.markEvidenceOpened(db, ctx, { sequenceId: input.sequenceId });
+  return approval.approveSequence(db, { ...ctx, actorKind: "user", gesture: "click", session: { signedIn: true, email: "founder@example.com" } }, input);
+};
 
 // BP-17 (tests-ahead/bp-17): "They didn't show" marks meetings.status no_show.
 //   markNoShow(db, ctx, { meetingId, nowMs }) -> ActionResult

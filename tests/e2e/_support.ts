@@ -145,8 +145,9 @@ export async function waitForStorage(page: Page): Promise<void> {
  * rules; form values and open/closed states are copied with it. Chromium and WebKit scan the
  * live page.
  */
-export async function scanAxe(page: Page, browserName: string): Promise<Awaited<ReturnType<AxeBuilder["analyze"]>>> {
-  if (browserName !== "firefox") return new AxeBuilder({ page }).analyze();
+export async function scanAxe(page: Page, browserName: string, include?: string): Promise<Awaited<ReturnType<AxeBuilder["analyze"]>>> {
+  const builder = (p: Page) => (include ? new AxeBuilder({ page: p }).include(include) : new AxeBuilder({ page: p }));
+  if (browserName !== "firefox") return builder(page).analyze();
   const html = await page.evaluate(() => {
     for (const el of document.querySelectorAll("input")) {
       if (el.type === "checkbox" || el.type === "radio") el.toggleAttribute("checked", el.checked);
@@ -165,7 +166,7 @@ export async function scanAxe(page: Page, browserName: string): Promise<Awaited<
   const copy = await page.context().newPage();
   try {
     await copy.setContent(html, { waitUntil: "load" });
-    return await new AxeBuilder({ page: copy }).analyze();
+    return await builder(copy).analyze();
   } finally {
     await copy.close();
   }

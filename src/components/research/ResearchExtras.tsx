@@ -116,8 +116,10 @@ function FounderImport({ db, ws, nowMs }: { db: Db; ws: string; nowMs: () => num
 
   async function onFile(file: File) {
     const text = await file.text();
-    const m = await import("@/lib/imports/founder");
-    const r = await m.importFounderEvidence(db, owner(ws), { kind, fileName: file.name, text, idempotencyId: key("import"), nowMs: nowMs() });
+    const [m, w] = await Promise.all([import("@/lib/imports/founder"), import("@/lib/imports/csv-worker-client")]);
+    // The parse runs in a Web Worker so a 50,000-row file never freezes the page (D586).
+    const parsed = await w.parseCsvOffMainThread(text);
+    const r = await m.importFounderEvidence(db, owner(ws), { kind, fileName: file.name, text, parsed, idempotencyId: key("import"), nowMs: nowMs() });
     if (!r.ok) {
       setResult({ lines: [r.message], error: true });
       return;
