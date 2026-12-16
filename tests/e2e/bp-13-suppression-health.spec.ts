@@ -126,6 +126,7 @@ test.describe("Account → hard bounce (BP-13, F-S4-16)", () => {
     const clean = await open(page, "/accounts", { hardBounce: { otherContact: true } });
     await expect(page.getByText(/email bounced/i).first()).toBeVisible();
     const people0 = await n(page, "select 1 from people where email_status <> 'invalid'");
+    await page.waitForLoadState("networkidle"); // D234: no late chunk still loading under the click
     await page.locator("[data-contract='BOUNCE.suggest']").first().click(); // @ctl:BOUNCE.suggest
     await expect(page.getByText(/needs your approval/i).first()).toBeVisible();
     expect(await n(page, "select 1 from people where email_status = 'invalid'")).toBe(1);

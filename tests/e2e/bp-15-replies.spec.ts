@@ -7,6 +7,17 @@ import { waitForStorage } from "./_support";
 // row, each asserting the screen AND the browser database (BR-2). v1: every control is the
 // Owner's (D118). Also SEC-10 (XSS in a reply body), UI-40 (IME in the editor), UI-33 (their time).
 
+// D234: on loaded WebKit/Firefox runners an Edit click right after the card opens was sometimes
+// lost and the editor never appeared (main run 49805274967). Click until the editor shows;
+// opening the editor changes no data, so a repeat is harmless. Assertions are unchanged.
+async function openEditor(scope: import("@playwright/test").Page) {
+  const box = scope.getByRole("textbox", { name: /draft/i });
+  await expect(async () => {
+    if (!(await box.isVisible())) await scope.locator("[data-contract='REPLY.edit']").first().click();
+    await expect(box).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 async function openCard(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /Review reply/ }).first().click();
   await expect(page.getByText(/We think they mean/)).toBeVisible();
@@ -51,7 +62,7 @@ test.describe("Reply card (BP-15)", () => {
   test("@ctl:REPLY.edit the edit autosaves a new version and voids an approval", async ({ page }) => {
     const clean = await gotoReplies(page, "/", { aiSorting: true, seedReplies: [DANA] });
     await openCard(page);
-    await page.locator("[data-contract='REPLY.edit']").click(); // @ctl:REPLY.edit
+    await openEditor(page); // @ctl:REPLY.edit
     const box = page.getByRole("textbox", { name: /draft/i });
     await box.fill("Hi Dana,\n\nThursday at 2 works for me.\n\nAvery");
     await box.blur();
@@ -118,7 +129,7 @@ test.describe("Reply card (BP-15)", () => {
   test("UI-40 Enter during IME composition in the reply editor does not submit", async ({ page }) => {
     await gotoReplies(page, "/", { aiSorting: true, seedReplies: [DANA] });
     await openCard(page);
-    await page.locator("[data-contract='REPLY.edit']").click();
+    await openEditor(page);
     const box = page.getByRole("textbox", { name: /draft/i });
     await box.focus();
     // Composition events as an IME sends them (works in all three engines; Safari sends
