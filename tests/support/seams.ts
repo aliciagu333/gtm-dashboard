@@ -36,7 +36,7 @@ function asOwnerClick<C extends object>(ctx: C): C {
 // this seam answers it first ("None found" with a note, the founder's own answer), as BP-09's
 // seedSequence does; a card that already answers is left as it is. State setup only (D145).
 type RawReader = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }> };
-async function answerAgainst(db: RawReader, ws: string, sequenceId: string): Promise<void> {
+export async function answerAgainst(db: RawReader, ws: string, sequenceId: string): Promise<void> {
   const r = await db.query("select s.account_id, account_against_answered(s.account_id) as ok from sequences s where s.id = $1 and s.workspace_id = $2", [sequenceId, ws]);
   const row = r.rows[0];
   if (!row || row.ok) return;

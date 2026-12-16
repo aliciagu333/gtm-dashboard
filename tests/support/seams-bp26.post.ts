@@ -17,6 +17,8 @@ const approval = await load("approval", "approve");
 // The fixture sequence has no research behind it, so it is flagged unusual: the Owner opens the
 // evidence first, as on the card (DECK.evidence.open), then approves.
 export const approveSequence = async (db: unknown, ctx: { role: string; ws: string; actorId: string | null }, input: { sequenceId: string; version: number; idempotencyId?: string }) => {
+  // BP-25 (D673): approval needs the card's What argues against; answered first as tests/support/seams.ts does.
+  await (await import("./seams")).answerAgainst(db as Parameters<typeof import("./seams").answerAgainst>[0], ctx.ws, input.sequenceId);
   await approval.markEvidenceOpened(db, ctx, { sequenceId: input.sequenceId });
   return approval.approveSequence(db, { ...ctx, actorKind: "user", gesture: "click", session: { signedIn: true, email: "founder@example.com" } }, input);
 };
