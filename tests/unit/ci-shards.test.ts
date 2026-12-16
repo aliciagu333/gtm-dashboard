@@ -527,7 +527,14 @@ describe("CI exclusions and the manual mutation run (D202)", () => {
     const ci = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
     expect(ci).toMatch(/^ {2}workflow_dispatch:/m);
     const job = ci.split(/^ {2}(?=[a-z0-9-]+:\n)/m).find((j) => j.startsWith("mutation-shard:\n"))!;
-    expect(job).toMatch(/if: \$\{\{ github\.event_name == 'workflow_dispatch' \}\}/);
+    // D231: other runs get one empty leg (shard 0) whose every step but a note is skipped, so no
+    // job up deploy's needs chain is skipped; only a manual run gets the 8 mutating legs.
+    expect(job).toMatch(/shard: \$\{\{ fromJSON\(github\.event_name == 'workflow_dispatch' && '\[1, 2, 3, 4, 5, 6, 7, 8\]' \|\| '\[0\]'\) \}\}/);
+    const steps = job.split(/^ {6}- /m).slice(1);
+    for (const st of steps) {
+      if (st.includes("No mutation on this run")) expect(st).toMatch(/if: matrix\.shard == 0\n/);
+      else expect(st, st.split("\n")[0]).toMatch(/if: (\$\{\{ )?matrix\.shard != 0( && |\n)/);
+    }
     expect(ci).toMatch(/name: verify\n/);
     expect(ci).toMatch(/E2E_SHARDS: \$\{\{ github\.event_name == 'pull_request' && 1 \|\| 2 \}\}/);
   });
