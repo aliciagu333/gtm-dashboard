@@ -19,7 +19,12 @@ export const HOLD_LABELS = {
   money_claim: "Mentions a price or money",
   inbound_influenced: "Shaped by something they sent",
   new_sending_domain: "First email from this sending domain",
+  snoozed: "Snoozed",
+  disconfirm_missing: "One more answer needed",
 } as const;
+
+/** BP-25: approval refusals that bulk shows as held back rather than excluded. */
+export const HOLD_REFUSALS = new Set<string>(["snoozed", "disconfirm_missing"]);
 
 export const INELIGIBLE_LABELS = {
   reply: "Replies are approved one at a time",

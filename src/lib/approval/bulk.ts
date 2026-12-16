@@ -11,7 +11,7 @@ import { nowMs as clockNowMs } from "../clock";
 import { utcDayKey } from "./time";
 import { createSuppressionChecker } from "../suppression/check";
 import { loadSequenceFacts, loadBulkFacts, readTx, type SequenceFacts } from "./facts";
-import { bulkEligibility, planStarts, addDays, HOLD_LABELS, INELIGIBLE_LABELS } from "./rules";
+import { bulkEligibility, planStarts, addDays, HOLD_LABELS, HOLD_REFUSALS, INELIGIBLE_LABELS } from "./rules";
 import { auditDenied, checkApprovable, fail, gateProblem, Refusal, undoInTx, writeApproval, type ApprovalCtx, type ApprovalResult } from "./approve";
 
 type Q = Pick<PgClient, "query">;
@@ -115,6 +115,10 @@ async function evaluateIn(db: Q, ws: string, nowMs: number, items?: BulkItem[]):
     try {
       await checkApprovable(db, f, f.version, suppression, { requireEvidence: false });
     } catch (e) {
+      if (e instanceof Refusal && HOLD_REFUSALS.has(e.code)) {
+        out.heldBack.push({ accountId: f.accountId, sequenceId: f.sequenceId, company: f.company, name: f.name, reasons: [e.code], label: label(e.code) });
+        continue;
+      }
       if (e instanceof Refusal) {
         exclude(e.code);
         continue;

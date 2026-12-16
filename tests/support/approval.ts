@@ -67,6 +67,9 @@ export interface SeededSequence {
  * one person, plus `linkedin` LinkedIn steps the founder sends. Recipient title and region are
  * knobs for the F-S3-15 unusual items.
  */
+/** BP-25 (D583): the founder's note behind a seeded "None found". */
+export const NONE_FOUND_NOTE = "Checked reviews and forums: nothing argues against.";
+
 export async function seedSequence(
   db: Db,
   o: { steps?: number; linkedin?: number; domain?: string; personName?: string; title?: string; region?: string; legal?: boolean } = {},
@@ -105,6 +108,12 @@ export async function seedSequence(
     stepIds.push(id);
   }
   await db.query("update sequences set status = 'ready' where id = $1", [seq]);
+  // BP-25 (D583): the card answers What argues against ("None found" with a note), or the
+  // database refuses the approval (support change, D145; no test changes).
+  await db.query(
+    "insert into account_hypotheses (workspace_id, account_id, sentence, against_none_found, against_none_note) values ($1, $2, 'Support load is growing fast', true, $3)",
+    [s.ws, s.accountId, NONE_FOUND_NOTE],
+  );
   return { ws: s.ws, accountId: s.accountId, personId: s.personId, sequenceId: seq, stepIds, version: 1 };
 }
 
@@ -158,7 +167,10 @@ export async function seedFit(
     );
   }
   if (o.whySourced !== false) {
-    await db.query("insert into account_hypotheses (workspace_id, account_id, sentence, why_them_claim, why_now_claim) values ($1, $2, 'Support load is growing fast', $3, $3)", [s.ws, s.accountId, claim]);
+    await db.query(
+      "insert into account_hypotheses (workspace_id, account_id, sentence, why_them_claim, why_now_claim, against_none_found, against_none_note) values ($1, $2, 'Support load is growing fast', $3, $3, true, $4)",
+      [s.ws, s.accountId, claim, NONE_FOUND_NOTE],
+    );
   }
   return { claimId: claim, sourceId: src };
 }

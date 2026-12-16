@@ -7,6 +7,7 @@
 import type { Db } from "./db";
 import type { ActionContext } from "../../src/lib/db/action";
 import type { CompanyStage } from "../../src/lib/contracts/stage-config";
+import type { EmailChecker } from "../../src/lib/agents/contact-finder";
 import { reserve, settle } from "../../src/lib/cost/reservation";
 import { DAY, NOW, daysAgo, fakeWeb, idem, insertClaim, insertSource, isoAt, type WebPage } from "./research-engine";
 import { addAccount, seedWorkspace } from "./accounts";
@@ -189,7 +190,7 @@ export function teamPage(domain: string, company: string, people: GroupPerson[])
 }
 
 /** BP-06 contact-finder deps whose role mapper returns exactly `people`, citing their cards. */
-export function finderDeps(db: Db, ws: string, pages: WebPage[], people: GroupPerson[], verifier: unknown) {
+export function finderDeps(db: Db, ws: string, pages: WebPage[], people: GroupPerson[], verifier: EmailChecker) {
   const web = fakeWeb(db, ws, pages);
   const mapRoles = async (input: { candidates: { cardId: string; quote: string }[] }) => ({
     contacts: people.map((p) => ({
