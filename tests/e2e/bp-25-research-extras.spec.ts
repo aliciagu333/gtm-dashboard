@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, scanAxe, type E2EConfig } from "./_support";
 
 // BP-25 (D586, D587): the Tier 1 controls on screen are the source rate limit (SCALE.settings,
 // cost and free-source limits) and What argues against (DISCONF.*, the approval guard, D583).
@@ -83,12 +82,12 @@ test.describe("BP-25 buying group (F-S2-05 Should)", () => {
 
   // D673: the "two" case runs in its own page (a fresh browser database); in one page the first
   // seed's third contact would still be there, because fixtures only add.
-  test("with fewer than 3 roles the buying group names the missing ones", async ({ page }) => {
+  test("with fewer than 3 roles the buying group names the missing ones", async ({ page, browserName }) => {
     await openAcme(page, acme({ stage: "series_a_plus", group: "two" }));
     const two = page.getByRole("region", { name: /buying group/i });
     await two.locator("[data-contract='GROUP.view']").click();
     await expect(two.getByText(/missing/i).first()).toBeVisible();
-    const axe = await new AxeBuilder({ page }).include("main").analyze();
+    const axe = await scanAxe(page, browserName, "main"); // D664: Firefox scans a static copy
     expect(axe.violations).toEqual([]);
   });
 
