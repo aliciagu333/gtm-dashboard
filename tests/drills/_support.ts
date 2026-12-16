@@ -72,20 +72,28 @@ export async function rows(page: Page, sql: string, params: unknown[] = []) {
   return drill<Array<Record<string, unknown>>>(page, "query", sql, params);
 }
 
-/** Safari ITP purge: delete every IndexedDB database of the site, then reopen the app. */
+/** Safari ITP purge: delete every IndexedDB database of the site, then reopen the app.
+ *  D223: a real purge happens while the site is closed. Deleting while the app's own database
+ *  connection is open is only "blocked", and WebKit drops that pending delete when the page
+ *  navigates away, so nothing was purged. Leave the app first (a static file of the same site),
+ *  then delete and wait until each delete has really finished. */
 export async function purgeAndReopen(page: Page, path = "/") {
+  await page.goto("/build-info.json");
   await page.evaluate(async () => {
     const dbs = (await indexedDB.databases?.()) ?? [];
     await Promise.all(
       dbs.map(
         (d) =>
-          new Promise<void>((res) => {
+          new Promise<void>((res, rej) => {
             if (!d.name) return res();
             const req = indexedDB.deleteDatabase(d.name);
-            req.onsuccess = req.onerror = req.onblocked = () => res();
+            req.onsuccess = () => res();
+            req.onerror = () => rej(new Error(`purge of ${d.name} failed`));
           }),
       ),
     );
+    const left = (await indexedDB.databases?.()) ?? [];
+    if (left.length) throw new Error(`purge left ${left.map((d) => d.name).join(", ")}`);
   });
   await openDrill(page, path);
 }

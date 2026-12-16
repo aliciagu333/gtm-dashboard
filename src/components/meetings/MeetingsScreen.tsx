@@ -97,8 +97,8 @@ export function MeetingsScreen({
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const { opfsPrivateFiles } = await import("@/lib/meetings/private-files");
-      const f = await opfsPrivateFiles().catch(() => null);
+      const { devicePrivateFiles } = await import("@/lib/meetings/private-files");
+      const f = await devicePrivateFiles().catch(() => null);
       const est = await globalThis.navigator?.storage?.estimate?.().catch(() => null);
       const free = est && typeof est.quota === "number" ? est.quota - (est.usage ?? 0) : null;
       const team = await db.query<{ n: number }>("select count(*)::int as n from memberships where workspace_id = $1 and status = 'active' and role <> 'owner'", [ctx.ws]);

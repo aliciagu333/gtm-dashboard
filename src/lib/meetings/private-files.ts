@@ -52,6 +52,47 @@ export async function opfsPrivateFiles(): Promise<PrivateFiles | null> {
   };
 }
 
+/**
+ * D223: where the browser has no usable private file system (Safari private windows and Safari
+ * before 26 refuse it or lack writable files), the same files go in a small IndexedDB database of
+ * their own on this device: still never in the workspace database, a backup or an upload.
+ */
+export function idbPrivateFiles(): PrivateFiles | null {
+  if (typeof indexedDB === "undefined") return null;
+  const open = (): Promise<IDBDatabase> =>
+    new Promise((resolve, reject) => {
+      const req = indexedDB.open("gtm-recordings", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("files");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  const tx = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<T> => {
+    const db = await open();
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const request = fn(db.transaction("files", mode).objectStore("files"));
+        request.onsuccess = () => resolve(request.result as T);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      db.close();
+    }
+  };
+  return {
+    put: (name, bytes) => tx<unknown>("readwrite", (s) => s.put(bytes.slice(), name)).then(() => undefined),
+    get: (name) => tx<Uint8Array | undefined>("readonly", (s) => s.get(name)).then((v) => (v ? new Uint8Array(v) : null)),
+    del: (name) => tx<unknown>("readwrite", (s) => s.delete(name)).then(() => undefined),
+    list: () => tx<IDBValidKey[]>("readonly", (s) => s.getAllKeys()).then((keys) => keys.map(String)),
+  };
+}
+
+/** This device's private file store: the private file system where it works, else IndexedDB (D223). */
+export async function devicePrivateFiles(): Promise<PrivateFiles | null> {
+  const opfs = await opfsPrivateFiles().catch(() => null);
+  const writable = typeof FileSystemFileHandle !== "undefined" && typeof (FileSystemFileHandle.prototype as { createWritable?: unknown }).createWritable === "function";
+  return opfs && writable ? opfs : idbPrivateFiles();
+}
+
 export async function deleteFiles(files: PrivateFiles | undefined, keys: readonly string[]): Promise<void> {
   if (!files) return;
   for (const k of keys) await files.del(k);
