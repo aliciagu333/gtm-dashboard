@@ -30,9 +30,11 @@ test("@ctl:ENRICH.key @ctl:ENRICH.run a fixture vendor key connects; Enrich show
   await key.getByRole("button", { name: /save/i }).click();
   await expect(key.getByText(/connected/i)).toBeVisible();
   await page.goto("/accounts");
+  await waitForStorage(page);
   await page.locator("[data-contract='ENRICH.run']").first().click(); // @ctl:ENRICH.run
-  await expect(page.getByText(/estimate/i).first()).toBeVisible();
-  await page.getByRole("button", { name: /^start/i }).click();
+  // D229: the Enrich estimate itself and a button named exactly Start (Accounts has other estimates).
+  await expect(page.getByText(/^estimate: 1 account/i)).toBeVisible();
+  await page.getByRole("button", { name: /^start$/i }).click();
   await expect.poll(() => n(page, "select 1 from sources where provenance = 'vendor:fixture'")).toBeGreaterThan(0);
   expect(await n(page, "select 1 from audit_log where action like 'enrich.%'")).toBeGreaterThan(0);
   expect(clean.errors, clean.errors.join("\n")).toEqual([]);
