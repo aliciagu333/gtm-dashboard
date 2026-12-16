@@ -33,7 +33,9 @@ test("@ctl:REC.setting @ctl:REC.consent @ctl:REC.upload recording is off by defa
   await expect(upload).toBeEnabled();
   await page.locator("input[type='file']").setInputFiles({ name: "call.m4a", mimeType: "audio/mp4", buffer: Buffer.alloc(2048) });
   await upload.click(); // @ctl:REC.upload
-  await expect(page.getByText(/not turned into text/i)).toBeVisible();
+  // D225: the hint above the button already says "not turned into text", so waiting on that text
+  // passed before the upload finished and the row was read too early. Wait on the upload's own status.
+  await expect(page.locator("section", { has: upload }).getByRole("status")).toHaveText(/kept on this device.*not turned into text/i);
   expect(await n(page, "select 1 from call_consents")).toBe(1);
   expect(await n(page, "select 1 from meeting_recordings where kind = 'media'")).toBe(1);
   expect(clean.errors, clean.errors.join("\n")).toEqual([]);
