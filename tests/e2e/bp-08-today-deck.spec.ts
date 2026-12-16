@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoApp, waitForStorage, dbQuery } from "./_support";
+import { gotoApp, waitForStorage, waitForToday, dbQuery } from "./_support";
 
 // BP-08: Today and the review deck. Keyboard tests press real keys on a focused deck (UI-87).
 // The e2e config `seedDeck` asks the in-browser fakes to seed N ready drafts (plus `replies`,
@@ -10,7 +10,9 @@ const signedIn = { signin: "success" as const, autoSignedIn: true, email: "found
 type Cfg = typeof signedIn & { seedDeck?: { drafts?: number; replies?: number; briefs?: number; linkedin?: number; stage?: string; regulated?: boolean } };
 const open = async (page: Page, cfg: Cfg, path = "/") => {
   const clean = await gotoApp(page, path, cfg as never);
-  await waitForStorage(page);
+  // D240: on Today, wait for the deck so late panels can't move a control mid-click (D232).
+  if (path === "/") await waitForToday(page);
+  else await waitForStorage(page);
   return clean;
 };
 const deck = (page: Page) => page.getByRole("region", { name: /review accounts/i });
