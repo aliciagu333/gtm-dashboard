@@ -34,25 +34,34 @@ export async function onNotNowReply(db: Db, a: { replyId: string; nowMs: number 
   return { taskId: t.rows[0]?.id ?? null, created: false };
 }
 
-/** NOTNOW.task: the Owner moves the follow-up date, inside 30–45 days of the reply only. */
+class NotNowRefusal extends Error {}
+
+/**
+ * NOTNOW.task: the Owner moves the follow-up date, inside 30–45 days of the reply only. The task is
+ * read and checked inside the action's own transaction, so a read right after the click sees it.
+ */
 export async function setNotNowDate(
   db: Db,
   ctx: ActionContext,
   a: { taskId: string; dueAtMs: number; idempotencyId: string; nowMs: number },
 ): Promise<ActionResult<{ dueAtMs: number }>> {
-  const t = await taskById(db, ctx.ws, a.taskId);
-  if (!t || t.kind !== "not_now") return { ok: false, code: "invalid", message: NOT_NOW_MESSAGES.task };
-  const start = await windowStartMs(db, t.source_ref, t.created_ms);
-  const days = (Number(a.dueAtMs) - start) / DAY_MS;
   return runAction(db, ctx, {
     name: "task.not_now.date",
     idempotencyId: a.idempotencyId,
-    subject: t.id,
+    subject: a.taskId,
     input: a,
-    validate: () => (Number.isFinite(days) && days >= NOT_NOW_DAYS.min && days <= NOT_NOW_DAYS.max ? true : NOT_NOW_MESSAGES.window),
+    validate: () => (Number.isFinite(Number(a.dueAtMs)) ? true : NOT_NOW_MESSAGES.window),
     run: async (tx) => {
+      const t = await taskById(tx, ctx.ws, a.taskId);
+      if (!t || t.kind !== "not_now") throw new NotNowRefusal(NOT_NOW_MESSAGES.task);
+      const start = await windowStartMs(tx, t.source_ref, t.created_ms);
+      const days = (Number(a.dueAtMs) - start) / DAY_MS;
+      if (!(days >= NOT_NOW_DAYS.min && days <= NOT_NOW_DAYS.max)) throw new NotNowRefusal(NOT_NOW_MESSAGES.window);
       await tx.query(`update tasks set due_at = ${ts("$2")} where id = $1`, [t.id, a.dueAtMs]);
       return { dueAtMs: a.dueAtMs };
     },
+  }).catch((e: unknown) => {
+    if (e instanceof NotNowRefusal) return { ok: false as const, code: "invalid" as const, message: e.message };
+    throw e;
   });
 }

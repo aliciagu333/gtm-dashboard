@@ -16,6 +16,8 @@ import { NameText } from "./ds/NameText";
 import type { OpenQuestion } from "./GtmApp";
 import { CMDK_EVENT } from "@/lib/cmdk/event";
 
+// BP-26 part 2: follow-up panels on Accounts, Replies and Meetings.
+const FollowUps = dynamic(() => import("./followups/FollowUps").then((m) => m.FollowUps), { ssr: false });
 // BP-24: Settings in the sample, and the app-bar Search button that opens the one ⌘K menu (D572).
 const SampleSettings = dynamic(() => import("./extras/SampleSettings").then((m) => m.SampleSettings), { ssr: false });
 
@@ -1059,6 +1061,7 @@ export function MeetingsPage(p: MeetingsPageProps) {
               refreshKey={meetingsRefresh}
             />
           )}
+          {ready && meetingsWs && dbRef.current ? <FollowUps db={dbRef.current} ws={meetingsWs} page="meetings" zone={ZONE} nowMs={nowMs} /> : null}
           {showActivity ? <ActivityLog entries={[]} /> : null}
         </main>
         <TabBar role="owner" current="meetings" />
@@ -1256,6 +1259,7 @@ export function AccountsPage(p: AccountsPageProps) {
           )}
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {/* BP-13: hard bounces and "Use {name} instead" (BOUNCE.suggest). */}
+          {page === "accounts" && ready && accountsWs && dbRef.current ? <FollowUps db={dbRef.current} ws={accountsWs} page="accounts" zone={ZONE} nowMs={nowMs} /> : null}
           {page === "accounts" && ready && accountsWs && dbRef.current ? (
             <BouncePanel
               db={dbRef.current}
@@ -1434,6 +1438,7 @@ export function RepliesPage(p: RepliesPageProps) {
         </header>
         <main>
           <h1>Replies</h1>
+          {ready && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="replies" zone={ZONE} nowMs={nowMs} /> : null}
           {ready && dbRef.current && wsIdRef.current ? (
             <RepliesSection
               db={dbRef.current}

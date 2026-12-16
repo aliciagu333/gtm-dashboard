@@ -75,16 +75,17 @@ class DelegateRefusal extends Error {}
 
 /** OOO.delegate "Add as contact": only after the Owner confirms; a suppressed delegate is refused. */
 export async function confirmDelegate(db: Db, ctx: ActionContext, a: { taskId: string; idempotencyId: string; nowMs: number }): Promise<ActionResult<{ personId: string }>> {
-  const t = await taskById(db, ctx.ws, a.taskId);
-  const d = t?.kind === "ooo_delegate" ? parseNote(t.note) : null;
-  if (!t || !d || !t.account_id) return { ok: false, code: "invalid", message: "We couldn't find that suggestion." };
-  if (await isSuppressedTarget(db, { email: d.email })) return { ok: false, code: "invalid", message: OPTED_OUT(d.name) };
+  // Read and checked inside the action's transaction (a read right after the click sees the result).
   return runAction(db, ctx, {
     name: "ooo.delegate.confirm",
     idempotencyId: a.idempotencyId,
-    subject: t.id,
+    subject: a.taskId,
     input: a,
     run: async (tx) => {
+      const t = await taskById(tx, ctx.ws, a.taskId);
+      const d = t?.kind === "ooo_delegate" ? parseNote(t.note) : null;
+      if (!t || !d || !t.account_id) throw new DelegateRefusal("We couldn't find that suggestion.");
+      if (await isSuppressedTarget(tx, { email: d.email })) throw new DelegateRefusal(OPTED_OUT(d.name));
       const cur = await tx.query<{ status: string }>("select status from tasks where id = $1 for update", [t.id]);
       if (cur.rows[0]?.status !== "open") throw new DelegateRefusal("This suggestion was already handled.");
       const existing = await tx.query<{ id: string }>("select id from people where workspace_id = $1 and lower(email) = $2 limit 1", [ctx.ws, d.email]);

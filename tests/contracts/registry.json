@@ -1932,6 +1932,55 @@
       ]
     },
     {
+      "id": "REGION.bulk",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "NOTNOW.task",
+      "route": "/",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "SLOTS.pick",
+      "route": "/replies",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "OOO.delegate",
+      "route": "/replies",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REENGAGE.add",
+      "route": "/accounts",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "NOSHOW.slots",
+      "route": "/meetings",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
+      "id": "REFERRAL.accept",
+      "route": "/replies",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "KIT.ask",
       "route": "/meetings",
       "roles": [

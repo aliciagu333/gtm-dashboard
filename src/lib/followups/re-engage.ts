@@ -45,27 +45,30 @@ export async function endedAtMs(q: Q, accountId: string): Promise<{ how: "lost" 
 
 class ReengageRefusal extends Error {}
 
-/** REENGAGE.add: back to watch with the signal as the reason, an audit row and a task. */
+/**
+ * REENGAGE.add: back to watch with the signal as the reason, an audit row and a task. Every check
+ * reads inside the action's transaction, so a read right after the click sees the result.
+ */
 export async function reEngage(db: Db, ctx: ActionContext, a: { accountId: string; idempotencyId: string; nowMs: number }): Promise<ActionResult<{ signalSourceId: string; reason: string }>> {
-  const acct = await db.query<{ id: string }>("select id from accounts where id::text = $1 and workspace_id = $2", [a.accountId, ctx.ws]);
-  if (!acct.rows[0]) return { ok: false, code: "invalid", message: REENGAGE_MESSAGES.account };
-  if (await accountSuppressed(db, a.accountId)) return { ok: false, code: "invalid", message: REENGAGE_MESSAGES.suppressed };
-  const end = await endedAtMs(db, a.accountId);
-  if (!end) return { ok: false, code: "invalid", message: REENGAGE_MESSAGES.notEnded };
-  // Check 1: the 90-day rule (a dated signal at least 90 days after the end).
-  const signals = await datedSignals(db, a.accountId, end.atMs + REENGAGE_DAYS * DAY_MS - 1, a.nowMs);
-  const signal = signals[signals.length - 1];
-  if (!signal) return { ok: false, code: "invalid", message: REENGAGE_MESSAGES.noSignal };
-  // Check 2, separate: an open not-now window (once per window, signal after their reply).
-  const window = await checkRecontact(db, { accountId: a.accountId, nowMs: a.nowMs });
-  if (!window.ok) return { ok: false, code: "invalid", message: window.reason };
-  const reason = `Re-engaged on a new dated signal (${signal.kind}${signal.text ? `: ${signal.text}` : ""})`.slice(0, 300);
   return runAction(db, ctx, {
     name: "account.reengage",
     idempotencyId: a.idempotencyId,
     subject: a.accountId,
     input: a,
     run: async (tx) => {
+      const acct = await tx.query<{ id: string }>("select id from accounts where id::text = $1 and workspace_id = $2 for update", [a.accountId, ctx.ws]);
+      if (!acct.rows[0]) throw new ReengageRefusal(REENGAGE_MESSAGES.account);
+      if (await accountSuppressed(tx, a.accountId)) throw new ReengageRefusal(REENGAGE_MESSAGES.suppressed);
+      const end = await endedAtMs(tx, a.accountId);
+      if (!end) throw new ReengageRefusal(REENGAGE_MESSAGES.notEnded);
+      // Check 1: the 90-day rule (a dated signal at least 90 days after the end).
+      const signals = await datedSignals(tx, a.accountId, end.atMs + REENGAGE_DAYS * DAY_MS - 1, a.nowMs);
+      const signal = signals[signals.length - 1];
+      if (!signal) throw new ReengageRefusal(REENGAGE_MESSAGES.noSignal);
+      // Check 2, separate: an open not-now window (once per window, signal after their reply).
+      const window = await checkRecontact(tx, { accountId: a.accountId, nowMs: a.nowMs });
+      if (!window.ok) throw new ReengageRefusal(window.reason);
+      const reason = `Re-engaged on a new dated signal (${signal.kind}${signal.text ? `: ${signal.text}` : ""})`.slice(0, 300);
       const u = await tx.query<{ id: string }>(
         `update accounts set status = 'watch', status_reason = $2, ended_at = ${ts("$3")}, trigger_at = ${ts("$4")}
           where id = $1 and status in ('lost','in_sequence') returning id`,

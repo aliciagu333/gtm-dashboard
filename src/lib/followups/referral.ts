@@ -32,17 +32,18 @@ export async function acceptReferral(
   if (a.permissionAsked !== true) return { ok: false, code: "invalid", message: REFERRAL_MESSAGES.permission };
   if (!name) return { ok: false, code: "invalid", message: REFERRAL_MESSAGES.name };
   if (!EMAIL.test(email)) return { ok: false, code: "invalid", message: REFERRAL_MESSAGES.email };
-  const reply = await db.query<{ id: string }>("select id from replies where id::text = $1 and workspace_id = $2", [a.replyId, ctx.ws]);
-  if (!reply.rows[0]) return { ok: false, code: "invalid", message: REFERRAL_MESSAGES.reply };
-  if (await isSuppressedTarget(db, { email })) return { ok: false, code: "invalid", message: OPTED_OUT(name) };
   const domain = normalizeDomain(email.split("@")[1]) ?? email.split("@")[1];
-  const hash = await domainHash(db, domain);
+  // Read and checked inside the action's transaction (a read right after the click sees the result).
   return runAction(db, ctx, {
     name: "referral.accept",
     idempotencyId: a.idempotencyId,
     subject: a.replyId,
     input: { replyId: a.replyId, name, email },
     run: async (tx) => {
+      const reply = await tx.query<{ id: string }>("select id from replies where id::text = $1 and workspace_id = $2", [a.replyId, ctx.ws]);
+      if (!reply.rows[0]) throw new ReferralRefusal(REFERRAL_MESSAGES.reply);
+      if (await isSuppressedTarget(tx, { email })) throw new ReferralRefusal(OPTED_OUT(name));
+      const hash = await domainHash(tx, domain);
       await tx.query("insert into accounts (workspace_id, domain_norm, domain_hash, name) values ($1, $2, $3, $4) on conflict (workspace_id, domain_norm) do nothing", [
         ctx.ws,
         domain,
@@ -67,4 +68,16 @@ export async function acceptReferral(
     if (e instanceof ReferralRefusal) return { ok: false as const, code: "invalid" as const, message: e.message };
     throw e;
   });
+}
+
+const REF_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const REF_NAME = /(?:talk to|speak (?:to|with)|contact|reach out to|try|ask|email|connect with)\s+([A-Z][\p{L}'’-]+(?:\s+[A-Z][\p{L}'’-]+){1,2})/u;
+
+/** The person a referral reply names ("talk to Jo Kim ..., jo@northwind.example.com"), by code; null when unclear. */
+export function findReferral(text: string): { name: string; email: string } | null {
+  const t = String(text ?? "").slice(0, 5_000);
+  const e = REF_EMAIL.exec(t);
+  const n = REF_NAME.exec(t);
+  if (!e || !n) return null;
+  return { name: n[1].trim(), email: e[0].replace(/[.,;)]+$/, "").toLowerCase() };
 }

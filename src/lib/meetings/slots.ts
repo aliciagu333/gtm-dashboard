@@ -106,31 +106,33 @@ export async function rewriteReplyDraft(tx: Pick<PgClient, "query">, ws: string,
   return next;
 }
 
-/** SLOTS.pick "Pick 2 times": both written into the draft in the prospect's zone; any approval voided. */
+/**
+ * SLOTS.pick "Pick 2 times": both written into the draft in the prospect's zone; any approval voided.
+ * Read and checked inside the action's transaction, so a read right after the click sees the result.
+ */
 export async function pickSlots(
   db: Db,
   ctx: ActionContext,
   a: { draftId: string; slotsMs: number[]; founderZone: string; idempotencyId: string; nowMs: number },
 ): Promise<ActionResult<{ lines: [string, string]; zone: string; zoneUnknown: boolean }>> {
-  const d = await db.query<{ zone: string | null; body: string | null }>(
-    `select p.time_zone as zone,
-            (select m.body from message_bodies m where m.reply_draft_id = d.id order by m.version desc, m.created_at desc limit 1) as body
-       from reply_drafts d join replies r on r.id = d.reply_id left join people p on p.id = r.person_id
-      where d.id::text = $1 and d.workspace_id = $2`,
-    [a.draftId, ctx.ws],
-  );
-  const row = d.rows[0];
-  if (!row) return { ok: false, code: "invalid", message: "We couldn't find that draft." };
-  const proposed = proposeSlots({ slotsMs: a.slotsMs, prospectZone: row.zone, founderZone: a.founderZone, nowMs: a.nowMs });
-  if (!proposed.ok) return { ok: false, code: "invalid", message: proposed.message };
   return runAction(db, ctx, {
     name: "slots.pick",
     idempotencyId: a.idempotencyId,
     subject: a.draftId,
     input: { draftId: a.draftId, slotsMs: a.slotsMs },
     run: async (tx) => {
-      const cur = await tx.query<{ status: string }>("select status from reply_drafts where id = $1 for update", [a.draftId]);
-      if (!cur.rows[0] || cur.rows[0].status === "sent") throw new SlotsRefusal("This reply was already sent.");
+      const d = await tx.query<{ zone: string | null; body: string | null; status: string }>(
+        `select p.time_zone as zone, d.status,
+                (select m.body from message_bodies m where m.reply_draft_id = d.id order by m.version desc, m.created_at desc limit 1) as body
+           from reply_drafts d left join replies r on r.id = d.reply_id left join people p on p.id = coalesce(r.person_id, d.person_id)
+          where d.id::text = $1 and d.workspace_id = $2 for update of d`,
+        [a.draftId, ctx.ws],
+      );
+      const row = d.rows[0];
+      if (!row) throw new SlotsRefusal("We couldn't find that draft.");
+      if (row.status === "sent") throw new SlotsRefusal("This reply was already sent.");
+      const proposed = proposeSlots({ slotsMs: a.slotsMs, prospectZone: row.zone, founderZone: a.founderZone, nowMs: a.nowMs });
+      if (!proposed.ok) throw new SlotsRefusal(proposed.message);
       await rewriteReplyDraft(tx, ctx.ws, a.draftId, bodyWithSlots(row.body ?? "", proposed.lines), "edit: proposed times changed the body");
       return { lines: proposed.lines, zone: proposed.zone, zoneUnknown: proposed.zoneUnknown };
     },

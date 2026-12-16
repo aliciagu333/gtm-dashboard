@@ -7,7 +7,7 @@
  */
 import type { Db } from "../db/open";
 import { inWorkHours, slotLine, ZONE_UNKNOWN } from "../meetings/slots";
-import { insertTaskOnce, jobWrite } from "./common";
+import { insertTaskOnce } from "./common";
 
 export const NO_SHOW_SCAN_JOB = "no_show_scan";
 export const NO_SHOW_SCAN_PERIOD_MS = 15 * 60_000;
@@ -51,42 +51,47 @@ export async function runNoShowScan(
   db: Db,
   a: { ws: string; nowMs: number; founderZone: string },
 ): Promise<{ created: number; tasks: Array<{ taskId: string; slotsMs: [number, number] }> }> {
-  const missed = await db.query<Missed>(
-    `select m.id, m.account_id, m.person_id, p.name, p.time_zone as zone
-       from meetings m left join people p on p.id = m.person_id
-      where m.workspace_id = $1 and m.status = 'no_show'
-        and not exists (select 1 from tasks t where t.kind = 'no_show_slots' and t.source_ref = m.id::text)
-      order by m.starts_at`,
-    [a.ws],
-  );
-  const out: Array<{ taskId: string; slotsMs: [number, number] }> = [];
-  for (const m of missed.rows) {
-    const zone = m.zone || a.founderZone;
-    const slots = noShowSlots(a.nowMs, zone, a.founderZone);
-    if (!slots) continue;
-    const lines = slots.map((s) => slotLine(s, zone, !m.zone));
-    const firstName = (m.name ?? "there").trim().split(/\s+/)[0] || "there";
-    const made = await jobWrite(db, `task.no_show:${m.id}`, a.ws, "task.no_show.create", m.id, async (tx) => {
+  // One transaction: find the missed meetings with no task yet and make each one's task and draft.
+  // A re-run (or another tab) finds none left: the unique (kind, source_ref) holds the line too.
+  const r = await db.writeOnce(`no_show_scan:${a.ws}:${a.nowMs}:${crypto.randomUUID()}`, async (tx) => {
+    const missed = await tx.query<Missed>(
+      `select m.id, m.account_id, m.person_id, p.name, p.time_zone as zone
+         from meetings m left join people p on p.id = m.person_id
+        where m.workspace_id = $1 and m.status = 'no_show'
+          and not exists (select 1 from tasks t where t.kind = 'no_show_slots' and t.source_ref = m.id::text)
+        order by m.starts_at`,
+      [a.ws],
+    );
+    const out: Array<{ taskId: string; slotsMs: [number, number] }> = [];
+    for (const m of missed.rows) {
+      const zone = m.zone || a.founderZone;
+      const slots = noShowSlots(a.nowMs, zone, a.founderZone);
+      if (!slots) continue;
+      let draftId: string | null = null;
       // A meeting with no person row gets the task only; the Owner writes to them by hand.
-      if (!m.person_id) return (await insertTaskOnce(tx, { ws: a.ws, kind: "no_show_slots", accountId: m.account_id, personId: null, dueMs: a.nowMs, sourceRef: m.id })).id;
-      const d = await tx.query<{ id: string }>(
-        `insert into reply_drafts (workspace_id, reply_id, person_id, intent, action, decision, version, status, review)
-         values ($1, null, $2, 'meeting_request', 'book', 'They missed the meeting: offer 2 new times', 1, 'draft', 'ok') returning id`,
-        [a.ws, m.person_id],
-      );
-      const draftId = d.rows[0].id;
-      await tx.query("insert into message_bodies (workspace_id, reply_draft_id, version, subject, body, author) values ($1, $2, 1, $3, $4, 'agent')", [
-        a.ws,
-        draftId,
-        "New time?",
-        draftBody(firstName, lines),
-      ]);
+      if (m.person_id) {
+        const firstName = (m.name ?? "there").trim().split(/\s+/)[0] || "there";
+        const d = await tx.query<{ id: string }>(
+          `insert into reply_drafts (workspace_id, reply_id, person_id, intent, action, decision, version, status, review)
+           values ($1, null, $2, 'meeting_request', 'book', 'They missed the meeting: offer 2 new times', 1, 'draft', 'ok') returning id`,
+          [a.ws, m.person_id],
+        );
+        draftId = d.rows[0].id;
+        await tx.query("insert into message_bodies (workspace_id, reply_draft_id, version, subject, body, author) values ($1, $2, 1, $3, $4, 'agent')", [
+          a.ws,
+          draftId,
+          "New time?",
+          draftBody(firstName, slots.map((s) => slotLine(s, zone, !m.zone))),
+        ]);
+      }
       const t = await insertTaskOnce(tx, { ws: a.ws, kind: "no_show_slots", accountId: m.account_id, personId: m.person_id, dueMs: a.nowMs, sourceRef: m.id, draftId });
-      return t.id;
-    });
-    if (made) out.push({ taskId: made, slotsMs: slots });
-  }
-  return { created: out.length, tasks: out };
+      await tx.query("select audit_append($1, $2, $3, $4, $5, $6::jsonb)", [a.ws, "job", null, "task.no_show.create", m.id, "{}"]);
+      out.push({ taskId: t.id, slotsMs: slots });
+    }
+    return out;
+  });
+  const tasks = r.result ?? [];
+  return { created: tasks.length, tasks };
 }
 
 export { ZONE_UNKNOWN };
