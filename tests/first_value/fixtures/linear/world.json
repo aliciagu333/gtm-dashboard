@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy project management software expanding this year",
+   "hits": [
+    {
+     "url": "https://cedar-retail-linear.example/news",
+     "title": "Cedar Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://orbit-travel-linear.example/news",
+     "title": "Orbit Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://orbit-education-linear.example/news",
+     "title": "Orbit Education",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy project management software hiring",
+   "hits": [
+    {
+     "url": "https://orbit-education-linear.example/news",
+     "title": "Orbit Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://cedar-logistics-linear.example/news",
+     "title": "Cedar Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy project management software less manual work with project management software",
+   "hits": [
+    {
+     "url": "https://cedar-dental-linear.example/news",
+     "title": "Cedar Dental clinics",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://linear.app",
+   "text": "Linear builds project management software for growing companies of every size today. Our customers are teams that buy project management software who want less manual work with project management software every week. Teams choose Linear because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://cedar-retail-linear.example/news",
+   "text": "Cedar Retail serves retail companies across North America from three regional offices. This spring Cedar Retail opened a new support team in Denver to handle growth. Cedar Retail now works with Linear style tools for its retail customers every day. Customers like Acme retail use Cedar Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://orbit-travel-linear.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://orbit-education-linear.example/news",
+   "text": "Orbit Education serves education companies across North America from three regional offices. This spring Orbit Education opened a new support team in Denver to handle growth. Orbit Education now works with Linear style tools for its education customers every day. Customers like Acme education use Orbit Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://cedar-logistics-linear.example/news",
+   "text": "Cedar Logistics serves logistics companies across North America from three regional offices. This spring Cedar Logistics opened a new support team in Denver to handle growth. Cedar Logistics now works with Linear style tools for its logistics customers every day. Customers like Acme logistics use Cedar Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://cedar-dental-linear.example/news",
+   "text": "Cedar Dental clinics serves dental clinics companies across North America from three regional offices. This spring Cedar Dental clinics opened a new support team in Denver to handle growth. Cedar Dental clinics now works with Linear style tools for its dental clinics customers every day. Customers like Acme dental use Cedar Dental clinics for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://linear.app": 2592,
+  "search:teams that buy project management software expanding this year": 3888,
+  "search:teams that buy project management software hiring": 4320,
+  "search:teams that buy project management software less manual work with project management software": 4752,
+  "https://cedar-retail-linear.example/news": 1944,
+  "https://orbit-travel-linear.example/news": 1944,
+  "https://orbit-education-linear.example/news": 1944,
+  "https://cedar-logistics-linear.example/news": 1944,
+  "https://cedar-dental-linear.example/news": 1944
+ }
+}

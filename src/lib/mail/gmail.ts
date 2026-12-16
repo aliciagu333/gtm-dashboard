@@ -12,6 +12,9 @@
  *   what is definitely-not-sent, what is unknown (GC-B6) and what pauses the mailbox.
  */
 import type { GoogleToken } from "@/lib/auth/token";
+import { isPermanentMailError, type MailAdapter, type MailErrorCode, type MailMessage, type MailResult, type MessageRef } from "./adapter";
+
+export type { MessageRef } from "./adapter";
 
 export const GMAIL_API_BASE = "https://www.googleapis.com/gmail/v1/users/me";
 
@@ -33,41 +36,16 @@ export interface GmailHttpResponse {
 /** Sends one request; throws only when the network fails (no HTTP answer). */
 export type GmailTransport = (req: GmailRequest) => Promise<GmailHttpResponse>;
 
-export type GmailErrorCode =
-  | "needs_sign_in"
-  | "token_expired"
-  | "scope_missing"
-  | "admin_blocked"
-  | "rate_limited"
-  | "not_found"
-  | "server_error"
-  | "network"
-  | "bad_request";
+export type GmailErrorCode = MailErrorCode;
 
 /** A complete search reads at most this many pages of 100 (5,000 messages) before failing. */
 export const SEARCH_MAX_PAGES = 50;
 
-export type GmailResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: GmailErrorCode; message: string; status?: number; retryAfterMs?: number };
+export type GmailResult<T> = MailResult<T>;
 
-export interface GmailMessage {
-  id: string;
-  threadId: string;
-  labelIds: string[];
-  internalDateMs: number;
-  /** Lower-cased header names; the last value wins. */
-  headers: Record<string, string>;
-  snippet: string;
-  /** Plain-text body (format "full" only). Untrusted. */
-  bodyText?: string;
+export interface GmailMessage extends MailMessage {
   /** text/calendar parts (format "full" only, BP-16 D512). Untrusted; parsed by code, never AI. */
   attachments?: { mimeType: string; filename?: string; data: string; attachmentId?: string }[];
-}
-
-export interface MessageRef {
-  id: string;
-  threadId: string;
 }
 
 const MESSAGES: Record<GmailErrorCode, string> = {
@@ -109,7 +87,7 @@ export function classifyGmailError(status: number, body: unknown): GmailErrorCod
   const reasons = errorReasons(body).join(" ");
   if (/invalid_grant/i.test(reasons) || status === 401) return "needs_sign_in";
   if (/domainPolicy|admin_policy_enforced|org_internal|accessNotConfigured.*admin/i.test(reasons)) return "admin_blocked";
-  if (status === 429 || /rateLimitExceeded|userRateLimitExceeded|RESOURCE_EXHAUSTED|quotaExceeded/i.test(reasons)) return "rate_limited";
+  if (status === 429 || /rateLimitExceeded|userRateLimitExceeded|dailyLimitExceeded|RESOURCE_EXHAUSTED|quotaExceeded/i.test(reasons)) return "rate_limited";
   if (status === 403 && /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficient.*scope/i.test(reasons)) return "scope_missing";
   if (status === 404) return "not_found";
   if (status >= 500) return "server_error";
@@ -118,7 +96,7 @@ export function classifyGmailError(status: number, body: unknown): GmailErrorCod
 
 /** Errors that will never succeed on retry; the send is failed_not_sent (EM-06). */
 export function isPermanentGmailError(code: GmailErrorCode): boolean {
-  return code === "admin_blocked" || code === "bad_request" || code === "scope_missing";
+  return isPermanentMailError(code);
 }
 
 function headerMap(payload: unknown): Record<string, string> {
@@ -164,7 +142,8 @@ export interface GmailAdapterOptions {
   nowMs: () => number;
 }
 
-export class GmailAdapter {
+export class GmailAdapter implements MailAdapter {
+  readonly provider = "gmail" as const;
   private readonly o: GmailAdapterOptions;
 
   constructor(o: GmailAdapterOptions) {
@@ -183,7 +162,10 @@ export class GmailAdapter {
     }
     if (res.status >= 200 && res.status < 300) return { ok: true, data: map(res.body) };
     const code = classifyGmailError(res.status, res.body);
-    return { ok: false, code, message: MESSAGES[code], status: res.status, ...(res.retryAfterMs ? { retryAfterMs: res.retryAfterMs } : {}) };
+    // `detail`: Gmail's own reason words (e.g. "dailyLimitExceeded", "Retry after <time>") for
+    // the send path's quota handling (EM-03, EM-17). Never shown to the founder as is.
+    const detail = errorReasons(res.body).join(" ").slice(0, 500);
+    return { ok: false, code, message: MESSAGES[code], status: res.status, ...(res.retryAfterMs ? { retryAfterMs: res.retryAfterMs } : {}), ...(detail ? { detail } : {}) };
   }
 
   /** A cheap read that proves the token still works (EM-22) and gives the current historyId. */
@@ -290,6 +272,17 @@ export class GmailAdapter {
       }
       return msg;
     });
+  }
+
+  /** The account's send-as addresses (users.settings.sendAs.list; gmail.readonly is enough, BP-11 GC-A8). */
+  listSendAs(): Promise<GmailResult<{ sendAsEmail: string; isPrimary: boolean; verificationStatus: string }[]>> {
+    return this.call("GET", "settings/sendAs", undefined, undefined, (b) =>
+      ((b as { sendAs?: { sendAsEmail?: string; isPrimary?: boolean; verificationStatus?: string }[] }).sendAs ?? []).map((a) => ({
+        sendAsEmail: String(a.sendAsEmail ?? ""),
+        isPrimary: a.isPrimary === true,
+        verificationStatus: String(a.verificationStatus ?? ""),
+      })),
+    );
   }
 
   /** A message with its calendar parts filled in, fetching any part Gmail stores apart (BP-16). */

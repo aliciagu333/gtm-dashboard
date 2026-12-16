@@ -71,7 +71,7 @@ export async function seedSequence(
   for (let i = 1; i <= steps; i++) {
     const n = ++seq;
     const r = await db.raw.query<{ id: string }>(
-      `insert into sends (workspace_id, mailbox_id, person_id, account_id, kind, status, send_key, message_id, thread_id, recipient, created_at)
+      `insert into sends (workspace_id, mailbox_id, person_id, account_id, kind, status, send_key, message_id, provider_thread_id, recipient, created_at)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() + make_interval(secs => $11))
        returning id`,
       [ws, mailbox, personId, accountId, i === 1 ? "first_touch" : "follow_up", i === 1 ? "sent" : "queued", `seed:${n}`, `<seed-${n}@lane.example.com>`, `thr-${accountId}`, email, i],

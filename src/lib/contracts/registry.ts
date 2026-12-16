@@ -62,6 +62,13 @@ export const CONTRACTS: readonly ContractEntry[] = [
     realModules: ["src/lib/suppression/suppress.ts"],
     consumers: ["BP-13", "BP-14", "BP-15"],
   },
+  {
+    name: "restore-hold",
+    file: "restore-hold",
+    home: "BP-13",
+    realModules: ["src/lib/suppression/restore-hold.ts"],
+    consumers: ["BP-13b"],
+  },
   // Contracts wave CT-W (D203): every remaining cross-prompt seam, read through
   // src/lib/contracts/providers.ts so consumers never wait for their home prompt to merge.
   {

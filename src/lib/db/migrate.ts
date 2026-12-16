@@ -22,7 +22,25 @@ export interface MigrateOptions {
   beforeMigrate?: (version: number) => void | Promise<void>;
 }
 
-async function sqlChecksum(client: PgClient, sql: string): Promise<string> {
+/**
+ * SHA-256 (hex) of the migration's UTF-8 text: the value schema_version stores. Hashed in the page
+ * with Web Crypto (the same bytes and digest as Postgres' sha256(convert_to($1, 'UTF8'))), so the
+ * edited-migration check on every open costs no database round trip per migration (UI-92, D212);
+ * the database computes it where Web Crypto is missing.
+ */
+export async function sqlChecksum(client: PgClient, sql: string): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle) {
+    const digest = new Uint8Array(await subtle.digest("SHA-256", new TextEncoder().encode(sql)));
+    let hex = "";
+    for (const b of digest) hex += b.toString(16).padStart(2, "0");
+    return hex;
+  }
+  return dbChecksum(client, sql);
+}
+
+/** The database's own digest of the same text (the reference sqlChecksum must equal). */
+export async function dbChecksum(client: PgClient, sql: string): Promise<string> {
   const r = await client.query<{ cs: string }>(
     "select encode(sha256(convert_to($1, 'UTF8')), 'hex') as cs",
     [sql],
@@ -35,10 +53,14 @@ export async function runMigrations(
   migrations: Migration[],
   opts: MigrateOptions = {},
 ): Promise<MigrateResult> {
-  await client.exec(
-    "create table if not exists schema_version (version integer primary key, name text not null, checksum text not null, applied_at timestamptz not null default now())",
-  );
-
+  // Create the version table only when it is missing: a DDL statement on every open makes the
+  // database worker flush to IndexedDB (UI-92, D219), and a quiet open writes nothing.
+  const has = await client.query<{ t: string | null }>("select to_regclass('schema_version')::text as t");
+  if (!has.rows[0]?.t) {
+    await client.exec(
+      "create table if not exists schema_version (version integer primary key, name text not null, checksum text not null, applied_at timestamptz not null default now())",
+    );
+  }
   const sorted = [...migrations].sort((a, b) => a.version - b.version);
   const codeVersion = maxVersion(migrations);
   const appliedRows = await client.query<{ version: number; checksum: string }>(

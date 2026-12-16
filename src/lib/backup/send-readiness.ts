@@ -16,6 +16,19 @@ export interface SendBlock {
   reason?: SendBlockReason;
 }
 
+/** The backups table as the gate reads it: the newest verified backup, and whether an attempt is
+ * still pending (a row is written as pending before upload, v43; an interrupted one is found on
+ * open and re-run, DB-112). Any shape the database does not hold reads as "no verified backup". */
+export async function readSendReadiness(db: { query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }> }): Promise<SendReadiness> {
+  const r = await db.query<{ ms: number | null; pending: number }>(
+    `select (extract(epoch from max(verified_at) filter (where status = 'verified')) * 1000)::float8 as ms,
+            count(*) filter (where status = 'pending')::int as pending
+       from backups`,
+  );
+  const ms = r.rows[0]?.ms;
+  return { lastVerifiedAtMs: ms === null || ms === undefined ? null : Number(ms), pendingUpload: Number(r.rows[0]?.pending ?? 0) > 0 };
+}
+
 export function backupSendBlocked(r: SendReadiness, nowMs: number): SendBlock {
   if (r.lastVerifiedAtMs === null) return { blocked: true, reason: "no_verified_backup" };
   if (r.pendingUpload) return { blocked: true, reason: "backup_pending" };

@@ -8,7 +8,7 @@ import { STAGE_SEEDS } from "../stage/seed";
 import type { CompanyStage } from "../contracts/stage-config";
 
 /** STAGE_PLAYBOOKS §4 "Skeletons" (A, B, C), as data. */
-export const STAGE_SKELETONS: Record<CompanyStage, readonly string[]> = {
+const STAGE_SKELETONS: Record<CompanyStage, readonly string[]> = {
   pre_seed: ["A: problem hypothesis", "B: design-partner offer (touch 3 of 5)", "C: LinkedIn note"],
   seed: ["A: peer outcome", "B: insight / why now", "C: warm path or former champion"],
   series_a_plus: ["A: trigger-led", "B: economic buyer, same narrative", "C: champion moved"],

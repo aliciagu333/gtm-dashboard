@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   title: "GTM dashboard",
   description: "A calm, self-learning outbound workspace that runs in your browser.",
   manifest: "/manifest.webmanifest",
+  // A declared icon stops browsers probing /favicon.ico, which the static site does not have (404 in the console).
+  icons: { icon: "/icon.svg" },
 };
 
 export const viewport: Viewport = {

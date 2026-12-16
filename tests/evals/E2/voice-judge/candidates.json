@@ -1,0 +1,632 @@
+[
+  {
+    "id": "v-warm-d01",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi José,\n\nI noticed Brightwell Freight is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d02",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Ostara Clinics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d03",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Tomás,\n\nI noticed Kettle & Pine Software is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d04",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Société Générale de Câbles Zoë is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d05",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Lukas,\n\nI noticed Marlow Analytics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d06",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Tidewater Robotics International Holdings Group is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d07",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Rafael,\n\nI noticed Quillon Payments is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d08",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Fenwick Labs is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d09",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Søren,\n\nI noticed Arbor Health is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d10",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Nordlicht Energie is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d11",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi José,\n\nI noticed Brightwell Freight is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d12",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Ostara Clinics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d13",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Tomás,\n\nI noticed Kettle & Pine Software is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d14",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Société Générale de Câbles Zoë is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d15",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Lukas,\n\nI noticed Marlow Analytics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d16",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Tidewater Robotics International Holdings Group is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d17",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Rafael,\n\nI noticed Quillon Payments is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d18",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Fenwick Labs is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d19",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Søren,\n\nI noticed Arbor Health is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d20",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Nordlicht Energie is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d21",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi José,\n\nI noticed Brightwell Freight is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d22",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Ostara Clinics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d23",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Tomás,\n\nI noticed Kettle & Pine Software is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d24",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Société Générale de Câbles Zoë is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d25",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Lukas,\n\nI noticed Marlow Analytics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d26",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Tidewater Robotics International Holdings Group is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d27",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Rafael,\n\nI noticed Quillon Payments is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d28",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Fenwick Labs is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-warm-d29",
+    "voice": "v-warm",
+    "built_as": "v-warm",
+    "text": "Hi Søren,\n\nI noticed Arbor Health is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-warm-d30",
+    "voice": "v-warm",
+    "built_as": "v-terse",
+    "text": "I noticed Nordlicht Energie is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-formal-d01",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear José,\n\nI noticed Brightwell Freight is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d02",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Mei,\n\nI noticed Ostara Clinics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d03",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Tomás,\n\nI noticed Kettle & Pine Software is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d04",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Amara,\n\nI noticed Société Générale de Câbles Zoë is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d05",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Lukas,\n\nI noticed Marlow Analytics is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d06",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Hana,\n\nI noticed Tidewater Robotics International Holdings Group is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d07",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Rafael,\n\nI noticed Quillon Payments is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d08",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Dana,\n\nI noticed Fenwick Labs is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d09",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Søren,\n\nI noticed Arbor Health is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d10",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Priya,\n\nI noticed Nordlicht Energie is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d11",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear José,\n\nI noticed Brightwell Freight is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d12",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Mei,\n\nI noticed Ostara Clinics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d13",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Tomás,\n\nI noticed Kettle & Pine Software is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d14",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Amara,\n\nI noticed Société Générale de Câbles Zoë is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d15",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Lukas,\n\nI noticed Marlow Analytics is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d16",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Hana,\n\nI noticed Tidewater Robotics International Holdings Group is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d17",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Rafael,\n\nI noticed Quillon Payments is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d18",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Dana,\n\nI noticed Fenwick Labs is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d19",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Søren,\n\nI noticed Arbor Health is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d20",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Priya,\n\nI noticed Nordlicht Energie is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d21",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear José,\n\nI noticed Brightwell Freight is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d22",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Mei,\n\nI noticed Ostara Clinics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d23",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Tomás,\n\nI noticed Kettle & Pine Software is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d24",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Amara,\n\nI noticed Société Générale de Câbles Zoë is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d25",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Lukas,\n\nI noticed Marlow Analytics is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d26",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Hana,\n\nI noticed Tidewater Robotics International Holdings Group is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d27",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Rafael,\n\nI noticed Quillon Payments is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d28",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Dana,\n\nI noticed Fenwick Labs is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-formal-d29",
+    "voice": "v-formal",
+    "built_as": "v-formal",
+    "text": "Dear Søren,\n\nI noticed Arbor Health is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-formal-d30",
+    "voice": "v-formal",
+    "built_as": "v-warm",
+    "text": "Hi Priya,\n\nI noticed Nordlicht Energie is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nBest,\nAvery",
+    "label": null
+  },
+  {
+    "id": "v-terse-d01",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Brightwell Freight is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d02",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Mei,\n\nI noticed Ostara Clinics is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d03",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Kettle & Pine Software is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d04",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Amara,\n\nI noticed Société Générale de Câbles Zoë is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d05",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Marlow Analytics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d06",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Hana,\n\nI noticed Tidewater Robotics International Holdings Group is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d07",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Quillon Payments is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d08",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Dana,\n\nI noticed Fenwick Labs is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d09",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Arbor Health is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d10",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Priya,\n\nI noticed Nordlicht Energie is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d11",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Brightwell Freight is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d12",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Mei,\n\nI noticed Ostara Clinics is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d13",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Kettle & Pine Software is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d14",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Amara,\n\nI noticed Société Générale de Câbles Zoë is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d15",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Marlow Analytics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d16",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Hana,\n\nI noticed Tidewater Robotics International Holdings Group is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d17",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Quillon Payments is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d18",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Dana,\n\nI noticed Fenwick Labs is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d19",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Arbor Health is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d20",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Priya,\n\nI noticed Nordlicht Energie is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d21",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Brightwell Freight is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d22",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Mei,\n\nI noticed Ostara Clinics is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d23",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Kettle & Pine Software is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d24",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Amara,\n\nI noticed Société Générale de Câbles Zoë is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d25",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Marlow Analytics is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d26",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Hana,\n\nI noticed Tidewater Robotics International Holdings Group is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d27",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Quillon Payments is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d28",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Dana,\n\nI noticed Fenwick Labs is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  },
+  {
+    "id": "v-terse-d29",
+    "voice": "v-terse",
+    "built_as": "v-terse",
+    "text": "I noticed Arbor Health is hiring support engineers. I'm working on a way to cut the first-week ticket backlog for teams like yours\n\n-a",
+    "label": null
+  },
+  {
+    "id": "v-terse-d30",
+    "voice": "v-terse",
+    "built_as": "v-formal",
+    "text": "Dear Priya,\n\nI noticed Nordlicht Energie is hiring support engineers. I am working on a way to cut the first-week ticket backlog for teams like yours. Is that a problem you're dealing with?\n\nKind regards,\nAvery Founder",
+    "label": null
+  }
+]

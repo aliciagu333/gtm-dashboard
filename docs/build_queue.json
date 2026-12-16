@@ -215,7 +215,7 @@
       "id": "BP-06",
       "title": "Account page, people finder, evidence cards, email verification",
       "prompt": "prompts/BP-06-account-page-people-evidence.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-05b"
       ],
@@ -236,7 +236,7 @@
       "id": "BP-07",
       "title": "Voice, writer, draft rules, sources in drafts, reviewer agent",
       "prompt": "prompts/BP-07-writer-voice-reviewer.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-06"
       ],
@@ -256,7 +256,7 @@
       "id": "BP-08",
       "title": "Daily review queue (deck, verdicts, edit, time-budget sizing, stage variants)",
       "prompt": "prompts/BP-08-review-queue.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-07"
       ],
@@ -276,7 +276,7 @@
       "id": "BP-09",
       "title": "Owner approval: sequence approval, bulk approve, holds, Undo, notifications",
       "prompt": "prompts/BP-09-owner-approval.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-08"
       ],
@@ -285,7 +285,7 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-07"
+        "BP-08"
       ],
       "why": "approve on the deck",
       "wave": "P6a",
@@ -316,7 +316,7 @@
       "id": "BP-10",
       "title": "First value end to end + 20-company benchmark",
       "prompt": "prompts/BP-10-first-value.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-09b"
       ],
@@ -336,7 +336,7 @@
       "id": "BP-11",
       "title": "Inbox step, manual path, unsubscribe by email link, domain checks (DNS-over-HTTPS), legal identity, setup tracker, region",
       "prompt": "prompts/BP-11-inbox-manual-optout-domain-legal-region.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-10"
       ],
@@ -356,7 +356,7 @@
       "id": "BP-12a",
       "title": "Send gate: canSend, counters, ramp, one sending device, domain guards",
       "prompt": "prompts/BP-12a-send-gate-outbox.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-11"
       ],
@@ -365,7 +365,7 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-11"
+        "BP-07"
       ],
       "why": "canSend reads the operator flag, approval hash and legal identity through CT-2",
       "wave": "P6a",
@@ -387,9 +387,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "scheduler and message builder on the gate",
       "wave": "P6a",
       "beta_ready": true,
@@ -421,7 +419,7 @@
       "id": "BP-13b",
       "title": "Data-safety drills: Safari purge, restore, backup verification, quota full, opt-outs survive restore",
       "prompt": "prompts/BP-13b-data-safety-drills.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-13"
       ],
@@ -441,7 +439,7 @@
       "id": "BP-14",
       "title": "LinkedIn helper (copy and open; optional fill extension)",
       "prompt": "prompts/BP-14-linkedin-helper.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-13b"
       ],
@@ -449,9 +447,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "suppression cancels to_paste steps (BP-13); nothing from BP-13b",
       "wave": "P6a",
       "beta_ready": true,
@@ -463,7 +459,7 @@
       "id": "BP-15",
       "title": "Reply triage, reply cards, suggested replies, alerts",
       "prompt": "prompts/BP-15-replies.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-14"
       ],
@@ -505,7 +501,7 @@
       "id": "BP-17",
       "title": "Meeting kits (discovery, demo), prep timing, after-call card, commitment ladder",
       "prompt": "prompts/BP-17-meeting-kits.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-16"
       ],
@@ -525,7 +521,7 @@
       "id": "BP-18",
       "title": "Pipeline board, slip flag, proof library",
       "prompt": "prompts/BP-18-pipeline-proof.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-17"
       ],
@@ -534,7 +530,6 @@
         "CT-W"
       ],
       "merges_after": [
-        "BP-06",
         "BP-17"
       ],
       "why": "deals from BP-17",
@@ -548,7 +543,7 @@
       "id": "BP-19",
       "title": "Event log, stats rule, lessons + thresholds, north star, stage rules",
       "prompt": "prompts/BP-19-learning-loop.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-18"
       ],
@@ -556,10 +551,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-06",
-        "BP-07"
-      ],
+      "merges_after": [],
       "why": "learning reads deal moves (BP-18) and reply intents (BP-15)",
       "wave": "P6a",
       "beta_ready": true,
@@ -572,7 +564,7 @@
       "id": "BP-20",
       "title": "LLM judges + eval and red-team suite in CI (eval sets)",
       "prompt": "prompts/BP-20-judges-evals-ci.md",
-      "status": "in_progress",
+      "status": "passing",
       "depends_on": [
         "BP-19"
       ],
@@ -592,7 +584,7 @@
       "id": "BP-23",
       "title": "Notifications (in-app, email to self) + data rights (export, delete: device + Drive)",
       "prompt": "prompts/BP-23-notifications-data-rights.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-20"
       ],
@@ -613,7 +605,7 @@
       "id": "BP-24",
       "title": "Onboarding and review extras",
       "prompt": "prompts/BP-24-onboarding-review-extras.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-23"
       ],
@@ -633,7 +625,7 @@
       "id": "BP-25",
       "title": "Research extras: snooze, follow, founder input, account universe, champion graph, disconfirming evidence",
       "prompt": "prompts/BP-25-research-extras.md",
-      "status": "todo",
+      "status": "partial",
       "depends_on": [
         "BP-24"
       ],
@@ -680,9 +672,7 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [
-        "BP-17"
-      ],
+      "merges_after": [],
       "wave": "P6b",
       "beta_ready": false,
       "post_merge_needs": [
@@ -713,7 +703,7 @@
       "id": "BP-29",
       "title": "Extras: saved views and bulk triage, self-host, notification toggles, retention purge",
       "prompt": "prompts/BP-29-extras-selfhost-purge.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-28"
       ],
@@ -721,7 +711,9 @@
       "starts_after": [
         "CT-W"
       ],
-      "merges_after": [],
+      "merges_after": [
+        "BP-23"
+      ],
       "why": "saved views sit on the lists BP-24 and BP-25 change",
       "wave": "P6b",
       "beta_ready": false,
@@ -734,7 +726,7 @@
       "id": "BP-30",
       "title": "Later: own data APIs, call recording, rehearsal mode",
       "prompt": "prompts/BP-30-later-data-meetings.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-29"
       ],
@@ -777,7 +769,7 @@
       "id": "BP-32",
       "title": "Shared workspaces 1 (was BP-21): design spike for multi-person sync through a shared Drive folder, then roles, proposals, Viewer, ownership and hand-off, coaching notes, sharing levels, Owner away and recovery, audit export",
       "prompt": "prompts/BP-32-shared-workspaces-roles.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-31"
       ],
@@ -804,7 +796,7 @@
       "id": "BP-33",
       "title": "Shared workspaces 2 (was BP-22): agency client workspaces, isolation, sign-off, client report, cross-client list, hidden reply categories, compliance review, agency billing (statements and invoices, no payment processing)",
       "prompt": "prompts/BP-33-agency-client-workspaces.md",
-      "status": "todo",
+      "status": "passing",
       "depends_on": [
         "BP-32"
       ],
@@ -858,13 +850,14 @@
         "meetings-read",
         "deals-read",
         "reply-intents",
-        "learning-canary"
+        "learning-canary",
+        "restore-hold"
       ],
       "also": [
         "src/lib/contracts/providers.ts (fail-closed defaults)",
         "src/lib/contracts/migration-plan.ts (version blocks + table owners)",
         "src/lib/contracts/routes.ts (routes, Today and Settings sections)",
-        "src/lib/contracts/enums.ts (DATA_MODEL §2 lists)"
+        "src/lib/contracts/enums.ts (DATA_MODEL \u00a72 lists)"
       ]
     }
   },

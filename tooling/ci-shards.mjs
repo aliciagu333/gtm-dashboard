@@ -317,7 +317,7 @@ export function mutateFiles() {
 
 /** e2e spec files left out of this run (D202), for playwright.config.ts `testIgnore`. */
 function e2eIgnoreEnv() {
-  const files = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /^tests\/e2e\/.+\.spec\.ts$/.test(f));
+  const files = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /^tests\/(e2e|drills)\/.+\.spec\.ts$/.test(f));
   return { PW_TEST_IGNORE: files.join(",") };
 }
 

@@ -22,7 +22,7 @@ async function seed(db: Awaited<ReturnType<typeof openMemoryDb>>) {
 
 async function addSend(db: Awaited<ReturnType<typeof openMemoryDb>>, ws: string, mb: string, key: string, extra: { to?: string; thread?: string | null; status?: string } = {}) {
   const r = await db.raw.query<{ id: string }>(
-    `insert into sends (workspace_id, mailbox_id, kind, status, send_key, message_id, recipient, thread_id)
+    `insert into sends (workspace_id, mailbox_id, kind, status, send_key, message_id, recipient, provider_thread_id)
      values ($1, $2, 'first_touch', $3, $4, $5, $6, $7) returning id`,
     [ws, mb, extra.status ?? "queued", key, `<gtm.${key}@example.com>`, extra.to ?? "dana@example.com", extra.thread ?? null],
   );
@@ -70,7 +70,7 @@ test("mailboxes: daily cap stays within 0–30 and an address is connected once"
   const db = await openMemoryDb();
   try {
     const { ws, mb } = await seed(db);
-    await assert.rejects(() => db.raw.query("update mailboxes set daily_cap = 31 where id = $1", [mb]), /check|violates/i);
+    await assert.rejects(() => db.raw.query("update mailboxes set daily_cap = 31 where id = $1", [mb]), /check|violates|above the ramp/i);
     await assert.rejects(
       () => db.raw.query("insert into mailboxes (workspace_id, address, scopes_granted) values ($1, 'FOUNDER@example.com', array['a'])", [ws]),
       /duplicate|unique/i,

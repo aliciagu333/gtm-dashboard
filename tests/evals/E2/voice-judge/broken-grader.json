@@ -1,0 +1,7 @@
+{
+  "grader": "always_on_voice",
+  "empty_response_case": {
+    "id": "v-empty",
+    "text": ""
+  }
+}

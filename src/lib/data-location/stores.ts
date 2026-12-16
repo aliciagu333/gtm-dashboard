@@ -5,6 +5,9 @@
  * kind "writes": the app stores the founder's data there. kind "loads_only": the app only loads
  * from it or asks it a question; it keeps nothing of the founder's data.
  */
+import { GRAPH_ORIGIN } from "@/lib/mail/outlook";
+import { MS_LOGIN_ORIGIN } from "@/lib/auth/microsoft";
+
 export type StoreKind = "writes" | "loads_only";
 
 export interface DataStore {
@@ -32,13 +35,20 @@ export const STORES: readonly DataStore[] = [
     label: "Your Google Drive",
     kind: "writes",
     hosts: ["https://www.googleapis.com"],
-    holds: "Encrypted backups, in the app's own hidden folder that only this app can read.",
+    holds: "Encrypted backups, in the app's own hidden folder that only this app can read. If you share a workspace, also the team folder you create and share with the people you invite.",
   },
   {
     id: "gmail",
     label: "Your Gmail",
     kind: "writes",
     hosts: ["https://www.googleapis.com"],
+    holds: "Emails you approve, sent from your own mailbox, and the replies you receive.",
+  },
+  {
+    id: "outlook",
+    label: "Your Outlook (if you connect it instead of Gmail)",
+    kind: "writes",
+    hosts: [GRAPH_ORIGIN],
     holds: "Emails you approve, sent from your own mailbox, and the replies you receive.",
   },
   {
@@ -54,6 +64,20 @@ export const STORES: readonly DataStore[] = [
     kind: "loads_only",
     hosts: ["https://accounts.google.com", "https://apis.google.com", "https://oauth2.googleapis.com"],
     holds: "Nothing. Google confirms who you are; the app keeps the sign-in in memory only.",
+  },
+  {
+    id: "microsoft_signin",
+    label: "Microsoft sign-in",
+    kind: "loads_only",
+    hosts: [MS_LOGIN_ORIGIN],
+    holds: "Nothing. Microsoft confirms who you are when you connect Outlook; the app keeps that sign-in in memory only.",
+  },
+  {
+    id: "google_picker",
+    label: "Google file picker",
+    kind: "loads_only",
+    hosts: ["https://docs.google.com"],
+    holds: "Nothing. Google's picker lets a teammate open the shared workspace folder you invited them to.",
   },
   {
     id: "dns",

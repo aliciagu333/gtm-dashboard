@@ -12,6 +12,8 @@ export interface AgentQuestionProps {
   question: { id: string; question: string; options: { id: string; label: string }[] };
   status: string | null;
   onAnswer: (choice: string) => void;
+  /** Today's asks (BP-08) use TODAY.ask.answer; Settings keeps ASK.answer. */
+  contract?: string;
 }
 
 export function AgentQuestion(props: AgentQuestionProps) {
@@ -21,7 +23,7 @@ export function AgentQuestion(props: AgentQuestionProps) {
       <p className="wrap">{props.question.question}</p>
       <div className="stack">
         {props.question.options.map((o) => (
-          <Button key={o.id} contract="ASK.answer" onClick={() => props.onAnswer(o.id)}>
+          <Button key={o.id} contract={props.contract ?? "ASK.answer"} onClick={() => props.onAnswer(o.id)}>
             {o.label}
           </Button>
         ))}

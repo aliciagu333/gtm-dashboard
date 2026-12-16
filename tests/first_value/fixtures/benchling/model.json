@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://www.benchling.com",
+  "delayMs": 4242,
+  "response": {
+   "id": "msg_fixture_cd3ec3c1",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://www.benchling.com\",\"published_at\":null,\"company_domain\":\"benchling.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Benchling\",\"quote\":\"Benchling builds life-science research software for growing companies of\"},{\"field\":\"product_category\",\"value\":\"life-science research software\",\"quote\":\"Benchling builds life-science research software for growing companies of every size\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5252,
+  "response": {
+   "id": "msg_fixture_493f94b9",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"life-science research software\",\"customer\":\"teams that buy life-science research software\",\"value\":\"less manual work with life-science research software\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-retail-benchling.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_e5663550",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-retail-benchling.example/news\",\"published_at\":null,\"company_domain\":\"harbor-retail-benchling.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Retail\",\"quote\":\"Harbor Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"life-science research software tools\",\"quote\":\"Harbor Retail now works with Benchling style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Harbor Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-retail-benchling.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_c5404fe6",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Retail and life-science research software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Retail opened a new support team in Denver this spring. Benchling helps teams that buy life-science research software get less manual work with life-science research software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-logistics-benchling.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_270cb164",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-logistics-benchling.example/news\",\"published_at\":null,\"company_domain\":\"harbor-logistics-benchling.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Logistics\",\"quote\":\"Harbor Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"life-science research software tools\",\"quote\":\"Harbor Logistics now works with Benchling style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Harbor Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-logistics-benchling.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_b9abd726",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Logistics and life-science research software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Logistics opened a new support team in Denver this spring. Benchling helps teams that buy life-science research software get less manual work with life-science research software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-travel-benchling.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_d7115a2",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-travel-benchling.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-travel-benchling.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Travel\",\"quote\":\"Bluefin Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"life-science research software tools\",\"quote\":\"Bluefin Travel now works with Benchling style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Bluefin Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-travel-benchling.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_308bba76",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Travel and life-science research software\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Travel opened a new support team in Denver this spring. Benchling helps teams that buy life-science research software get less manual work with life-science research software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-insurance-benchling.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_4e9e219b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-insurance-benchling.example/news\",\"published_at\":null,\"company_domain\":\"harbor-insurance-benchling.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Insurance\",\"quote\":\"Harbor Insurance serves insurance companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Insurance opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"life-science research software tools\",\"quote\":\"Harbor Insurance now works with Benchling style tools for its insurance customers\"},{\"field\":\"customer_named\",\"value\":\"Acme insurance\",\"quote\":\"Customers like Acme insurance use Harbor Insurance for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-insurance-benchling.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_864bf77e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Insurance and life-science research software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Insurance opened a new support team in Denver this spring. Benchling helps teams that buy life-science research software get less manual work with life-science research software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

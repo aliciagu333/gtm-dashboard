@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://basecamp.com",
+  "delayMs": 4746,
+  "response": {
+   "id": "msg_fixture_45fe0884",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://basecamp.com\",\"published_at\":null,\"company_domain\":\"basecamp.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Basecamp\",\"quote\":\"Basecamp builds team collaboration software for growing companies of\"},{\"field\":\"product_category\",\"value\":\"team collaboration software\",\"quote\":\"Basecamp builds team collaboration software for growing companies of every size\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5876,
+  "response": {
+   "id": "msg_fixture_7e2ccb2d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"team collaboration software\",\"customer\":\"teams that buy team collaboration software\",\"value\":\"less manual work with team collaboration software\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-logistics-basecamp.example/news",
+  "delayMs": 5424,
+  "response": {
+   "id": "msg_fixture_332235c8",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-logistics-basecamp.example/news\",\"published_at\":null,\"company_domain\":\"quarry-logistics-basecamp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Logistics\",\"quote\":\"Quarry Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"team collaboration software tools\",\"quote\":\"Quarry Logistics now works with Basecamp style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Quarry Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-logistics-basecamp.example",
+  "delayMs": 7684,
+  "response": {
+   "id": "msg_fixture_1dd63986",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Logistics and team collaboration software\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Logistics opened a new support team in Denver this spring. Basecamp helps teams that buy team collaboration software get less manual work with team collaboration software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-travel-basecamp.example/news",
+  "delayMs": 5424,
+  "response": {
+   "id": "msg_fixture_b0407df5",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-travel-basecamp.example/news\",\"published_at\":null,\"company_domain\":\"quarry-travel-basecamp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Travel\",\"quote\":\"Quarry Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"team collaboration software tools\",\"quote\":\"Quarry Travel now works with Basecamp style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Quarry Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-travel-basecamp.example",
+  "delayMs": 7684,
+  "response": {
+   "id": "msg_fixture_8fa42d3e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Travel and team collaboration software\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Travel opened a new support team in Denver this spring. Basecamp helps teams that buy team collaboration software get less manual work with team collaboration software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-retail-basecamp.example/news",
+  "delayMs": 5424,
+  "response": {
+   "id": "msg_fixture_c207543b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-retail-basecamp.example/news\",\"published_at\":null,\"company_domain\":\"maple-retail-basecamp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Retail\",\"quote\":\"Maple Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"team collaboration software tools\",\"quote\":\"Maple Retail now works with Basecamp style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Maple Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-retail-basecamp.example",
+  "delayMs": 7684,
+  "response": {
+   "id": "msg_fixture_9333d5b0",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Retail and team collaboration software\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Retail opened a new support team in Denver this spring. Basecamp helps teams that buy team collaboration software get less manual work with team collaboration software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-healthcare-basecamp.example/news",
+  "delayMs": 5424,
+  "response": {
+   "id": "msg_fixture_5e5f0f3c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-healthcare-basecamp.example/news\",\"published_at\":null,\"company_domain\":\"quarry-healthcare-basecamp.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Healthcare\",\"quote\":\"Quarry Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"team collaboration software tools\",\"quote\":\"Quarry Healthcare now works with Basecamp style tools for its healthcare customers\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Quarry Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-healthcare-basecamp.example",
+  "delayMs": 7684,
+  "response": {
+   "id": "msg_fixture_90245146",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Healthcare and team collaboration software\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Healthcare opened a new support team in Denver this spring. Basecamp helps teams that buy team collaboration software get less manual work with team collaboration software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

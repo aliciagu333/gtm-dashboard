@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://thoughtbot.com",
+  "delayMs": 4998,
+  "response": {
+   "id": "msg_fixture_e62918ca",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://thoughtbot.com\",\"published_at\":null,\"company_domain\":\"thoughtbot.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"thoughtbot\",\"quote\":\"thoughtbot builds software design and development services for growing\"},{\"field\":\"product_category\",\"value\":\"software design and development services\",\"quote\":\"thoughtbot builds software design and development services for growing companies of\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6188,
+  "response": {
+   "id": "msg_fixture_b4d818f9",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"software design and development services\",\"customer\":\"teams that buy software design and development services\",\"value\":\"less manual work with software design and development services\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-retail-thoughtbot.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_bac905",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-retail-thoughtbot.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-retail-thoughtbot.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Retail\",\"quote\":\"Bluefin Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"software design and development services tools\",\"quote\":\"Bluefin Retail now works with thoughtbot style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Bluefin Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-retail-thoughtbot.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_90ec8640",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Retail and software design and development services\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Retail opened a new support team in Denver this spring. thoughtbot helps teams that buy software design and development services get less manual work with software design and development services. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-education-thoughtbot.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_c7ebdb1a",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-education-thoughtbot.example/news\",\"published_at\":null,\"company_domain\":\"maple-education-thoughtbot.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Education\",\"quote\":\"Maple Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"software design and development services tools\",\"quote\":\"Maple Education now works with thoughtbot style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Maple Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-education-thoughtbot.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_845a7e78",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Education and software design and development services\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Education opened a new support team in Denver this spring. thoughtbot helps teams that buy software design and development services get less manual work with software design and development services. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-insurance-thoughtbot.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_a7cc2071",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-insurance-thoughtbot.example/news\",\"published_at\":null,\"company_domain\":\"harbor-insurance-thoughtbot.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Insurance\",\"quote\":\"Harbor Insurance serves insurance companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Insurance opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"software design and development services tools\",\"quote\":\"Harbor Insurance now works with thoughtbot style tools for its insurance customers\"},{\"field\":\"customer_named\",\"value\":\"Acme insurance\",\"quote\":\"Customers like Acme insurance use Harbor Insurance for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-insurance-thoughtbot.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_9dab0b50",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Insurance and software design and development services\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Insurance opened a new support team in Denver this spring. thoughtbot helps teams that buy software design and development services get less manual work with software design and development services. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-insurance-thoughtbot.example/news",
+  "delayMs": 5712,
+  "response": {
+   "id": "msg_fixture_a2333d44",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-insurance-thoughtbot.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-insurance-thoughtbot.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Insurance\",\"quote\":\"Bluefin Insurance serves insurance companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Insurance opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"software design and development services tools\",\"quote\":\"Bluefin Insurance now works with thoughtbot style tools for its insurance customers\"},{\"field\":\"customer_named\",\"value\":\"Acme insurance\",\"quote\":\"Customers like Acme insurance use Bluefin Insurance for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-insurance-thoughtbot.example",
+  "delayMs": 8092,
+  "response": {
+   "id": "msg_fixture_e44caca0",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Insurance and software design and development services\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Insurance opened a new support team in Denver this spring. thoughtbot helps teams that buy software design and development services get less manual work with software design and development services. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

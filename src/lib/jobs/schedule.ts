@@ -19,7 +19,7 @@ interface WallParts {
   s: number;
 }
 
-function partsInZone(ms: number, zone: string): WallParts {
+export function partsInZone(ms: number, zone: string): WallParts {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone: zone,
     year: "numeric",
@@ -47,7 +47,7 @@ function zoneOffsetMs(ms: number, zone: string): number {
 }
 
 /** The epoch instant for a wall time in a zone (one offset correction handles DST). */
-function wallToEpoch(y: number, mo: number, d: number, h: number, mi: number, zone: string): number {
+export function wallToEpoch(y: number, mo: number, d: number, h: number, mi: number, zone: string): number {
   const guess = Date.UTC(y, mo - 1, d, h, mi, 0);
   const offset = zoneOffsetMs(guess, zone);
   return guess - offset;

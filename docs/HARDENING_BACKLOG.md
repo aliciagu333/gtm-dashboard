@@ -73,6 +73,7 @@ The tests-ahead branches written before lean mode (bp-23 3f87547, bp-24 a279c9f,
 
 ## BP-14 LinkedIn helper (D491)
 - BP-14: LinkedIn layout change breaking the extension's focused-box detection; extension installed but notice not accepted (covered by the "Paste for me" error cell); an opt-out arriving while the list is open on a second tab (was: BP-14 "Be ambitious"; the stale-tab Copy refusal stays an acceptance test)
+- BP-14 build (D493, D498): canCopy's "Owner away" stop reads false until an away/no-review signal exists (no owner_away table in the migration plan yet); cross-tab freshness is LinkedIn-only (BroadcastChannel "gtm-linkedin"), other screens still show a stale copy of the database until reload. Multi-tab writes (D498): a tab reopens the database after another tab's write, but BP-01a's single leader worker is still missing in the browser, so two tabs writing at the same moment, or a query already running when the message arrives, can still put old data back; each reopen also leaves the dropped PGlite in memory until the tab reloads.
 
 ## BP-15 replies (D501)
 - BP-15: a reply forwarded by a colleague; a one-word "stop" in other languages beyond the ≥8 non-English set; an auto-reply that quotes the email in an unusual encoding; two replies in a minute; a model outage mid-triage beyond the AI-70 re-test (was: BP-15 "Be ambitious")
@@ -140,3 +141,7 @@ Tests-ahead tests for these prompts that cover only Tier 2 behaviour are Tier 2 
 
 ## BP-16 to BP-20 tests-ahead note
 - Tests-ahead branches tests-ahead/bp-16..bp-20: tests for the Tier 2 items above (BP-16 invitation suggestion and booking-link-in-draft, BP-17 kits/outcome/ladder, BP-18 pipeline, BP-19 stats/loop display and north star, BP-20 judge, set and gate checks other than red-team, cassette, budget) are Tier 2 and may be trimmed by the builder; passing ones stay. Tier 1 tests (JOB-20/23/24/25/26/29, EM-66, GC-C3, LG-1…LG-9, SEC-35, DB-63, AI-35, AI-55, AI-56, AI-58, R37 budget) stay unchanged.
+
+## BP-14 review notes
+- BP-14: a pasted "stop" from a LinkedIn-only person (no email) cancels that account's steps but adds no suppression row, so the person is not blocked on other accounts; suppress by person id once BP-11's suppression accepts a person target.
+- BP-14: `http://localhost:4319` sits in the extension manifest's `externally_connectable` list for e2e; drop it from the published build.

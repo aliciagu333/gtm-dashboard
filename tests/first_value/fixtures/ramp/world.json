@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy corporate cards and spend expanding this year",
+   "hits": [
+    {
+     "url": "https://harbor-retail-ramp.example/news",
+     "title": "Harbor Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-dental-ramp.example/news",
+     "title": "Bluefin Dental clinics",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-logistics-ramp.example/news",
+     "title": "Harbor Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy corporate cards and spend hiring",
+   "hits": [
+    {
+     "url": "https://harbor-logistics-ramp.example/news",
+     "title": "Harbor Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-travel-ramp.example/news",
+     "title": "Bluefin Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy corporate cards and spend less manual work with corporate cards and spend",
+   "hits": [
+    {
+     "url": "https://harbor-insurance-ramp.example/news",
+     "title": "Harbor Insurance",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://ramp.com",
+   "text": "Ramp builds corporate cards and spend for growing companies of every size today. Our customers are teams that buy corporate cards and spend who want less manual work with corporate cards and spend every week. Teams choose Ramp because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-retail-ramp.example/news",
+   "text": "Harbor Retail serves retail companies across North America from three regional offices. This spring Harbor Retail opened a new support team in Denver to handle growth. Harbor Retail now works with Ramp style tools for its retail customers every day. Customers like Acme retail use Harbor Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-dental-ramp.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://harbor-logistics-ramp.example/news",
+   "text": "Harbor Logistics serves logistics companies across North America from three regional offices. This spring Harbor Logistics opened a new support team in Denver to handle growth. Harbor Logistics now works with Ramp style tools for its logistics customers every day. Customers like Acme logistics use Harbor Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-travel-ramp.example/news",
+   "text": "Bluefin Travel serves travel companies across North America from three regional offices. This spring Bluefin Travel opened a new support team in Denver to handle growth. Bluefin Travel now works with Ramp style tools for its travel customers every day. Customers like Acme travel use Bluefin Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-insurance-ramp.example/news",
+   "text": "Harbor Insurance serves insurance companies across North America from three regional offices. This spring Harbor Insurance opened a new support team in Denver to handle growth. Harbor Insurance now works with Ramp style tools for its insurance customers every day. Customers like Acme insurance use Harbor Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://ramp.com": 3192,
+  "search:teams that buy corporate cards and spend expanding this year": 4788,
+  "search:teams that buy corporate cards and spend hiring": 5320,
+  "search:teams that buy corporate cards and spend less manual work with corporate cards and spend": 5852,
+  "https://harbor-retail-ramp.example/news": 2394,
+  "https://bluefin-dental-ramp.example/news": 2394,
+  "https://harbor-logistics-ramp.example/news": 2394,
+  "https://bluefin-travel-ramp.example/news": 2394,
+  "https://harbor-insurance-ramp.example/news": 2394
+ }
+}

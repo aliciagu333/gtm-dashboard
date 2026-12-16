@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy product analytics expanding this year",
+   "hits": [
+    {
+     "url": "https://bluefin-education-posthog.example/news",
+     "title": "Bluefin Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-retail-posthog.example/news",
+     "title": "Quarry Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://maple-dental-posthog.example/news",
+     "title": "Maple Dental clinics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy product analytics hiring",
+   "hits": [
+    {
+     "url": "https://maple-dental-posthog.example/news",
+     "title": "Maple Dental clinics",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-healthcare-posthog.example/news",
+     "title": "Harbor Healthcare",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy product analytics less manual work with product analytics",
+   "hits": [
+    {
+     "url": "https://bluefin-healthcare-posthog.example/news",
+     "title": "Bluefin Healthcare",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://posthog.com",
+   "text": "PostHog builds product analytics for growing companies of every size today. Our customers are teams that buy product analytics who want less manual work with product analytics every week. Teams choose PostHog because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-education-posthog.example/news",
+   "text": "Bluefin Education serves education companies across North America from three regional offices. This spring Bluefin Education opened a new support team in Denver to handle growth. Bluefin Education now works with PostHog style tools for its education customers every day. Customers like Acme education use Bluefin Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-retail-posthog.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://maple-dental-posthog.example/news",
+   "text": "Maple Dental clinics serves dental clinics companies across North America from three regional offices. This spring Maple Dental clinics opened a new support team in Denver to handle growth. Maple Dental clinics now works with PostHog style tools for its dental clinics customers every day. Customers like Acme dental use Maple Dental clinics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-healthcare-posthog.example/news",
+   "text": "Harbor Healthcare serves healthcare companies across North America from three regional offices. This spring Harbor Healthcare opened a new support team in Denver to handle growth. Harbor Healthcare now works with PostHog style tools for its healthcare customers every day. Customers like Acme healthcare use Harbor Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-healthcare-posthog.example/news",
+   "text": "Bluefin Healthcare serves healthcare companies across North America from three regional offices. This spring Bluefin Healthcare opened a new support team in Denver to handle growth. Bluefin Healthcare now works with PostHog style tools for its healthcare customers every day. Customers like Acme healthcare use Bluefin Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://posthog.com": 3048,
+  "search:teams that buy product analytics expanding this year": 4572,
+  "search:teams that buy product analytics hiring": 5080,
+  "search:teams that buy product analytics less manual work with product analytics": 5588,
+  "https://bluefin-education-posthog.example/news": 2286,
+  "https://quarry-retail-posthog.example/news": 2286,
+  "https://maple-dental-posthog.example/news": 2286,
+  "https://harbor-healthcare-posthog.example/news": 2286,
+  "https://bluefin-healthcare-posthog.example/news": 2286
+ }
+}

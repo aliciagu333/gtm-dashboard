@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   // Static export cannot run the image optimizer (no server).
   images: { unoptimized: true },
+  // D463: the app build typechecks the app (src) only; tests are typechecked by the verify ladder,
+  // which leaves out needsProvider tests whose provider prompt is not merged yet (D202).
+  typescript: { tsconfigPath: "tsconfig.app.json" },
 };
 
 export default nextConfig;

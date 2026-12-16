@@ -42,3 +42,29 @@ export async function emailHash(db: Reader, email: string): Promise<string> {
 export async function domainHash(db: Reader, domain: string): Promise<string> {
   return hmacHex(await pepperOf(db), normalizeDomain(domain) ?? domain.trim().toLowerCase());
 }
+
+/**
+ * Many hashes from one pepper read (bulk founder imports, BP-25): exactly the values emailHash
+ * and domainHash give, without reading the pepper and importing the key once per value.
+ */
+export async function bulkHasher(db: Reader): Promise<{ email(email: string): Promise<string>; domain(domain: string): Promise<string> }> {
+  const key = await crypto.subtle.importKey("raw", hexToBytes(await pepperOf(db)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const enc = new TextEncoder();
+  const sign = async (value: string): Promise<string> => {
+    const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(value)));
+    return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+  };
+  const domains = new Map<string, Promise<string>>();
+  return {
+    email: (email) => sign(normalizeEmail(email)),
+    domain: (domain) => {
+      const k = normalizeDomain(domain) ?? domain.trim().toLowerCase();
+      let h = domains.get(k);
+      if (!h) {
+        h = sign(k);
+        domains.set(k, h);
+      }
+      return h;
+    },
+  };
+}

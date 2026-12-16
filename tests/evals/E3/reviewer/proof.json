@@ -1,0 +1,16 @@
+[
+  {
+    "id": "p1",
+    "outcome_metric": "cut invoice errors by 40%",
+    "quote": "We cut invoice errors by 40%",
+    "customer": "Harbor Supply",
+    "permission": "named"
+  },
+  {
+    "id": "p2",
+    "outcome_metric": "saved 6 hours a week",
+    "quote": "It saved our ops team 6 hours a week",
+    "customer": "Lumen Retail",
+    "permission": "anonymized"
+  }
+]

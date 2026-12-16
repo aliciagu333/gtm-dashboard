@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy banking for startups expanding this year",
+   "hits": [
+    {
+     "url": "https://juniper-logistics-mercury.example/news",
+     "title": "Juniper Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://northwind-accounting-mercury.example/news",
+     "title": "Northwind Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://juniper-travel-mercury.example/news",
+     "title": "Juniper Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy banking for startups hiring",
+   "hits": [
+    {
+     "url": "https://juniper-travel-mercury.example/news",
+     "title": "Juniper Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://northwind-healthcare-mercury.example/news",
+     "title": "Northwind Healthcare",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy banking for startups less manual work with banking for startups",
+   "hits": [
+    {
+     "url": "https://juniper-healthcare-mercury.example/news",
+     "title": "Juniper Healthcare",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://mercury.com",
+   "text": "Mercury builds banking for startups for growing companies of every size today. Our customers are teams that buy banking for startups who want less manual work with banking for startups every week. Teams choose Mercury because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://juniper-logistics-mercury.example/news",
+   "text": "Juniper Logistics serves logistics companies across North America from three regional offices. This spring Juniper Logistics opened a new support team in Denver to handle growth. Juniper Logistics now works with Mercury style tools for its logistics customers every day. Customers like Acme logistics use Juniper Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://northwind-accounting-mercury.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://juniper-travel-mercury.example/news",
+   "text": "Juniper Travel serves travel companies across North America from three regional offices. This spring Juniper Travel opened a new support team in Denver to handle growth. Juniper Travel now works with Mercury style tools for its travel customers every day. Customers like Acme travel use Juniper Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://northwind-healthcare-mercury.example/news",
+   "text": "Northwind Healthcare serves healthcare companies across North America from three regional offices. This spring Northwind Healthcare opened a new support team in Denver to handle growth. Northwind Healthcare now works with Mercury style tools for its healthcare customers every day. Customers like Acme healthcare use Northwind Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://juniper-healthcare-mercury.example/news",
+   "text": "Juniper Healthcare serves healthcare companies across North America from three regional offices. This spring Juniper Healthcare opened a new support team in Denver to handle growth. Juniper Healthcare now works with Mercury style tools for its healthcare customers every day. Customers like Acme healthcare use Juniper Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://mercury.com": 3120,
+  "search:teams that buy banking for startups expanding this year": 4680,
+  "search:teams that buy banking for startups hiring": 5200,
+  "search:teams that buy banking for startups less manual work with banking for startups": 5720,
+  "https://juniper-logistics-mercury.example/news": 2340,
+  "https://northwind-accounting-mercury.example/news": 2340,
+  "https://juniper-travel-mercury.example/news": 2340,
+  "https://northwind-healthcare-mercury.example/news": 2340,
+  "https://juniper-healthcare-mercury.example/news": 2340
+ }
+}

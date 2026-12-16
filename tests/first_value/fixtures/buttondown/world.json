@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy newsletter software growing this year",
+   "hits": [
+    {
+     "url": "https://harbor-logistics-buttondown.example/news",
+     "title": "Harbor Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-education-buttondown.example/news",
+     "title": "Bluefin Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-travel-buttondown.example/news",
+     "title": "Harbor Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy newsletter software hiring",
+   "hits": [
+    {
+     "url": "https://harbor-travel-buttondown.example/news",
+     "title": "Harbor Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-accounting-buttondown.example/news",
+     "title": "Bluefin Accounting",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy newsletter software less manual work with newsletter software",
+   "hits": [
+    {
+     "url": "https://harbor-dental-buttondown.example/news",
+     "title": "Harbor Dental clinics",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://buttondown.com",
+   "text": "Buttondown builds newsletter software for growing companies of every size today. Our customers are teams that buy newsletter software who want less manual work with newsletter software every week. Teams choose Buttondown because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-logistics-buttondown.example/news",
+   "text": "Harbor Logistics serves logistics companies across North America from three regional offices. This spring Harbor Logistics opened a new support team in Denver to handle growth. Harbor Logistics now works with Buttondown style tools for its logistics customers every day. Customers like Acme logistics use Harbor Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-education-buttondown.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://harbor-travel-buttondown.example/news",
+   "text": "Harbor Travel serves travel companies across North America from three regional offices. This spring Harbor Travel opened a new support team in Denver to handle growth. Harbor Travel now works with Buttondown style tools for its travel customers every day. Customers like Acme travel use Harbor Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-accounting-buttondown.example/news",
+   "text": "Bluefin Accounting serves accounting companies across North America from three regional offices. This spring Bluefin Accounting opened a new support team in Denver to handle growth. Bluefin Accounting now works with Buttondown style tools for its accounting customers every day. Customers like Acme accounting use Bluefin Accounting for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-dental-buttondown.example/news",
+   "text": "Harbor Dental clinics serves dental clinics companies across North America from three regional offices. This spring Harbor Dental clinics opened a new support team in Denver to handle growth. Harbor Dental clinics now works with Buttondown style tools for its dental clinics customers every day. Customers like Acme dental use Harbor Dental clinics for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://buttondown.com": 2424,
+  "search:teams that buy newsletter software growing this year": 3636,
+  "search:teams that buy newsletter software hiring": 4040,
+  "search:teams that buy newsletter software less manual work with newsletter software": 4444,
+  "https://harbor-logistics-buttondown.example/news": 1818,
+  "https://bluefin-education-buttondown.example/news": 1818,
+  "https://harbor-travel-buttondown.example/news": 1818,
+  "https://bluefin-accounting-buttondown.example/news": 1818,
+  "https://harbor-dental-buttondown.example/news": 1818
+ }
+}

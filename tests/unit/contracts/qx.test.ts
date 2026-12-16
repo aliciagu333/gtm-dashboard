@@ -10,7 +10,7 @@ qxConformance("in-memory fake", async (replies) => createFakeQuarantine(replies)
 describe("CT-1 qx field sets match AGENTS §1 (D161)", () => {
   it("every input kind's allowed fields are exactly the ones in the AGENTS §1 table", () => {
     const agents = readFileSync("docs/spec/AGENTS.md", "utf8");
-    const rows = agents.split("\n").map((l) => l.trim()).filter((l) => /^\| (press|job_board|filing|registry|github|web_page|reply)\b/.test(l));
+    const rows = agents.split("\n").map((l) => l.trim()).filter((l) => /^\| (press|job_board|filing|registry|github|web_page|reply|meeting_notes)\b/.test(l));
     const fromDoc: Record<string, string[]> = {};
     for (const row of rows) {
       const cells = row.split("|").map((c) => c.trim());

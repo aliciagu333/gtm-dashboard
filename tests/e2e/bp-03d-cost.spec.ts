@@ -18,8 +18,8 @@ test.describe("Settings -> Cost (BP-03d)", () => {
     const clean = await gotoApp(page, "/settings", settings);
     await waitForStorage(page);
     await expect(page.getByText(/of \$3\.00/)).toBeVisible();
-    await page.getByLabel(/daily limit/i).fill("5");
-    await page.getByRole("button", { name: /save limit/i }).click(); // @ctl:SETTINGS.cost.cap
+    await page.getByLabel(/^daily limit \(US/i).fill("5");
+    await page.locator('[data-contract="SETTINGS.cost.cap"]').click(); // @ctl:SETTINGS.cost.cap
     await expect(page.getByText(/^Saved\./)).toBeVisible();
     await expect(page.getByText(/of \$5\.00/)).toBeVisible();
     expect(await capOf(page)).toBe(5);
@@ -32,8 +32,8 @@ test.describe("Settings -> Cost (BP-03d)", () => {
     const clean = await gotoApp(page, "/settings", { ...settings, seedCost: "spent_two" });
     await waitForStorage(page);
     await expect(page.getByText(/\$2\.00 of \$3\.00/)).toBeVisible();
-    await page.getByLabel(/daily limit/i).fill("1");
-    await page.getByRole("button", { name: /save limit/i }).click(); // @ctl:SETTINGS.cost.cap
+    await page.getByLabel(/^daily limit \(US/i).fill("1");
+    await page.locator('[data-contract="SETTINGS.cost.cap"]').click(); // @ctl:SETTINGS.cost.cap
     await expect(page.getByText(/research pauses now/i)).toBeVisible();
     expect(await capOf(page)).toBe(1);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -43,10 +43,10 @@ test.describe("Settings -> Cost (BP-03d)", () => {
     const clean = await gotoApp(page, "/settings", settings);
     await waitForStorage(page);
     await expect(page.getByText(/of \$3\.00/)).toBeVisible();
-    await page.getByLabel(/daily limit/i).fill("abc");
-    await page.getByRole("button", { name: /save limit/i }).click(); // @ctl:SETTINGS.cost.cap
+    await page.getByLabel(/^daily limit \(US/i).fill("abc");
+    await page.locator('[data-contract="SETTINGS.cost.cap"]').click(); // @ctl:SETTINGS.cost.cap
     await expect(page.getByText(/enter a dollar amount/i)).toBeVisible();
-    await expect(page.getByLabel(/daily limit/i)).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel(/^daily limit \(US/i)).toHaveAttribute("aria-invalid", "true");
     expect(await capOf(page)).toBe(3);
     expect(await auditCount(page, "settings.cost.cap")).toBe(0);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);

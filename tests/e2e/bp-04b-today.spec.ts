@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, scanAxe, type E2EConfig } from "./_support";
 
 // BP-04b tests-first (tests-ahead draft): Today's first-run agent card (and Help), and the
 // Blockers panel. Controls: SETUP.agentcard.ok, HELP.agentcard, BLOCKER.action.
@@ -129,13 +128,14 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("Today with the card and blockers passes axe and reflows at 320 px", async ({ page }) => {
+  test("Today with the card and blockers passes axe and reflows at 320 px", async ({ page, browserName }) => {
     // @spec: prompts/BP-04b design_checks
     await page.setViewportSize({ width: 320, height: 800 });
     const clean = await gotoApp(page, "/", { ...done, agentCardSeen: false } as E2EConfig);
     await waitForStorage(page);
     await expect(page.getByRole("region", { name: /what the agent does/i })).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    // D579: Today now also loads the tip, guide and review helpers; Firefox scans a static copy (D664).
+    expect((await scanAxe(page, browserName)).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     const appErrors = withoutAxeFontFetch(clean.errors); // D368
     expect(appErrors, appErrors.join("\n")).toEqual([]);

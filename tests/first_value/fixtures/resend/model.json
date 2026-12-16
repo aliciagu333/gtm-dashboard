@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://resend.com",
+  "delayMs": 4788,
+  "response": {
+   "id": "msg_fixture_13682bac",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://resend.com\",\"published_at\":null,\"company_domain\":\"resend.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Resend\",\"quote\":\"Resend builds email API for developers for growing companies\"},{\"field\":\"product_category\",\"value\":\"email API for developers\",\"quote\":\"Resend builds email API for developers for growing companies of every\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5928,
+  "response": {
+   "id": "msg_fixture_2ea91652",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"email API for developers\",\"customer\":\"teams that buy email API for developers\",\"value\":\"less manual work with email API for developers\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-education-resend.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_34c188e6",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-education-resend.example/news\",\"published_at\":null,\"company_domain\":\"juniper-education-resend.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Education\",\"quote\":\"Juniper Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"email API for developers tools\",\"quote\":\"Juniper Education now works with Resend style tools for its education customers\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Juniper Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-education-resend.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_3df64e2",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Education and email API for developers\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Education opened a new support team in Denver this spring. Resend helps teams that buy email API for developers get less manual work with email API for developers. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-retail-resend.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_335816c9",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-retail-resend.example/news\",\"published_at\":null,\"company_domain\":\"juniper-retail-resend.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Retail\",\"quote\":\"Juniper Retail serves retail companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Retail opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"email API for developers tools\",\"quote\":\"Juniper Retail now works with Resend style tools for its retail customers\"},{\"field\":\"customer_named\",\"value\":\"Acme retail\",\"quote\":\"Customers like Acme retail use Juniper Retail for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-retail-resend.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_199b6b1c",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Retail and email API for developers\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Retail opened a new support team in Denver this spring. Resend helps teams that buy email API for developers get less manual work with email API for developers. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://northwind-travel-resend.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_d28d6c50",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://northwind-travel-resend.example/news\",\"published_at\":null,\"company_domain\":\"northwind-travel-resend.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Northwind Travel\",\"quote\":\"Northwind Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Northwind Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"email API for developers tools\",\"quote\":\"Northwind Travel now works with Resend style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Northwind Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for northwind-travel-resend.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_c86c0894",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Northwind Travel and email API for developers\",\"body\":\"Hi {first_name},\\n\\nSaw that Northwind Travel opened a new support team in Denver this spring. Resend helps teams that buy email API for developers get less manual work with email API for developers. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-travel-resend.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_194800e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-travel-resend.example/news\",\"published_at\":null,\"company_domain\":\"juniper-travel-resend.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Travel\",\"quote\":\"Juniper Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"email API for developers tools\",\"quote\":\"Juniper Travel now works with Resend style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Juniper Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-travel-resend.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_d2b16fc8",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Travel and email API for developers\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Travel opened a new support team in Denver this spring. Resend helps teams that buy email API for developers get less manual work with email API for developers. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

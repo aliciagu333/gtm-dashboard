@@ -23,6 +23,9 @@ import { storeClaim } from "./store";
 import { activeCriteria, applyModelCriteria } from "./rubric";
 import { PlanOutputSchema } from "./schemas";
 import { retierAccount } from "./tiers";
+import { hostOf } from "./denylist";
+import { classifyDomainPage, confirmedRedirect, DOMAIN_MESSAGES, REDIRECT_NOT_SAME, REDIRECT_SAME, redirectUnlockPrefix } from "./domain-check";
+import { openQuestion } from "../jobs/questions";
 
 /** AGENTS §4 "Order": the research topics per stage, in order. */
 export const RESEARCH_ORDER: Record<CompanyStage, readonly string[]> = {
@@ -69,10 +72,16 @@ export interface ResearchOutcome {
 }
 
 class Stop extends Error {
-  constructor(readonly reason: string) {
+  constructor(
+    readonly reason: string,
+    readonly redirectTo: string | null = null,
+  ) {
     super(reason);
   }
 }
+
+/** How long the Owner has to confirm a redirect before the safe default (not the same company) applies. */
+const REDIRECT_QUESTION_MS = 7 * 86_400_000;
 
 export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: string; accountId: string; nowMs: number }): Promise<ResearchOutcome> {
   const trace: ResearchOutcome["trace"] = [];
@@ -84,6 +93,13 @@ export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: s
     await markStopped(db, input.ws, input.accountId, RESEARCH_STOP.suppressed);
     return { status: "refused", stopReason: RESEARCH_STOP.suppressed, trace };
   }
+  // WEB-33: after the Owner confirms a redirect, evidence is about the final domain.
+  const confirmedTo = await confirmedRedirect(db, input.ws, input.accountId);
+  if (confirmedTo && (await isSuppressedTarget(db, { domain: confirmedTo }))) {
+    await markStopped(db, input.ws, input.accountId, RESEARCH_STOP.suppressed);
+    return { status: "refused", stopReason: RESEARCH_STOP.suppressed, trace };
+  }
+  const subject = confirmedTo ?? domain;
   const stage = await readCurrentStage(db, input.ws);
   const config = await readActiveConfig(db, input.ws);
   if (!stage || !config) return { status: "refused", stopReason: RESEARCH_STOP.noStage, trace };
@@ -120,6 +136,15 @@ export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: s
     if (f.outcome !== "ok") return; // a missing or unreadable page is never evidence
     const view = await deps.sources.get(f.sourceId);
     if (!view || view.snapshotText === null) return;
+    // WEB-33 / WEB-34: the company's own pages are checked before anything on them is evidence.
+    const host = hostOf(view.url);
+    if (host === domain || host === subject) {
+      const verdict = classifyDomainPage({ accountDomain: host, url, finalUrl: view.url !== url ? view.url : null, text: view.snapshotText });
+      if (verdict.kind === "parked") throw new Stop(DOMAIN_MESSAGES.parked);
+      if (verdict.kind === "redirected" && verdict.to !== subject && !(confirmedTo && host === domain)) {
+        throw new Stop(DOMAIN_MESSAGES.redirected(verdict.to), verdict.to);
+      }
+    }
     const qx = await deps.qx.extract({ kind: "web_page", text: view.snapshotText, mediaType: "text/plain", url: view.url });
     if (!qx.ok || qx.output.injection_suspected) return;
     const published = qx.output.published_at;
@@ -127,13 +152,20 @@ export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: s
       const stored = await storeClaim(db, {
         ws: input.ws,
         url: view.url,
-        subject: domain,
+        subject,
         claimText: `${fact.field}: ${fact.value}`.slice(0, 500),
         quote: fact.quote,
         statedOrInferred: "stated",
       });
       if (stored.ok && stored.verified) cards.push({ cardId: stored.claimId, field: fact.field, quote: fact.quote, url: view.url, publishedAt: published });
     }
+  };
+
+  // The company's own pages are read first, so a parked or redirected domain stops research
+  // before any other page becomes evidence about it (WEB-33, WEB-34).
+  const ownFirst = <T extends { url: string }>(hits: readonly T[]): T[] => {
+    const own = (u: string) => hostOf(u) === domain || hostOf(u) === subject;
+    return [...hits.filter((h) => own(h.url)), ...hits.filter((h) => !own(h.url))];
   };
 
   const search = async (query: string, topic: string, kind: "search" | "counter_search") => {
@@ -146,7 +178,7 @@ export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: s
     used.search++;
     trace.push({ topic, kind });
     if (r.status !== "ok") return;
-    for (const hit of r.results) await readPage(hit.url);
+    for (const hit of ownFirst(r.results)) await readPage(hit.url);
   };
 
   let currentTopic = "";
@@ -188,6 +220,7 @@ export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: s
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
     await markStopped(db, input.ws, input.accountId, e.reason);
+    if (e.redirectTo) await askRedirect(db, input.ws, input.accountId, domain, e.redirectTo, input.nowMs);
     if (e.reason === RESEARCH_STOP.budget) await requeueOnce(db, input.ws, input.accountId);
     return { status: "stopped", stopReason: e.reason, trace };
   }
@@ -196,6 +229,24 @@ export async function runResearcher(db: Db, deps: ResearcherDeps, input: { ws: s
 async function markStopped(db: Db, ws: string, accountId: string, reason: string): Promise<void> {
   await db.writeInfra(`research.stop:${accountId}:${crypto.randomUUID()}`, async (tx) => {
     await tx.query("update accounts set research_stop_reason = $3 where id::text = $2 and workspace_id = $1", [ws, accountId, reason]);
+  });
+}
+
+/** WEB-33: one open "same company?" question per account and target, for the Owner to confirm. */
+async function askRedirect(db: Db, ws: string, accountId: string, domain: string, to: string, nowMs: number): Promise<void> {
+  const unlocks = `${redirectUnlockPrefix(accountId)}${to}`;
+  const open = await db.query("select 1 from agent_questions where workspace_id = $1 and status = 'open' and unlocks = $2", [ws, unlocks]);
+  if (open.rows.length > 0) return;
+  await openQuestion(db, {
+    ws,
+    question: `${domain} now goes to ${to}. Is ${to} the same company?`,
+    options: [
+      { id: REDIRECT_SAME, label: "Yes, research it as " + to },
+      { id: REDIRECT_NOT_SAME, label: "No" },
+    ],
+    safeDefault: REDIRECT_NOT_SAME,
+    expiresAtMs: nowMs + REDIRECT_QUESTION_MS,
+    unlocks,
   });
 }
 

@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://www.flexport.com",
+  "delayMs": 5418,
+  "response": {
+   "id": "msg_fixture_10eb50bf",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://www.flexport.com\",\"published_at\":null,\"company_domain\":\"flexport.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Flexport\",\"quote\":\"Flexport builds freight and logistics for growing companies of\"},{\"field\":\"product_category\",\"value\":\"freight and logistics\",\"quote\":\"Flexport builds freight and logistics for growing companies of every size\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6708,
+  "response": {
+   "id": "msg_fixture_623e4e9",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"freight and logistics\",\"customer\":\"teams that buy freight and logistics\",\"value\":\"less manual work with freight and logistics\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-travel-flexport.example/news",
+  "delayMs": 6192,
+  "response": {
+   "id": "msg_fixture_332c4d5",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-travel-flexport.example/news\",\"published_at\":null,\"company_domain\":\"quarry-travel-flexport.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Travel\",\"quote\":\"Quarry Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"freight and logistics tools\",\"quote\":\"Quarry Travel now works with Flexport style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Quarry Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-travel-flexport.example",
+  "delayMs": 8772,
+  "response": {
+   "id": "msg_fixture_29a3889e",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Travel and freight and logistics\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Travel opened a new support team in Denver this spring. Flexport helps teams that buy freight and logistics get less manual work with freight and logistics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-accounting-flexport.example/news",
+  "delayMs": 6192,
+  "response": {
+   "id": "msg_fixture_8a09ffe",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-accounting-flexport.example/news\",\"published_at\":null,\"company_domain\":\"quarry-accounting-flexport.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Accounting\",\"quote\":\"Quarry Accounting serves accounting companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Accounting opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"freight and logistics tools\",\"quote\":\"Quarry Accounting now works with Flexport style tools for its accounting customers\"},{\"field\":\"customer_named\",\"value\":\"Acme accounting\",\"quote\":\"Customers like Acme accounting use Quarry Accounting for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-accounting-flexport.example",
+  "delayMs": 8772,
+  "response": {
+   "id": "msg_fixture_5680e5e6",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Accounting and freight and logistics\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Accounting opened a new support team in Denver this spring. Flexport helps teams that buy freight and logistics get less manual work with freight and logistics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://maple-logistics-flexport.example/news",
+  "delayMs": 6192,
+  "response": {
+   "id": "msg_fixture_6187e4e3",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://maple-logistics-flexport.example/news\",\"published_at\":null,\"company_domain\":\"maple-logistics-flexport.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Maple Logistics\",\"quote\":\"Maple Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Maple Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"freight and logistics tools\",\"quote\":\"Maple Logistics now works with Flexport style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Maple Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for maple-logistics-flexport.example",
+  "delayMs": 8772,
+  "response": {
+   "id": "msg_fixture_5db82736",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Maple Logistics and freight and logistics\",\"body\":\"Hi {first_name},\\n\\nSaw that Maple Logistics opened a new support team in Denver this spring. Flexport helps teams that buy freight and logistics get less manual work with freight and logistics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://quarry-insurance-flexport.example/news",
+  "delayMs": 6192,
+  "response": {
+   "id": "msg_fixture_a70937df",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://quarry-insurance-flexport.example/news\",\"published_at\":null,\"company_domain\":\"quarry-insurance-flexport.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Quarry Insurance\",\"quote\":\"Quarry Insurance serves insurance companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Quarry Insurance opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"freight and logistics tools\",\"quote\":\"Quarry Insurance now works with Flexport style tools for its insurance customers\"},{\"field\":\"customer_named\",\"value\":\"Acme insurance\",\"quote\":\"Customers like Acme insurance use Quarry Insurance for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for quarry-insurance-flexport.example",
+  "delayMs": 8772,
+  "response": {
+   "id": "msg_fixture_f00ec7f8",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Quarry Insurance and freight and logistics\",\"body\":\"Hi {first_name},\\n\\nSaw that Quarry Insurance opened a new support team in Denver this spring. Flexport helps teams that buy freight and logistics get less manual work with freight and logistics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy security compliance growing this year",
+   "hits": [
+    {
+     "url": "https://harbor-travel-vanta.example/news",
+     "title": "Harbor Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-retail-vanta.example/news",
+     "title": "Bluefin Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-accounting-vanta.example/news",
+     "title": "Harbor Accounting",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy security compliance hiring",
+   "hits": [
+    {
+     "url": "https://harbor-accounting-vanta.example/news",
+     "title": "Harbor Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-healthcare-vanta.example/news",
+     "title": "Bluefin Healthcare",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy security compliance less manual work with security compliance",
+   "hits": [
+    {
+     "url": "https://harbor-education-vanta.example/news",
+     "title": "Harbor Education",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://www.vanta.com",
+   "text": "Vanta builds security compliance for growing companies of every size today. Our customers are teams that buy security compliance who want less manual work with security compliance every week. Teams choose Vanta because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-travel-vanta.example/news",
+   "text": "Harbor Travel serves travel companies across North America from three regional offices. This spring Harbor Travel opened a new support team in Denver to handle growth. Harbor Travel now works with Vanta style tools for its travel customers every day. Customers like Acme travel use Harbor Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-retail-vanta.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://harbor-accounting-vanta.example/news",
+   "text": "Harbor Accounting serves accounting companies across North America from three regional offices. This spring Harbor Accounting opened a new support team in Denver to handle growth. Harbor Accounting now works with Vanta style tools for its accounting customers every day. Customers like Acme accounting use Harbor Accounting for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-healthcare-vanta.example/news",
+   "text": "Bluefin Healthcare serves healthcare companies across North America from three regional offices. This spring Bluefin Healthcare opened a new support team in Denver to handle growth. Bluefin Healthcare now works with Vanta style tools for its healthcare customers every day. Customers like Acme healthcare use Bluefin Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-education-vanta.example/news",
+   "text": "Harbor Education serves education companies across North America from three regional offices. This spring Harbor Education opened a new support team in Denver to handle growth. Harbor Education now works with Vanta style tools for its education customers every day. Customers like Acme education use Harbor Education for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://www.vanta.com": 2616,
+  "search:teams that buy security compliance growing this year": 3924,
+  "search:teams that buy security compliance hiring": 4360,
+  "search:teams that buy security compliance less manual work with security compliance": 4796,
+  "https://harbor-travel-vanta.example/news": 1962,
+  "https://bluefin-retail-vanta.example/news": 1962,
+  "https://harbor-accounting-vanta.example/news": 1962,
+  "https://bluefin-healthcare-vanta.example/news": 1962,
+  "https://harbor-education-vanta.example/news": 1962
+ }
+}

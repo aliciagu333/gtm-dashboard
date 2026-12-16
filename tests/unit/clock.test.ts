@@ -4,6 +4,7 @@ import {
   isClockFrozen,
   now,
   nowMs,
+  shiftClock,
   unfreezeClock,
 } from "@/lib/clock";
 
@@ -28,5 +29,18 @@ describe("clock (CC-25)", () => {
     freezeClock(1);
     unfreezeClock();
     expect(isClockFrozen()).toBe(false);
+  });
+
+  it("shifts the running clock ahead (browser drills), and a frozen clock still wins", () => {
+    // eslint-disable-next-line no-restricted-syntax -- comparing against real time
+    const before = Date.now();
+    shiftClock(3_600_000);
+    expect(nowMs()).toBeGreaterThanOrEqual(before + 3_600_000);
+    freezeClock(5);
+    expect(nowMs()).toBe(5);
+    unfreezeClock();
+    shiftClock(0);
+    // eslint-disable-next-line no-restricted-syntax -- comparing against real time
+    expect(nowMs()).toBeLessThan(Date.now() + 1_000);
   });
 });

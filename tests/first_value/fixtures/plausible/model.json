@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://plausible.io",
+  "delayMs": 5040,
+  "response": {
+   "id": "msg_fixture_6d50ae2a",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://plausible.io\",\"published_at\":null,\"company_domain\":\"plausible.io\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Plausible Analytics\",\"quote\":\"Plausible Analytics builds web analytics for growing companies of\"},{\"field\":\"product_category\",\"value\":\"web analytics\",\"quote\":\"Plausible Analytics builds web analytics for growing companies of every size\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 6240,
+  "response": {
+   "id": "msg_fixture_d72675d6",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"web analytics\",\"customer\":\"teams that buy web analytics\",\"value\":\"less manual work with web analytics\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://orbit-accounting-plausible.example/news",
+  "delayMs": 5760,
+  "response": {
+   "id": "msg_fixture_a9508dc9",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://orbit-accounting-plausible.example/news\",\"published_at\":null,\"company_domain\":\"orbit-accounting-plausible.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Orbit Accounting\",\"quote\":\"Orbit Accounting serves accounting companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Orbit Accounting opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"web analytics tools\",\"quote\":\"Orbit Accounting now works with Plausible Analytics style tools for its accounting\"},{\"field\":\"customer_named\",\"value\":\"Acme accounting\",\"quote\":\"Customers like Acme accounting use Orbit Accounting for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for orbit-accounting-plausible.example",
+  "delayMs": 8160,
+  "response": {
+   "id": "msg_fixture_1b0e0280",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Orbit Accounting and web analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Orbit Accounting opened a new support team in Denver this spring. Plausible Analytics helps teams that buy web analytics get less manual work with web analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://cedar-education-plausible.example/news",
+  "delayMs": 5760,
+  "response": {
+   "id": "msg_fixture_f69f72df",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://cedar-education-plausible.example/news\",\"published_at\":null,\"company_domain\":\"cedar-education-plausible.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Cedar Education\",\"quote\":\"Cedar Education serves education companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Cedar Education opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"web analytics tools\",\"quote\":\"Cedar Education now works with Plausible Analytics style tools for its education\"},{\"field\":\"customer_named\",\"value\":\"Acme education\",\"quote\":\"Customers like Acme education use Cedar Education for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for cedar-education-plausible.example",
+  "delayMs": 8160,
+  "response": {
+   "id": "msg_fixture_4adec152",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Cedar Education and web analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Cedar Education opened a new support team in Denver this spring. Plausible Analytics helps teams that buy web analytics get less manual work with web analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://orbit-logistics-plausible.example/news",
+  "delayMs": 5760,
+  "response": {
+   "id": "msg_fixture_3e209135",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://orbit-logistics-plausible.example/news\",\"published_at\":null,\"company_domain\":\"orbit-logistics-plausible.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Orbit Logistics\",\"quote\":\"Orbit Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Orbit Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"web analytics tools\",\"quote\":\"Orbit Logistics now works with Plausible Analytics style tools for its logistics\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Orbit Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for orbit-logistics-plausible.example",
+  "delayMs": 8160,
+  "response": {
+   "id": "msg_fixture_da60b482",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Orbit Logistics and web analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Orbit Logistics opened a new support team in Denver this spring. Plausible Analytics helps teams that buy web analytics get less manual work with web analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://orbit-insurance-plausible.example/news",
+  "delayMs": 5760,
+  "response": {
+   "id": "msg_fixture_950864cc",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://orbit-insurance-plausible.example/news\",\"published_at\":null,\"company_domain\":\"orbit-insurance-plausible.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Orbit Insurance\",\"quote\":\"Orbit Insurance serves insurance companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Orbit Insurance opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"web analytics tools\",\"quote\":\"Orbit Insurance now works with Plausible Analytics style tools for its insurance\"},{\"field\":\"customer_named\",\"value\":\"Acme insurance\",\"quote\":\"Customers like Acme insurance use Orbit Insurance for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for orbit-insurance-plausible.example",
+  "delayMs": 8160,
+  "response": {
+   "id": "msg_fixture_2e8cfd22",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Orbit Insurance and web analytics\",\"body\":\"Hi {first_name},\\n\\nSaw that Orbit Insurance opened a new support team in Denver this spring. Plausible Analytics helps teams that buy web analytics get less manual work with web analytics. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

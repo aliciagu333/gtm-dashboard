@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy software design and development services growing this year",
+   "hits": [
+    {
+     "url": "https://bluefin-retail-thoughtbot.example/news",
+     "title": "Bluefin Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-logistics-thoughtbot.example/news",
+     "title": "Quarry Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://maple-education-thoughtbot.example/news",
+     "title": "Maple Education",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy software design and development services hiring",
+   "hits": [
+    {
+     "url": "https://maple-education-thoughtbot.example/news",
+     "title": "Maple Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-insurance-thoughtbot.example/news",
+     "title": "Harbor Insurance",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy software design and development services less manual work with software design and development services",
+   "hits": [
+    {
+     "url": "https://bluefin-insurance-thoughtbot.example/news",
+     "title": "Bluefin Insurance",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://thoughtbot.com",
+   "text": "thoughtbot builds software design and development services for growing companies of every size today. Our customers are teams that buy software design and development services who want less manual work with software design and development services every week. Teams choose thoughtbot because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-retail-thoughtbot.example/news",
+   "text": "Bluefin Retail serves retail companies across North America from three regional offices. This spring Bluefin Retail opened a new support team in Denver to handle growth. Bluefin Retail now works with thoughtbot style tools for its retail customers every day. Customers like Acme retail use Bluefin Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-logistics-thoughtbot.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://maple-education-thoughtbot.example/news",
+   "text": "Maple Education serves education companies across North America from three regional offices. This spring Maple Education opened a new support team in Denver to handle growth. Maple Education now works with thoughtbot style tools for its education customers every day. Customers like Acme education use Maple Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-insurance-thoughtbot.example/news",
+   "text": "Harbor Insurance serves insurance companies across North America from three regional offices. This spring Harbor Insurance opened a new support team in Denver to handle growth. Harbor Insurance now works with thoughtbot style tools for its insurance customers every day. Customers like Acme insurance use Harbor Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-insurance-thoughtbot.example/news",
+   "text": "Bluefin Insurance serves insurance companies across North America from three regional offices. This spring Bluefin Insurance opened a new support team in Denver to handle growth. Bluefin Insurance now works with thoughtbot style tools for its insurance customers every day. Customers like Acme insurance use Bluefin Insurance for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://thoughtbot.com": 2856,
+  "search:teams that buy software design and development services growing this year": 4284,
+  "search:teams that buy software design and development services hiring": 4760,
+  "search:teams that buy software design and development services less manual work with software design and development services": 5236,
+  "https://bluefin-retail-thoughtbot.example/news": 2142,
+  "https://quarry-logistics-thoughtbot.example/news": 2142,
+  "https://maple-education-thoughtbot.example/news": 2142,
+  "https://harbor-insurance-thoughtbot.example/news": 2142,
+  "https://bluefin-insurance-thoughtbot.example/news": 2142
+ }
+}

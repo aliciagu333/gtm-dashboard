@@ -67,7 +67,11 @@ describe("BP-03e scope lint: one adapter, exact scopes, no drafts API, no tokens
 
   it("no drafts-API call exists", () => {
     // @spec: prompts/BP-03e-gmail-core-replies.md "no drafts-API call exists"
-    const hits = product().filter((f) => matches(/["'`][^"'`\n]*\bdrafts\b[^"'`\n]*["'`]/, readFileSync(f, "utf8")));
+    // D393: BP-07's own module folder is src/lib/drafts (D391), so import specifiers are left out
+    // and a hit is "drafts" as an API path segment or method name, as Gmail's drafts API is called.
+    const withoutImports = (t: string) => t.replace(/\b(?:from|import)\s*\(?\s*["'][^"'\n]*["']/g, "");
+    const draftsApi = /["'`](?:[^"'`\n]*\/)?drafts(?:[/?.][^"'`\n]*)?["'`]/;
+    const hits = product().filter((f) => matches(draftsApi, withoutImports(readFileSync(f, "utf8"))));
     expect(hits.map(rel)).toEqual([]);
   });
 

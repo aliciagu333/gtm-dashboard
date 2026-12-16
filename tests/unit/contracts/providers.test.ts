@@ -35,6 +35,10 @@ describe("fail-closed defaults (NOT_BUILT)", () => {
     expect(await provider("learning-canary").share(WS, "b")).toBe(0);
     expect(provider("learning-canary").shouldRollback({ sends: 0, bounceRate: null, complaintRate: null, ownerRejectRateDelta: null, probWorse: null })).toBe(true);
   });
+  it("a restore keeps sending held: the hold never reads as finished (DB-101)", async () => {
+    expect(await provider("restore-hold").active({} as never)).toBe(true);
+    expect(await provider("restore-hold").catchUp({} as never, WS, { searchReplies: async () => [], nowMs: 0 })).toEqual({ cleared: false });
+  });
   it("writes that would be lost (events, notifications) throw instead of pretending to succeed", async () => {
     await expect(provider("events-append").append(WS, { type: "approve", accountId: null, personId: null, actor: "user", data: {}, occurredAt: "2026-12-07T00:00:00Z" })).rejects.toBeInstanceOf(NotBuiltError);
     await expect(provider("notify-founder").notify(WS, { kind: "other", title: "x", safety: false })).rejects.toBeInstanceOf(NotBuiltError);

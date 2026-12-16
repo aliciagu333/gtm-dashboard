@@ -23,12 +23,15 @@ import { scanStrykerDisable } from "./checks/stryker-disable.mjs";
 import { scanSecrets } from "./checks/secret-scan.mjs";
 import { checkSpecTags } from "./checks/spec-tags.mjs";
 import { scanDupExports } from "./checks/dup-exports.mjs";
+import { scanSelfEmailRoutes } from "./checks/self-email-route.mjs";
 import { checkExactPins, checkSingleLockfile, checkSupplyChainPolicy } from "./checks/supply-chain.mjs";
 import { checkVerifyScriptsLock } from "./checks/verify-scripts-lock.mjs";
 import { checkClaudeMd } from "./checks/claude-md.mjs";
 import { lintWorkflowsDir } from "./checks/workflow-lint.mjs";
 import { scanServerCode, scanHosts, scanBuiltSite } from "./checks/site.mjs";
 import { checkBugTests, passingBpsFromBuildLog } from "./checks/bug-presence.mjs";
+import { scanLinkedInSend } from "./checks/linkedin-send.mjs";
+import { checkExtensionManifest } from "./checks/extension-manifest.mjs";
 
 const ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const rel = (...p) => path.join(ROOT, ...p);
@@ -176,7 +179,18 @@ function runLint() {
 }
 
 function runTypecheck() {
-  const r = sh("pnpm", ["exec", "tsc", "--noEmit"]);
+  // D202/D463: a needsProvider test imports modules its unmerged provider adds, so the typecheck
+  // leaves out the same files the test rungs leave out (they are typechecked once they run).
+  const skip = excludedFiles({ exclusions: readExclusions(ROOT), mode: excludeMode(), passingBps: readPassingBps(), root: ROOT }).filter((f) => /\.m?ts$/.test(f));
+  let args = ["exec", "tsc", "--noEmit"];
+  if (skip.length) {
+    const base = JSON.parse(readFileSync(rel("tsconfig.json"), "utf8"));
+    const conf = { extends: "../tsconfig.json", include: (base.include || []).map((g) => `../${g}`), exclude: [...(base.exclude || []), ...skip].map((g) => `../${g}`) };
+    mkdirSync(rel(".verify"), { recursive: true });
+    writeFileSync(rel(".verify", "tsconfig.typecheck.json"), JSON.stringify(conf, null, 2));
+    args = ["exec", "tsc", "--noEmit", "-p", rel(".verify", "tsconfig.typecheck.json")];
+  }
+  const r = sh("pnpm", args);
   return { testsRun: 1, failed: r.status ? 1 : 0, detail: (r.stdout + r.stderr).slice(-1500) };
 }
 
@@ -190,6 +204,7 @@ function runChecks(passingBps) {
   add("secret-scan", scanSecrets({ paths: [rel("src"), rel("tooling"), rel("tests")] }));
   add("spec-tags", checkSpecTags({ dir: rel("tests", "acceptance"), root: ROOT }));
   add("dup-exports", scanDupExports([rel("src", "lib")]));
+  add("self-email-route", scanSelfEmailRoutes({ root: ROOT }));
   add("exact-pins", checkExactPins(rel("package.json")));
   add("single-lockfile", checkSingleLockfile({ root: ROOT }));
   add("supply-chain-policy", checkSupplyChainPolicy(rel("pnpm-workspace.yaml")));
@@ -199,6 +214,11 @@ function runChecks(passingBps) {
   add("site-server", scanServerCode([rel("src")]));
   add("site-hosts", scanHosts([rel("src")]));
   if (existsSync(rel("out"))) add("site-built", scanBuiltSite(rel("out")));
+  // BP-14 GC-H1 (no code clicks, submits or sends on LinkedIn) and SEC-37 (extension permissions).
+  add("linkedin-send", scanLinkedInSend([rel("src"), rel("extension")]));
+  if (existsSync(rel("extension", "manifest.json"))) {
+    add("extension-manifest", checkExtensionManifest(JSON.parse(readFileSync(rel("extension", "manifest.json"), "utf8"))));
+  }
   add("bug-presence", checkBugTests({ root: ROOT, bps: passingBps }));
 
   const violations = [];

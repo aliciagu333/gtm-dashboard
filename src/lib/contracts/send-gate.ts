@@ -10,6 +10,8 @@ export const GATE_CHECKS = [
   "kill_switch",
   "pauses",
   "sending_device",
+  // BP-13 (DB-101, D470): after any restore, sending waits for the post-restore catch-up.
+  "restore_hold",
   "owner",
   "approval",
   "suppression",

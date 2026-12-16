@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://oxide.computer",
+  "delayMs": 4788,
+  "response": {
+   "id": "msg_fixture_e404c051",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://oxide.computer\",\"published_at\":null,\"company_domain\":\"oxide.computer\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Oxide Computer Company\",\"quote\":\"Oxide Computer Company builds server hardware for growing companies\"},{\"field\":\"product_category\",\"value\":\"server hardware\",\"quote\":\"Oxide Computer Company builds server hardware for growing companies of every\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5928,
+  "response": {
+   "id": "msg_fixture_411f8759",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"server hardware\",\"customer\":\"teams that buy server hardware\",\"value\":\"less manual work with server hardware\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-logistics-oxide.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_418fdfda",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-logistics-oxide.example/news\",\"published_at\":null,\"company_domain\":\"juniper-logistics-oxide.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Logistics\",\"quote\":\"Juniper Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"server hardware tools\",\"quote\":\"Juniper Logistics now works with Oxide Computer Company style tools for its\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Juniper Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-logistics-oxide.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_436e074b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Logistics and server hardware\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Logistics opened a new support team in Denver this spring. Oxide Computer Company helps teams that buy server hardware get less manual work with server hardware. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-travel-oxide.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_ed72a53a",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-travel-oxide.example/news\",\"published_at\":null,\"company_domain\":\"juniper-travel-oxide.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Travel\",\"quote\":\"Juniper Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"server hardware tools\",\"quote\":\"Juniper Travel now works with Oxide Computer Company style tools for its\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Juniper Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-travel-oxide.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_cabf9683",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Travel and server hardware\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Travel opened a new support team in Denver this spring. Oxide Computer Company helps teams that buy server hardware get less manual work with server hardware. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://northwind-healthcare-oxide.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_85060574",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://northwind-healthcare-oxide.example/news\",\"published_at\":null,\"company_domain\":\"northwind-healthcare-oxide.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Northwind Healthcare\",\"quote\":\"Northwind Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Northwind Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"server hardware tools\",\"quote\":\"Northwind Healthcare now works with Oxide Computer Company style tools for its\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Northwind Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for northwind-healthcare-oxide.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_20ca7c0d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Northwind Healthcare and server hardware\",\"body\":\"Hi {first_name},\\n\\nSaw that Northwind Healthcare opened a new support team in Denver this spring. Oxide Computer Company helps teams that buy server hardware get less manual work with server hardware. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://juniper-healthcare-oxide.example/news",
+  "delayMs": 5472,
+  "response": {
+   "id": "msg_fixture_e485649a",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://juniper-healthcare-oxide.example/news\",\"published_at\":null,\"company_domain\":\"juniper-healthcare-oxide.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Juniper Healthcare\",\"quote\":\"Juniper Healthcare serves healthcare companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Juniper Healthcare opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"server hardware tools\",\"quote\":\"Juniper Healthcare now works with Oxide Computer Company style tools for its\"},{\"field\":\"customer_named\",\"value\":\"Acme healthcare\",\"quote\":\"Customers like Acme healthcare use Juniper Healthcare for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for juniper-healthcare-oxide.example",
+  "delayMs": 7752,
+  "response": {
+   "id": "msg_fixture_611af8cd",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Juniper Healthcare and server hardware\",\"body\":\"Hi {first_name},\\n\\nSaw that Juniper Healthcare opened a new support team in Denver this spring. Oxide Computer Company helps teams that buy server hardware get less manual work with server hardware. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

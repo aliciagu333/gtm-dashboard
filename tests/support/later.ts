@@ -23,7 +23,18 @@ let seq = 0;
 export async function seedAccount(db: Db, o: { status?: string; domain?: string } = {}) {
   const ws = await wsOf(db);
   const domain = o.domain ?? `later-${++seq}.example.com`;
-  const id = (await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, status) values ($1, $2, $3) returning id", [ws, domain, o.status ?? "queued"])).rows[0].id;
+  // A new account starts in universe (DATA_MODEL §4); a later state is written with triggers off, as
+  // tests/support/accounts.ts does, so the seed does not need every gate's data (D145 helper widening).
+  const id = (await db.query<{ id: string }>("insert into accounts (workspace_id, domain_norm, name, status) values ($1, $2, $2, 'universe') returning id", [ws, domain])).rows[0].id;
+  const status = o.status ?? "queued";
+  if (status !== "universe") {
+    await db.query("set session_replication_role = replica");
+    try {
+      await db.query("update accounts set status = $2 where id = $1", [id, status]);
+    } finally {
+      await db.query("set session_replication_role = origin");
+    }
+  }
   return { ws, accountId: id, domain };
 }
 
@@ -53,7 +64,7 @@ export async function seedScheduledStep(db: Db, p: { ws: string; accountId: stri
 }
 
 export async function seedHumanReply(db: Db, p: { ws: string; personId: string }, atMs: number) {
-  await db.query("insert into replies (workspace_id, person_id, intent, intent_by, status, received_at) values ($1, $2, 'interested', 'agent', 'needs_owner', to_timestamp($3 / 1000.0))", [p.ws, p.personId, atMs]);
+  await db.query("insert into replies (workspace_id, person_id, provider_message_id, thread_id, from_address, intent, intent_by, status, received_at) values ($1, $2, gen_random_uuid()::text, gen_random_uuid()::text, 'prospect@example.com', 'interested', 'model', 'needs_owner', to_timestamp($3 / 1000.0))", [p.ws, p.personId, atMs]);
 }
 
 export async function seedMeeting(db: Db, p: { ws: string; accountId: string }, startsAtMs: number, status = "booked") {
@@ -100,7 +111,7 @@ export async function seedKit(db: Db, o: { ws: string; meetingId: string; items:
   const sections: Record<string, Array<{ id: string; text: string; claim_ids: string[] }>> = {};
   for (const it of o.items) (sections[it.section] ??= []).push({ id: it.id, text: it.text, claim_ids: [] });
   await db.query(
-    "insert into meeting_kits (workspace_id, meeting_id, stage, kind, kit_version, content, partial) values ($1, $2, $3, $3, 1, $4::jsonb, false)",
+    "insert into meeting_kits (workspace_id, meeting_id, stage, kind, company_stage, kit_version, content, partial) values ($1, $2, $3, $3, 'seed', 1, $4::jsonb, false)",
     [o.ws, o.meetingId, o.kitStage ?? "discovery", JSON.stringify({ sections })],
   );
 }

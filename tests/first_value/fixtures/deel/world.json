@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy global payroll and HR expanding this year",
+   "hits": [
+    {
+     "url": "https://bluefin-travel-deel.example/news",
+     "title": "Bluefin Travel",
+     "pageAge": null
+    },
+    {
+     "url": "https://quarry-accounting-deel.example/news",
+     "title": "Quarry Accounting",
+     "pageAge": null
+    },
+    {
+     "url": "https://maple-logistics-deel.example/news",
+     "title": "Maple Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy global payroll and HR hiring",
+   "hits": [
+    {
+     "url": "https://maple-logistics-deel.example/news",
+     "title": "Maple Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-education-deel.example/news",
+     "title": "Harbor Education",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy global payroll and HR less manual work with global payroll and HR",
+   "hits": [
+    {
+     "url": "https://bluefin-education-deel.example/news",
+     "title": "Bluefin Education",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://www.deel.com",
+   "text": "Deel builds global payroll and HR for growing companies of every size today. Our customers are teams that buy global payroll and HR who want less manual work with global payroll and HR every week. Teams choose Deel because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-travel-deel.example/news",
+   "text": "Bluefin Travel serves travel companies across North America from three regional offices. This spring Bluefin Travel opened a new support team in Denver to handle growth. Bluefin Travel now works with Deel style tools for its travel customers every day. Customers like Acme travel use Bluefin Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://quarry-accounting-deel.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://maple-logistics-deel.example/news",
+   "text": "Maple Logistics serves logistics companies across North America from three regional offices. This spring Maple Logistics opened a new support team in Denver to handle growth. Maple Logistics now works with Deel style tools for its logistics customers every day. Customers like Acme logistics use Maple Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-education-deel.example/news",
+   "text": "Harbor Education serves education companies across North America from three regional offices. This spring Harbor Education opened a new support team in Denver to handle growth. Harbor Education now works with Deel style tools for its education customers every day. Customers like Acme education use Harbor Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-education-deel.example/news",
+   "text": "Bluefin Education serves education companies across North America from three regional offices. This spring Bluefin Education opened a new support team in Denver to handle growth. Bluefin Education now works with Deel style tools for its education customers every day. Customers like Acme education use Bluefin Education for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://www.deel.com": 2856,
+  "search:teams that buy global payroll and HR expanding this year": 4284,
+  "search:teams that buy global payroll and HR hiring": 4760,
+  "search:teams that buy global payroll and HR less manual work with global payroll and HR": 5236,
+  "https://bluefin-travel-deel.example/news": 2142,
+  "https://quarry-accounting-deel.example/news": 2142,
+  "https://maple-logistics-deel.example/news": 2142,
+  "https://harbor-education-deel.example/news": 2142,
+  "https://bluefin-education-deel.example/news": 2142
+ }
+}

@@ -1,0 +1,1382 @@
+[
+  {
+    "id": "TIP-001",
+    "type": "replies",
+    "text": "Once someone shows interest, propose a specific time; in deal-stage emails that ask beat open-ended ones, 37% to 32%.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/blog/this-surprising-cold-email-cta-will-help-you-book-a-lot-more-meetings",
+    "date": "2020-05-27",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-002",
+    "type": "replies",
+    "text": "Check before you celebrate: in Instantly's data, 45% of cold-email replies were automatic or out-of-office.",
+    "sourceLabel": "FirstSales (Instantly data)",
+    "url": "https://firstsales.io/blog/out-of-office-replies-data/",
+    "date": "2026-07-16",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-003",
+    "type": "replies",
+    "text": "Only about 1 in 7 cold-email replies shows genuine interest, so answer the interested ones first.",
+    "sourceLabel": "FirstSales (Instantly data)",
+    "url": "https://firstsales.io/blog/out-of-office-replies-data/",
+    "date": "2026-07-16",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-004",
+    "type": "replies",
+    "text": "Out-of-office reply? Note the return date and follow up one or two business days after it, not on the old schedule.",
+    "sourceLabel": "FirstSales",
+    "url": "https://firstsales.io/blog/out-of-office-replies-data/",
+    "date": "2026-07-16",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-005",
+    "type": "replies",
+    "text": "If an out-of-office reply names a colleague, a separate, considerate note to that person can keep things moving.",
+    "sourceLabel": "FirstSales",
+    "url": "https://firstsales.io/blog/out-of-office-replies-data/",
+    "date": "2026-07-16",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-006",
+    "type": "replies",
+    "text": "About half of objections are brush-offs; agree first, then ask one question to find the real concern (Gong, 300M+ calls).",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/blog/we-found-the-top-objections-across-300m-cold-calls-heres-how-to-handle-them-all",
+    "date": "2024-07-31",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-007",
+    "type": "replies",
+    "text": "For a no-budget reply, take the pressure off and offer a small, low-commitment next step instead of pushing.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/blog/we-found-the-top-objections-across-300m-cold-calls-heres-how-to-handle-them-all",
+    "date": "2024-07-31",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-008",
+    "type": "replies",
+    "text": "If they already use another tool, agree with their choice, ask what it misses, and offer a small trial.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/blog/we-found-the-top-objections-across-300m-cold-calls-heres-how-to-handle-them-all",
+    "date": "2024-07-31",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-009",
+    "type": "replies",
+    "text": "Gong found the five most common objections make up 74% of all objections, so prepare short answers to yours.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/blog/we-found-the-top-objections-across-300m-cold-calls-heres-how-to-handle-them-all",
+    "date": "2024-07-31",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-010",
+    "type": "replies",
+    "text": "A stop-emailing-me reply is an opt-out; US law gives you 10 business days to honor it, business email included.",
+    "sourceLabel": "FTC CAN-SPAM guide",
+    "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business",
+    "date": "2025-07-22",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-011",
+    "type": "replies",
+    "text": "CAN-SPAM penalties reach $53,088 per violating email, so end the sequence the moment someone asks.",
+    "sourceLabel": "FTC CAN-SPAM guide",
+    "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business",
+    "date": "2025-07-22",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-012",
+    "type": "replies",
+    "text": "When someone opts out, never charge a fee or ask for more than their email address; the FTC forbids both.",
+    "sourceLabel": "FTC CAN-SPAM guide",
+    "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business",
+    "date": "2025-07-22",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-013",
+    "type": "replies",
+    "text": "Gmail asks senders to honor unsubscribe requests within 48 hours; treat any stop reply the same day.",
+    "sourceLabel": "Google sender FAQ",
+    "url": "https://support.google.com/a/answer/14229414",
+    "date": "2026-12-01 (read)",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-014",
+    "type": "replies",
+    "text": "Gartner found 67% of B2B buyers prefer a rep-free experience, so answer their question in writing before suggesting a call.",
+    "sourceLabel": "Gartner",
+    "url": "https://www.gartner.com/en/newsroom/press-releases/2026-03-09-gartner-sales-survey-finds-67-percent-of-b2b-buyers-prefer-a-rep-free-experience",
+    "date": "2026-03-09",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-015",
+    "type": "replies",
+    "text": "Gartner found 69% of buyers prefer to check AI-generated insights with a sales rep; a clear human answer earns trust.",
+    "sourceLabel": "Gartner",
+    "url": "https://www.gartner.com/en/newsroom/press-releases/2026-05-20-gartner-survey-finds-sixty-nine-percent-of-b-two-b-buyers-turn-to-sales-reps-to-validate-ai-generated-insights",
+    "date": "2026-05-20",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-016",
+    "type": "replies",
+    "text": "Buyers with high decision confidence were about twice as likely to report a high-quality deal; answer doubts plainly.",
+    "sourceLabel": "Gartner",
+    "url": "https://www.gartner.com/en/newsroom/press-releases/2026-03-09-gartner-sales-survey-finds-67-percent-of-b2b-buyers-prefer-a-rep-free-experience",
+    "date": "2026-03-09",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-017",
+    "type": "replies",
+    "text": "Gong's data suggest about 344 cold emails per booked meeting, so every interested reply deserves a same-day answer.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/does-cold-email-even-work-any-more-heres-what-the-data-says/",
+    "date": "2025-07-24",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-018",
+    "type": "replies",
+    "text": "Pitching can cut reply rates by up to 57%; answer what they asked before adding anything about you.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/does-cold-email-even-work-any-more-heres-what-the-data-says/",
+    "date": "2025-07-24",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-019",
+    "type": "replies",
+    "text": "People rated senders as lazy or insincere when told a message was AI-written; edit the draft until it sounds like you.",
+    "sourceLabel": "Fast Company (The Conversation)",
+    "url": "https://www.fastcompany.com/91529584/ai-written-text-messages-research-study",
+    "date": "2026-04-25",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-020",
+    "type": "replies",
+    "text": "In a 1,100-person study, heavy AI help made supervisors' messages seem less sincere; keep replies personal.",
+    "sourceLabel": "UF News (Coman & Cardon)",
+    "url": "https://news.ufl.edu/2025/08/writing-ai-work/",
+    "date": "2025-08-06",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-021",
+    "type": "replies",
+    "text": "Hunter found 69% of US decision-makers are bothered by AI-written email unless it feels genuinely human.",
+    "sourceLabel": "Hunter State of Cold Email",
+    "url": "https://hunter.io/the-state-of-cold-email",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-022",
+    "type": "replies",
+    "text": "Chasing a quiet thread with a never-heard-back line drew more replies but 14% fewer meetings in Gong's data.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/7-tips-for-writing-the-perfect-follow-up-sales-email-according-to-science/",
+    "date": "2021-08-24",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-023",
+    "type": "replies",
+    "text": "Ending with a bare 'Thoughts?' cut meetings booked by 20% in Gong's data; ask one specific question instead.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/7-tips-for-writing-the-perfect-follow-up-sales-email-according-to-science/",
+    "date": "2021-08-24",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-024",
+    "type": "replies",
+    "text": "Making a friendly opener specific to the person raised meetings booked by 24% in Gong's follow-up study.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/7-tips-for-writing-the-perfect-follow-up-sales-email-according-to-science/",
+    "date": "2021-08-24",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-025",
+    "type": "replies",
+    "text": "When you reply with times, add a booking link; one company halved missed meetings using links plus reminders.",
+    "sourceLabel": "Calendly case study (1up.ai)",
+    "url": "https://calendly.com/customers/1up-ai",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-026",
+    "type": "replies",
+    "text": "Shared team availability booked 76% of form leads versus 18% for one person's calendar; offer several slots.",
+    "sourceLabel": "Chili Piper benchmark",
+    "url": "https://www.chilipiper.com/reports/mid-market-conversion-benchmark",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-027",
+    "type": "replies",
+    "text": "About half of meetings booked from web forms are set for the same or next day; offer times within 48 hours.",
+    "sourceLabel": "Chili Piper benchmark",
+    "url": "https://www.chilipiper.com/reports/mid-market-conversion-benchmark",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-028",
+    "type": "replies",
+    "text": "A first follow-up often adds 40–50% more replies, so one gentle nudge to a quiet, interested person is worth sending.",
+    "sourceLabel": "Instantly",
+    "url": "https://instantly.ai/blog/cold-email-reply-rate-benchmarks",
+    "date": "2026-07-01",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-029",
+    "type": "replies",
+    "text": "In one 19,043-lead test, 20 of 39 readable human email replies were opt-outs or flat no's; answer them kindly and quickly.",
+    "sourceLabel": "Salesmotion",
+    "url": "https://salesmotion.io/blog/cold-outreach-best-practices",
+    "date": "2026-10-24",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-030",
+    "type": "replies",
+    "text": "In one test, automatic replies outnumbered human ones 197 to 14; don't judge a campaign by raw reply counts.",
+    "sourceLabel": "Salesmotion",
+    "url": "https://salesmotion.io/blog/cold-outreach-best-practices",
+    "date": "2026-10-24",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-031",
+    "type": "replies",
+    "text": "UK guidance says to act on opt-outs promptly and keep a do-not-email list of businesses that object.",
+    "sourceLabel": "UK ICO (PECR)",
+    "url": "https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guide-to-pecr/electronic-and-telephone-marketing/electronic-mail-marketing/",
+    "date": "2026-12-01 (read)",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-032",
+    "type": "replies",
+    "text": "Under EU guidance, once someone objects to direct marketing you must stop; no business interest overrides it.",
+    "sourceLabel": "EDPB guidelines 1/2024 v2",
+    "url": "https://www.edpb.europa.eu/system/files/2026-11/edpb_guidelines_202401_legitimateinterest_v2_en.pdf",
+    "date": "2026-11-10",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-033",
+    "type": "replies",
+    "text": "Forrester finds buyers start with AI answers but turn to trusted people to validate them; a direct, sourced reply helps.",
+    "sourceLabel": "Forrester",
+    "url": "https://www.forrester.com/press-newsroom/forrester-2026-the-state-of-business-buying/",
+    "date": "2026-01-21",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-034",
+    "type": "linkedin",
+    "text": "A note on a LinkedIn invite slightly lowered acceptance (25.3% vs 27.6%) but raised replies to 8.2% from 5.3%.",
+    "sourceLabel": "Belkins",
+    "url": "https://belkins.io/blog/sales-follow-up-statistics",
+    "date": "2026-06-26",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-035",
+    "type": "linkedin",
+    "text": "Messaging people already connected to you drew 12.2% replies in Belkins' data, versus about 8% for new connection requests.",
+    "sourceLabel": "Belkins",
+    "url": "https://belkins.io/blog/sales-follow-up-statistics",
+    "date": "2026-06-26",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-036",
+    "type": "linkedin",
+    "text": "No reply after three emails? Belkins suggests trying LinkedIn next rather than sending a fourth email.",
+    "sourceLabel": "Belkins",
+    "url": "https://belkins.io/blog/sales-follow-up-statistics",
+    "date": "2026-06-26",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-037",
+    "type": "linkedin",
+    "text": "In Belkins' 2025 outreach, LinkedIn connected with about 5% of prospects versus 0.45% for email.",
+    "sourceLabel": "Belkins",
+    "url": "https://belkins.io/blog/sales-follow-up-statistics",
+    "date": "2026-06-26",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-038",
+    "type": "linkedin",
+    "text": "A personal note got about the same acceptance as none but 72% more replies once accepted (20M+ attempts).",
+    "sourceLabel": "Expandi (Belkins data)",
+    "url": "https://expandi.io/blog/linkedin-connection-message-templates/",
+    "date": "2026-06-30",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-039",
+    "type": "linkedin",
+    "text": "Free LinkedIn accounts can add notes to only a few invites a month (Expandi reports three); save them for top accounts.",
+    "sourceLabel": "Expandi",
+    "url": "https://expandi.io/blog/linkedin-connection-message-templates/",
+    "date": "2026-06-30",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-040",
+    "type": "linkedin",
+    "text": "An honest note saying why you're reaching out booked 76% more qualified calls than no note (about 9,000 leads).",
+    "sourceLabel": "La Growth Machine",
+    "url": "https://help.lagrowthmachine.com/en/articles/4886694-should-i-add-a-note-on-my-linkedin-request",
+    "date": "2026-10-22",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-041",
+    "type": "linkedin",
+    "text": "Vague invite notes were accepted slightly more often but booked fewer calls than honest ones; say plainly why you're writing.",
+    "sourceLabel": "La Growth Machine",
+    "url": "https://help.lagrowthmachine.com/en/articles/4886694-should-i-add-a-note-on-my-linkedin-request",
+    "date": "2026-10-22",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-042",
+    "type": "linkedin",
+    "text": "One founder-run LinkedIn play saw 30% of invites connect and 3–4% turn into calls.",
+    "sourceLabel": "Operator Collective",
+    "url": "https://www.operatorcollective.com/blog-posts/outbound-is-dead-long-live-outbound",
+    "date": "2026-01-23",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-043",
+    "type": "linkedin",
+    "text": "One practitioner plans on 15–20% of first-wave invites being accepted; 200 invites gives roughly 30–40 new connections.",
+    "sourceLabel": "Rinat Khatipov (Substack)",
+    "url": "https://rinrin.substack.com/p/outbound-hypothesis-testing-the-exact",
+    "date": "2025-06-17",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-044",
+    "type": "linkedin",
+    "text": "Give a LinkedIn test at least two full weeks before judging it; replies often arrive days or weeks later.",
+    "sourceLabel": "Rinat Khatipov (Substack)",
+    "url": "https://rinrin.substack.com/p/outbound-hypothesis-testing-the-exact",
+    "date": "2025-06-17",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-045",
+    "type": "linkedin",
+    "text": "In one test, your existing network replied most (11.3%), then engaged followers (9.6%), then cold connections (6.3%).",
+    "sourceLabel": "Salesmotion",
+    "url": "https://salesmotion.io/blog/cold-outreach-best-practices",
+    "date": "2026-10-24",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-046",
+    "type": "linkedin",
+    "text": "In one company's lookalike campaigns, 37 of 44 replies came through LinkedIn rather than email.",
+    "sourceLabel": "Salesmotion",
+    "url": "https://salesmotion.io/blog/cold-outreach-best-practices",
+    "date": "2026-10-24",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-047",
+    "type": "linkedin",
+    "text": "Hunter's survey found 50.5% of decision-makers prefer LinkedIn for outreach, versus 25% for email.",
+    "sourceLabel": "Hunter State of Cold Email",
+    "url": "https://hunter.io/the-state-of-cold-email",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-048",
+    "type": "linkedin",
+    "text": "In LinkedIn's recruiter data, InMails under 400 characters got 22% more responses than average.",
+    "sourceLabel": "LinkedIn Talent Blog",
+    "url": "https://business.linkedin.com/talent-solutions/blog/trends-and-research/2021/these-inmails-get-best-response-rates",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-049",
+    "type": "linkedin",
+    "text": "InMails over 1,200 characters got 11% fewer responses than average in LinkedIn's data; trim before you press Send.",
+    "sourceLabel": "LinkedIn Talent Blog",
+    "url": "https://business.linkedin.com/talent-solutions/blog/trends-and-research/2021/these-inmails-get-best-response-rates",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-050",
+    "type": "linkedin",
+    "text": "Individually written InMails drew about 15% more responses than mass-sent ones in LinkedIn's recruiter data.",
+    "sourceLabel": "LinkedIn Talent Blog",
+    "url": "https://business.linkedin.com/talent-solutions/blog/trends-and-research/2021/these-inmails-get-best-response-rates",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-051",
+    "type": "linkedin",
+    "text": "Friday InMails got 4% fewer responses and Saturday ones 8% fewer in LinkedIn's data; Monday to Thursday is safer.",
+    "sourceLabel": "LinkedIn Talent Blog",
+    "url": "https://business.linkedin.com/talent-solutions/blog/trends-and-research/2021/these-inmails-get-best-response-rates",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-052",
+    "type": "linkedin",
+    "text": "LinkedIn suggests keeping messages to about 50–75 words, since many are read on phones.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/improve-inmail-response-rates/keep-readability-in-mind",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-053",
+    "type": "linkedin",
+    "text": "Phones cut message subject lines at about 30–40 characters, LinkedIn says; put the key words first.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/improve-inmail-response-rates/your-checklist-for-success",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-054",
+    "type": "linkedin",
+    "text": "LinkedIn advises one clear ask per message; several questions add friction.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/improve-inmail-response-rates/your-checklist-for-success",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-055",
+    "type": "linkedin",
+    "text": "Before naming a mutual connection, LinkedIn advises getting their permission and confirming the relationship is real.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/improve-inmail-response-rates/your-checklist-for-success",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-056",
+    "type": "linkedin",
+    "text": "For someone who just changed roles, LinkedIn suggests writing in week three or four, after the first wave of sellers.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/improve-inmail-response-rates/your-checklist-for-success",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-057",
+    "type": "linkedin",
+    "text": "Liking or commenting on a prospect's recent post before you write makes your name familiar, LinkedIn's sales team suggests.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/improve-inmail-response-rates/your-checklist-for-success",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-058",
+    "type": "linkedin",
+    "text": "LinkedIn reports half of buyers avoid sellers with incomplete profiles; check your headline and photo before sending.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/create-an-effective-sales-profile",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-059",
+    "type": "linkedin",
+    "text": "About half of buyers research a seller on LinkedIn, LinkedIn says, so your profile is part of every message.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/create-an-effective-sales-profile",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-060",
+    "type": "linkedin",
+    "text": "Only the first 60–65 characters of your headline show in many places; lead with who you help.",
+    "sourceLabel": "LinkedIn Sales Solutions",
+    "url": "https://business.linkedin.com/sales-solutions/resources/create-an-effective-sales-profile",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-061",
+    "type": "linkedin",
+    "text": "LinkedIn says buyers are five times more likely to engage when introduced by a mutual connection; ask for an intro first.",
+    "sourceLabel": "LinkedIn Sales Blog",
+    "url": "https://business.linkedin.com/sales-solutions/blog/best-practices--sales-prospecting/2018/prospecting-gold--how-to-earn-more-sales-referrals-on-linkedin",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-062",
+    "type": "linkedin",
+    "text": "When asking a contact for an intro, give them a short note they can forward with little effort.",
+    "sourceLabel": "LinkedIn Sales Blog",
+    "url": "https://business.linkedin.com/sales-solutions/blog/best-practices--sales-prospecting/2018/prospecting-gold--how-to-earn-more-sales-referrals-on-linkedin",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-063",
+    "type": "linkedin",
+    "text": "LinkedIn says 44% of social buyers use shared connections to find vendors; check who you both know before writing.",
+    "sourceLabel": "LinkedIn Sales Blog",
+    "url": "https://business.linkedin.com/sales-solutions/blog/sales-reps/2018/04/the-key-to-unlocking-more-warm-introductions-on-linkedin",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-064",
+    "type": "linkedin",
+    "text": "LinkedIn doesn't publish a weekly invite limit; users report seeing about 100 a week on standard accounts.",
+    "sourceLabel": "DesignRush News",
+    "url": "https://news.designrush.com/linkedin-connection-request-limits",
+    "date": "2026-10-19",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-065",
+    "type": "linkedin",
+    "text": "Accounts can be restricted when many invites are ignored or marked as spam; invite only people with a clear reason to connect.",
+    "sourceLabel": "DesignRush News",
+    "url": "https://news.designrush.com/linkedin-connection-request-limits",
+    "date": "2026-10-19",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-066",
+    "type": "linkedin",
+    "text": "Zip reached early buyers cold on LinkedIn, so they owed nothing and would buy only for real value.",
+    "sourceLabel": "Lenny's Newsletter",
+    "url": "https://www.lennysnewsletter.com/p/how-to-win-your-first-10-b2b-customers",
+    "date": "2023-09-05",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-067",
+    "type": "linkedin",
+    "text": "Unify ranks a past champion's job change as the strongest LinkedIn signal; congratulate them in their new role.",
+    "sourceLabel": "Unify",
+    "url": "https://unifygtm.com/explore/linkedin-signals-predict-outbound-conversion",
+    "date": "2026-09-04",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-068",
+    "type": "next24h",
+    "text": "Same-day meetings had a 6.9% no-show rate versus 23% for meetings booked eight or more days out (2,900 demos).",
+    "sourceLabel": "Reply.io",
+    "url": "https://reply.io/fight-demo-no-shows/",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-069",
+    "type": "next24h",
+    "text": "Send a short check-in the day before and a reminder 15–30 minutes before the call.",
+    "sourceLabel": "Reply.io",
+    "url": "https://reply.io/fight-demo-no-shows/",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-070",
+    "type": "next24h",
+    "text": "A no-show follow-up sequence wins back about 10–20% of missed meetings, Reply.io reports.",
+    "sourceLabel": "Reply.io",
+    "url": "https://reply.io/fight-demo-no-shows/",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-071",
+    "type": "next24h",
+    "text": "Across 6,428 sales meetings, 6.5% were no-shows, ranging by industry from 0% to 18%.",
+    "sourceLabel": "RevenueHero",
+    "url": "https://revenuehero.io/reports/no-show-benchmark-december-02-2024",
+    "date": "2024-12-13",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-072",
+    "type": "next24h",
+    "text": "A review of clinic studies found text reminders cut no-shows from 21% to 15%; a reminder before today's call helps.",
+    "sourceLabel": "BMJ Open (Robotham et al.)",
+    "url": "https://bmjopen.bmj.com/content/6/10/e012116.full",
+    "date": "2016-10",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-073",
+    "type": "next24h",
+    "text": "In 1.26 million clinic appointments, no-shows rose with lead time, from 4.3% within 15 days to 7.7% beyond 60.",
+    "sourceLabel": "BMC Health Services Research",
+    "url": "https://link.springer.com/article/10.1186/s12913-023-09969-5",
+    "date": "2023",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-074",
+    "type": "next24h",
+    "text": "The best discovery calls dig into 3–4 business problems and save logistics for the end (519,000 calls).",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/deal-closing-discovery-call/",
+    "date": "2017-07-05",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-075",
+    "type": "next24h",
+    "text": "Asking 11–14 questions spread through the call went with the best outcomes; more felt like an interrogation.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/deal-closing-discovery-call/",
+    "date": "2017-07-05",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-076",
+    "type": "next24h",
+    "text": "In Gong's 2025 data, won deals averaged 57% rep talk time versus 62% in lost deals; leave room to listen.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/talk-to-listen-conversion-ratio/",
+    "date": "2025-08-21",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-077",
+    "type": "next24h",
+    "text": "Try to book the next call before hanging up; Jen Abel says a vague promise to email later often means no.",
+    "sourceLabel": "Lenny's Newsletter (Jen Abel)",
+    "url": "https://www.lennysnewsletter.com/p/master-founder-led-sales-jen-abel",
+    "date": "2024-11-24",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-078",
+    "type": "next24h",
+    "text": "Jen Abel advises against demos on a first call; use it to learn their problem.",
+    "sourceLabel": "Lenny's Newsletter (Jen Abel)",
+    "url": "https://www.lennysnewsletter.com/p/master-founder-led-sales-jen-abel",
+    "date": "2024-11-24",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-079",
+    "type": "next24h",
+    "text": "Well-qualified deals won 50% of the time versus 8% for poorly qualified ones (655,000+ opportunities).",
+    "sourceLabel": "Ebsta",
+    "url": "https://www.ebsta.com/news-updates/new-ebsta-report-sales-qualification/",
+    "date": "2025-08-04",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-080",
+    "type": "next24h",
+    "text": "Won deals had about twice as many buyer contacts as lost ones (1.8M deals); ask who else should join.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/data-shows-top-reps-dont-just-sell-they-orchestrate-with-ai/",
+    "date": "2025-04-28",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-081",
+    "type": "next24h",
+    "text": "Won deals had about 9 contacts engaged by the proposal stage, versus 2 in lost deals.",
+    "sourceLabel": "Ebsta x Pavilion",
+    "url": "https://www.ebsta.com/ebsta-pavilion-b2b-sales-benchmarks-2024/",
+    "date": "2024",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-082",
+    "type": "next24h",
+    "text": "When a deal's close date slipped, win rates fell 67%; end each meeting with a dated next step.",
+    "sourceLabel": "Ebsta x Pavilion",
+    "url": "https://www.ebsta.com/ebsta-pavilion-b2b-sales-benchmarks-2024/",
+    "date": "2024",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-083",
+    "type": "next24h",
+    "text": "Deals where price came up on the first call won 42% versus 5% when never discussed; a correlation, not proof.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/data-reveals-the-best-time-to-talk-price-and-budget/",
+    "date": "2020-07-22",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-084",
+    "type": "next24h",
+    "text": "Matt Dixon's research of 2.5M calls found 40–60% of deals end in no decision; help them choose, not just compare.",
+    "sourceLabel": "CustomerThink (Matt Dixon)",
+    "url": "https://customerthink.com/the-problem-of-customer-indecision-and-how-to-get-over-it-interview-with-matt-dixon/",
+    "date": "2026-12-01 (read)",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-085",
+    "type": "next24h",
+    "text": "Indecisive buyer? Dixon's research suggests giving a clear personal recommendation and finding ways to reduce their risk.",
+    "sourceLabel": "CustomerThink (Matt Dixon)",
+    "url": "https://customerthink.com/the-problem-of-customer-indecision-and-how-to-get-over-it-interview-with-matt-dixon/",
+    "date": "2026-12-01 (read)",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-086",
+    "type": "next24h",
+    "text": "Deals where competitors came up early closed 49% more often than deals with none; ask what else they're weighing.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/win-competitive-deals/",
+    "date": "2017-05-17",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-087",
+    "type": "next24h",
+    "text": "Recording the call? Federal law needs one party's consent, but about 11 states, including California, need everyone's.",
+    "sourceLabel": "RCFP recording guide",
+    "url": "https://www.rcfp.org/introduction-to-reporters-recording-guide/",
+    "date": "2026-12-01 (read)",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-088",
+    "type": "next24h",
+    "text": "For calls across state lines, the cautious approach is to follow the stricter state's recording law.",
+    "sourceLabel": "RCFP recording guide",
+    "url": "https://www.rcfp.org/introduction-to-reporters-recording-guide/",
+    "date": "2026-12-01 (read)",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-089",
+    "type": "next24h",
+    "text": "Spain's data regulator says joining after a warning isn't consent to recording; ask each person, every session.",
+    "sourceLabel": "AEPD (Spain)",
+    "url": "https://www.aepd.es/en/press-and-communication/blog/ai-voice-transcription-ii-accountability-rights-and-transparency",
+    "date": "2026-04-20",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-090",
+    "type": "next24h",
+    "text": "A 2025 class action accuses Otter.ai of recording conversations without consent; tell everyone before a notetaker joins.",
+    "sourceLabel": "NPR",
+    "url": "https://www.npr.org/2025/08/15/g-s1-83087/otter-ai-transcription-class-action-lawsuit",
+    "date": "2025-08-15",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-091",
+    "type": "next24h",
+    "text": "Ask about the last time they hit the problem, not whether they would use your product.",
+    "sourceLabel": "Y Combinator",
+    "url": "https://www.ycombinator.com/blog/startup-school-week-1-recap-kevin-hale-and-eric-migicovsky",
+    "date": "2019-09-04",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-092",
+    "type": "next24h",
+    "text": "Treat compliments about your product as weak data and steer back to what actually happened.",
+    "sourceLabel": "Y Combinator",
+    "url": "https://www.ycombinator.com/blog/startup-school-week-1-recap-kevin-hale-and-eric-migicovsky",
+    "date": "2019-09-04",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-093",
+    "type": "next24h",
+    "text": "Interviewing for opinions instead of facts is a common discovery mistake; ask what they did, not what they think.",
+    "sourceLabel": "U-M Desai Accelerator",
+    "url": "https://desaiaccelerator.umich.edu/wp-content/uploads/Customer-Discovery-Friction-Points.pdf",
+    "date": "2026-12-01 (read)",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-094",
+    "type": "next24h",
+    "text": "Griffin and Hauser found 20–30 interviews uncover 90–95% of needs in a segment; count where you are.",
+    "sourceLabel": "MIT Sloan (Griffin & Hauser)",
+    "url": "https://dspace.mit.edu/bitstream/handle/1721.1/2425/SWP-3449-27000178.pdf",
+    "date": "1991-10",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-095",
+    "type": "next24h",
+    "text": "Proposing a pilot? Heavybit suggests 30 days, one measurable goal, and a paid fee inside a cancellable annual contract.",
+    "sourceLabel": "Heavybit",
+    "url": "https://www.heavybit.com/library/blog/saas-poc-paid-pilot-program/",
+    "date": "2020-02-14",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-096",
+    "type": "next24h",
+    "text": "Jason Lemkin sees paid pilots convert at roughly 60–90% and calls most free pilots a waste of time.",
+    "sourceLabel": "SaaStr",
+    "url": "https://www.saastr.com/what-is-the-typical-conversion-from-paid-pilot-to-annual-contract-in-b2b-saas-2",
+    "date": "2021-10-25",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-097",
+    "type": "next24h",
+    "text": "Gong data reported by SaaStr: $100k deals take about 70 days to close; set timing expectations on the call.",
+    "sourceLabel": "SaaStr (Gong data)",
+    "url": "https://www.saastr.com/gong-100k-deals-take-about-days-to-close",
+    "date": "2024-12-26",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-098",
+    "type": "next24h",
+    "text": "Buying groups span 5–16 people across up to four functions; ask who else weighs in.",
+    "sourceLabel": "Gartner",
+    "url": "https://www.gartner.com/en/newsroom/press-releases/2025-05-07-gartner-sales-survey-finds-74-percent-of-b2b-buyer-teams-demonstrate-unhealthy-conflict-during-the-decision-process",
+    "date": "2025-05-07",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-099",
+    "type": "next24h",
+    "text": "Material tailored to the whole buying group raised consensus 20%, while tailoring to individuals cut it 59%.",
+    "sourceLabel": "Gartner",
+    "url": "https://www.gartner.com/en/newsroom/press-releases/2025-05-07-gartner-sales-survey-finds-74-percent-of-b2b-buyer-teams-demonstrate-unhealthy-conflict-during-the-decision-process",
+    "date": "2025-05-07",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-100",
+    "type": "next24h",
+    "text": "Over 60% of business buyers run a trial before purchasing; be ready to propose one.",
+    "sourceLabel": "Forrester",
+    "url": "https://www.forrester.com/press-newsroom/forrester-2026-the-state-of-business-buying/",
+    "date": "2026-01-21",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-101",
+    "type": "next24h",
+    "text": "If they feel the pain but don't buy, Pete Kazanjy calls it a persuasion problem, not a targeting one.",
+    "sourceLabel": "First Round Review",
+    "url": "https://review.firstround.com/0-5m-repeatable-revenue",
+    "date": "2026-12-01 (read)",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-102",
+    "type": "next24h",
+    "text": "April Dunford opens a pitch with an insight, the alternatives and the ideal outcome before any demo.",
+    "sourceLabel": "Lenny's Newsletter (April Dunford)",
+    "url": "https://www.lennysnewsletter.com/p/how-to-build-a-killer-sales-pitch",
+    "date": "2023-10-17",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-103",
+    "type": "next24h",
+    "text": "Sierra held weekly 30-minute standups with its design partners, and all six became paying customers.",
+    "sourceLabel": "First Round Review",
+    "url": "https://review.firstround.com/sierra-design-partnership/",
+    "date": "2025-09-23",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-104",
+    "type": "approve",
+    "text": "High-fit accounts had 5.1x the lifetime value of low-fit ones, yet only 23% truly fit; be strict.",
+    "sourceLabel": "Ebsta",
+    "url": "https://ebsta.com/exclusive/icp-fit-most-valuable-gtm",
+    "date": "2025-10-02",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-105",
+    "type": "approve",
+    "text": "Forrester warns that chasing buying signals can lift win rates while churn quietly rises; weigh fit, not just timing.",
+    "sourceLabel": "Forrester blog",
+    "url": "https://www.forrester.com/blogs/start-with-customer-insights-to-determine-your-highest-fit-opportunities",
+    "date": "2023-03-14",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-106",
+    "type": "approve",
+    "text": "People trust an imperfect algorithm more when they can adjust it; edit our account picks freely.",
+    "sourceLabel": "Management Science (Dietvorst et al.)",
+    "url": "https://ideas.repec.org/a/inm/ormnsc/v64y2018i3p1155-1170.html",
+    "date": "2018-03",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-107",
+    "type": "approve",
+    "text": "LinkedIn's explained account ranking lifted renewal growth 8% in a six-month test; read the reasons before approving.",
+    "sourceLabel": "LinkedIn research (KDD 2023)",
+    "url": "https://arxiv.org/pdf/2306.07464",
+    "date": "2023-08",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-108",
+    "type": "approve",
+    "text": "Forrester estimates only about 15% of buyers are in market in a given year; fit matters more than perfect timing.",
+    "sourceLabel": "Forrester blog",
+    "url": "https://forrester.com/blogs/the-95-5-rule-is-not-a-rule-but-its-not-a-myth-either",
+    "date": "2025-05-12",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-109",
+    "type": "approve",
+    "text": "94% of buying groups rank a favorite vendor before contacting sellers; reach good-fit accounts early.",
+    "sourceLabel": "6sense (Business Wire)",
+    "url": "https://www.businesswire.com/news/home/20251112018032/en/",
+    "date": "2025-11-12",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-110",
+    "type": "approve",
+    "text": "About 12% of US sales VPs and C-suite changed jobs within 12 months; confirm your contact still works there.",
+    "sourceLabel": "Lusha",
+    "url": "https://lusha.com/blog/b2b-data-decay-rate-measured/",
+    "date": "2026-09-12",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-111",
+    "type": "approve",
+    "text": "Steve Blank's best early customers know the problem, are seeking a fix, built a workaround and can find budget.",
+    "sourceLabel": "High Tech in the Hub (Blank)",
+    "url": "https://hightechinthehub.com/2010/11/the-most-important-customer-you-will-ever-know/",
+    "date": "2010-11-15",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-112",
+    "type": "approve",
+    "text": "You can't create desperation, only uncover it; favor accounts already trying to fix the problem.",
+    "sourceLabel": "Unusual Ventures",
+    "url": "https://unusual.vc/articles/what-are-design-partners",
+    "date": "2025-10-21",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-113",
+    "type": "approve",
+    "text": "Good design partners have real urgency, a champion, and needs like your wider market, a16z says.",
+    "sourceLabel": "a16z",
+    "url": "https://a16z.com/a-framework-for-finding-a-design-partner/",
+    "date": "2022-09-14",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-114",
+    "type": "approve",
+    "text": "April Dunford targets the customers who care most about what makes you different; look for that in each account.",
+    "sourceLabel": "Lenny's Newsletter (April Dunford)",
+    "url": "https://www.lennysnewsletter.com/p/summary-april-dunford-on-product",
+    "date": "2024-08-13",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-115",
+    "type": "approve",
+    "text": "Geoffrey Moore advises a first segment you can realistically lead that is still large enough to matter; approve within it.",
+    "sourceLabel": "Lenny's Newsletter (Geoffrey Moore)",
+    "url": "https://www.lennysnewsletter.com/p/geoffrey-moore-on-finding-your-beachhead",
+    "date": "2024-01-25",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-116",
+    "type": "approve",
+    "text": "Deals involving a previous champion had 114% higher win rates in UserGems' data; flag past users when approving.",
+    "sourceLabel": "UserGems",
+    "url": "https://www.usergems.com/blog/how-much-are-previous-champions-worth",
+    "date": "2026-04-07",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-117",
+    "type": "approve",
+    "text": "UserGems found 70% of opportunities had only one contact; prefer accounts with two or three people to reach.",
+    "sourceLabel": "UserGems",
+    "url": "https://www.usergems.com/blog/how-much-is-multithreading-worth-to-your-pipeline-and-revenue",
+    "date": "2026-03-18",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-118",
+    "type": "approve",
+    "text": "Cold emails to one or two people per company got 5.1% replies versus 3.5% for three or more.",
+    "sourceLabel": "Hunter State of Cold Email",
+    "url": "https://hunter.io/the-state-of-cold-email",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-119",
+    "type": "approve",
+    "text": "Only about 5% of B2B buyers are in market at once, and research activity isn't the same as purchase intent.",
+    "sourceLabel": "MarTech",
+    "url": "https://martech.org/the-false-allure-of-b2b-intent-data/",
+    "date": "2024-03-18",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-120",
+    "type": "approve",
+    "text": "In the UK you can email companies, but sole traders need consent first; check the account type.",
+    "sourceLabel": "UK ICO (PECR)",
+    "url": "https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guide-to-pecr/electronic-and-telephone-marketing/electronic-mail-marketing/",
+    "date": "2026-12-01 (read)",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-121",
+    "type": "approve",
+    "text": "Under EU guidance, public data isn't automatically fair to use; your reason must pass a documented three-step test.",
+    "sourceLabel": "EDPB guidelines 1/2024 v2",
+    "url": "https://www.edpb.europa.eu/system/files/2026-11/edpb_guidelines_202401_legitimateinterest_v2_en.pdf",
+    "date": "2026-11-10",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-122",
+    "type": "approve",
+    "text": "Test at least 100 prospects before judging a change, and change one thing at a time.",
+    "sourceLabel": "Jed Mahrle (Substack)",
+    "url": "https://jed.substack.com/i/137880856/how-to-ab-test-the-right-way",
+    "date": "2023-10-15",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-123",
+    "type": "approve",
+    "text": "Give each segment about 500 contacts; if 400 or more produce zero replies, one practitioner moves on.",
+    "sourceLabel": "Rinat Khatipov (Substack)",
+    "url": "https://rinrin.substack.com/p/outbound-hypothesis-testing-the-exact",
+    "date": "2025-06-17",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-124",
+    "type": "approve",
+    "text": "In a 116-startup trial, founders taught to test hypotheses pivoted about twice as often and earned more.",
+    "sourceLabel": "CEPR VoxEU",
+    "url": "https://cepr.org/voxeu/columns/scientific-approach-entrepreneurial-decision-making-evidence-randomised-control-trial",
+    "date": "2017",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-125",
+    "type": "approve",
+    "text": "Comparing two message versions reliably needs about 1,000 sends each; don't judge a draft on 50.",
+    "sourceLabel": "Instantly",
+    "url": "https://www.instantly.ai/blog/email-sequence-a-b-testing-a-guide-to-statistically-valid-experiments/",
+    "date": "2026-03-30",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-126",
+    "type": "approve",
+    "text": "Keep cold emails to 50–100 words; Gong saw replies drop sharply past 100.",
+    "sourceLabel": "Gong",
+    "url": "https://www.gong.io/blog/do-execs-really-reply-to-cold-email-here-s-what-the-data-says",
+    "date": "2026-01-29",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-127",
+    "type": "approve",
+    "text": "C-level executives were 30.2% less likely to reply to cold email than others; keep executive drafts especially short.",
+    "sourceLabel": "Gong",
+    "url": "https://www.gong.io/blog/do-execs-really-reply-to-cold-email-here-s-what-the-data-says",
+    "date": "2026-01-29",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-128",
+    "type": "approve",
+    "text": "Buzzwords and numbers in subject lines cut opens by up to 17.9%; keep the subject plain.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/does-cold-email-even-work-any-more-heres-what-the-data-says/",
+    "date": "2025-07-24",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-129",
+    "type": "approve",
+    "text": "Social proof works in the email body, not the subject line, in Gong's data on 28M+ emails.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/does-cold-email-even-work-any-more-heres-what-the-data-says/",
+    "date": "2025-07-24",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-130",
+    "type": "approve",
+    "text": "For directors and above, company-based personalization tripled replies; check drafts mention their company's priority.",
+    "sourceLabel": "Gong Labs",
+    "url": "https://www.gong.io/resources/labs/4-data-backed-ways-to-increase-your-email-reply-rate-and-book-that-meeting/",
+    "date": "2023-07-07",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-131",
+    "type": "approve",
+    "text": "One soft ask got 78% more positive replies than hard meeting requests; several asks did worst.",
+    "sourceLabel": "Saleshandy",
+    "url": "https://saleshandy.com/blog/cold-email-statistics/",
+    "date": "2026-10-07",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-132",
+    "type": "approve",
+    "text": "Campaigns under 200 prospects replied at 15–20% versus 8% for 500–1,000; tighter lists tend to do better.",
+    "sourceLabel": "Saleshandy",
+    "url": "https://saleshandy.com/blog/cold-email-statistics/",
+    "date": "2026-10-07",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-133",
+    "type": "approve",
+    "text": "Follow-ups bring most replies: steps 2–6 produced 58.6% in Belkins' 2025 data; 3–5 steps is the sweet spot.",
+    "sourceLabel": "Belkins",
+    "url": "https://belkins.io/blog/sales-follow-up-statistics",
+    "date": "2026-06-26",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-134",
+    "type": "approve",
+    "text": "Hunter saw 7.4% replies with open tracking off versus 4.4% with it on.",
+    "sourceLabel": "Hunter State of Cold Email",
+    "url": "https://hunter.io/the-state-of-cold-email",
+    "date": "2026-12-01 (read)",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-135",
+    "type": "approve",
+    "text": "Gmail asks senders to keep spam complaints under 0.1% and never reach 0.3%; approve only accounts you'd defend.",
+    "sourceLabel": "Google sender FAQ",
+    "url": "https://support.google.com/a/answer/14229414",
+    "date": "2026-12-01 (read)",
+    "tier": "T1",
+    "hidden": false
+  },
+  {
+    "id": "TIP-136",
+    "type": "approve",
+    "text": "Peers are the most trusted source for 73% of decision-makers; note shared connections when approving.",
+    "sourceLabel": "SurveyMonkey x Reddit",
+    "url": "https://www.surveymonkey.com/newsroom/surveymonkey-and-reddit-the-hidden-b2b-journey-2026/",
+    "date": "2026-03-10",
+    "tier": "T2",
+    "hidden": false
+  },
+  {
+    "id": "TIP-137",
+    "type": "approve",
+    "text": "Recruiting early partners only from your own network can point you at the wrong buyer, as StackRox found.",
+    "sourceLabel": "Unusual Ventures",
+    "url": "https://www.unusual.vc/articles/how-do-you-work-with-design-partners",
+    "date": "2026-07-28",
+    "tier": "T3",
+    "hidden": false
+  },
+  {
+    "id": "TIP-138",
+    "type": "approve",
+    "text": "Most practitioners suggest 5 to 12 design partners; at the earliest stage, approve for depth, not volume.",
+    "sourceLabel": "Bessemer Atlas",
+    "url": "https://www.bvp.com/atlas/design-partners-the-pre-launch-edge-most-ai-founders-ignore",
+    "date": "2026-05-06",
+    "tier": "T3",
+    "hidden": false
+  }
+]

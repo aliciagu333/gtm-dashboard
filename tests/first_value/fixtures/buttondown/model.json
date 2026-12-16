@@ -1,0 +1,222 @@
+[
+ {
+  "match": "Document URL: https://buttondown.com",
+  "delayMs": 4242,
+  "response": {
+   "id": "msg_fixture_9b6f2737",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://buttondown.com\",\"published_at\":null,\"company_domain\":\"buttondown.com\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Buttondown\",\"quote\":\"Buttondown builds newsletter software for growing companies of every\"},{\"field\":\"product_category\",\"value\":\"newsletter software\",\"quote\":\"Buttondown builds newsletter software for growing companies of every size today\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Facts from the website",
+  "delayMs": 5252,
+  "response": {
+   "id": "msg_fixture_365c2abc",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"product\":\"newsletter software\",\"customer\":\"teams that buy newsletter software\",\"value\":\"less manual work with newsletter software\",\"offering_kind\":\"product\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-logistics-buttondown.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_67babd25",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-logistics-buttondown.example/news\",\"published_at\":null,\"company_domain\":\"harbor-logistics-buttondown.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Logistics\",\"quote\":\"Harbor Logistics serves logistics companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Logistics opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"newsletter software tools\",\"quote\":\"Harbor Logistics now works with Buttondown style tools for its logistics customers\"},{\"field\":\"customer_named\",\"value\":\"Acme logistics\",\"quote\":\"Customers like Acme logistics use Harbor Logistics for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-logistics-buttondown.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_10c7ef2d",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Logistics and newsletter software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Logistics opened a new support team in Denver this spring. Buttondown helps teams that buy newsletter software get less manual work with newsletter software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-travel-buttondown.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_dff10406",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-travel-buttondown.example/news\",\"published_at\":null,\"company_domain\":\"harbor-travel-buttondown.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Travel\",\"quote\":\"Harbor Travel serves travel companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Travel opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"newsletter software tools\",\"quote\":\"Harbor Travel now works with Buttondown style tools for its travel customers\"},{\"field\":\"customer_named\",\"value\":\"Acme travel\",\"quote\":\"Customers like Acme travel use Harbor Travel for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-travel-buttondown.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_ee7379b3",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Travel and newsletter software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Travel opened a new support team in Denver this spring. Buttondown helps teams that buy newsletter software get less manual work with newsletter software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://bluefin-accounting-buttondown.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_e3cd8a70",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://bluefin-accounting-buttondown.example/news\",\"published_at\":null,\"company_domain\":\"bluefin-accounting-buttondown.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Bluefin Accounting\",\"quote\":\"Bluefin Accounting serves accounting companies across North America from three\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Bluefin Accounting opened a new support team in Denver to handle\"},{\"field\":\"integration_named\",\"value\":\"newsletter software tools\",\"quote\":\"Bluefin Accounting now works with Buttondown style tools for its accounting customers\"},{\"field\":\"customer_named\",\"value\":\"Acme accounting\",\"quote\":\"Customers like Acme accounting use Bluefin Accounting for faster weekly reporting\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for bluefin-accounting-buttondown.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_3d3cd72b",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Bluefin Accounting and newsletter software\",\"body\":\"Hi {first_name},\\n\\nSaw that Bluefin Accounting opened a new support team in Denver this spring. Buttondown helps teams that buy newsletter software get less manual work with newsletter software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "Document URL: https://harbor-dental-buttondown.example/news",
+  "delayMs": 4848,
+  "response": {
+   "id": "msg_fixture_cb04694f",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"url\":\"https://harbor-dental-buttondown.example/news\",\"published_at\":null,\"company_domain\":\"harbor-dental-buttondown.example\",\"source_type\":\"web_page\",\"facts\":[{\"field\":\"company_name\",\"value\":\"Harbor Dental clinics\",\"quote\":\"Harbor Dental clinics serves dental clinics companies across North America\"},{\"field\":\"change_title\",\"value\":\"Opened a new support team in Denver\",\"quote\":\"This spring Harbor Dental clinics opened a new support team in Denver to\"},{\"field\":\"integration_named\",\"value\":\"newsletter software tools\",\"quote\":\"Harbor Dental clinics now works with Buttondown style tools for its dental\"},{\"field\":\"customer_named\",\"value\":\"Acme dental\",\"quote\":\"Customers like Acme dental use Harbor Dental clinics for faster weekly\"}],\"injection_suspected\":false,\"followable_urls\":[]}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ },
+ {
+  "match": "first-value preview for harbor-dental-buttondown.example",
+  "delayMs": 6868,
+  "response": {
+   "id": "msg_fixture_90d7bbe7",
+   "type": "message",
+   "role": "assistant",
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"subject\":\"Harbor Dental clinics and newsletter software\",\"body\":\"Hi {first_name},\\n\\nSaw that Harbor Dental clinics opened a new support team in Denver this spring. Buttondown helps teams that buy newsletter software get less manual work with newsletter software. Worth a short call next week?\\n\\n{first_name}\"}"
+    }
+   ],
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "usage": {
+    "input_tokens": 900,
+    "output_tokens": 220
+   }
+  }
+ }
+]

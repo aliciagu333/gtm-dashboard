@@ -7,16 +7,8 @@
  */
 import { sha256Text } from "./hash";
 
-export interface CaseResult {
-  caseId: string;
-  pass: boolean;
-}
-
-export function regressionGate({ baseline, current }: { baseline: readonly CaseResult[]; current: readonly CaseResult[] }): { blocked: boolean; dropped: string[] } {
-  const now = new Map(current.map((c) => [c.caseId, c.pass]));
-  const dropped = baseline.filter((b) => b.pass && now.get(b.caseId) !== true).map((b) => b.caseId);
-  return { blocked: dropped.length > 0, dropped };
-}
+// The gate itself is browser-safe and shared with the in-browser check (D557).
+export { regressionGate, type CaseResult } from "./regression-gate";
 
 export interface ChangedPromptOrModel {
   file: string;

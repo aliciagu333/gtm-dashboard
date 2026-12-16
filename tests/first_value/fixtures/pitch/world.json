@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy presentation software growing this year",
+   "hits": [
+    {
+     "url": "https://harbor-education-pitch.example/news",
+     "title": "Harbor Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-insurance-pitch.example/news",
+     "title": "Bluefin Insurance",
+     "pageAge": null
+    },
+    {
+     "url": "https://harbor-retail-pitch.example/news",
+     "title": "Harbor Retail",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy presentation software hiring",
+   "hits": [
+    {
+     "url": "https://harbor-retail-pitch.example/news",
+     "title": "Harbor Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://bluefin-logistics-pitch.example/news",
+     "title": "Bluefin Logistics",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy presentation software less manual work with presentation software",
+   "hits": [
+    {
+     "url": "https://harbor-healthcare-pitch.example/news",
+     "title": "Harbor Healthcare",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://pitch.com",
+   "text": "Pitch builds presentation software for growing companies of every size today. Our customers are teams that buy presentation software who want less manual work with presentation software every week. Teams choose Pitch because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-education-pitch.example/news",
+   "text": "Harbor Education serves education companies across North America from three regional offices. This spring Harbor Education opened a new support team in Denver to handle growth. Harbor Education now works with Pitch style tools for its education customers every day. Customers like Acme education use Harbor Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-insurance-pitch.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://harbor-retail-pitch.example/news",
+   "text": "Harbor Retail serves retail companies across North America from three regional offices. This spring Harbor Retail opened a new support team in Denver to handle growth. Harbor Retail now works with Pitch style tools for its retail customers every day. Customers like Acme retail use Harbor Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://bluefin-logistics-pitch.example/news",
+   "text": "Bluefin Logistics serves logistics companies across North America from three regional offices. This spring Bluefin Logistics opened a new support team in Denver to handle growth. Bluefin Logistics now works with Pitch style tools for its logistics customers every day. Customers like Acme logistics use Bluefin Logistics for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://harbor-healthcare-pitch.example/news",
+   "text": "Harbor Healthcare serves healthcare companies across North America from three regional offices. This spring Harbor Healthcare opened a new support team in Denver to handle growth. Harbor Healthcare now works with Pitch style tools for its healthcare customers every day. Customers like Acme healthcare use Harbor Healthcare for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://pitch.com": 3000,
+  "search:teams that buy presentation software growing this year": 4500,
+  "search:teams that buy presentation software hiring": 5000,
+  "search:teams that buy presentation software less manual work with presentation software": 5500,
+  "https://harbor-education-pitch.example/news": 2250,
+  "https://bluefin-insurance-pitch.example/news": 2250,
+  "https://harbor-retail-pitch.example/news": 2250,
+  "https://bluefin-logistics-pitch.example/news": 2250,
+  "https://harbor-healthcare-pitch.example/news": 2250
+ }
+}

@@ -9,6 +9,54 @@ import type { CompanyStage } from "../contracts/stage-config";
 import type { SalesCycle, Traction } from "../stage/seed";
 import type { Step0View } from "./step0-view";
 import type { Step0Handlers } from "@/components/setup/Step0Step";
+import type { FirstValueApi } from "./first-value-view";
+import type { DomainVerdict } from "../health/domain";
+import type { TrackerItem } from "../setup/tracker";
+
+/** BP-11: the legal identity form's values (GC-F2). */
+export interface LegalValues {
+  legalEntity: string;
+  postalAddress: string;
+  privacyUrl: string;
+  retentionMonths: number;
+}
+
+export type LegalField = "legal_entity" | "postal_address" | "privacy_url" | "retention_months";
+
+/** A save outcome: ok, or the message to show (tied to its field when one is named). */
+export interface LegalSaveOutcome {
+  ok: boolean;
+  field?: LegalField;
+  message?: string;
+}
+
+/** BP-11 step 8: what the sending-health step shows before any button is pressed. */
+export interface HealthView {
+  /** The founder's sending address, and its domain (null when it isn't a valid address). */
+  fromAddress: string | null;
+  domain: string | null;
+  sendMode: "gmail" | "manual" | null;
+  /** The last stored or computed verdict; null until the domain is checked. */
+  verdict: DomainVerdict | null;
+  /** A free Gmail address: Google signs it; no records of the founder's to check (N/A). */
+  freeGmail: boolean;
+}
+
+export type HealthOutcome = { ok: true; verdict: DomainVerdict } | { ok: false; message: string };
+
+/** BP-11: setup steps 6 (Inbox), 8 (Sending health), 9 (Legal) and the setup tracker. */
+export interface SendingSetupApi {
+  sendMode(): Promise<"gmail" | "manual" | null>;
+  chooseMode(mode: "gmail" | "manual"): StepSave;
+  health(): Promise<HealthView>;
+  recheck(): Promise<HealthOutcome>;
+  /** "Send a test to myself": null when sent, else the message. */
+  sendTest(): StepSave;
+  shareSteps(verdict: DomainVerdict): Promise<string>;
+  legal(): Promise<LegalValues | null>;
+  saveLegal(v: LegalValues): Promise<LegalSaveOutcome>;
+  tracker(): Promise<TrackerItem[]>;
+}
 
 export type { SetupResult, SetupState };
 
@@ -44,6 +92,10 @@ export interface SetupApi {
   savePace(minutes: 10 | 20 | 30, weeklyGoal: number): StepSave;
   /** BP-05a: step 0's saves (hypothesis, customer lists, CSV import, shared facts). */
   step0: Step0Handlers;
+  /** BP-10: first value right after step 2 (previews only; it never blocks setup). */
+  firstValue: FirstValueApi;
+  /** BP-11: inbox, sending health, legal and the tracker. */
+  sending: SendingSetupApi;
   /** BP-16: the booking link (step 9). */
   saveBookingLink(url: string): StepSave;
 }

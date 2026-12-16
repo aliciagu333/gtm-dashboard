@@ -38,6 +38,12 @@ export default [
           selector: "NewExpression[callee.name='Date']",
           message: "Use now() from src/lib/clock (CC-25). new Date() is banned outside the clock module.",
         },
+        {
+          // UI-01 (BP-09): Next's redirect() throws to navigate; inside try its catch swallows it and
+          // the screen can claim a failure (or success) the database did not make.
+          selector: "TryStatement > BlockStatement.block CallExpression[callee.name='redirect']",
+          message: "redirect() inside try is swallowed by its catch (UI-01). Check the typed result, then navigate (router.push) after it.",
+        },
       ],
       "no-restricted-imports": [
         "error",
@@ -49,6 +55,28 @@ export default [
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // BP-14 SEC-39: the LinkedIn paste extension never builds HTML or runs strings as code.
+    files: ["extension/**/*.{js,mjs}"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "module" },
+    rules: {
+      "no-eval": "error",
+      "no-implied-eval": "error",
+      "no-new-func": "error",
+      "no-restricted-properties": [
+        "error",
+        { property: "innerHTML", message: "SEC-39: no innerHTML in extension/**; insert literal text only." },
+        { property: "outerHTML", message: "SEC-39: no outerHTML in extension/**." },
+        { property: "insertAdjacentHTML", message: "SEC-39: no insertAdjacentHTML in extension/**." },
+        { object: "document", property: "write", message: "SEC-39: no document.write in extension/**." },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        { selector: "MemberExpression[property.name='innerHTML']", message: "SEC-39: no innerHTML in extension/**." },
+        { selector: "NewExpression[callee.name='Function']", message: "SEC-39: no new Function in extension/**." },
       ],
     },
   },

@@ -1,0 +1,92 @@
+{
+ "searches": [
+  {
+   "query": "teams that buy email API for developers growing this year",
+   "hits": [
+    {
+     "url": "https://juniper-education-resend.example/news",
+     "title": "Juniper Education",
+     "pageAge": null
+    },
+    {
+     "url": "https://northwind-logistics-resend.example/news",
+     "title": "Northwind Logistics",
+     "pageAge": null
+    },
+    {
+     "url": "https://juniper-retail-resend.example/news",
+     "title": "Juniper Retail",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy email API for developers hiring",
+   "hits": [
+    {
+     "url": "https://juniper-retail-resend.example/news",
+     "title": "Juniper Retail",
+     "pageAge": null
+    },
+    {
+     "url": "https://northwind-travel-resend.example/news",
+     "title": "Northwind Travel",
+     "pageAge": null
+    }
+   ]
+  },
+  {
+   "query": "teams that buy email API for developers less manual work with email API for developers",
+   "hits": [
+    {
+     "url": "https://juniper-travel-resend.example/news",
+     "title": "Juniper Travel",
+     "pageAge": null
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://resend.com",
+   "text": "Resend builds email API for developers for growing companies of every size today. Our customers are teams that buy email API for developers who want less manual work with email API for developers every week. Teams choose Resend because it saves hours of manual work each week.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://juniper-education-resend.example/news",
+   "text": "Juniper Education serves education companies across North America from three regional offices. This spring Juniper Education opened a new support team in Denver to handle growth. Juniper Education now works with Resend style tools for its education customers every day. Customers like Acme education use Juniper Education for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://northwind-logistics-resend.example/news",
+   "text": "",
+   "outcome": "blocked"
+  },
+  {
+   "url": "https://juniper-retail-resend.example/news",
+   "text": "Juniper Retail serves retail companies across North America from three regional offices. This spring Juniper Retail opened a new support team in Denver to handle growth. Juniper Retail now works with Resend style tools for its retail customers every day. Customers like Acme retail use Juniper Retail for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://northwind-travel-resend.example/news",
+   "text": "Northwind Travel serves travel companies across North America from three regional offices. This spring Northwind Travel opened a new support team in Denver to handle growth. Northwind Travel now works with Resend style tools for its travel customers every day. Customers like Acme travel use Northwind Travel for faster weekly reporting.",
+   "outcome": "ok"
+  },
+  {
+   "url": "https://juniper-travel-resend.example/news",
+   "text": "Juniper Travel serves travel companies across North America from three regional offices. This spring Juniper Travel opened a new support team in Denver to handle growth. Juniper Travel now works with Resend style tools for its travel customers every day. Customers like Acme travel use Juniper Travel for faster weekly reporting.",
+   "outcome": "ok"
+  }
+ ],
+ "delays": {
+  "https://resend.com": 2736,
+  "search:teams that buy email API for developers growing this year": 4104,
+  "search:teams that buy email API for developers hiring": 4560,
+  "search:teams that buy email API for developers less manual work with email API for developers": 5016,
+  "https://juniper-education-resend.example/news": 2052,
+  "https://northwind-logistics-resend.example/news": 2052,
+  "https://juniper-retail-resend.example/news": 2052,
+  "https://northwind-travel-resend.example/news": 2052,
+  "https://juniper-travel-resend.example/news": 2052
+ }
+}

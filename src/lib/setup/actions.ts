@@ -129,7 +129,7 @@ function fail(code: SetupErrorCode, extra: Partial<Extract<SetupResult, { ok: fa
 
 function fromAction<T>(r: ActionResult<T>, profile: ProductProfile | null): SetupResult {
   if (r.ok) return { ok: true, applied: r.applied, profile };
-  return { ok: false, code: r.code === "version_conflict" ? "version_conflict" : r.code === "invalid" ? "invalid" : r.code, message: r.message };
+  return { ok: false, code: r.code === "version_conflict" ? "version_conflict" : r.code === "invalid" ? "invalid" : r.code === "sample_mode" ? "forbidden" : r.code, message: r.message };
 }
 
 /**

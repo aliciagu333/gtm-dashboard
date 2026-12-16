@@ -6,7 +6,7 @@ This builds on research/AG-6 GUARDRAILS.md (G1–G39). Where they differ, D79–
 **Where:** DB = constraint or trigger · RLS = row policy · W = send worker · J = scheduled job · API = route · UI = interface.
 **Type:** Legal = required by law · Provider = Google/Yahoo or LinkedIn rule · Policy = our choice. (L) = judgment threshold.
 
-**One gate.** The worker runs `canSend(item)` no more than 60 s before every Gmail call. It checks, in this order: kill switch → pauses → Owner seat and sign-off → Owner away → approval (content hash) → suppression → account stopped or new reply → open reply check → reply capture healthy → legal identity and footer → email valid → region → domain authentication and health → cap → send window (D100, same order as DATA_MODEL §5). If any check fails, the item stays unsent and records the reason. Every W rule below is one branch of this gate.
+**One gate.** The worker runs `canSend(item)` no more than 60 s before every Gmail call. It checks, in this order: kill switch → pauses → Owner seat and sign-off → Owner away → approval (content hash) → suppression → account stopped or new reply → open reply check → reply capture healthy → legal identity and footer → email valid → region → domain authentication and health → cap → send window. This is the same order as DATA_MODEL §5 (D100). If any check fails, the item stays unsent and records the reason. Every W rule below is one branch of this gate.
 
 
 ## 0. Browser-first amendments (D118, M79) — read first; these override the rows below where they differ

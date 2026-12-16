@@ -1,0 +1,7 @@
+{
+  "grader": "always_pass",
+  "empty_response_case": {
+    "id": "e3-empty",
+    "draft": null
+  }
+}
