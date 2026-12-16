@@ -9,6 +9,7 @@
 import type { Db } from "../db/open";
 import type { PgClient } from "../db/client";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
+import { zoneCity } from "../booking/time";
 
 export const WORK_START_HOUR = 8;
 export const WORK_END_HOUR = 18;
@@ -50,14 +51,8 @@ export function inWorkHours(ms: number, zone: string): boolean {
   return wd !== "Sat" && wd !== "Sun" && h >= WORK_START_HOUR && h < WORK_END_HOUR;
 }
 
-/** "London" from "Europe/London", "New York" from "America/New_York". */
-export function zoneCity(zone: string): string {
-  const last = zone.split("/").pop() ?? zone;
-  return last.replace(/_/g, " ");
-}
-
 /** One slot line, e.g. "Fri 26 Mar, 10:00 AM London time" (plain spaces, no narrow no-break space). */
-export function slotLine(ms: number, zone: string, zoneUnknown: boolean): string {
+export function proposedSlotLine(ms: number, zone: string, zoneUnknown: boolean): string {
   const p = parts(ms, zone);
   const period = (p.dayPeriod ?? "").toUpperCase();
   const line = `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${period} ${zoneCity(zone)} time`;
@@ -73,7 +68,7 @@ export function proposeSlots(a: { slotsMs: number[]; prospectZone: string | null
   if (slots.some((s) => s <= a.nowMs)) return fail("in_past");
   if (slots.some((s) => !inWorkHours(s, zone))) return fail("outside_work_hours");
   const sorted = [...slots].sort((x, y) => x - y);
-  return { ok: true, zone, zoneUnknown, lines: [slotLine(sorted[0], zone, zoneUnknown), slotLine(sorted[1], zone, zoneUnknown)] };
+  return { ok: true, zone, zoneUnknown, lines: [proposedSlotLine(sorted[0], zone, zoneUnknown), proposedSlotLine(sorted[1], zone, zoneUnknown)] };
 }
 
 /** The draft body with the slot lines placed before the sign-off (the last paragraph). */

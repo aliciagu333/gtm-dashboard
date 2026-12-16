@@ -11,7 +11,7 @@ import { isSuppressedTarget } from "../suppression/check";
 export type Q = Pick<PgClient, "query">;
 export type TaskKind = "not_now" | "no_show_slots" | "ooo_delegate" | "referral" | "re_engage";
 
-export const DAY_MS = 86_400_000;
+export const FOLLOWUP_DAY_MS = 86_400_000;
 export const ts = (p: string) => `to_timestamp(${p}::double precision / 1000)`;
 
 export const OPTED_OUT = (name: string) => `${name} opted out (on your do-not-contact list), so they can't be contacted.`;

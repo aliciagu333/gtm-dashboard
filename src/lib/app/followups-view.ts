@@ -11,7 +11,7 @@ import { setRegionBulk } from "@/lib/people/bulk-region";
 import { reEngage } from "@/lib/followups/re-engage";
 import { setNotNowDate, windowStartMs, NOT_NOW_DAYS } from "@/lib/followups/not-now";
 import { RECONTACT_REASONS } from "@/lib/followups/recontact";
-import { pickSlots, proposeSlots, slotLine, inWorkHours } from "@/lib/meetings/slots";
+import { pickSlots, proposeSlots, proposedSlotLine, inWorkHours } from "@/lib/meetings/slots";
 import { confirmDelegate } from "@/lib/followups/ooo-delegate";
 import { acceptReferral, findReferral } from "@/lib/followups/referral";
 import { runNoShowScan } from "@/lib/followups/no-show";
@@ -131,7 +131,7 @@ export function candidateSlots(nowMs: number, zone: string, count = 6): number[]
 }
 
 export function candidateLabel(ms: number, zone: string, zoneUnknown: boolean): string {
-  return slotLine(ms, zone, zoneUnknown);
+  return proposedSlotLine(ms, zone, zoneUnknown);
 }
 
 export async function useSlots(db: Db, ws: string, draftId: string, slotsMs: number[], founderZone: string, nowMs: number): Promise<Outcome & { lines: string[] }> {

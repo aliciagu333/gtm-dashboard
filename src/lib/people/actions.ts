@@ -5,7 +5,6 @@
  */
 import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
-import { setPersonRegion as setRegionGate } from "../compliance/region";
 import { REASONS, type EmailCheck, type EmailStatus, type EmailVerifier } from "../verify/email";
 
 export const REGIONS = ["us", "eu", "uk", "ca", "other", "unknown"] as const;
@@ -117,14 +116,5 @@ export async function confirmPersonEmail(
   });
 }
 
-/** Region field (US / UK / EU / Canada / Other); "unknown" stays unknown and is asked at send time.
- * One gate (BP-26): the single edit lives in compliance/region, which also applies GC-A2. */
-export async function setPersonRegion(
-  db: Db,
-  ctx: ActionContext,
-  input: { personId: string; region: string; idempotencyId: string },
-): Promise<ActionResult<{ region: Region }>> {
-  const r = await setRegionGate(db, ctx, input);
-  if (!r.ok) return r;
-  return { ok: true, applied: r.applied, data: r.data ? { region: r.data.region } : null };
-}
+/** Region field (US / UK / EU / Canada / Other): one gate (BP-26), the single edit in compliance/region, which also applies GC-A2. */
+export { setPersonRegion } from "../compliance/region";

@@ -6,7 +6,7 @@
  */
 import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
-import { accountSuppressed, DAY_MS, datedSignals, insertTaskOnce, ts, type Q } from "./common";
+import { accountSuppressed, FOLLOWUP_DAY_MS, datedSignals, insertTaskOnce, ts, type Q } from "./common";
 import { checkRecontact } from "./recontact";
 
 export const REENGAGE_DAYS = 90;
@@ -62,7 +62,7 @@ export async function reEngage(db: Db, ctx: ActionContext, a: { accountId: strin
       const end = await endedAtMs(tx, a.accountId);
       if (!end) throw new ReengageRefusal(REENGAGE_MESSAGES.notEnded);
       // Check 1: the 90-day rule (a dated signal at least 90 days after the end).
-      const signals = await datedSignals(tx, a.accountId, end.atMs + REENGAGE_DAYS * DAY_MS - 1, a.nowMs);
+      const signals = await datedSignals(tx, a.accountId, end.atMs + REENGAGE_DAYS * FOLLOWUP_DAY_MS - 1, a.nowMs);
       const signal = signals[signals.length - 1];
       if (!signal) throw new ReengageRefusal(REENGAGE_MESSAGES.noSignal);
       // Check 2, separate: an open not-now window (once per window, signal after their reply).

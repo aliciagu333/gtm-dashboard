@@ -59,12 +59,15 @@ async function person(tx: PgClient, ws: string, accountId: string, o: { name: st
 }
 
 async function reply(tx: PgClient, ws: string, a: { accountId: string; personId: string; email: string; text: string; intent: string; status: string; auto?: boolean; atMs: number; key: string }): Promise<string> {
+  // Replies keep their triggers (the provider ids and the reply stop, GC-C1).
+  await tx.query("set local session_replication_role = origin");
   const r = await tx.query<{ id: string }>(
-    `insert into replies (workspace_id, person_id, account_id, from_address, received_at, folder, is_auto_reply, source, intent, intent_by, status, provider_message_id, gmail_message_id, thread_id)
-     values ($1, $2, $3, $4, ${T(5)}, 'inbox', $6, 'gmail_check', $7, 'code', $8, $9, $9, $10) returning id`,
+    `insert into replies (workspace_id, person_id, account_id, from_address, received_at, folder, is_auto_reply, source, intent, intent_by, status, provider_message_id, thread_id)
+     values ($1, $2, $3, $4, ${T(5)}, 'inbox', $6, 'gmail_check', $7, 'code', $8, $9, $10) returning id`,
     [ws, a.personId, a.accountId, a.email, a.atMs, !!a.auto, a.intent, a.status, `<${a.key}@mail.example.com>`, `thread-${a.key}`],
   );
   await tx.query("insert into reply_bodies (reply_id, workspace_id, subject, body_text) values ($1, $2, 'Re: Support onboarding', $3)", [r.rows[0].id, ws, a.text]);
+  await tx.query("set local session_replication_role = replica");
   return r.rows[0].id;
 }
 

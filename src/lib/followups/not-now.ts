@@ -5,7 +5,7 @@
  */
 import type { Db } from "../db/open";
 import { runAction, type ActionContext, type ActionResult } from "../db/action";
-import { DAY_MS, insertTaskOnce, jobWrite, replyInfo, taskById, ts } from "./common";
+import { FOLLOWUP_DAY_MS, insertTaskOnce, jobWrite, replyInfo, taskById, ts } from "./common";
 
 export const NOT_NOW_DAYS = { min: 30, max: 45, default: 30 } as const;
 
@@ -27,7 +27,7 @@ export async function onNotNowReply(db: Db, a: { replyId: string; nowMs: number 
   if (!r) return { taskId: null, created: false };
   const start = Math.min(r.receivedMs || a.nowMs, a.nowMs);
   const out = await jobWrite(db, `task.not_now:${r.id}`, r.ws, "task.not_now.create", r.id, (tx) =>
-    insertTaskOnce(tx, { ws: r.ws, kind: "not_now", accountId: r.accountId, personId: r.personId, dueMs: start + NOT_NOW_DAYS.default * DAY_MS, sourceRef: r.id }),
+    insertTaskOnce(tx, { ws: r.ws, kind: "not_now", accountId: r.accountId, personId: r.personId, dueMs: start + NOT_NOW_DAYS.default * FOLLOWUP_DAY_MS, sourceRef: r.id }),
   );
   if (out) return { taskId: out.id, created: out.created };
   const t = await db.query<{ id: string }>("select id from tasks where kind = 'not_now' and source_ref = $1", [r.id]);
@@ -55,7 +55,7 @@ export async function setNotNowDate(
       const t = await taskById(tx, ctx.ws, a.taskId);
       if (!t || t.kind !== "not_now") throw new NotNowRefusal(NOT_NOW_MESSAGES.task);
       const start = await windowStartMs(tx, t.source_ref, t.created_ms);
-      const days = (Number(a.dueAtMs) - start) / DAY_MS;
+      const days = (Number(a.dueAtMs) - start) / FOLLOWUP_DAY_MS;
       if (!(days >= NOT_NOW_DAYS.min && days <= NOT_NOW_DAYS.max)) throw new NotNowRefusal(NOT_NOW_MESSAGES.window);
       await tx.query(`update tasks set due_at = ${ts("$2")} where id = $1`, [t.id, a.dueAtMs]);
       return { dueAtMs: a.dueAtMs };

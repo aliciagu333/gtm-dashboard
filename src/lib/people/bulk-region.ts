@@ -1,7 +1,8 @@
 /**
  * REGION.bulk "Set region" on the selected Accounts rows (F-S4-17, D594). The region gate is one
- * function: every person goes through the single edit, setPersonRegion (compliance/region), so
- * the result equals the same number of single edits, each audited, each applying GC-A2. A
+ * function: the people go through the single edit's own function, setPersonRegion
+ * (compliance/region), in one transaction, so the result equals the same number of single edits,
+ * each person audited, each applying GC-A2. A
  * suppressed person is skipped and named. The region is always the Owner's choice: never guessed.
  */
 import type { Db } from "../db/open";
@@ -34,24 +35,18 @@ export async function setRegionBulk(
   const byId = new Map(people.rows.map((p) => [p.id, p]));
   const checker = createSuppressionChecker(db);
   const out: BulkRegionResult = { updated: [], skipped: [] };
-  let anyApplied = false;
+  const allowed: string[] = [];
   for (const id of ids) {
     const p = byId.get(id);
-    if (!p) {
-      out.skipped.push({ personId: id, name: "Unknown person", reason: REGION_SET_MESSAGES.person });
-      continue;
-    }
-    if (p.email && (await checker.isSuppressed(ctx.ws, { email: p.email }))) {
-      out.skipped.push({ personId: id, name: p.name, reason: BULK_REGION_SKIP_REASON });
-      continue;
-    }
-    const r = await setPersonRegion(db, ctx, { personId: id, region: input.region, idempotencyId: `${input.idempotencyId}:${id}` });
-    if (!r.ok) {
-      out.skipped.push({ personId: id, name: p.name, reason: r.message });
-      continue;
-    }
-    anyApplied ||= r.applied;
-    out.updated.push(id);
+    if (!p) out.skipped.push({ personId: id, name: "Unknown person", reason: REGION_SET_MESSAGES.person });
+    else if (p.email && (await checker.isSuppressed(ctx.ws, { email: p.email }))) out.skipped.push({ personId: id, name: p.name, reason: BULK_REGION_SKIP_REASON });
+    else allowed.push(id);
   }
+  if (allowed.length === 0) return { ok: true, applied: false, data: out };
+  // The single edit's own function, for every allowed person at once (one transaction).
+  const r = await setPersonRegion(db, ctx, { personIds: allowed, region: input.region, idempotencyId: input.idempotencyId });
+  if (!r.ok) return r;
+  out.updated = r.data?.updated ?? [];
+  const anyApplied = r.applied;
   return { ok: true, applied: anyApplied, data: out };
 }

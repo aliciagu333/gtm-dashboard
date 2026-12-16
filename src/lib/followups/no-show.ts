@@ -6,7 +6,7 @@
  * open before any send job (jobs/on-open). A re-run makes no second task (unique kind+source).
  */
 import type { Db } from "../db/open";
-import { inWorkHours, slotLine, ZONE_UNKNOWN } from "../meetings/slots";
+import { inWorkHours, proposedSlotLine, ZONE_UNKNOWN } from "../meetings/slots";
 import { insertTaskOnce } from "./common";
 
 export const NO_SHOW_SCAN_JOB = "no_show_scan";
@@ -81,7 +81,7 @@ export async function runNoShowScan(
           a.ws,
           draftId,
           "New time?",
-          draftBody(firstName, slots.map((s) => slotLine(s, zone, !m.zone))),
+          draftBody(firstName, slots.map((s) => proposedSlotLine(s, zone, !m.zone))),
         ]);
       }
       const t = await insertTaskOnce(tx, { ws: a.ws, kind: "no_show_slots", accountId: m.account_id, personId: m.person_id, dueMs: a.nowMs, sourceRef: m.id, draftId });

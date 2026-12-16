@@ -161,30 +161,43 @@ async function blockApprovedForNotice(tx: Pick<import("../db/client").PgClient, 
 
 /**
  * PERSON.region.set (US / UK / EU / Canada / Other, or back to unknown): the single region edit and
- * the only code path that changes a person's region. The bulk "Set region" calls this per person.
+ * the only code path that changes a person's region. The bulk "Set region" calls this same function
+ * with `personIds` (one transaction, an audit row per person), never a second path.
  */
 export async function setPersonRegion(
   db: Db,
   ctx: ActionContext,
-  input: { personId: string; region: string; idempotencyId: string },
-): Promise<ActionResult<{ region: Region; blockedSequences: number }>> {
+  input: { personId?: string; personIds?: string[]; region: string; idempotencyId: string },
+): Promise<ActionResult<{ region: Region; blockedSequences: number; updated: string[] }>> {
   if (ctx.role !== "owner") return { ok: false, code: "forbidden", message: REGION_SET_MESSAGES.forbidden };
   if (!ALL_REGIONS.has(String(input?.region))) return { ok: false, code: "invalid", message: REGION_SET_MESSAGES.region };
-  const p = await db.query<{ id: string; region: string | null }>("select id, region from people where id::text = $1 and workspace_id = $2", [input.personId, ctx.ws]);
-  const person = p.rows[0];
-  if (!person) return { ok: false, code: "invalid", message: REGION_SET_MESSAGES.person };
+  const ids = input.personIds ? [...new Set(input.personIds.map(String))] : [String(input.personId ?? "")];
+  const many = !!input.personIds;
   const region = input.region as Region;
+  if (!many) {
+    const p = await db.query<{ id: string }>("select id from people where id::text = $1 and workspace_id = $2", [ids[0], ctx.ws]);
+    if (!p.rows[0]) return { ok: false, code: "invalid", message: REGION_SET_MESSAGES.person };
+  }
   return runAction(db, ctx, {
     name: "person.region.set",
     idempotencyId: input.idempotencyId,
     input,
-    subject: person.id,
+    subject: many ? undefined : ids[0],
     run: async (tx) => {
-      const cur = await tx.query<{ region: string | null }>("select region from people where id = $1 for update", [person.id]);
-      const from = cur.rows[0]?.region ?? "unknown";
-      await tx.query("update people set region = $2, region_source = case when $2 = 'unknown' then region_source else 'owner' end where id = $1", [person.id, region]);
-      const blockedSequences = from !== region && addsNotice(from, region) ? await blockApprovedForNotice(tx, ctx.ws, person.id) : 0;
-      return { region, blockedSequences };
+      let blockedSequences = 0;
+      const updated: string[] = [];
+      for (const id of ids) {
+        const cur = await tx.query<{ id: string; region: string | null }>("select id, region from people where id::text = $1 and workspace_id = $2 for update", [id, ctx.ws]);
+        const person = cur.rows[0];
+        if (!person) continue;
+        const from = person.region ?? "unknown";
+        await tx.query("update people set region = $2, region_source = case when $2 = 'unknown' then region_source else 'owner' end where id = $1", [person.id, region]);
+        if (from !== region && addsNotice(from, region)) blockedSequences += await blockApprovedForNotice(tx, ctx.ws, person.id);
+        // A bulk edit keeps one audit row per person, like the same number of single edits.
+        if (many) await tx.query("select audit_append($1, $2, $3, $4, $5, $6::jsonb)", [ctx.ws, "user", ctx.actorId ?? null, "person.region.set", person.id, JSON.stringify({ region })]);
+        updated.push(person.id);
+      }
+      return { region, blockedSequences, updated };
     },
   });
 }
