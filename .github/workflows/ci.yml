@@ -45,9 +45,9 @@ concurrency:
 
 env:
   # Keep these equal to the length of the shard lists in the matrices below.
-  # A pull request runs two e2e shards per engine (6 jobs); main and manual runs use four (D202,
-  # D237: one Playwright worker per runner on CI, so more shards).
-  E2E_SHARDS: ${{ github.event_name == 'pull_request' && 2 || 4 }}
+  # Every run uses four e2e shards per engine (D237: one Playwright worker per runner on CI;
+  # D239: PRs too, so a broad PR's full e2e takes about as long as main's).
+  E2E_SHARDS: 4
   MUTATION_SHARDS: 8
   # What this run changed, for the docs-only early finish (audit #2): a PR's merge commit
   # against its base parent, a push against the previous main. Unknown -> run everything.
@@ -120,7 +120,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2]' || '[1, 2, 3, 4]') }}
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
