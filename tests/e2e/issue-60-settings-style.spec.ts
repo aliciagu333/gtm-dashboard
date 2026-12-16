@@ -9,7 +9,7 @@ test("Settings shows the app shell and token-styled labels, fields and buttons",
   await expect(page.getByRole("link", { name: "Settings" }).first()).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Today" }).first()).toBeAttached();
 
-  const input = page.getByLabel(/daily limit/i);
+  const input = page.getByLabel(/^daily limit \(us dollars\)/i); // D224: BP-14 added "LinkedIn daily limit" on the same page
   const label = page.getByText("Daily limit (US dollars)", { exact: true });
   const lb = await label.boundingBox();
   const ib = await input.boundingBox();
@@ -22,7 +22,7 @@ test("Settings shows the app shell and token-styled labels, fields and buttons",
   expect(css.border).toBe("rgb(217, 217, 217)"); // --line-strong
   expect(css.radius).toBe("4px");
 
-  const btn = page.getByRole("button", { name: /save limit/i });
+  const btn = page.getByRole("button", { name: /save limit/i }).first(); // D224: the cost limit is the first "Save limit" on Settings
   const b = await btn.evaluate((el) => {
     const s = getComputedStyle(el);
     return { t: s.textTransform, ls: s.letterSpacing, ff: s.fontFamily };

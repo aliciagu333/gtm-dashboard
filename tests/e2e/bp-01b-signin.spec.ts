@@ -29,7 +29,7 @@ test.describe("BP-01b sign-in (F-S1-01)", () => {
   test("try with sample data enters a workspace marked Sample", async ({ page }) => {
     await gotoApp(page, "/", {});
     await page.getByRole("button", { name: "Try with sample data" }).click();
-    await expect(page.getByText(/sample/i)).toBeVisible();
+    await expect(page.getByText(/sample/i).first()).toBeVisible(); // D224: BP-24 adds a "Clear sample data" button to the banner
   });
 
   test("the sign-in screen has no accessibility violations", async ({ page }) => {
