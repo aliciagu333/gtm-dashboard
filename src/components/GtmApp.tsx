@@ -24,10 +24,8 @@ import { readE2EConfig, applyDrillClock } from "@/lib/app/e2e-config";
 import type { E2EConfig } from "@/lib/app/fakes-bridge";
 import type { LaunchNotesView } from "./LaunchNotes";
 import { StatusChip } from "./StatusChip";
-import { SignIn } from "./SignIn";
 import { Rail } from "./ds/Rail";
 import { TabBar } from "./ds/TabBar";
-import { ActivityLog } from "./ds/ActivityLog";
 import { StatusLine } from "./ds/StatusLine";
 import { NameText } from "./ds/NameText";
 import type { CostView } from "./ds/CostPanel";
@@ -42,7 +40,6 @@ import type { ActiveConfig } from "@/lib/stage/config";
 import type { BlockerId } from "@/lib/setup/blockers";
 import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import { term } from "@/lib/ui/terms";
-import { AgentCard } from "./today/AgentCard";
 import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
@@ -85,6 +82,10 @@ export interface OpenQuestion {
 // demand and stays out of the first-load bundle (UI-92 performance budget).
 // BP-24 extras load on their own so first-load JS stays inside the 200 KB budget.
 // BP-26 part 2: follow-up panels, loaded only when shown (UI-92).
+// D227: shown only on demand, so they load when first shown (keeps first-load JS under the UI-92 budget).
+const SignIn = dynamic(() => import("./SignIn").then((m) => m.SignIn), { ssr: false });
+const ActivityLog = dynamic(() => import("./ds/ActivityLog").then((m) => m.ActivityLog), { ssr: false });
+const AgentCard = dynamic(() => import("./today/AgentCard").then((m) => m.AgentCard), { ssr: false });
 const FollowUps = dynamic(() => import("./followups/FollowUps").then((m) => m.FollowUps), { ssr: false });
 const SampleBanner = dynamic(() => import("./extras/SampleBanner").then((m) => m.SampleBanner), { ssr: false });
 const CommandMenu = dynamic(() => import("./extras/CommandMenu").then((m) => m.CommandMenu), { ssr: false });
