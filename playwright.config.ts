@@ -40,6 +40,8 @@ export default defineConfig({
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, timeout: 60_000, expect: { timeout: 15_000 } },
     // D358: WebKit opens the IndexedDB-backed e2e database slowly (11-17 s on a loaded runner),
     // and a test that reloads opens it more than once, so it gets a longer per-test budget.
-    { name: "webkit", use: { ...devices["Desktop Safari"] }, timeout: 90_000 },
+    // D235: as D229 for Firefox; WebKit's reply card took over 5 s to follow its alert click while
+    // the reply processing was still running (main run 49819246231).
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, timeout: 90_000, expect: { timeout: 15_000 } },
   ],
 });
