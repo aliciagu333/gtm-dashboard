@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { gotoReplies, readDb, DANA, type SeedReply } from "./_replies";
+import { waitForStorage } from "./_support";
 
 // BP-15: the reply card (F-S5-13) on Today → Needs you → Review reply, the "Sort replies with AI"
 // switch in Settings, the in-app alert and the opt-out strip. One test per interaction-contract
@@ -56,6 +57,7 @@ test.describe("Reply card (BP-15)", () => {
     await box.blur();
     await expect(page.getByText(/Saved/)).toBeVisible();
     await page.reload();
+    await waitForStorage(page); // D228: as after every navigation; WebKit reopens the database slowly
     await openCard(page);
     await expect(page.getByText(/Thursday at 2 works for me/)).toBeVisible();
     const v = await readDb<{ n: number }>(page, "select count(*)::int as n from message_bodies where reply_draft_id is not null");
