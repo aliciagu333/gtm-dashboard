@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
 import { gotoApp, dbQuery, waitForStorage, scanAxe, type E2EConfig } from "./_support";
 import { BUDGETS } from "../../src/lib/ui/perf-budgets";
 
@@ -433,10 +432,10 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("the Accounts screen has no axe violations (list)", async ({ page }) => {
+  test("the Accounts screen has no axe violations (list)", async ({ page, browserName }) => {
     // @spec: prompts/BP-05b-accounts-screens.md design_checks "axe shows 0 violations"
     await open(page, at("list"));
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName);
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 

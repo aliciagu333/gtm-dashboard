@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, scanAxe } from "./_support";
 
 // BP-03d: Settings -> Cost (daily limit, meter, "View as table", job health line) and the
 // test-only bulk-run estimate route (BP-05b adds the real button). Every control test checks
@@ -96,14 +95,14 @@ test.describe("Settings -> Cost (BP-03d)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("the Cost section has no axe violations and reflows at 320px", async ({ page }) => {
+  test("the Cost section has no axe violations and reflows at 320px", async ({ page, browserName }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await gotoApp(page, "/settings", { ...settings, seedCost: "runs", seedHeartbeat: "stale" });
     await waitForStorage(page);
     await expect(page.getByText(/\$0\.40 of \$3\.00/)).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName); // D664: Firefox scans a static copy
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 });
@@ -149,11 +148,11 @@ test.describe("Bulk-run estimate (test-only route, BP-03d)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("the bulk-run route has no axe violations", async ({ page }) => {
+  test("the bulk-run route has no axe violations", async ({ page, browserName }) => {
     await gotoApp(page, "/test/bulk-run", { autoSignedIn: true, bulkAccounts: 11 });
     await waitForStorage(page);
     await expect(page.getByText(/estimated cost: up to \$/i)).toBeVisible();
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName); // D664: Firefox scans a static copy
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 });

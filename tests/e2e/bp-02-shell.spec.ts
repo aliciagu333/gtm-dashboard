@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp } from "./_support";
+import { gotoApp, scanAxe } from "./_support";
 
 // App shell: rail, role badge, workspace name, page title, hidden h1, bottom tab bar,
 // user menu (sign out + activity). Exercises:
@@ -52,9 +51,9 @@ test.describe("BP-02 app shell", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("the shell has no axe violations", async ({ page }) => {
+  test("the shell has no axe violations", async ({ page, browserName }) => {
     await gotoApp(page, "/", signedIn);
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName);
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 });

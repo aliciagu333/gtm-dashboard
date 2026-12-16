@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig, scanAxe } from "./_support";
 
 // BP-05a tests-first (tests-ahead draft): step 0 screens (setup step 4) for each stage, the CSV
 // import preview and confirm, the shared-facts confirm, the criterion override (gallery fixture
@@ -183,7 +182,7 @@ test.describe("Step 0, seed and Series A+ (BP-05a)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("step 0 screens pass axe and reflow at 320 px", async ({ page }) => {
+  test("step 0 screens pass axe and reflow at 320 px", async ({ page, browserName }) => {
     // @spec: prompts/BP-05a design_checks
     await page.setViewportSize({ width: 320, height: 800 });
     for (const stage of ["pre_seed", "seed"] as const) {
@@ -191,7 +190,7 @@ test.describe("Step 0, seed and Series A+ (BP-05a)", () => {
       await waitForStorage(page);
       // The page's own load must be clean before axe runs (D193, D367).
       expect(clean.errors, clean.errors.join("\n")).toEqual([]);
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      expect((await scanAxe(page, browserName)).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       // axe XHR-fetches the Google Fonts sheet tokens.css @imports, which trips connect-src:
       // that request is the test tool's, not the app's, so only that one report is ignored.

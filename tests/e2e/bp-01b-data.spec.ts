@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, waitForStorage } from "./_support";
+import { gotoApp, waitForStorage, scanAxe } from "./_support";
 
 const signedIn = { signin: "success" as const, autoSignedIn: true, email: "founder@example.com", name: "Founder Example" };
 
@@ -32,9 +31,9 @@ test.describe("BP-01b header chip and Where your data lives", () => {
     }
   });
 
-  test("the data page has no accessibility violations and reflows at 320px", async ({ page }) => {
+  test("the data page has no accessibility violations and reflows at 320px", async ({ page, browserName }) => {
     await gotoApp(page, "/data", signedIn);
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName);
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 
     await page.setViewportSize({ width: 320, height: 800 });

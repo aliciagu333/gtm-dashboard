@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig, scanAxe } from "./_support";
 
 // BP-04b tests-first (tests-ahead draft): Settings -> Basics: stage switch with preview,
 // default editors with locked items, plain-language switch. Every control test checks the
@@ -145,11 +144,11 @@ test.describe("Settings -> Basics -> default editors (BP-04b)", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("Settings -> Basics passes axe and reflows at 320 px", async ({ page }) => {
+  test("Settings -> Basics passes axe and reflows at 320 px", async ({ page, browserName }) => {
     // @spec: prompts/BP-04b design_checks
     await page.setViewportSize({ width: 320, height: 800 });
     const errors = await openBasics(page, onSeed);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect((await scanAxe(page, browserName)).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     const appErrors = withoutAxeFontFetch(errors); // D368
     expect(appErrors, appErrors.join("\n")).toEqual([]);

@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp } from "./_support";
+import { gotoApp, scanAxe } from "./_support";
 
 test.describe("BP-01b sign-in (F-S1-01)", () => {
   test("a visitor can continue with Google and sees their name (≤3 screens)", async ({ page }) => {
@@ -32,9 +31,9 @@ test.describe("BP-01b sign-in (F-S1-01)", () => {
     await expect(page.getByText(/sample/i).first()).toBeVisible(); // D224: BP-24 adds a "Clear sample data" button to the banner
   });
 
-  test("the sign-in screen has no accessibility violations", async ({ page }) => {
+  test("the sign-in screen has no accessibility violations", async ({ page, browserName }) => {
     await gotoApp(page, "/", {});
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName);
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 });

@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp } from "./_support";
+import { gotoApp, scanAxe } from "./_support";
 
 // The non-production component gallery renders every component in every state and is the
 // surface for the axe, keyboard, reflow and XSS checks. Exercises:
@@ -10,12 +9,12 @@ import { gotoApp } from "./_support";
 // @ctl:GALLERY.edit @ctl:GALLERY.skip @ctl:SHELL.switcher @ctl:SHELL.newversion.reload
 
 test.describe("BP-02 component gallery", () => {
-  test("every gallery state has 0 axe violations", async ({ page }) => {
+  test("every gallery state has 0 axe violations", async ({ page, browserName }) => {
     const { errors } = await gotoApp(page, "/gallery", {});
     // The page's own load must be clean under the real Content-Security-Policy (the e2e server
     // now sends out/_headers, D189).
     expect(errors, errors.join("\n")).toEqual([]);
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanAxe(page, browserName);
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
     // axe-core XHR-fetches cross-origin stylesheets so it can read their rules, which trips
     // connect-src for the Google Fonts sheet tokens.css @imports. That request is the test

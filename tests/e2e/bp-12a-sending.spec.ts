@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, type E2EConfig, scanAxe } from "./_support";
 
 // BP-12a tests-first (tests-ahead draft, D451): Settings → Sending, the daily limit field
 // (lower only). The control asserts the screen AND the browser database (BR-2).
@@ -17,7 +16,7 @@ const auditN = async (page: Page, action: string) =>
   (await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log where action = $1", [action]))[0].n;
 
 test.describe("Settings → Sending: daily limit (BP-12a, GC-B1)", () => {
-  test("@ctl:SEND.cap.lower lowering the daily limit saves it, shows it, and writes an audit row", async ({ page }) => {
+  test("@ctl:SEND.cap.lower lowering the daily limit saves it, shows it, and writes an audit row", async ({ page, browserName }) => {
     // @spec: prompts/BP-12a-send-gate-outbox.md "SEND.cap.lower | Daily limit field (lower only) | Owner | Settings → Sending | Lowers it and saves | New limit shown | mailboxes.daily_cap; audit row"
     const clean = await go(page, "/settings", base);
     await waitForStorage(page);
@@ -27,7 +26,7 @@ test.describe("Settings → Sending: daily limit (BP-12a, GC-B1)", () => {
     await expect(field.getByText(/12/).first()).toBeVisible();
     expect(await cap(page)).toBe(12);
     expect(await auditN(page, "send.cap.lower")).toBe(1);
-    const axe = await new AxeBuilder({ page }).include("[data-contract='SEND.cap.lower']").analyze();
+    const axe = await scanAxe(page, browserName, "[data-contract='SEND.cap.lower']");
     expect(axe.violations).toEqual([]);
     const appErrors = withoutAxeFontFetch(clean.errors); // D368
     expect(appErrors, appErrors.join("\n")).toEqual([]);
