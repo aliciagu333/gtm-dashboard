@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoApp, waitForStorage, dbQuery } from "./_support";
+import { gotoApp, waitForStorage, waitForToday, dbQuery } from "./_support";
 
 // BP-09: Owner approval on the deck, Undo, the unusual-item pause, Approve all, and the stage
 // switch question. Every row asserts the screen and the database (BR-2). Nothing here sends: the
@@ -12,7 +12,9 @@ const signedIn = { signin: "success" as const, autoSignedIn: true, email: "found
 type Cfg = typeof signedIn & Record<string, unknown>;
 const open = async (page: Page, cfg: Cfg, path = "/") => {
   const clean = await gotoApp(page, path, cfg as never);
-  await waitForStorage(page);
+  // D240: on Today, wait for the deck so late panels can't move a control mid-click (D232).
+  if (path === "/") await waitForToday(page);
+  else await waitForStorage(page);
   return clean;
 };
 const deck = (page: Page) => page.getByRole("region", { name: /review accounts/i });

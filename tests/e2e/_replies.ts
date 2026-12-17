@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { gotoApp, waitForStorage, dbQuery, type CleanPage, type E2EConfig } from "./_support";
+import { gotoApp, waitForStorage, waitForToday, dbQuery, type CleanPage, type E2EConfig } from "./_support";
 
 // BP-15 e2e helpers. The app seeds these replies into the browser database only when Playwright
 // set window.__GTM_E2E__ (never in production), through the same capture path BP-03e's fake Gmail
@@ -30,7 +30,9 @@ export const signedIn = { signin: "success" as const, autoSignedIn: true, email:
 
 export async function gotoReplies(page: Page, path: string, cfg: ReplyConfig): Promise<CleanPage> {
   const clean = await gotoApp(page, path, { ...signedIn, ...cfg } as E2EConfig);
-  await waitForStorage(page);
+  // D240: on Today, wait for the deck so late panels can't move a control mid-click (D232).
+  if (path === "/") await waitForToday(page);
+  else await waitForStorage(page);
   return clean;
 }
 

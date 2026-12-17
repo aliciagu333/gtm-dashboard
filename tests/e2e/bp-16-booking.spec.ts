@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoApp, waitForStorage, dbQuery, type E2EConfig } from "./_support";
+import { gotoApp, waitForStorage, waitForToday, dbQuery, type E2EConfig } from "./_support";
 
 // BP-16 Tier 1 controls: the "Booked" button, invitation suggestions, unmatched meetings and the
 // setup test booking. Each asserts the screen and the database (BR-2), and that the app sends
@@ -13,7 +13,9 @@ const base = { signin: "success", autoSignedIn: true, email: "founder@example.co
 const cfg = (extra: Record<string, unknown>): E2EConfig => ({ ...base, ...extra }) as E2EConfig;
 const open = async (page: Page, c: E2EConfig, path = "/") => {
   const clean = await gotoApp(page, path, c);
-  await waitForStorage(page);
+  // D240: on Today, wait for the deck so late panels can't move a control mid-click (D232).
+  if (path === "/") await waitForToday(page);
+  else await waitForStorage(page);
   return clean;
 };
 const queued = async (page: Page) => Number((await dbQuery<{ n: number }>(page, "select count(*)::int as n from sends where status in ('queued','sending')"))[0].n);
