@@ -17,6 +17,8 @@ import { Button } from "@/components/ds/Button";
 import { PauseConfirm } from "./PauseConfirm";
 import { trackUiAction } from "@/lib/app/ui-pending";
 
+const NOT_READY = "Still opening your data. Try again in a moment.";
+
 export interface SendControlsProps {
   getDb: () => Db | null;
   getWs: () => string;
@@ -87,7 +89,8 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
 
   const onPause = async () => {
     const db = getDb();
-    if (!db) return;
+    // D241 (#171): never a silent no-op; say so if the database isn't open yet.
+    if (!db) return setMessage(NOT_READY);
     setBusy(true);
     try {
       if (holderName) {
@@ -111,7 +114,8 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
 
   const onResume = async () => {
     const db = getDb();
-    if (!db) return;
+    // D241 (#171): never a silent no-op; say so if the database isn't open yet.
+    if (!db) return setMessage(NOT_READY);
     setBusy(true);
     try {
       const { resumeWorkspace } = await import("@/lib/send/controls");
@@ -125,7 +129,8 @@ export function SendControls({ getDb, getWs, nowMs, getOperator, deviceId, getDr
 
   const onUndo = async () => {
     const db = getDb();
-    if (!db || !confirmSequenceId) return;
+    if (!confirmSequenceId) return;
+    if (!db) return setMessage(NOT_READY);
     setBusy(true);
     try {
       const { undoSend } = await import("@/lib/send/controls");
