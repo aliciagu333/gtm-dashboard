@@ -11,3 +11,9 @@
 - E2E config flags the app must honour (never in production): `setup: "company_done" | "complete"`, `stage`, `agentCardSeen`, `claudeKey`, `backupVerified`; routes `/setup`, `/settings` (Basics section), `/` (Today).
 - When BP-05a adds step 0 (order 40) between the cycle question and step 5, BP-05a updates the setup e2e path (its step 0 sits between them).
 - Spec-tag rail fix on 2026-12-07 (D350): tag paths and notes made verbatim; tests-first assertions unchanged. Builder: take the branch tip, not only fd6df8c.
+
+## Merged to main (D241)
+
+| BP | Date | Tests-first commit | Result | Evidence | Open issues |
+|---|---|---|---|---|---|
+| BP-04b | 2026-12-17 | see rows above | **PASS**: merged to main; all its tests run on main (no needsProvider exclusion left) | main CI run 49943412606 at 3c96abd green on all rungs incl. 3-browser e2e; `bugs_for.py BP-04b --check` all Tier 1 bug tests exist | none |

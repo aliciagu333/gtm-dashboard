@@ -3,8 +3,10 @@
 // the fail-closed default throws NotBuiltError and the caller has already cancelled the person's
 // steps, so nothing more goes to them. Outside a browser (the test runner, which hands each action
 // its own database) BP-11's module is loaded by path at run time, so the post-merge tests use the
-// real suppress() without a static import that would not compile before BP-11 merges. When BP-11
-// is on main, replace this file's body with a static import of createSuppressor (one line).
+// real suppress() without a static import that would not compile before BP-11 merges.
+// D241 (#170): in the app the provider is the one that also adds the opt-out to the add-only Drive
+// keep file (D218), so keep the browser path on provider("suppression-write"); a direct
+// createSuppressor(db) here would skip Drive (tests/unit/linkedin-optout-drive.test.ts).
 import type { SuppressionReason, SuppressionTarget, Suppressor } from "../contracts/suppression";
 import { provider } from "../contracts/providers";
 
