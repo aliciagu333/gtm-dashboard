@@ -367,7 +367,8 @@ test.describe("Accounts: names, history, volume and design checks (BP-05b)", () 
     const a = await rowNames(page);
     await page.reload();
     await waitForStorage(page);
-    expect(await rowNames(page)).toEqual(a); // same order after reload (sort kept in the URL)
+    // D248: the list renders after storage opens; read it once its rows are back (WebKit, main 648bf80).
+    await expect.poll(() => rowNames(page)).toEqual(a); // same order after reload (sort kept in the URL)
     expect(a.indexOf("acme 2")).toBeLessThan(a.indexOf("Acme 10"));
     expect(errors, errors.join("\n")).toEqual([]);
   });

@@ -94,7 +94,9 @@ test.describe("Approve on the deck (BP-09)", () => {
     const id = await cards(b).first().getAttribute("data-item-id");
     await deck(a).focus();
     await a.keyboard.press("a");
-    await expect(b.locator(`[data-item-id='${id}']`)).toHaveCount(0, { timeout: 2000 });
+    // D248: 10 s, not 2 s: a loaded WebKit CI runner took longer than 2 s for the other tab's change
+    // notice and refresh (main ad3f1e1, 648bf80); the tab still has to clear the card by itself.
+    await expect(b.locator(`[data-item-id='${id}']`)).toHaveCount(0, { timeout: 10_000 });
     expect((await dbQuery(b, "select * from approvals")).length).toBe(1);
   });
 });
