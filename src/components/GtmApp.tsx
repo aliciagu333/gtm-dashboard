@@ -1748,7 +1748,28 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
   }
 
   if (page === "data") {
-    return <DataPage sample={!!sample} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} email={email} ready={ready} onDownload={onDownload} onRestoreList={onRestoreList} onDisconnect={onDisconnect} versions={versions} deviceDeleteOpen={deviceDeleteOpen} setDeviceDeleteOpen={setDeviceDeleteOpen} deleteText={deleteText} setDeleteText={setDeleteText} onDelete={onDelete} notice={notice} rights={rights} onStepUp={onStepUp} fromSetup={fromSetup} />;
+    const dataPage = <DataPage sample={!!sample} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} email={email} ready={ready} onDownload={onDownload} onRestoreList={onRestoreList} onDisconnect={onDisconnect} versions={versions} deviceDeleteOpen={deviceDeleteOpen} setDeviceDeleteOpen={setDeviceDeleteOpen} deleteText={deleteText} setDeleteText={setDeleteText} onDelete={onDelete} notice={notice} rights={rights} onStepUp={onStepUp} fromSetup={fromSetup} />;
+    // D249: signed in, Your data sits in the app like the other screens (rail, Settings marked);
+    // from setup it stays a page of its own, so setup's single path is kept.
+    if (!email || fromSetup) return dataPage;
+    return (
+      <div className="shell">
+        <Rail
+          role="owner"
+          current="settings"
+          workspace={WORKSPACE}
+          roleBadge="Owner"
+          workspaces={[WORKSPACE]}
+          onActivity={() => setShowActivity((v) => !v)}
+          onSignOut={onSignOut}
+        />
+        <div className="shell-body">
+          {dataPage}
+          {showActivity ? <ActivityLog entries={[]} /> : null}
+          <TabBar role="owner" current="settings" />
+        </div>
+      </div>
+    );
   }
 
   if (phase === "loading") {

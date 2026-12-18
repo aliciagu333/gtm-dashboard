@@ -150,7 +150,7 @@ export function MeetingsScreen({
   return (
     <>
       <h1>Meetings</h1>
-      <div className="stack" role="group" aria-label="Show">
+      <div className="seg" role="group" aria-label="Show">
         <button
           type="button"
           className="btn"

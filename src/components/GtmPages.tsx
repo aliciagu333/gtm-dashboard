@@ -797,7 +797,7 @@ export function DataPage(p: DataPageProps) {
     fromSetup,
   } = p;
   return (
-    <main>
+    <main className="data-page">
       <h1>Where your data lives</h1>
       <p>
         Your data is in this browser and your Google Drive. AI requests go to
