@@ -1449,3 +1449,11 @@ main .setup-step h2 {
 .settings-page section {
   scroll-margin-top: var(--space-6);
 }
+
+main tbody th {
+  padding: var(--space-3) var(--space-4);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--border);
+}
