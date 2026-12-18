@@ -14,6 +14,7 @@ import type { Db } from "@/lib/db/open";
 import type { Transport } from "@/lib/ai/client";
 import type { ReplySeedConfig } from "@/lib/app/replies-e2e";
 import { NameText } from "@/components/ds/NameText";
+import { PlainText } from "@/lib/ui/plain-text";
 import { ReplyCard } from "./ReplyCard";
 import type { ReplyCardData } from "@/lib/replies/cards";
 import type { ReplyAlert } from "@/lib/replies/alerts";
@@ -45,7 +46,10 @@ export function RepliesSection({
   onCount?: (n: number) => void;
   /** The search parameter naming a reply to open first (`/replies?id=`, `/?reply=` from a notification). */
   openParam?: "id" | "reply" | null;
-  /** The Replies page shows the design's empty state when nothing waits (D247); Today does not. */
+  /**
+   * The Replies page (D247, D249): the replies themselves, one card each with their message, and the
+   * design's empty state when nothing waits. Today shows the summary cell instead.
+   */
   emptyState?: boolean;
 }) {
   const [cards, setCards] = useState<ReplyCardData[]>([]);
@@ -183,8 +187,18 @@ export function RepliesSection({
   const waiting = cards.length;
   const first = cards[0];
   return (
-    <div className={waiting ? (card ? "replies needs-cell needs-cell-urgent needs-cell-wide" : "replies needs-cell needs-cell-urgent") : "replies needs-extra"}>
-      {waiting ? (
+    <div
+      className={
+        emptyState
+          ? "replies replies-page"
+          : waiting
+            ? card
+              ? "replies needs-cell needs-cell-urgent needs-cell-wide"
+              : "replies needs-cell needs-cell-urgent"
+            : "replies needs-extra"
+      }
+    >
+      {waiting && !emptyState ? (
         <>
           <div className="needs-cell-head">
             <span className="label">Replies</span>
@@ -323,13 +337,21 @@ export function RepliesSection({
           {cards
             .filter((c) => c.replyId !== open)
             .map((c) => (
-              <li key={c.replyId} className="wrap">
+              <li key={c.replyId} className={emptyState ? "card reply-row wrap" : "wrap"}>
                 <NameText text={c.person} />
                 {c.company ? (
                   <>
                     , <NameText text={c.company} />
                   </>
                 ) : null}{" "}
+                {emptyState ? (
+                  <>
+                    <span className="reply-row-meta">{c.intentLabel}</span>
+                    <span className="reply-row-text">
+                      <PlainText>{excerpt(c.message)}</PlainText>
+                    </span>
+                  </>
+                ) : null}
                 <button type="button" className="btn" data-contract="REPLY.open" onClick={() => setOpen(c.replyId)}>
                   Review reply
                 </button>
@@ -339,4 +361,10 @@ export function RepliesSection({
       ) : null}
     </div>
   );
+}
+
+/** The first 160 characters of their message, on one line, for the Replies page list. */
+function excerpt(text: string): string {
+  const one = text.replace(/\s+/g, " ").trim();
+  return one.length > 160 ? `${one.slice(0, 157)}…` : one;
 }
