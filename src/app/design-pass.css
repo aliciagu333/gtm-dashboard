@@ -1007,42 +1007,10 @@ a.src:hover {
   margin-bottom: var(--space-4);
 }
 
-/* Cards after the one in focus wait as short "Up next" rows (the preview's peek). */
-.deck .deck-card:not(.deck-card-focused) .deck-decision,
-.deck .deck-card:not(.deck-card-focused) .ev,
-.deck .deck-card:not(.deck-card-focused) > .status-word,
-.deck .deck-card:not(.deck-card-focused) > :not(.acct-top) {
-  display: none;
-}
-
+/* Every card keeps its controls; only the card in focus is raised (D247: the "Up next" collapse hid
+   other cards' controls from pointer users, bp-28 BADGE.open). */
 .deck .deck-card:not(.deck-card-focused) {
-  background: var(--card);
   box-shadow: none;
-}
-
-.deck .deck-card:not(.deck-card-focused) .acct-top {
-  padding: var(--space-3) var(--space-6);
-}
-
-.deck .deck-card:not(.deck-card-focused) .acct-top::before {
-  order: -1;
-  width: 100%;
-  margin-bottom: calc(-1 * var(--space-2));
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-500);
-  text-transform: uppercase;
-  content: "Up next";
-  letter-spacing: var(--tracking-label);
-}
-
-.deck .deck-card:not(.deck-card-focused) .logo {
-  width: 28px;
-  height: 28px;
-}
-
-.deck .deck-card:not(.deck-card-focused) .deck-card-title {
-  font-size: var(--text-base);
 }
 
 .deck-card-focused {
@@ -1456,4 +1424,26 @@ main tbody th {
   text-align: left;
   vertical-align: top;
   border-top: 1px solid var(--border);
+}
+
+/* ---- Empty states on Meetings and Replies (design pass leftovers, D247) ------- */
+main .empty.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-8) var(--space-6);
+  margin: var(--space-4) 0;
+}
+
+main .empty .empty-status {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+main .empty .empty-teach {
+  max-width: var(--reading-max);
+  margin: 0 0 var(--space-2);
+  color: var(--muted-foreground);
 }

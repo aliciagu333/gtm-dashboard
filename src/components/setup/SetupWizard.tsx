@@ -173,7 +173,20 @@ function pick(view: SetupView, asked: string | null): string | null {
   return resume?.id ?? null;
 }
 
-export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupView }) {
+/**
+ * `extras` renders the optional channels where SCREENS_SPEC §2 and BP-26 place them (D247):
+ * Outlook beside the inbox choice (inbox step, and the done screen), the other channels with
+ * the setup tracker (inbox, health, legal and done). Never on the earlier steps.
+ */
+export function SetupWizard({
+  api,
+  initial,
+  extras,
+}: {
+  api: SetupApi;
+  initial: SetupView;
+  extras?: (outlook: boolean) => ReactNode;
+}) {
   const [view, setView] = useState<SetupView>(initial);
   const [stepId, setStepId] = useState<string | null>(() => pick(initial, stepFromAddress()));
   const [status, setStatus] = useState("");
@@ -266,6 +279,7 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
           </p>
         </section>
         <SetupTracker api={api.sending} version={trackerVersion} onGo={goTo} />
+        {extras ? extras(true) : null}
         <StatusLine message={status} />
       </>
     );
@@ -299,6 +313,7 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
         </div>
       ) : null}
       {TRACKER_STEPS.has(stepId) ? <SetupTracker api={api.sending} version={trackerVersion} onGo={goTo} /> : null}
+      {extras && TRACKER_STEPS.has(stepId) ? extras(stepId === "inbox") : null}
       <StatusLine message={status} />
     </>
   );

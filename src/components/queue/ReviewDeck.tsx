@@ -170,11 +170,20 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   const briefKey = shown.map((c) => `${c.id}:${c.accountId}`).join(",");
   useEffect(() => {
     let off = false;
-    const todo = shown.filter((c) => c.accountId && !(c.id in briefs));
+    // The focused card first, then the rest after a pause, one at a time: the brief reads are
+    // heavier than the deck's own list, and another tab's change must still refresh the deck
+    // within UI-52's 2 s (WebKit bp-09, D247).
+    const todo = shown
+      .filter((c) => c.accountId && !(c.id in briefs))
+      .sort((x, y) => Number(y.id === focusId) - Number(x.id === focusId));
     if (!todo.length) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const pause = (ms: number) => new Promise<void>((r) => (timer = setTimeout(r, ms)));
     void (async () => {
       const { readDeckBrief } = await import("@/lib/queue/brief");
-      for (const c of todo) {
+      for (const [i, c] of todo.entries()) {
+        if (i > 0 || c.id !== focusId) await pause(1500);
+        if (off) return;
         const b = await readDeckBrief(db, ws, c.accountId, c.id).catch(() => null);
         if (off) return;
         setBriefs((prev) => ({ ...prev, [c.id]: b }));
@@ -182,8 +191,9 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
     })();
     return () => {
       off = true;
+      if (timer) clearTimeout(timer);
     };
-  }, [briefKey, db, ws]);
+  }, [briefKey, db, ws, focusId]);
 
   useEffect(() => {
     let live = true;
