@@ -49,7 +49,17 @@ export function withoutAxeFontFetch(errors: string[]): string[] {
 export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Promise<CleanPage> {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(`console.error: ${m.text()}`);
+    if (m.type() === "error") {
+      const t = m.text();
+      // D254: two Firefox console errors that are not app failures. (1) The Google Fonts file
+      // itself failed to download on the CI network (the app keeps working on its fallback font);
+      // (2) the same cancelled lazy chunk as D222, reported through the service worker when the
+      // test's own reload or navigation cut the request. Any other console error still counts,
+      // including a service-worker failure for anything but a /_next/static/chunks/ script.
+      if (/downloadable font: download failed .*source: https:\/\/fonts\.gstatic\.com\//.test(t)) return;
+      if (/Failed to load .http:\/\/localhost:\d+\/_next\/static\/chunks\/[^/]+\.js.\. A ServiceWorker intercepted the request and encountered an unexpected error/.test(t)) return;
+      errors.push(`console.error: ${t}`);
+    }
     // D388: Firefox's own "Layout was forced before the page was fully loaded" notice (raised by
     // Playwright's injected script, "debugger eval code") is not a React hydration warning.
     // D222: Firefox also reports a lazy chunk whose download the test's own reload cancelled as a
