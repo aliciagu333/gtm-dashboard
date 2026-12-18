@@ -205,7 +205,7 @@ main table {
   border-radius: var(--radius);
 }
 
-main th {
+main thead th {
   padding: var(--space-3) var(--space-4);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -369,4 +369,12 @@ main td {
 /* The signed-out screen centres its one panel on the page. */
 main:has(> .signin-page) {
   max-width: none;
+}
+
+main tbody th {
+  padding: var(--space-3) var(--space-4);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--border);
 }
