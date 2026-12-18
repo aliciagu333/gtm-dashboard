@@ -373,14 +373,6 @@ main:has(> .signin-page) {
   max-width: none;
 }
 
-main tbody th {
-  padding: var(--space-3) var(--space-4);
-  font-weight: var(--weight-semibold);
-  text-align: left;
-  vertical-align: top;
-  border-top: 1px solid var(--border);
-}
-
 /* ---- Today (design pass part 2, D243) ---------------------------------------- */
 .eyebrow {
   margin: 0;
