@@ -338,12 +338,14 @@ export function RepliesSection({
             .filter((c) => c.replyId !== open)
             .map((c) => (
               <li key={c.replyId} className={emptyState ? "card reply-row wrap" : "wrap"}>
-                <NameText text={c.person} />
-                {c.company ? (
-                  <>
-                    , <NameText text={c.company} />
-                  </>
-                ) : null}{" "}
+                <span className="reply-row-who">
+                  <NameText text={c.person} />
+                  {c.company ? (
+                    <>
+                      , <NameText text={c.company} />
+                    </>
+                  ) : null}
+                </span>{" "}
                 {emptyState ? (
                   <>
                     <span className="reply-row-meta">{c.intentLabel}</span>
