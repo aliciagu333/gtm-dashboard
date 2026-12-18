@@ -13,10 +13,10 @@ const CELL_LABEL: Record<NeedsCell["id"], string> = {
   replies: "Replies",
   linkedin: "LinkedIn to send",
   next24h: "Next 24 hours",
-  approve: "To review",
+  approve: "Approve",
 };
 
-export function NeedsYou({ db, ws, nowMs }: { db: Db; ws: string; nowMs: () => number }) {
+export function NeedsYou({ db, ws, nowMs, repliesFirst = false }: { db: Db; ws: string; nowMs: () => number; repliesFirst?: boolean }) {
   const [deck, setDeck] = useState(0);
   useEffect(() => {
     let stop: (() => void) | null = null;
@@ -35,19 +35,29 @@ export function NeedsYou({ db, ws, nowMs }: { db: Db; ws: string; nowMs: () => n
   const needs = todaySections({ blockers: [], hoursAway: 0, needs: { replies: 0, linkedin: 0, next24h: 0, approve: deck }, asks: [], deck, deals: 0, lastWeek: false }).find(
     (s) => s.id === "needs",
   );
-  const cells = (needs?.cells ?? []).filter((c) => c.count > 0);
-  if (!cells.length) return <p className="empty-status">All clear</p>;
+  const cells = (needs?.cells ?? []).filter((c) => c.count > 0).map((c) => (repliesFirst ? { ...c, doFirst: false } : c));
+  if (!cells.length) return null;
   return (
-    <div className="deck-card-actions">
+    <>
       {cells.map((c) => (
-        <Button
-          key={c.id}
-          contract="TODAY.needs.cell"
-          onClick={() => document.querySelector<HTMLElement>("[aria-label='Review accounts']")?.focus()}
-        >
-          {`${CELL_LABEL[c.id]}: ${c.count}${c.doFirst ? " · Do first" : ""}`}
-        </Button>
+        <div key={c.id} className={c.doFirst ? "needs-cell needs-cell-urgent" : "needs-cell"}>
+          <div className="needs-cell-head">
+            <span className="label">{CELL_LABEL[c.id]}</span>
+            {c.doFirst ? <span className="tag-first">Do first</span> : null}
+          </div>
+          <p className="needs-num" aria-hidden="true">
+            {c.count}
+          </p>
+          <p className="needs-status">{c.count === 1 ? "1 account waits for your review" : `${c.count} accounts wait for your review`}</p>
+          <Button
+            contract="TODAY.needs.cell"
+            primary={c.doFirst}
+            onClick={() => document.querySelector<HTMLElement>("section.deck")?.focus()}
+          >
+            {c.id === "approve" ? `Review ${c.count}` : `Open ${CELL_LABEL[c.id].toLowerCase()}`}
+          </Button>
+        </div>
       ))}
-    </div>
+    </>
   );
 }

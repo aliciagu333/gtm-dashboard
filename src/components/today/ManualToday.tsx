@@ -37,9 +37,13 @@ export function ManualToday({ api, initial }: { api: ManualApi; initial: ManualV
 
   return (
     <>
-      {view.regions.map((q) => (
-        <RegionQuestion key={q.personId} api={api} personId={q.personId} name={q.name} onDone={reload} onMessage={setStatus} />
-      ))}
+      {view.regions.length ? (
+        <div className="asks">
+          {view.regions.map((q) => (
+            <RegionQuestion key={q.personId} api={api} personId={q.personId} name={q.name} onDone={reload} onMessage={setStatus} />
+          ))}
+        </div>
+      ) : null}
       {view.manual && view.replyChecks.length > 0 ? <ReplyItemsCheck api={api} items={view.replyChecks} onDone={reload} onMessage={setStatus} /> : null}
       {view.manual && (view.items.length > 0 || view.checkOpen) ? (
         <section className="card manual" aria-labelledby="manual-h">
@@ -88,12 +92,14 @@ function RegionQuestion({
   };
   const headingId = `${id}-h`;
   return (
-    <section className="card" aria-labelledby={headingId}>
-      <h2 id={headingId} className="wrap">{`Where is ${name}?`}</h2>
-      <p className="note wrap">We never guess. Emails to them wait until you answer.</p>
-      <div className="action-row">
+    <section className="ask-row" aria-labelledby={headingId}>
+      <div className="ask-text">
+        <h2 id={headingId} className="wrap">{`Where is ${name}?`}</h2>
+        <p className="note wrap">We never guess. Emails to them wait until you answer.</p>
+      </div>
+      <div className="ask-choices">
         {REGIONS.map((r) => (
-          <button key={r.value} type="button" className="btn" data-contract="REGION.ask" onClick={() => void pickRegion(r.value)}>
+          <button key={r.value} type="button" className="btn btn-sm" data-contract="REGION.ask" onClick={() => void pickRegion(r.value)}>
             {r.label}
           </button>
         ))}

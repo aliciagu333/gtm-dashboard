@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ds/Button";
 import { DECK_SKIP_REASONS as SKIP_REASONS, SKIP_REASON_LABELS, type SkipReason } from "@/lib/queue/deck";
 import { ALREADY_REVIEWED } from "@/lib/queue/copy";
+import type { DeckBrief } from "@/lib/queue/brief";
+import { initialsOf } from "@/lib/queue/brief";
 
 export interface DeckCardData {
   id: string;
@@ -47,9 +49,12 @@ export function DeckCard({
   onOpenEvidence,
   onSequence,
   keyHints,
+  brief,
   children,
 }: {
   card: DeckCardData;
+  /** D244: the account brief (fit, decision, person, reasons); undefined while it loads. */
+  brief?: DeckBrief | null;
   /** Current shortcut per action; omitted or null when shortcuts are off (WCAG 2.1.4). */
   keyHints?: { edit: string; skip: string; later: string } | null;
   focused?: boolean;
@@ -73,12 +78,59 @@ export function DeckCard({
     <article className={focused ? "deck-card deck-card-focused" : "deck-card"} data-item-id={card.id} data-version={card.version}
       data-config-version={card.configVersion ?? undefined}
       aria-current={focused ? "true" : undefined}>
-      <h3 className="deck-card-title">{card.title}</h3>
-      <p className="deck-card-meta">
-        {card.domain ? <span>{card.domain}</span> : null}
-        {card.tier ? <span> · Tier {card.tier}</span> : null}
-      </p>
+      <div className="acct-top">
+        <div className="co">
+          <span className="logo" aria-hidden="true">
+            {brief?.initials ?? initialsOf(card.title)}
+          </span>
+          <div className="co-text">
+            <h3 className="deck-card-title">{card.title}</h3>
+            <p className="deck-card-meta eyebrow">
+              {card.domain ? <span>{card.domain}</span> : null}
+              {card.tier ? <span> · Tier {card.tier}</span> : null}
+            </p>
+          </div>
+        </div>
+        <p className="fit">{brief?.fit ?? ""}</p>
+      </div>
       <p className="status-word">{reviewed ? ALREADY_REVIEWED : card.statusWords}</p>
+      <div className="deck-decision">
+        <p className="eyebrow deck-decision-eyebrow">
+          <span aria-hidden="true">→</span> Decision
+        </p>
+        <p className="deck-decision-headline">{brief?.headline ?? "Review this account"}</p>
+        <div className="plan">
+          <div className="who">
+            {brief?.person ? (
+              <>
+                <span className="av" aria-hidden="true">
+                  {brief.person.initials}
+                </span>
+                <div>
+                  <span className="pname">{brief.person.name}</span>
+                  {brief.person.title ? <span className="prole">{brief.person.title}</span> : null}
+                </div>
+              </>
+            ) : null}
+          </div>
+          {brief ? (
+            <dl className="stats">
+              <div>
+                <dt>Emails</dt>
+                <dd>{brief.emails}</dd>
+              </div>
+              <div>
+                <dt>LinkedIn</dt>
+                <dd>{brief.linkedin}</dd>
+                <span className="stat-note">you send</span>
+              </div>
+              <div>
+                <dt>Over</dt>
+                <dd>{brief.days === 1 ? "1 day" : `${brief.days} days`}</dd>
+              </div>
+            </dl>
+          ) : null}
+        </div>
       {approval && approval.unusual.length > 0 ? (
         <div className="stack" role="group" aria-label="Check this one">
           <p className="wrap">
@@ -139,6 +191,31 @@ export function DeckCard({
           </Button>
         </div>
       )}
+      </div>
+      {brief && (brief.hypothesis || brief.rows.length) ? (
+        <div className="ev">
+          <p className="eyebrow">Why we think they need you</p>
+          {brief.hypothesis ? <p className="hyp wrap">{brief.hypothesis}</p> : null}
+          {brief.rows.length ? (
+            <ol className="why">
+              {brief.rows.map((r) => (
+                <li key={r.label} className={r.gap ? "unk" : undefined}>
+                  <span className="k">{r.label}</span>
+                  <span className="fact wrap">{r.gap ?? r.text}</span>
+                  {r.source ? (
+                    <a className="src" href={r.source.url} target="_blank" rel="noopener noreferrer">
+                      <i aria-hidden="true" />
+                      {r.source.label}
+                    </a>
+                  ) : (
+                    <span className="src none">No source yet</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </div>
+      ) : null}
       {children}
     </article>
   );

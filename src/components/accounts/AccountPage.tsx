@@ -6,6 +6,7 @@
  * people with "Where this came from", and "All 10 criteria". Every scraped or model-written
  * string renders as plain text (SEC-10); names arrive cleaned and isolated (UI-62, UI-93).
  */
+import { initialsOf } from "@/lib/queue/brief";
 import { useState } from "react";
 import type { AccountPageView, HeaderLine } from "@/lib/accounts/page";
 import type { PersonLineage } from "@/lib/accounts/lineage";
@@ -84,13 +85,20 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
   };
 
   return (
-    <section aria-labelledby="account-title">
-      <h1 id="account-title" className="wrap">
-        <PlainText>{view.company}</PlainText>
-      </h1>
-      <p className="muted wrap">
-        {view.domain} · {view.fit} · Evidence: <span>{view.strength.word}</span>
-      </p>
+    <section aria-labelledby="account-title" className="acct-page">
+      <div className="acct-page-head">
+        <span className="logo logo-lg" aria-hidden="true">
+          {initialsOf(view.company)}
+        </span>
+        <div className="acct-page-title">
+          <h1 id="account-title" className="wrap">
+            <PlainText>{view.company}</PlainText>
+          </h1>
+          <p className="muted wrap">
+            {view.domain} · {view.fit} · Evidence: <span>{view.strength.word}</span>
+          </p>
+        </div>
+      </div>
       <p className="muted wrap">{view.strength.todo}</p>
       {view.flags.parked ? (
         <p className="notice wrap" role="status">
@@ -108,18 +116,21 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
         </p>
       ) : null}
 
-      {view.headline ? (
-        <p className="wrap">
-          <strong>
-            <PlainText>{displayText(view.headline)}</PlainText>
-          </strong>
+      <div className="deck-decision acct-decision">
+        <p className="eyebrow deck-decision-eyebrow">
+          <span aria-hidden="true">→</span> Decision
         </p>
-      ) : null}
-      <ul className="plain-list">
-        <Line label="Why now" line={view.headers.whyNow} />
-        <Line label="Why them" line={view.headers.whyThem} />
-        <Line label="Best person" line={view.headers.bestPerson} />
-      </ul>
+        {view.headline ? (
+          <p className="deck-decision-headline wrap">
+            <PlainText>{displayText(view.headline)}</PlainText>
+          </p>
+        ) : null}
+        <ul className="head-lines">
+          <Line label="Why now" line={view.headers.whyNow} />
+          <Line label="Why them" line={view.headers.whyThem} />
+          <Line label="Best person" line={view.headers.bestPerson} />
+        </ul>
+      </div>
 
       <h2>Why we think they need you</h2>
       {view.hypothesis ? (
@@ -127,7 +138,7 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
           <PlainText>{displayText(view.hypothesis)}</PlainText>
         </p>
       ) : null}
-      <dl>
+      <dl className="why-dl">
         {view.rows.map((r) => (
           <div key={r.label}>
             <dt>
@@ -155,7 +166,7 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
         const headId = `person-${p.personId}`;
         const regionId = `region-${p.personId}`;
         return (
-          <section key={p.personId} aria-labelledby={headId} className="card">
+          <section key={p.personId} aria-labelledby={headId} className="card person-card">
             <h3 id={headId} className="wrap">
               <PlainText>{p.line}</PlainText>
             </h3>
@@ -250,9 +261,9 @@ export function AccountPage({ view, handlers = {}, busy, status }: { view: Accou
         </Button>
       </h2>
       {showCriteria ? (
-        <ol id="all-criteria" className="plain-list">
+        <ol id="all-criteria" className="crit-list">
           {view.criteria.map((c) => (
-            <li key={c.position} className="wrap">
+            <li key={c.position} className={`wrap crit-${c.state.replace("_", "-")}`}>
               <strong>
                 <PlainText>{c.label}</PlainText>
               </strong>

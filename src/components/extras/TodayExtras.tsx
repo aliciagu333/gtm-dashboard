@@ -98,19 +98,30 @@ export function TipCard({ db, ws }: { db: Db; ws: string }) {
     else setError(r.message);
   };
   return (
-    <section className="card" aria-labelledby="tip-h">
-      <h2 id="tip-h">Tip of the day</h2>
-      {tip.needsYouType === "replies" && tip.personName ? (
+    <section className="tip-day" aria-labelledby="tip-h">
+      <span className="bulb" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+        </svg>
+      </span>
+      <div className="tip-body">
+        <h2 id="tip-h" className="tip-title">
+          Tip of the day.
+        </h2>{" "}
         <p className="wrap">
-          <NameText text={tip.personName} /> replied.
+          {tip.needsYouType === "replies" && tip.personName ? (
+            <>
+              <NameText text={tip.personName} /> replied.{" "}
+            </>
+          ) : null}
+          {tip.tip.text}
         </p>
-      ) : null}
-      <p className="wrap">{tip.tip.text}</p>
-      <div className="action-row">
+      </div>
+      <div className="tip-actions">
         <a className="src-chip" href={tip.tip.url} target="_blank" rel="noopener noreferrer" data-contract="TIP.source">
           {tip.tip.sourceLabel} · {tip.tip.date.slice(0, 7)}
         </a>
-        <button type="button" className="btn" data-contract="TIP.off" onClick={() => void turnOff()}>
+        <button type="button" className="btn btn-sm" data-contract="TIP.off" onClick={() => void turnOff()}>
           Turn off tips
         </button>
       </div>

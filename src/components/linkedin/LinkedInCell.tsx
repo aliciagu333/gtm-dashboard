@@ -24,11 +24,11 @@ export function LinkedInCell({ db, ws, nowMs, onCount }: { db: Db; ws: string; n
   }, [db, ws, nowMs, onCount]);
   if (!cell || cell.count === 0) return null;
   return (
-    <div className="glance card">
+    <div className="needs-cell">
       <span className="label">{cell.label}</span>
-      <p className="glance-num num">{cell.count}</p>
-      <p className="wrap">{cell.status}</p>
-      <a href="/linkedin" data-contract="CMP.glance.action">
+      <p className="needs-num">{cell.count}</p>
+      <p className="needs-status wrap">{cell.status}</p>
+      <a href="/linkedin" className="link-action" data-contract="CMP.glance.action">
         {cell.action}
       </a>
     </div>

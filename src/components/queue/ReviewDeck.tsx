@@ -24,6 +24,7 @@ import { DeckSequence } from "./DeckSequence";
 import { Button } from "@/components/ds/Button";
 import { WhatChangedBadge } from "@/components/learning/LearningExtras";
 import type { WhatChangedBadge as Badge } from "@/lib/proposals/changelog";
+import type { DeckBrief } from "@/lib/queue/brief";
 
 export interface ReviewDeckProps {
   db: Db;
@@ -163,6 +164,26 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
       .map((id) => ({ id, version: 0, kind: "draft" as const, accountId: "", title: "", domain: "", tier: null, recommendation: 0, statusWords: "", stepIds: [], later: false, configVersion: null }));
     return [...ghosts, ...cards];
   }, [cards, seen, reviewed, focusId]);
+
+  // D244: each card's brief (fit, decision, person, reasons), read once per account and sequence.
+  const [briefs, setBriefs] = useState<Record<string, DeckBrief | null>>({});
+  const briefKey = shown.map((c) => `${c.id}:${c.accountId}`).join(",");
+  useEffect(() => {
+    let off = false;
+    const todo = shown.filter((c) => c.accountId && !(c.id in briefs));
+    if (!todo.length) return;
+    void (async () => {
+      const { readDeckBrief } = await import("@/lib/queue/brief");
+      for (const c of todo) {
+        const b = await readDeckBrief(db, ws, c.accountId, c.id).catch(() => null);
+        if (off) return;
+        setBriefs((prev) => ({ ...prev, [c.id]: b }));
+      }
+    })();
+    return () => {
+      off = true;
+    };
+  }, [briefKey, db, ws]);
 
   useEffect(() => {
     let live = true;
@@ -333,7 +354,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   const total = Math.max(startTotal ?? 0, cards.filter((c) => !c.later).length + view.reviewedToday);
   return (
     <section
-      aria-label="Review accounts"
+      aria-labelledby="deck-h"
       tabIndex={0}
       ref={regionRef}
       className="deck"
@@ -343,11 +364,17 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
         handler(e.nativeEvent as unknown as Parameters<typeof handler>[0]);
       }}
     >
-      <h2>Review</h2>
+      <div className="sh">
+        <h2 id="deck-h">Review accounts</h2>
+        {total > 0 ? (
+          <p className="eyebrow" aria-live="polite">
+            {progressLine(Math.min(view.reviewedToday, total), total)}
+          </p>
+        ) : null}
+      </div>
       <p className="note wrap" role="note">
         {QUEUE_NOTE}
       </p>
-      {total > 0 ? <p aria-live="polite">{progressLine(Math.min(view.reviewedToday, total), total)}</p> : null}
       {approvedCount > 0 && total > 0 ? (
         <p aria-live="polite">{deckCounter({ position: Math.min(total, total - cards.length + 1), total, approved: approvedCount })}</p>
       ) : null}
@@ -380,12 +407,13 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
         </div>
       ) : null}
       {shown.length === 0 ? <p className="empty-status">{total > 0 ? DECK_DONE : DECK_EMPTY}</p> : null}
-      <div className="stack">
+      <div className="deck-stack">
         {shown.map((c) => (
           <DeckCard
             key={c.id}
             card={c}
             focused={c.id === focused?.id}
+            brief={briefs[c.id]}
             reviewed={reviewed.has(c.id)}
             askingReason={asking === c.id}
             keyHints={keys.enabled ? { edit: keys.keys.edit, skip: keys.keys.skip, later: keys.keys.later } : null}

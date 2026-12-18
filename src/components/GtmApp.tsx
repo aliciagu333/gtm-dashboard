@@ -124,10 +124,9 @@ const RepliesSection = dynamic(() => import("./replies/RepliesSection").then((m)
 // BP-16 booking screens load on demand (UI-92).
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
 // BP-08: the review deck and keyboard settings load on demand (UI-92 first-load budget).
-const NeedsYou = dynamic(() => import("./today/NeedsYou").then((m) => m.NeedsYou), {
-  ssr: false,
-  loading: () => <p className="empty-status">All clear</p>,
-});
+const NeedsYou = dynamic(() => import("./today/NeedsYou").then((m) => m.NeedsYou), { ssr: false });
+// D243: Today's header (date, stage chip, goal meter) loads with the other Today panels.
+const TodayHeader = dynamic(() => import("./today/TodayHeader").then((m) => m.TodayHeader), { ssr: false });
 const StageQuestions = dynamic(() => import("./approval/StageQuestions").then((m) => m.StageQuestions), { ssr: false });
 const NotificationsList = dynamic(() => import("./approval/NotificationsList").then((m) => m.NotificationsList), { ssr: false });
 const TodayAsks = dynamic(() => import("./today/TodayAsks").then((m) => m.TodayAsks), { ssr: false });
@@ -1822,30 +1821,41 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           {team?.ctx.role === "viewer" ? (
             <p className="notice wrap">View-only: you can see each account&rsquo;s reasons, stage and outcomes. Draft and reply text stay private.</p>
           ) : null}
+          <div className="today-head">
+            {storageReady && dbRef.current && wsIdRef.current ? (
+              <TodayHeader db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} zone={ZONE} />
+            ) : null}
+            {ready && dbRef.current && wsIdRef.current ? <TipCard db={dbRef.current} ws={wsIdRef.current} /> : null}
+          </div>
           {cardOpen ? <AgentCard onOk={onCardOk} /> : null}
           {today && !sample ? (
             <BlockersPanel blockers={today.blockers} failed={blockerFailed} busy={blockerBusy} onAction={onBlocker} sendItems={sendBlockerItems} />
           ) : null}
-          {ready && dbRef.current && wsIdRef.current ? (
-            <>
-              {sample ? null : <GuidePanel db={dbRef.current} ws={wsIdRef.current} />}
-              <TipCard db={dbRef.current} ws={wsIdRef.current} />
-              <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} />
-            </>
-          ) : null}
-          {today && !sample ? (
-            <SendControls
-              getDb={() => dbRef.current}
-              getWs={() => wsIdRef.current ?? ""}
-              nowMs={nowMs}
-              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
-              deviceId={DEVICE_ID}
-              getDrive={() => driveRef.current}
-              getSession={() => (email ? { signedIn: true, email } : null)}
-              confirmSequenceId={confirmSequenceId}
-              refreshKey={sending}
-            />
-          ) : null}
+          <section aria-label="Needs you" className="needs">
+            <h2 id="needs-you-h">Needs you</h2>
+            <div className="needs-strip">
+              {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
+              {dbRef.current && wsIdRef.current ? (
+                <RepliesSection
+                  db={dbRef.current}
+                  ws={wsIdRef.current}
+                  zone={ZONE}
+                  getKey={async () => (await keyStoreRef.current?.get()) ?? null}
+                  e2e={cfgRef.current}
+                  onCount={setReplyCount}
+                  openParam="reply"
+                />
+              ) : null}
+              {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} repliesFirst={replyCount > 0} /> : null}
+              {storageReady && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="home" zone={ZONE} nowMs={nowMs} /> : null}
+              {replyCount === 0 && liCount === 0 ? (
+                <div className="needs-cell needs-cell-clear">
+                  <p className="empty-status">All clear</p>
+                  <p className="wrap">New replies and approvals will appear here.</p>
+                </div>
+              ) : null}
+            </div>
+          </section>
           {sending?.unconfirmed.map((u) => (
             <UnconfirmedSendCard key={u.id} send={u} busy={sendingBusy} onDecide={onDecide} level={2} />
           ))}
@@ -1855,19 +1865,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
             </p>
           ) : null}
           {manual ? <ManualToday api={manual.api} initial={manual.view} /> : null}
-          {meetingsToCheck && dbRef.current ? (
-            <MeetingsToCheckPanel
-              db={dbRef.current}
-              ctx={{ role: "owner", ws: wsIdRef.current ?? "", actorId: null }}
-              data={meetingsToCheck}
-              onChanged={() => void reloadMeetings()}
-            />
-          ) : null}
-          {storageReady && firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
           {storageReady && dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
-          {storageReady && dbRef.current && wsIdRef.current && team && (team.ctx.role === "admin" || team.ctx.role === "member") ? (
-            <TeamDrafts db={dbRef.current} ctx={team.ctx} flags={cfgRef.current?.agency?.complianceReviewer ? ["compliance_reviewer"] : []} nowMs={nowMs} />
-          ) : null}
+          {ready && dbRef.current && wsIdRef.current ? <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} /> : null}
           {storageReady && dbRef.current && wsIdRef.current && (!team || team.ctx.role === "owner") ? (
             <ReviewDeck
               db={dbRef.current}
@@ -1878,8 +1877,19 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               approveFails={cfgRef.current?.approveFails}
             />
           ) : null}
+          {storageReady && dbRef.current && wsIdRef.current && team && (team.ctx.role === "admin" || team.ctx.role === "member") ? (
+            <TeamDrafts db={dbRef.current} ctx={team.ctx} flags={cfgRef.current?.agency?.complianceReviewer ? ["compliance_reviewer"] : []} nowMs={nowMs} />
+          ) : null}
           {storageReady && dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
-          {storageReady && dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
+          {meetingsToCheck && dbRef.current ? (
+            <MeetingsToCheckPanel
+              db={dbRef.current}
+              ctx={{ role: "owner", ws: wsIdRef.current ?? "", actorId: null }}
+              data={meetingsToCheck}
+              onChanged={() => void reloadMeetings()}
+            />
+          ) : null}
+          {storageReady && firstValueApi ? <FirstValue api={firstValueApi} onContinue={() => window.location.assign("/setup")} /> : null}
           {dealsAttention.length ? (
             <section aria-labelledby="deals-attention-h">
               <h2 id="deals-attention-h">Deals that need attention</h2>
@@ -1895,39 +1905,21 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               </ul>
             </section>
           ) : null}
-          <section aria-label="Needs you">
-            <h2 id="needs-you-h">Needs you</h2>
-            {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
-            {dbRef.current && wsIdRef.current ? (
-              <RepliesSection
-                db={dbRef.current}
-                ws={wsIdRef.current}
-                zone={ZONE}
-                getKey={async () => (await keyStoreRef.current?.get()) ?? null}
-                e2e={cfgRef.current}
-                onCount={setReplyCount}
-                openParam="reply"
-              />
-            ) : null}
-            {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
-            {storageReady && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="home" zone={ZONE} nowMs={nowMs} /> : null}
-            {replyCount === 0 && liCount === 0 ? (
-              <>
-                <p className="empty-status">All clear</p>
-                <p className="wrap">New replies and approvals will appear here.</p>
-              </>
-            ) : null}
-            <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
-            <p className="wrap">
-              <a href="/data">Where your data lives</a>
-            </p>
-            <ReportProblem
+          {ready && dbRef.current && wsIdRef.current && !sample ? <GuidePanel db={dbRef.current} ws={wsIdRef.current} /> : null}
+          {today && !sample ? (
+            <SendControls
               getDb={() => dbRef.current}
-              getWs={() => wsIdRef.current}
-              version={APP_VERSION}
-              redactNames={[name, email].filter((v): v is string => !!v)}
+              getWs={() => wsIdRef.current ?? ""}
+              nowMs={nowMs}
+              getOperator={() => sendingRef.current?.operatorCheck() ?? null}
+              deviceId={DEVICE_ID}
+              getDrive={() => driveRef.current}
+              getSession={() => (email ? { signedIn: true, email } : null)}
+              confirmSequenceId={confirmSequenceId}
+              refreshKey={sending}
             />
-          </section>
+          ) : null}
+          {storageReady && dbRef.current && wsIdRef.current ? <NotificationsList db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} /> : null}
           {/* D225: mounts with the panels above it (storageReady), so its Keep/Undo never move
               under the pointer when those panels load after it. */}
           {storageReady && dbRef.current && wsIdRef.current ? (
@@ -1940,6 +1932,18 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               force={cfgRef.current?.learning === "last_week"}
             />
           ) : null}
+          <footer className="status-strip">
+            <p className="wrap">Nothing sends until you approve each account&rsquo;s {term("sequence", plain ? "plain" : "default")}.</p>
+            <p className="wrap">
+              <a href="/data">Where your data lives</a>
+            </p>
+            <ReportProblem
+              getDb={() => dbRef.current}
+              getWs={() => wsIdRef.current}
+              version={APP_VERSION}
+              redactNames={[name, email].filter((v): v is string => !!v)}
+            />
+          </footer>
           {showActivity ? <ActivityLog entries={[]} /> : null}
           {notice ? <StatusLine message={notice} /> : null}
         </main>
