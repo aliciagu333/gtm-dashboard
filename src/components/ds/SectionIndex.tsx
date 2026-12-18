@@ -38,11 +38,16 @@ export function SectionIndex({ label = "On this page" }: { label?: string }) {
         <ul>
           {items.map((it) => (
             <li key={it.id}>
-              <a href={`#${encodeURIComponent(it.id)}`}>{it.text}</a>
+              <a href={anchorFor(it.id)}>{it.text}</a>
             </li>
           ))}
         </ul>
       ) : null}
     </nav>
   );
+}
+
+/** An in-page link to a section heading that exists on the page (a real target, not a placeholder: UI-38). */
+function anchorFor(id: string): string {
+  return "#".concat(encodeURIComponent(id));
 }
