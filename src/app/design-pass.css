@@ -1,0 +1,371 @@
+/* Design pass (D242): brings every screen to the approved look in
+   docs/design/style-preview-v11.html. Loaded after globals.css, so these rules win.
+   Values come only from docs/design/tokens.css. No serif, no italics, no thick left bars. */
+
+/* ---- Page: white panels on a soft canvas ---------------------------------- */
+body {
+  background: var(--muted);
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  width: 100%;
+  max-width: 1080px;
+  padding: var(--space-8) var(--space-12) var(--space-16);
+  margin: 0;
+}
+
+/* ---- Type: light screen titles, semibold section and card headings ---------- */
+main h1:not(.sr-only) {
+  margin: var(--space-2) 0 var(--space-6);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+main h2 {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+}
+
+main h3,
+main h4 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+main p {
+  margin: var(--space-2) 0;
+}
+
+:where(.card, .deck-card, .reply-card) > :first-child,
+:where(.card) > header:first-child :where(h2, h3) {
+  margin-top: 0;
+}
+
+/* ---- Links: blue, quiet underline ------------------------------------------- */
+a {
+  color: var(--primary);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ---- Buttons: primary blue, secondary outlined (the preview's ghost button) ---- */
+.btn,
+main button:not([class]) {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  font-family: var(--button-font);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  letter-spacing: var(--button-tracking);
+  text-transform: uppercase;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-none);
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+main button:not([class]) {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.appbar .btn {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+}
+
+.btn:disabled,
+main button:not([class]):disabled {
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-color: var(--border);
+}
+
+.btn:hover:not(:disabled),
+main button:not([class]):hover:not(:disabled) {
+  background: var(--muted);
+  border-color: var(--ink-300);
+}
+
+.btn-primary,
+.btn.btn-primary {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn.btn-primary:hover:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--foreground);
+}
+
+/* "Show sequence", "All 10 criteria": the preview's mono uppercase text link */
+.disclosure {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--foreground);
+}
+
+.disclosure:hover {
+  color: var(--primary);
+}
+
+/* ---- Cards and panels ------------------------------------------------------- */
+.card,
+.deck-card,
+.reply-card {
+  padding: var(--space-5) var(--space-6);
+  margin: 0 0 var(--space-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px #0000000a;
+}
+
+/* ---- Lists: no browser bullets inside panels -------------------------------- */
+main .card ul,
+main section > ul.plain-list {
+  padding-left: var(--space-5);
+}
+
+/* ---- Form fields ------------------------------------------------------------ */
+select {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 var(--space-8) 0 var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  appearance: none;
+  background-color: var(--card);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%), linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="url"],
+input[type="search"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+input:not([type]),
+textarea {
+  min-height: 36px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+/* ---- Tables: mono labels, hairline rows ------------------------------------- */
+main table {
+  width: 100%;
+  font-size: var(--text-sm);
+  border-collapse: collapse;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+main th {
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--ink-500);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+main td {
+  padding: var(--space-3) var(--space-4);
+  vertical-align: top;
+  border-top: 1px solid var(--border);
+}
+
+/* ---- Shell: rail with the product mark; dark pill for the current page ------- */
+.rail {
+  position: sticky;
+  top: 0;
+  gap: var(--space-6);
+  width: 200px;
+  height: 100vh;
+  padding: var(--space-6) var(--space-5);
+  background: var(--card);
+}
+
+.brand {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.brand-mark {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  width: 18px;
+  height: 18px;
+}
+
+.brand-mark i {
+  background: var(--foreground);
+  border-radius: 1px;
+}
+
+.brand-mark i:nth-child(even) {
+  background: var(--primary);
+}
+
+.rail-link,
+.tabbar-link {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--muted-foreground);
+  border-radius: var(--radius-sm);
+}
+
+.rail-link:hover,
+.tabbar-link:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.rail-link[aria-current="page"],
+.tabbar-link[aria-current="page"] {
+  color: var(--primary-foreground);
+  background: var(--foreground);
+}
+
+.rail-account-btn {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.appbar {
+  min-height: 56px;
+  padding: var(--space-2) var(--space-12);
+  font-size: var(--text-sm);
+  background: var(--card);
+}
+
+.site-footer {
+  background: var(--muted);
+}
+
+/* ---- Sign-in: one calm panel with the product mark --------------------------- */
+.signin-page {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 120px);
+  padding: var(--space-8) var(--space-4);
+}
+
+.signin {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-8);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px #0000000a, 0 6px 18px #00000008;
+}
+
+.signin .brand {
+  margin-bottom: var(--space-8);
+}
+
+.signin h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-tight);
+}
+
+.signin .signin-actions {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 var(--space-4);
+}
+
+.signin .signin-actions .btn {
+  width: 100%;
+  min-height: 40px;
+}
+
+.signin p {
+  margin: 0 0 var(--space-2);
+}
+
+/* ---- Narrow screens ----------------------------------------------------------- */
+@media (max-width: 860px) {
+  main {
+    padding: var(--space-6) var(--space-4) var(--space-16);
+  }
+
+  .appbar {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .tabbar {
+    background: var(--card);
+  }
+}
+
+@media (max-width: 480px) {
+  .signin {
+    padding: var(--space-6) var(--space-5);
+  }
+
+}
+
+/* The signed-out screen centres its one panel on the page. */
+main:has(> .signin-page) {
+  max-width: none;
+}

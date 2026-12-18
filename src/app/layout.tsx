@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 // the tokens (no raw colour/size values of its own).
 import "../../docs/design/tokens.css";
 import "./globals.css";
+import "./design-pass.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteFooter } from "@/components/ds/SiteFooter";
 import { TRUSTED_TYPES_POLICY } from "@/lib/app/trusted-types";

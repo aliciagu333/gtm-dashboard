@@ -6,6 +6,7 @@
  */
 import { railItemsFor, type Role, type RailItem } from "@/lib/ui/permissions";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
+import { Brand } from "./Brand";
 import { TeamSwitcher, type TeamWorkspace } from "../team/TeamSwitcher";
 
 const RAIL_CONTRACT: Record<RailItem, string> = {
@@ -52,6 +53,7 @@ export function Rail({
   // account actions) sits inside a landmark — nothing floats outside one (axe region rule).
   return (
     <nav className="rail" aria-label="Main">
+      <Brand />
       <div className="rail-ws">
         {teamWorkspaces && teamWorkspaces.length > 1 ? (
           <TeamSwitcher workspaces={teamWorkspaces} currentId={teamWorkspaces[0].id} />
