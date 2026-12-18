@@ -1416,6 +1416,8 @@ export interface RepliesPageProps {
   keyStoreRef: React.RefObject<import("@/lib/ai/keystore").KeyStore | null>;
   cfgRef: React.RefObject<import("@/lib/app/fakes-bridge").E2EConfig | null>;
   showActivity: boolean;
+  /** The signed-in role (D255): reply actions run as it; a Viewer sees no reply text. */
+  role?: import("@/lib/db/action").ActionContext["role"];
 }
 
 export function RepliesPage(p: RepliesPageProps) {
@@ -1431,6 +1433,7 @@ export function RepliesPage(p: RepliesPageProps) {
     keyStoreRef,
     cfgRef,
     showActivity,
+    role = "owner",
   } = p;
   return (
     <div className="shell">
@@ -1438,7 +1441,7 @@ export function RepliesPage(p: RepliesPageProps) {
         role="owner"
         current="today"
         workspace={WORKSPACE}
-        roleBadge="Owner"
+        roleBadge={ROLE_WORD[role]}
         workspaces={[WORKSPACE]}
         onActivity={() => setShowActivity((v) => !v)}
         onSignOut={onSignOut}
@@ -1460,6 +1463,8 @@ export function RepliesPage(p: RepliesPageProps) {
               e2e={cfgRef.current}
               openParam="id"
               emptyState
+              role={role}
+              readOnly={role === "viewer"}
             />
           ) : (
             <StatusLine message="Loading your replies…" />

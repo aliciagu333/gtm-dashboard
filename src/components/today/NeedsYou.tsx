@@ -16,7 +16,20 @@ const CELL_LABEL: Record<NeedsCell["id"], string> = {
   approve: "Approve",
 };
 
-export function NeedsYou({ db, ws, nowMs, repliesFirst = false }: { db: Db; ws: string; nowMs: () => number; repliesFirst?: boolean }) {
+export function NeedsYou({
+  db,
+  ws,
+  nowMs,
+  repliesFirst = false,
+  readOnly = false,
+}: {
+  db: Db;
+  ws: string;
+  nowMs: () => number;
+  repliesFirst?: boolean;
+  /** A Viewer sees the count but has no deck to open (SCREENS_SPEC §7, D255). */
+  readOnly?: boolean;
+}) {
   const [deck, setDeck] = useState(0);
   useEffect(() => {
     let stop: (() => void) | null = null;
@@ -49,13 +62,15 @@ export function NeedsYou({ db, ws, nowMs, repliesFirst = false }: { db: Db; ws: 
             {c.count}
           </p>
           <p className="needs-status">{c.count === 1 ? "1 account waits for your review" : `${c.count} accounts wait for your review`}</p>
-          <Button
-            contract="TODAY.needs.cell"
-            primary={c.doFirst}
-            onClick={() => document.querySelector<HTMLElement>("section.deck")?.focus()}
-          >
-            {c.id === "approve" ? `Review ${c.count}` : `Open ${CELL_LABEL[c.id].toLowerCase()}`}
-          </Button>
+          {readOnly ? null : (
+            <Button
+              contract="TODAY.needs.cell"
+              primary={c.doFirst}
+              onClick={() => document.querySelector<HTMLElement>("section.deck")?.focus()}
+            >
+              {c.id === "approve" ? `Review ${c.count}` : `Open ${CELL_LABEL[c.id].toLowerCase()}`}
+            </Button>
+          )}
         </div>
       ))}
     </>
