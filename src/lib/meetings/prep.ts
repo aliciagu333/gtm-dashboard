@@ -53,6 +53,11 @@ export async function dueAlerts(db: Db, ws: string, nowMs: number, zone: string)
   return (await upcoming(db, ws, nowMs, ALERT_BEFORE_MS)).map(({ digestAt: _d, alertAt: _a, ...m }) => ({ ...m, when: meetingTimes({ startsAtMs: m.startsAtMs, attendeeZone: null, founderZone: zone }).founder }));
 }
 
+/** Meetings starting within the next 24 hours, soonest first: Today's "Next 24 hours" cell (SCREENS_SPEC §1, D253). */
+export async function nextDayMeetings(db: Db, ws: string, nowMs: number, zone: string): Promise<UpcomingMeeting[]> {
+  return (await upcoming(db, ws, nowMs, 24 * HOUR_MS)).map(({ digestAt: _d, alertAt: _a, ...m }) => ({ ...m, when: meetingTimes({ startsAtMs: m.startsAtMs, attendeeZone: null, founderZone: zone }).founder }));
+}
+
 async function tryNotify(ws: string, n: Parameters<ReturnType<typeof provider<"notify-founder">>["notify"]>[1]): Promise<boolean> {
   try {
     await provider("notify-founder").notify(ws, n);

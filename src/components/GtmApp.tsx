@@ -124,6 +124,7 @@ const RepliesSection = dynamic(() => import("./replies/RepliesSection").then((m)
 // BP-16 booking screens load on demand (UI-92).
 const MeetingsToCheckPanel = dynamic(() => import("./booking/BookingPanels").then((m) => m.MeetingsToCheckPanel), { ssr: false });
 // BP-08: the review deck and keyboard settings load on demand (UI-92 first-load budget).
+const Next24hCell = dynamic(() => import("./today/Next24hCell").then((m) => m.Next24hCell), { ssr: false });
 const NeedsYou = dynamic(() => import("./today/NeedsYou").then((m) => m.NeedsYou), { ssr: false });
 // D243: Today's header (date, stage chip, goal meter) loads with the other Today panels.
 const TodayHeader = dynamic(() => import("./today/TodayHeader").then((m) => m.TodayHeader), { ssr: false });
@@ -1867,6 +1868,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
                   openParam="reply"
                 />
               ) : null}
+              {storageReady && dbRef.current && wsIdRef.current ? <Next24hCell db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} zone={ZONE} /> : null}
               {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} repliesFirst={replyCount > 0} /> : null}
               {storageReady && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="home" zone={ZONE} nowMs={nowMs} /> : null}
               {replyCount === 0 && liCount === 0 ? (

@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import { Brand } from "@/components/ds/Brand";
 
 // BP-09b: Terms of use in plain words. Static page, readable without signing in.
 export const metadata: Metadata = { title: "Terms of use · GTM dashboard" };
 
 export default function TermsPage() {
   return (
-    <main>
+    <main className="legal-page">
+      <p className="legal-brand">
+        <a href="/" aria-label="Outbound, back to the app">
+          <Brand />
+        </a>
+      </p>
       <h1>Terms of use</h1>
       <p className="wrap">
         This dashboard is free, open-source software. It runs in your browser, and you use it with your own Google

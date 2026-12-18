@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Brand } from "@/components/ds/Brand";
 import { PRIVACY_TEXT } from "@/lib/legal/privacy-text";
 
 // BP-09b (HELP.privacy): the plain-language privacy page, matching "Where your data lives" on /data.
@@ -8,7 +9,12 @@ export const metadata: Metadata = { title: "Privacy · GTM dashboard" };
 
 export default function PrivacyPage() {
   return (
-    <main>
+    <main className="legal-page">
+      <p className="legal-brand">
+        <a href="/" aria-label="Outbound, back to the app">
+          <Brand />
+        </a>
+      </p>
       <h1>Privacy</h1>
       <p className="wrap">
         This dashboard runs in your browser. There is no server of ours, no account with us and no tracking. We never
