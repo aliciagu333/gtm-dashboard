@@ -225,5 +225,15 @@ export async function loadNoShows(db: Db, ws: string): Promise<NoShowItem[]> {
 
 export async function offerNewTimes(db: Db, ws: string, founderZone: string, nowMs: number): Promise<Outcome> {
   await runNoShowScan(db, { ws, nowMs, founderZone });
+  // D256: a missed meeting whose next 48 hours hold no 2 work-hour slots (a Friday afternoon, for
+  // example) gets no draft; say so instead of reporting a draft that does not exist.
+  const left = await db.query<{ n: number }>(
+    `select count(*)::int as n from meetings m
+      where m.workspace_id = $1 and m.status = 'no_show'
+        and not exists (select 1 from tasks t where t.kind = 'no_show_slots' and t.source_ref = m.id::text)`,
+    [ws],
+  );
+  if ((left.rows[0]?.n ?? 0) > 0)
+    return { ok: false, message: "No 2 open times in their work hours in the next 48 hours, so no draft yet. Try again on their next work day." };
   return { ok: true, message: "Draft ready: it needs your approval before anything sends." };
 }
