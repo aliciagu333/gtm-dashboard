@@ -7,6 +7,7 @@
  * goes through src/lib/meetings/* (the action wrapper). Nothing here sends anything: the follow-up
  * is a draft for the founder to review. Model-written text is shown only as plain text.
  */
+import { EmptyState } from "@/components/ds/EmptyState";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Db } from "@/lib/db/open";
@@ -199,10 +200,11 @@ export function MeetingsScreen({
           {!view ? (
             <p className="wrap">Loading your meetings…</p>
           ) : view.days.length === 0 ? (
-            <p className="wrap">
-              No meetings this week or next. When a prospect books, it shows
-              here.
-            </p>
+            <EmptyState
+              status="No meetings this week or next"
+              teach="When a prospect books, it shows here with a prep note ready."
+              action={{ contract: "CMP.empty.action", label: "Review accounts", href: "/" }}
+            />
           ) : (
             view.days.map((d) => (
               <section key={d.day} aria-label={d.day}>

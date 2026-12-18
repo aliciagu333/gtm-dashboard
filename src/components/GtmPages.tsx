@@ -1459,6 +1459,7 @@ export function RepliesPage(p: RepliesPageProps) {
               getKey={async () => (await keyStoreRef.current?.get()) ?? null}
               e2e={cfgRef.current}
               openParam="id"
+              emptyState
             />
           ) : (
             <StatusLine message="Loading your replies…" />
@@ -1527,7 +1528,7 @@ export interface SetupPageProps {
 }
 
 export function SetupPage(p: SetupPageProps) {
-  const { ready, setup, team, approverDone, dbRef, setApproverDone } = p;
+  const { ready, setup, team, approverDone, dbRef, setApproverDone, outlookApi } = p;
   return (
     <main className="setup-page">
       <h1 className="sr-only">Setup</h1>
@@ -1542,14 +1543,21 @@ export function SetupPage(p: SetupPageProps) {
           onDone={() => setApproverDone(true)}
         />
       ) : (
-        <SetupWizard api={setup.api} initial={setup.view} />
+        <SetupWizard
+          api={setup.api}
+          initial={setup.view}
+          extras={
+            outlookApi
+              ? (outlook: boolean) => (
+                  <div className="setup-more">
+                    <p className="eyebrow">Also available</p>
+                    <SetupExtras api={outlookApi} outlook={outlook} />
+                  </div>
+                )
+              : undefined
+          }
+        />
       )}
-      {ready && p.outlookApi ? (
-        <div className="setup-more">
-          <p className="eyebrow">Also available</p>
-          <SetupExtras api={p.outlookApi} />
-        </div>
-      ) : null}
     </main>
   );
 }

@@ -31,7 +31,10 @@ export interface Bp26Seed {
 export const signedIn = { signin: "success" as const, autoSignedIn: true, email: "founder@example.com", name: "Avery Founder" };
 
 export async function openBp26(page: Page, path: string, seedBp26: Bp26Seed = {}): Promise<CleanPage> {
-  const clean = await gotoApp(page, path, { ...signedIn, seedBp26 } as E2EConfig);
+  // Outlook and the other channels live on the setup's inbox step and tracker (D247), so a setup
+  // page opens there (BP-11's setupAt seed: the earlier steps done through the real actions).
+  const at = path === "/setup" ? { setupAt: "inbox" } : {};
+  const clean = await gotoApp(page, path, { ...signedIn, ...at, seedBp26 } as unknown as E2EConfig);
   await waitForStorage(page);
   return clean;
 }

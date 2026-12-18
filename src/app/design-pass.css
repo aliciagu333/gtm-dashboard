@@ -1457,3 +1457,25 @@ main tbody th {
   vertical-align: top;
   border-top: 1px solid var(--border);
 }
+
+/* ---- Empty states on Meetings and Replies (design pass leftovers, D247) ------- */
+main .empty.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-8) var(--space-6);
+  margin: var(--space-4) 0;
+}
+
+main .empty .empty-status {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+main .empty .empty-teach {
+  max-width: var(--reading-max);
+  margin: 0 0 var(--space-2);
+  color: var(--muted-foreground);
+}

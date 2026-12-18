@@ -8,6 +8,7 @@
  * "Review reply" row per waiting reply that opens its card. Every write goes through BP-15's
  * actions; nothing here sends.
  */
+import { EmptyState } from "@/components/ds/EmptyState";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Db } from "@/lib/db/open";
 import type { Transport } from "@/lib/ai/client";
@@ -32,6 +33,7 @@ export function RepliesSection({
   e2e = null,
   onCount,
   openParam = null,
+  emptyState = false,
 }: {
   db: Db;
   ws: string;
@@ -43,8 +45,11 @@ export function RepliesSection({
   onCount?: (n: number) => void;
   /** The search parameter naming a reply to open first (`/replies?id=`, `/?reply=` from a notification). */
   openParam?: "id" | "reply" | null;
+  /** The Replies page shows the design's empty state when nothing waits (D247); Today does not. */
+  emptyState?: boolean;
 }) {
   const [cards, setCards] = useState<ReplyCardData[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [alerts, setAlerts] = useState<ReplyAlert[]>([]);
   const [optOuts, setOptOuts] = useState<HandledOptOut[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -91,6 +96,7 @@ export function RepliesSection({
     ]);
     const list = await replyCards(db);
     setCards(list);
+    setLoaded(true);
     setShown((prev) => {
       // Keep the version first shown even if a refresh briefly misses the card (another tab mid-write).
       const next: Record<string, ReplyCardData> = { ...prev };
@@ -193,6 +199,13 @@ export function RepliesSection({
             </p>
           ) : null}
         </>
+      ) : null}
+      {emptyState && loaded && !waiting && alerts.length === 0 ? (
+        <EmptyState
+          status="No replies waiting"
+          teach="When someone answers, their reply shows here with a drafted answer for you to approve."
+          action={{ contract: "CMP.empty.action", label: "Review accounts", href: "/" }}
+        />
       ) : null}
       {alerts.slice(0, 1).map((a) => (
         <p key={a.alertId} className="reply-alert wrap">
