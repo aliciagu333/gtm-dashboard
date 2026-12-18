@@ -581,7 +581,8 @@ main:has(> .signin-page) {
   align-items: center;
 }
 
-.needs-cell-head .label {
+.needs-cell-head .label,
+.needs-cell > .label {
   margin: 0;
 }
 
