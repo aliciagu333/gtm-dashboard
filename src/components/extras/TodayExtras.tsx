@@ -105,8 +105,10 @@ export function TipCard({ db, ws }: { db: Db; ws: string }) {
         </svg>
       </span>
       <div className="tip-body">
+        <h2 id="tip-h" className="tip-title">
+          Tip of the day.
+        </h2>{" "}
         <p className="wrap">
-          <strong id="tip-h">Tip of the day.</strong>{" "}
           {tip.needsYouType === "replies" && tip.personName ? (
             <>
               <NameText text={tip.personName} /> replied.{" "}

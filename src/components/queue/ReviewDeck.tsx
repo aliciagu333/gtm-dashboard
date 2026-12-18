@@ -354,7 +354,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   const total = Math.max(startTotal ?? 0, cards.filter((c) => !c.later).length + view.reviewedToday);
   return (
     <section
-      aria-label="Review accounts"
+      aria-labelledby="deck-h"
       tabIndex={0}
       ref={regionRef}
       className="deck"
@@ -365,7 +365,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
       }}
     >
       <div className="sh">
-        <h2>Review accounts</h2>
+        <h2 id="deck-h">Review accounts</h2>
         {total > 0 ? (
           <p className="eyebrow" aria-live="polite">
             {progressLine(Math.min(view.reviewedToday, total), total)}

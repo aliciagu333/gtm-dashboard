@@ -2,8 +2,9 @@
 
 /**
  * Today's header (SCREENS_SPEC §1.1, style-preview-v11): the date eyebrow, the stage chip that
- * opens Settings → Basics → Stage, and the stage goal meter. Seed and Series A+ count meetings
- * this week against the weekly goal; pre-seed counts commitments this month (SCREENS_SPEC §1).
+ * opens Settings → Basics → Stage, and the goal meter: meetings this week against the
+ * workspace's weekly goal (3 when none is set), for every stage. A pre-seed 'commitments this
+ * month' meter is left for later (D243).
  * Read-only: it shows numbers the database already holds and changes nothing (D243).
  */
 import { useEffect, useState } from "react";

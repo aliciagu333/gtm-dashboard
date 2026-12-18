@@ -1866,7 +1866,6 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           ) : null}
           {manual ? <ManualToday api={manual.api} initial={manual.view} /> : null}
           {storageReady && dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
-          {storageReady && dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           {ready && dbRef.current && wsIdRef.current ? <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} /> : null}
           {storageReady && dbRef.current && wsIdRef.current && (!team || team.ctx.role === "owner") ? (
             <ReviewDeck
@@ -1881,6 +1880,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           {storageReady && dbRef.current && wsIdRef.current && team && (team.ctx.role === "admin" || team.ctx.role === "member") ? (
             <TeamDrafts db={dbRef.current} ctx={team.ctx} flags={cfgRef.current?.agency?.complianceReviewer ? ["compliance_reviewer"] : []} nowMs={nowMs} />
           ) : null}
+          {storageReady && dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
           {meetingsToCheck && dbRef.current ? (
             <MeetingsToCheckPanel
               db={dbRef.current}

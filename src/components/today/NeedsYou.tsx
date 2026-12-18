@@ -52,7 +52,7 @@ export function NeedsYou({ db, ws, nowMs, repliesFirst = false }: { db: Db; ws: 
           <Button
             contract="TODAY.needs.cell"
             primary={c.doFirst}
-            onClick={() => document.querySelector<HTMLElement>("[aria-label='Review accounts']")?.focus()}
+            onClick={() => document.querySelector<HTMLElement>("section.deck")?.focus()}
           >
             {c.id === "approve" ? `Review ${c.count}` : `Open ${CELL_LABEL[c.id].toLowerCase()}`}
           </Button>

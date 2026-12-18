@@ -390,6 +390,7 @@ main:has(> .signin-page) {
 }
 
 .today-head {
+  min-height: 76px;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -517,12 +518,17 @@ main:has(> .signin-page) {
 }
 
 .tip-body > p {
+  display: inline;
   margin: 0;
   line-height: 1.45;
 }
 
-.tip-day strong {
+.tip-day .tip-title {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
   font-weight: var(--weight-semibold);
+  line-height: 1.45;
   color: var(--foreground);
 }
 
@@ -537,7 +543,8 @@ main:has(> .signin-page) {
   display: flex;
   flex-wrap: wrap;
   min-height: 180px;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -584,7 +591,7 @@ main:has(> .signin-page) {
   align-items: center;
   padding: 3px 7px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: var(--weight-bold);
   color: var(--warning);
   text-transform: uppercase;
@@ -894,7 +901,7 @@ main .deck-card-title {
 
 .stats dt {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: var(--weight-medium);
   color: var(--ink-500);
   text-transform: uppercase;
@@ -909,7 +916,7 @@ main .deck-card-title {
 
 .stat-note {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--ink-500);
 }
 
@@ -952,7 +959,7 @@ main .deck-card-title {
 
 .why .k {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: var(--weight-medium);
   color: var(--primary);
   text-transform: uppercase;
@@ -1021,7 +1028,7 @@ a.src:hover {
   width: 100%;
   margin-bottom: calc(-1 * var(--space-2));
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--ink-500);
   text-transform: uppercase;
   content: "Up next";
@@ -1125,7 +1132,7 @@ main .acct-page-title h1 {
   display: inline-block;
   min-width: 112px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: var(--weight-medium);
   color: var(--primary);
   text-transform: uppercase;
@@ -1153,7 +1160,7 @@ main .acct-page-title h1 {
 
 .why-dl dt strong {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: var(--weight-medium);
   color: var(--primary);
   text-transform: uppercase;
@@ -1287,7 +1294,7 @@ main .plain-list > li {
 
 .accounts-table tbody th .disclosure {
   margin-top: var(--space-1);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--ink-500);
 }
 
