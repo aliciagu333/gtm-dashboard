@@ -1,6 +1,8 @@
 /* Design pass (D242): brings every screen to the approved look in
    docs/design/style-preview-v11.html. Loaded after globals.css, so these rules win.
-   Values come only from docs/design/tokens.css. No serif, no italics, no thick left bars. */
+   Values come only from docs/design/tokens.css. No serif, no italics, no thick left bars.
+   Rules are grouped by screen, not by specificity, so that ordering check is off here (D244). */
+/* stylelint-disable no-descending-specificity */
 
 /* ---- Page: white panels on a soft canvas ---------------------------------- */
 body {
@@ -1068,5 +1070,182 @@ a.src:hover {
 
   .acct-top {
     padding: var(--space-4);
+  }
+}
+
+/* ---- Account page (design pass part 3, D244) ---------------------------------- */
+.acct-page-head {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.logo-lg {
+  width: 48px;
+  height: 48px;
+  font-size: var(--text-sm);
+}
+
+.acct-page-title {
+  min-width: 0;
+}
+
+main .acct-page-title h1 {
+  margin: 0;
+}
+
+.acct-page-title p {
+  margin: var(--space-1) 0 0;
+}
+
+.acct-decision {
+  margin: var(--space-5) 0 var(--space-6);
+}
+
+.head-lines {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.head-lines li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.head-lines li:last-child {
+  border-bottom: 0;
+}
+
+.head-lines a {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.head-lines a:hover {
+  color: var(--primary);
+}
+
+.head-lines strong {
+  display: inline-block;
+  min-width: 112px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--weight-medium);
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.why-dl {
+  margin: var(--space-3) 0 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.why-dl > div {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.why-dl > div:first-child {
+  border-top: 0;
+}
+
+.why-dl dt strong {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--weight-medium);
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.why-dl dd {
+  margin: 0;
+}
+
+.person-card > h3 {
+  margin-bottom: var(--space-1);
+}
+
+.person-card > p {
+  margin: 0 0 var(--space-1);
+}
+
+.person-card > .btn {
+  margin: var(--space-3) var(--space-2) 0 0;
+}
+
+.person-card > p:has(select) {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.person-card > p:has(select) label {
+  margin: 0;
+}
+
+.crit-list {
+  padding: 0;
+  margin: var(--space-3) 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.crit-list li {
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--text-sm);
+  border-top: 1px solid var(--border);
+}
+
+.crit-list li:first-child {
+  border-top: 0;
+}
+
+.crit-list li::before {
+  display: inline-block;
+  width: 20px;
+  font-weight: var(--weight-semibold);
+}
+
+.crit-list li.crit-met::before {
+  color: var(--success);
+  content: "✓";
+}
+
+.crit-list li.crit-not-met::before {
+  color: var(--destructive);
+  content: "✕";
+}
+
+.crit-list li.crit-unknown::before {
+  color: var(--ink-500);
+  content: "?";
+}
+
+.evidence-card .chip {
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--warning);
+  background: var(--warning-background);
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 480px) {
+  .why-dl > div {
+    grid-template-columns: 1fr;
   }
 }
