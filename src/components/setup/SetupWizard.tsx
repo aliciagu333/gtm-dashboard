@@ -274,7 +274,14 @@ export function SetupWizard({ api, initial }: { api: SetupApi; initial: SetupVie
   const View = STEP_VIEWS[stepId];
   return (
     <>
-      <p className="setup-eyebrow">{`Step ${index + 1} of ${view.steps.length}`}</p>
+      <div className="setup-progress-row">
+        <p className="setup-eyebrow">{`Step ${index + 1} of ${view.steps.length}`}</p>
+        <span className="meter setup-meter" aria-hidden="true">
+          {view.steps.map((st, i) => (
+            <b key={st.id} className={i <= index ? "on" : undefined} />
+          ))}
+        </span>
+      </div>
       {View ? (
         <View key={stepId} api={api} view={view} onDone={() => void onDone()} announce={setStatus} changed={changed} />
       ) : (

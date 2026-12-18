@@ -4,6 +4,8 @@
  * Pages other than Today, split out of GtmApp so they load only when opened (UI-92: Today's
  * first load stays within 200 KB gzip). GtmApp keeps all state; each page gets what it shows.
  */
+import { Brand } from "./ds/Brand";
+import { SectionIndex } from "./ds/SectionIndex";
 import type React from "react";
 import dynamic from "next/dynamic";
 import { Rail } from "./ds/Rail";
@@ -458,8 +460,9 @@ export function SettingsPage(p: SettingsPageProps) {
           </div>
         </header>
         <LaunchNotes view={launchNotes} />
-        <main>
+        <main className="settings-page">
           <h1>Settings</h1>
+          <SectionIndex />
           {teamSection ? (
             !ready || !team || !dbRef.current ? (
               <StatusLine message="Loading your settings…" />
@@ -1526,8 +1529,9 @@ export interface SetupPageProps {
 export function SetupPage(p: SetupPageProps) {
   const { ready, setup, team, approverDone, dbRef, setApproverDone } = p;
   return (
-    <main>
+    <main className="setup-page">
       <h1 className="sr-only">Setup</h1>
+      <Brand />
       {!ready || !setup || !team ? (
         <StatusLine message="Loading your setup…" />
       ) : !approverDone && dbRef.current ? (
@@ -1540,7 +1544,12 @@ export function SetupPage(p: SetupPageProps) {
       ) : (
         <SetupWizard api={setup.api} initial={setup.view} />
       )}
-      {ready && p.outlookApi ? <SetupExtras api={p.outlookApi} /> : null}
+      {ready && p.outlookApi ? (
+        <div className="setup-more">
+          <p className="eyebrow">Also available</p>
+          <SetupExtras api={p.outlookApi} />
+        </div>
+      ) : null}
     </main>
   );
 }
