@@ -58,7 +58,9 @@ test.describe("Two tabs share one database (issue 128)", () => {
     await a.getByRole("region", { name: /what the agent does/i }).getByRole("button", { name: /got it/i }).click();
     await expect(a.getByRole("region", { name: /what the agent does/i })).toHaveCount(0);
     await a.close(); // the first tab opened holds the database
-    await expect.poll(() => seen(b), { timeout: 10000 }).not.toBeNull();
+    // D250: a read sent while the database moves to this tab is refused with "Leader changed"
+    // (PGlite's multi-tab handoff); the poll asks again until this tab holds it. Firefox, main 60fbe2a.
+    await expect.poll(() => seen(b).catch(() => null), { timeout: 10000 }).not.toBeNull();
     await switchStageInSettings(b);
     await expect.poll(() => stage(b), { timeout: 5000 }).toBe("series_a_plus");
     expect(await seen(b)).not.toBeNull();
