@@ -156,7 +156,7 @@ test.describe("Meetings → no-show (BP-26, F-S5-07)", () => {
   test("@ctl:NOSHOW.slots Offer 2 new times: a draft with 2 slots in their zone, needing approval", async ({ page }) => {
     // D256: the 2 new times must fall in New York work hours within 48 hours, so the clock is
     // pinned to a Tuesday morning there; on a Friday afternoon no 2 such times exist.
-    await page.clock.setFixedTime(new Date("2026-12-15T14:00:00Z"));
+    await page.clock.setFixedTime("2026-12-15T14:00:00Z");
     const clean = await openBp26(page, "/meetings", { noShow: { timeZone: "America/New_York" } });
     await page.locator("[data-contract='NOSHOW.slots']").first().click(); // @ctl:NOSHOW.slots
     await expect(page.getByText(/New York|Eastern/i).first()).toBeVisible();
@@ -169,7 +169,7 @@ test.describe("Meetings → no-show (BP-26, F-S5-07)", () => {
   });
 
   test("@ctl:NOSHOW.slots with no 2 work-hour times in 48 hours it says so and makes no draft (D256)", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-12-18T20:30:00Z")); // Friday 3:30 pm in New York
+    await page.clock.setFixedTime("2026-12-18T20:30:00Z"); // Friday 3:30 pm in New York
     const clean = await openBp26(page, "/meetings", { noShow: { timeZone: "America/New_York" } });
     await page.locator("[data-contract='NOSHOW.slots']").first().click();
     await expect(page.getByText(/No 2 open times/).first()).toBeVisible();
