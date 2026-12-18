@@ -61,6 +61,8 @@ test.describe("Report a problem (BP-09b)", () => {
 test.describe("Privacy page (BP-09b)", () => {
   test("@ctl:HELP.privacy the footer link opens the plain privacy page naming Anthropic and Google", async ({ page }) => {
     const clean = await gotoApp(page, "/");
+    // D251: click once the sign-in screen has settled (Firefox could click a footer that was re-rendering).
+    await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible({ timeout: 15000 });
     await page.locator("[data-contract='HELP.privacy']").first().click(); // @ctl:HELP.privacy
     await expect(page).toHaveURL(/\/privacy\/?$/);
     await expect(page.getByRole("heading", { level: 1, name: /privacy/i })).toBeVisible();

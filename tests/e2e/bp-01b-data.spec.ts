@@ -33,6 +33,8 @@ test.describe("BP-01b header chip and Where your data lives", () => {
 
   test("the data page has no accessibility violations and reflows at 320px", async ({ page, browserName }) => {
     await gotoApp(page, "/data", signedIn);
+    // D251: the data page loads lazily inside the app shell; scan once it is on screen, not before.
+    await expect(page.getByRole("button", { name: "Back up now" })).toBeVisible({ timeout: 15000 });
     const results = await scanAxe(page, browserName);
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 
