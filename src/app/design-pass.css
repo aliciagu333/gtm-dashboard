@@ -1501,6 +1501,10 @@ main .reply-list {
   grid-column: 2;
 }
 
+.reply-row-who {
+  grid-column: 1;
+}
+
 .reply-row-meta {
   grid-column: 1;
   font-family: var(--font-mono);
