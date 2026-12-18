@@ -35,7 +35,7 @@
   --green-tint: #e4ffdb;   /* success background */
   --amber: #b45309;        /* warning text (5.0:1) */
   --amber-tint: #fff4e5;
-  --red: #dc2626;          /* danger text (4.8:1) */
+  --red: #c81e1e;          /* danger text: 5.7:1 on white, 5.3:1 on smoke (D242, the reference value) */
   --red-tint: #fdecec;
 
   /* ---------- Semantic (shadcn/ui names) ---------- */

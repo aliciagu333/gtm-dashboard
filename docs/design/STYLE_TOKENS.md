@@ -51,7 +51,7 @@ On 2026-12-01 Alicia asked to use the look of a public marketing site she likes.
 | #68696e on white / smoke | ≥5.0 | Tertiary text (D99; replaced #6b7280) |
 | #999999 on white | 2.85 | Not for text |
 | Success #1f7a00 on white | 5.5 | Success text (the site's lime #2cae00 is 2.9 and fails, so it is used as a fill only) |
-| Warning #b45309 / danger #dc2626 on white | 5.0 / 4.8 | Status text |
+| Warning #b45309 / danger #c81e1e on white | 5.0 / 5.7 | Status text |
 | Dark: #ededed / #a1a1aa / #8b80ff on #0a0a0a | 16.9 / 7.7 / 6.3 | Dark-mode text and accent |
 
 ## Measured from the source site (for reference)
@@ -62,7 +62,7 @@ On 2026-12-01 Alicia asked to use the look of a public marketing site she likes.
 | Borders | #e4e4e4, #d9d9d9 |
 | Accent | #1201ff |
 | Green | #55ff00 / #2cae00 |
-| Danger, warning | #dc2626, #b45309 |
+| Danger, warning | #c81e1e, #b45309 |
 | Fonts | Headline at 45px/1.1, weight 400, tracking −0.04em. Mono labels at 9–14px, uppercase, 0.08em tracking |
 | Buttons | Square, mono 14px/500, padding 12×24, ~41px tall |
 | Corners | 4–6px on cards |
