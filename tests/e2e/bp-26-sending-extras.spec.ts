@@ -26,7 +26,9 @@ test.describe("Setup → inbox step: Outlook (BP-26, F-S4-01)", () => {
     await page.locator("[data-contract='INBOX.outlook']").click(); // @ctl:INBOX.outlook
     await expect(page.getByText(/admin|organi[sz]ation|IT/i).first()).toBeVisible();
     await expect(page.getByText(/AADSTS/)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /send by hand|copy and send|manual/i })).toBeVisible();
+    // D247: on the inbox step the step's own "Copy and send yourself" is on screen too; the manual
+    // path this row asks for is the Outlook panel's own.
+    await expect(page.getByRole("region", { name: /outlook/i }).getByRole("button", { name: /send by hand|copy and send|manual/i })).toBeVisible();
     expect(await n(page, "select 1 from mailboxes")).toBe(0);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });

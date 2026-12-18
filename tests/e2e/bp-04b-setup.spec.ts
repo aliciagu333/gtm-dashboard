@@ -206,8 +206,12 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     const clean = await gotoApp(page, "/setup", { autoSignedIn: true });
     await waitForStorage(page);
     const ack = page.getByRole("button", { name: /i understand/i });
+    const writeIt = page.getByRole("button", { name: /write it instead/i });
+    // D247: wait for setup's first step before checking for the notice (a slow WebKit run counted
+    // 0 before it rendered, then waited forever for step 2).
+    await expect(ack.or(writeIt).first()).toBeVisible({ timeout: 30_000 });
     if (await ack.count()) await ack.click();
-    await page.getByRole("button", { name: /write it instead/i }).click();
+    await writeIt.click();
     // D358: BP-04a's step 2 keeps "Your website" on screen beside the text path, so pick the text box by its label.
     await page.getByLabel("What you sell, in about 3 sentences").fill("We sell docs search to support teams. They answer customers faster. We charge per seat.");
     await page.getByRole("button", { name: /^continue$/i }).click();
