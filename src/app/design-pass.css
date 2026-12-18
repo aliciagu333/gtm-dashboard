@@ -729,3 +729,344 @@ main .ask-text h2 {
     border-bottom: 1px solid var(--border);
   }
 }
+
+/* ---- Review deck: one account card at a time (design pass part 3, D244) ------- */
+.sh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.deck {
+  margin-bottom: var(--space-8);
+}
+
+.deck-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.deck .deck-card {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.acct-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+}
+
+.co {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.co-text {
+  min-width: 0;
+}
+
+main .deck-card-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+.deck-card-meta {
+  margin: var(--space-1) 0 0;
+}
+
+.fit {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.deck-card > .status-word {
+  padding: 0 var(--space-6);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.deck-decision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  margin: 0 var(--space-3);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.deck-decision-eyebrow {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.deck-decision-eyebrow span {
+  color: var(--primary);
+}
+
+.deck-decision-headline {
+  min-height: 1.15em;
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.who {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.av {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--primary);
+  background: var(--accent);
+  border-radius: var(--radius-full);
+}
+
+.pname {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+
+.prole {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.stats {
+  display: flex;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.stats > div {
+  display: grid;
+  gap: 2px;
+}
+
+.stats dt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--weight-medium);
+  color: var(--ink-500);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: -0.03em;
+}
+
+.stat-note {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-500);
+}
+
+.deck-decision .deck-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ev {
+  padding: var(--space-5) var(--space-6) var(--space-2);
+}
+
+.hyp {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.why {
+  display: grid;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.why li {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.why li:first-child {
+  border-top: 0;
+}
+
+.why .k {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--weight-medium);
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.why li.unk .fact,
+.why li.unk .k {
+  color: var(--ink-500);
+}
+
+.src {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 24px;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+a.src:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.src > i:first-child {
+  width: 6px;
+  height: 6px;
+  background: var(--success);
+  border-radius: var(--radius-full);
+}
+
+.src.none {
+  color: var(--ink-500);
+}
+
+.deck-card > :last-child {
+  margin-bottom: var(--space-4);
+}
+
+/* Cards after the one in focus wait as short "Up next" rows (the preview's peek). */
+.deck .deck-card:not(.deck-card-focused) .deck-decision,
+.deck .deck-card:not(.deck-card-focused) .ev,
+.deck .deck-card:not(.deck-card-focused) > .status-word,
+.deck .deck-card:not(.deck-card-focused) > :not(.acct-top) {
+  display: none;
+}
+
+.deck .deck-card:not(.deck-card-focused) {
+  background: var(--card);
+  box-shadow: none;
+}
+
+.deck .deck-card:not(.deck-card-focused) .acct-top {
+  padding: var(--space-3) var(--space-6);
+}
+
+.deck .deck-card:not(.deck-card-focused) .acct-top::before {
+  order: -1;
+  width: 100%;
+  margin-bottom: calc(-1 * var(--space-2));
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-500);
+  text-transform: uppercase;
+  content: "Up next";
+  letter-spacing: var(--tracking-label);
+}
+
+.deck .deck-card:not(.deck-card-focused) .logo {
+  width: 28px;
+  height: 28px;
+}
+
+.deck .deck-card:not(.deck-card-focused) .deck-card-title {
+  font-size: var(--text-base);
+}
+
+.deck-card-focused {
+  border-color: var(--border);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (max-width: 480px) {
+  .why li {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .why .src {
+    justify-self: start;
+  }
+
+  .deck-decision {
+    padding: var(--space-4);
+    margin: 0;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .acct-top {
+    padding: var(--space-4);
+  }
+}
