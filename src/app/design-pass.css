@@ -621,6 +621,10 @@ main:has(> .signin-page) {
   color: var(--warning);
 }
 
+.needs-cell-quiet .needs-num {
+  color: var(--ink-500);
+}
+
 .needs-cell-clear {
   justify-content: center;
 }
@@ -1553,4 +1557,36 @@ main .reply-list {
   .data-page dl {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---- Privacy and Terms: the product mark and white panels (D253) -------------- */
+.legal-page {
+  max-width: 760px;
+  padding: var(--space-8) var(--space-6);
+  margin: 0 auto;
+}
+
+.legal-brand {
+  margin: 0 0 var(--space-6);
+}
+
+.legal-brand a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.legal-page > section {
+  padding: var(--space-5) var(--space-6);
+  margin: var(--space-4) 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.legal-page > section h2 {
+  margin-top: 0;
+}
+
+.legal-page ul {
+  padding-left: var(--space-5);
 }
