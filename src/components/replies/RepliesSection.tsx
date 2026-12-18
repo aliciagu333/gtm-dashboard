@@ -174,8 +174,26 @@ export function RepliesSection({
     setOpen(rest[0]?.replyId ?? null);
   };
 
+  const waiting = cards.length;
+  const first = cards[0];
   return (
-    <div className="replies">
+    <div className={waiting ? (card ? "replies needs-cell needs-cell-urgent needs-cell-wide" : "replies needs-cell needs-cell-urgent") : "replies needs-extra"}>
+      {waiting ? (
+        <>
+          <div className="needs-cell-head">
+            <span className="label">Replies</span>
+            <span className="tag-first">Do first</span>
+          </div>
+          <p className="needs-num" aria-hidden="true">
+            {waiting}
+          </p>
+          {first ? (
+            <p className="needs-status wrap">
+              {waiting === 1 ? "1 reply needs your answer" : `${waiting} replies need your answer`}
+            </p>
+          ) : null}
+        </>
+      ) : null}
       {alerts.slice(0, 1).map((a) => (
         <p key={a.alertId} className="reply-alert wrap">
           <button
