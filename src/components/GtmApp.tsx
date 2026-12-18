@@ -1729,7 +1729,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
 
   // BP-15: one reply's card (`/replies?id=`), e.g. from an alert; the same section as Today.
   if (page === "replies") {
-    return <RepliesPage setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} ready={ready} dbRef={dbRef} wsIdRef={wsIdRef} keyStoreRef={keyStoreRef} cfgRef={cfgRef} showActivity={showActivity} />;
+    return <RepliesPage setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} ready={ready} dbRef={dbRef} wsIdRef={wsIdRef} keyStoreRef={keyStoreRef} cfgRef={cfgRef} showActivity={showActivity} role={team?.ctx.role ?? "owner"} />;
   }
 
   if (page === "bulk") {
@@ -1866,10 +1866,12 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
                   e2e={cfgRef.current}
                   onCount={setReplyCount}
                   openParam="reply"
+                  readOnly={team?.ctx.role === "viewer"}
+                  role={team?.ctx.role ?? "owner"}
                 />
               ) : null}
               {storageReady && dbRef.current && wsIdRef.current ? <Next24hCell db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} zone={ZONE} /> : null}
-              {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} repliesFirst={replyCount > 0} /> : null}
+              {dbRef.current && wsIdRef.current ? <NeedsYou db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} repliesFirst={replyCount > 0} readOnly={team?.ctx.role === "viewer"} /> : null}
               {storageReady && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="home" zone={ZONE} nowMs={nowMs} /> : null}
               {replyCount === 0 && liCount === 0 ? (
                 <div className="needs-cell needs-cell-clear">
@@ -1887,9 +1889,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               {sessionError}
             </p>
           ) : null}
-          {manual ? <ManualToday api={manual.api} initial={manual.view} /> : null}
-          {storageReady && dbRef.current && wsIdRef.current ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
-          {ready && dbRef.current && wsIdRef.current ? <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} /> : null}
+          {manual && team?.ctx.role !== "viewer" ? <ManualToday api={manual.api} initial={manual.view} /> : null}
+          {storageReady && dbRef.current && wsIdRef.current && team?.ctx.role !== "viewer" ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
+          {ready && dbRef.current && wsIdRef.current && team?.ctx.role !== "viewer" ? <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} /> : null}
           {storageReady && dbRef.current && wsIdRef.current && (!team || team.ctx.role === "owner") ? (
             <ReviewDeck
               db={dbRef.current}
@@ -1903,8 +1905,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           {storageReady && dbRef.current && wsIdRef.current && team && (team.ctx.role === "admin" || team.ctx.role === "member") ? (
             <TeamDrafts db={dbRef.current} ctx={team.ctx} flags={cfgRef.current?.agency?.complianceReviewer ? ["compliance_reviewer"] : []} nowMs={nowMs} />
           ) : null}
-          {storageReady && dbRef.current && wsIdRef.current ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
-          {meetingsToCheck && dbRef.current ? (
+          {storageReady && dbRef.current && wsIdRef.current && team?.ctx.role !== "viewer" ? <StageQuestions db={dbRef.current} ws={wsIdRef.current} ctx={ownerCtx()} nowMs={nowMs} /> : null}
+          {meetingsToCheck && dbRef.current && team?.ctx.role !== "viewer" ? (
             <MeetingsToCheckPanel
               db={dbRef.current}
               ctx={{ role: "owner", ws: wsIdRef.current ?? "", actorId: null }}
@@ -1928,8 +1930,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               </ul>
             </section>
           ) : null}
-          {ready && dbRef.current && wsIdRef.current && !sample ? <GuidePanel db={dbRef.current} ws={wsIdRef.current} /> : null}
-          {today && !sample ? (
+          {ready && dbRef.current && wsIdRef.current && !sample && team?.ctx.role !== "viewer" ? <GuidePanel db={dbRef.current} ws={wsIdRef.current} /> : null}
+          {today && !sample && team?.ctx.role !== "viewer" ? (
             <SendControls
               getDb={() => dbRef.current}
               getWs={() => wsIdRef.current ?? ""}
@@ -1949,7 +1951,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
             <LastWeekCard
               db={dbRef.current}
               ws={wsIdRef.current}
-              role="owner"
+              role={team?.ctx.role ?? "owner"}
               nowMs={nowMs}
               zone={ZONE}
               force={cfgRef.current?.learning === "last_week"}

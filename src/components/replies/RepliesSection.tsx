@@ -11,6 +11,7 @@
 import { EmptyState } from "@/components/ds/EmptyState";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Db } from "@/lib/db/open";
+import type { ActionContext } from "@/lib/db/action";
 import type { Transport } from "@/lib/ai/client";
 import type { ReplySeedConfig } from "@/lib/app/replies-e2e";
 import { NameText } from "@/components/ds/NameText";
@@ -35,6 +36,8 @@ export function RepliesSection({
   onCount,
   openParam = null,
   emptyState = false,
+  readOnly = false,
+  role = "owner",
 }: {
   db: Db;
   ws: string;
@@ -51,6 +54,10 @@ export function RepliesSection({
    * design's empty state when nothing waits. Today shows the summary cell instead.
    */
   emptyState?: boolean;
+  /** A Viewer (SCREENS_SPEC §7, D255): who replied is shown, the reply itself and every action are not ("content private"). */
+  readOnly?: boolean;
+  /** The signed-in role (D255): reply actions run as this role, so only the Owner's approvals pass the Owner check. */
+  role?: ActionContext["role"];
 }) {
   const [cards, setCards] = useState<ReplyCardData[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -59,10 +66,10 @@ export function RepliesSection({
   const [open, setOpen] = useState<string | null>(null);
   // Read after mount (never in render: UI-36).
   useEffect(() => {
-    if (!openParam) return;
+    if (!openParam || readOnly) return;
     const id = new URLSearchParams(window.location.search).get(openParam);
     if (id) setOpen(id);
-  }, [openParam]);
+  }, [openParam, readOnly]);
   // The version of each card the Owner is looking at. Another tab's change refreshes the list but
   // not an open card, so "Approve reply" checks what was shown ("Review again" otherwise, GC-A2).
   const [shown, setShown] = useState<Record<string, ReplyCardData>>({});
@@ -72,7 +79,7 @@ export function RepliesSection({
   const [undo, setUndo] = useState<{ replyId: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [now, setNow] = useState(() => nowMs());
-  const ctx = { role: "owner" as const, ws, actorId: null };
+  const ctx: ActionContext = { role, ws, actorId: null };
   const running = useRef(false);
   const transport = useRef<Transport | null>(null);
   const seeded = useRef(false);
@@ -221,7 +228,7 @@ export function RepliesSection({
           action={{ contract: "CMP.empty.action", label: "Review accounts", href: "/" }}
         />
       ) : null}
-      {alerts.slice(0, 1).map((a) => (
+      {(readOnly ? [] : alerts).slice(0, 1).map((a) => (
         <p key={a.alertId} className="reply-alert wrap">
           <button
             type="button"
@@ -285,7 +292,7 @@ export function RepliesSection({
         </div>
       ) : null}
 
-      {card ? (
+      {card && !readOnly ? (
         <ReplyCard
           key={card.replyId}
           card={card}
@@ -354,9 +361,13 @@ export function RepliesSection({
                     </span>
                   </>
                 ) : null}
-                <button type="button" className="btn" data-contract="REPLY.open" onClick={() => setOpen(c.replyId)}>
-                  Review reply
-                </button>
+                {readOnly ? (
+                  <span className="muted">Content private</span>
+                ) : (
+                  <button type="button" className="btn" data-contract="REPLY.open" onClick={() => setOpen(c.replyId)}>
+                    Review reply
+                  </button>
+                )}
               </li>
             ))}
         </ul>
