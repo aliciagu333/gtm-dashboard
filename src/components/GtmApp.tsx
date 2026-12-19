@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { nowMs } from "@/lib/clock";
 import { SIGNIN_SCOPES, SIGNIN_REQUEST_SCOPES } from "@/lib/auth/scopes";
-import { requestGoogleToken } from "@/lib/auth/gis";
+import { isRealClientId, loadGisScript, requestGoogleToken } from "@/lib/auth/gis";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
@@ -423,6 +423,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     const cfg = readE2EConfig(APP_ENV);
     cfgRef.current = cfg;
     if (cfg?.drill) applyDrillClock();
+    // D257: load Google's sign-in script before the click, so "Continue with Google" opens its
+    // pop-up straight from the click (Safari blocks a pop-up that waits on a script download).
+    if (!cfg && isRealClientId(CLIENT_ID)) void loadGisScript().catch(() => undefined);
     sharedRef.current = new SharedToken(browserTokenChannel());
 
     // DB-115: browser data belongs to one exact address. The e2e sets forceMove to exercise
@@ -1150,7 +1153,19 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
       hd = cfg.hd ?? null;
       emailVerified = cfg.emailVerified ?? true;
     } else {
-      const g = await requestGoogleToken(CLIENT_ID, SIGNIN_REQUEST_SCOPES);
+      // D257: say why instead of doing nothing when this site has no Google sign-in set up, or
+      // when Google's sign-in script cannot load.
+      if (!isRealClientId(CLIENT_ID)) {
+        setError("Google sign-in isn't set up on this site yet. Use Try with sample data for now.");
+        return;
+      }
+      let g: Awaited<ReturnType<typeof requestGoogleToken>>;
+      try {
+        g = await requestGoogleToken(CLIENT_ID, SIGNIN_REQUEST_SCOPES);
+      } catch {
+        setError("Google sign-in couldn't load. Check your connection, then try again.");
+        return;
+      }
       resp = g.resp;
       accountEmail = g.accountEmail;
       displayName = g.name;

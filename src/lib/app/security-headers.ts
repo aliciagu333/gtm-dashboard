@@ -22,6 +22,9 @@ export const CONNECT_SRC: string[] = [
   "https://graph.microsoft.com",
 ];
 
+/** The one Google sign-in script (Google Identity Services, token model; D257). */
+export const GIS_SCRIPT = "https://accounts.google.com/gsi/client";
+
 export interface CspOptions {
   scriptHashes?: string[];
   trustedTypes?: boolean;
@@ -37,8 +40,10 @@ export function cspDirectives(opts: CspOptions = {}): Record<string, string[]> {
     // new Function and inline scripts stay blocked.
     // Google Picker (BP-32, D652, SEC-50): the one off-site script host, used only by the sharing
     // module to let a member open the shared workspace folder with the drive.file scope.
-    "script-src": ["'self'", "'wasm-unsafe-eval'", "https://apis.google.com", ...scriptHashes.map((h) => `'${h}'`)],
-    "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+    // Google sign-in (D257): exactly the Google Identity Services script, its style sheet and its
+    // frame path, as Google's CSP guide lists them. A path, not the whole accounts.google.com host.
+    "script-src": ["'self'", "'wasm-unsafe-eval'", "https://apis.google.com", GIS_SCRIPT, ...scriptHashes.map((h) => `'${h}'`)],
+    "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://accounts.google.com/gsi/style"],
     "font-src": ["'self'", "https://fonts.gstatic.com"],
     "img-src": ["'self'", "data:"],
     "connect-src": CONNECT_SRC,
@@ -47,7 +52,7 @@ export function cspDirectives(opts: CspOptions = {}): Record<string, string[]> {
     "frame-ancestors": ["'none'"],
     "form-action": ["'self'"],
     // Google Picker's dialog is a docs.google.com frame (BP-32, D652); nothing else may be framed.
-    "frame-src": ["https://docs.google.com"],
+    "frame-src": ["https://docs.google.com", "https://accounts.google.com/gsi/"],
     // Workers (the service worker) only from this site. No blob: — the database runs on the page,
     // and a blob worker would run code outside script-src (D191).
     "worker-src": ["'self'"],

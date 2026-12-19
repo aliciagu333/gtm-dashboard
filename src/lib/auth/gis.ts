@@ -31,6 +31,14 @@ function gis(): GoogleOAuth2 | null {
   return g?.accounts?.oauth2 ?? null;
 }
 
+/**
+ * True only for a real Google OAuth client ID. Builds without one carry an empty value or the
+ * deploy file's placeholder (D257), and Google then refuses the pop-up with no clear message.
+ */
+export function isRealClientId(id: string): boolean {
+  return /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id);
+}
+
 export async function loadGisScript(): Promise<void> {
   if (gis()) return;
   await new Promise<void>((resolve, reject) => {
