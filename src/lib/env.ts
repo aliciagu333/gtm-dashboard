@@ -30,7 +30,7 @@ export type EnvConfig = z.infer<typeof envConfigSchema>;
  */
 export const PRODUCTION_IDENTITY = {
   siteOrigin: "https://gtm-dashboard-df4.pages.dev",
-  googleOAuthClientId: "PRODUCTION_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+  googleOAuthClientId: "439956786362-3l7knd9odt6077pjcs01rvuhb32j85hs.apps.googleusercontent.com",
 } as const;
 
 export class MissingEnvError extends Error {
