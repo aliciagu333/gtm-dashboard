@@ -60,6 +60,18 @@ describe("SEC-11 Trusted Types policy", () => {
     expect(() => runPolicy("//attacker.example/x.js")).toThrow(/blocked script URL/);
   });
 
+  it("vouches for the exact Google sign-in script URL and nothing that only looks like it (D257)", () => {
+    expect(runPolicy("https://accounts.google.com/gsi/client")).toBe("https://accounts.google.com/gsi/client");
+    for (const url of [
+      "https://accounts.google.com/gsi/client?x=1",
+      "https://accounts.google.com/other.js",
+      "https://accounts.google.com.evil.example/gsi/client",
+      "http://accounts.google.com/gsi/client",
+    ]) {
+      expect(() => runPolicy(url), url).toThrow(/blocked script URL/);
+    }
+  });
+
   it("refuses blob:, data: and javascript: URLs, even when they report this origin (D194)", () => {
     // A blob: URL made by this page has the page's own origin; only the scheme tells it apart.
     expect(new URL("blob:https://gtm-dashboard-df4.pages.dev/1234").origin).toBe("https://gtm-dashboard-df4.pages.dev");

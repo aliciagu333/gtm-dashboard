@@ -9,11 +9,13 @@ import path from "node:path";
 import { scanHosts } from "../../tooling/checks/site.mjs";
 
 describe("SEC-50 Picker hosts only", () => {
-  it("script-src adds only apis.google.com; frame-src is only docs.google.com; no wildcard anywhere", () => {
+  // D257: Google sign-in (Google Identity Services) adds its one script URL and its /gsi/ frame path;
+  // the sign-in spec needs them, and the earlier expectation left sign-in unable to load (D140).
+  it("script-src adds only apis.google.com and the Google sign-in script; frame-src only docs.google.com and Google sign-in; no wildcard anywhere", () => {
     const d = cspDirectives();
     const offSelf = (xs: string[]) => xs.filter((x) => x.startsWith("https://"));
-    expect(offSelf(d["script-src"])).toEqual(["https://apis.google.com"]);
-    expect(d["frame-src"]).toEqual(["https://docs.google.com"]);
+    expect(offSelf(d["script-src"])).toEqual(["https://apis.google.com", "https://accounts.google.com/gsi/client"]);
+    expect(d["frame-src"]).toEqual(["https://docs.google.com", "https://accounts.google.com/gsi/"]);
     expect(d["connect-src"]).toEqual(CONNECT_SRC);
     expect(d["frame-ancestors"]).toEqual(["'none'"]);
     for (const v of Object.values(d)) expect(v.join(" ")).not.toContain("*");
