@@ -59,13 +59,13 @@ function isNotice(d: unknown): d is ChangeNotice {
 }
 
 /** Listen for notices from other tabs (over the channel) and this tab. Returns a stop function. */
-export function subscribeChanges(fn: (n: ChangeNotice) => void, opts: { channel?: ChangeChannel } = {}): () => void {
+export function subscribeChanges(fn: (n: ChangeNotice, from: { local: boolean }) => void, opts: { channel?: ChangeChannel } = {}): () => void {
   const ch = opts.channel ? asLike(opts.channel) : (typeof BroadcastChannel !== "undefined" ? (new BroadcastChannel(CHANGE_CHANNEL) as unknown as ChannelLike) : null);
   const onMsg = (e: { data: unknown }): void => {
-    if (isNotice(e.data)) fn({ tables: e.data.tables, ids: (e.data.ids ?? []).filter((i): i is string => typeof i === "string") });
+    if (isNotice(e.data)) fn({ tables: e.data.tables, ids: (e.data.ids ?? []).filter((i): i is string => typeof i === "string") }, { local: false });
   };
   if (ch) ch.onmessage = onMsg;
-  const local = (n: ChangeNotice): void => fn(n);
+  const local = (n: ChangeNotice): void => fn(n, { local: true });
   if (!opts.channel) localSubs.add(local);
   return () => {
     localSubs.delete(local);

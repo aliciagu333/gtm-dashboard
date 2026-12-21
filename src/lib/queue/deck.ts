@@ -206,7 +206,7 @@ export function watchDeck(
       }
     });
   };
-  // D262: a verdict on a shown card (the notice names `sequence:<id>`) marks it "Already
+  // D262: another tab's verdict on a shown card (the notice names `sequence:<id>`) marks it "Already
   // reviewed" at once; the full re-read that follows replaces the view (UI-52 asks for 2 s, and a
   // database read from a second tab took over 1 s in WebKit). Marking early only disables the
   // card's actions, and the action wrapper refuses a second verdict anyway.
@@ -217,9 +217,10 @@ export function watchDeck(
     last = { ...last, reviewedIds: [...new Set([...last.reviewedIds, ...hit])] };
     onView(last);
   };
-  const stop = subscribeChanges((n) => {
+  const stop = subscribeChanges((n, from) => {
     if (!n.tables.some((t) => ["review_actions", "sequences", "sequence_steps", "message_bodies", "accounts"].includes(t))) return;
-    if (n.tables.includes("review_actions")) markReviewed(n.ids);
+    // Only another tab's verdict: this tab's own approve must not flash "Already reviewed".
+    if (!from.local && n.tables.includes("review_actions")) markReviewed(n.ids);
     reread();
   }, opts.channel ? { channel: opts.channel } : {});
   reread();
