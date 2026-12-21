@@ -80,6 +80,16 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   const focusRef = useRef<string | null>(focusId);
   focusRef.current = focusId;
 
+  // D262: one subscription for the deck's life. Re-subscribing whenever a card was first shown
+  // dropped the last view, so a notice from another tab waited on a whole new deck read (over
+  // 2 s in WebKit, UI-52). The watcher reads the shown cards through this ref instead.
+  const seenRef = useRef<string[]>(seen);
+  seenRef.current = seen;
+  const watchRef = useRef<{ reread: () => void } | null>(null);
+  useEffect(() => {
+    watchRef.current?.reread();
+  }, [seen]);
+
   useEffect(() => {
     let stop: (() => void) | null = null;
     let cancelled = false;
@@ -88,20 +98,22 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
         const [{ watchDeck }, { getKeySettings }] = await Promise.all([import("@/lib/queue/deck"), import("@/lib/queue/key-settings")]);
         if (cancelled) return;
         setKeys(await getKeySettings(db, ws));
-        stop = watchDeck(db, ws, { nowMs: nowMs(), keepReviewed: seen }, (v) => {
+        const w = watchDeck(db, ws, { nowMs: nowMs(), keepReviewed: () => seenRef.current }, (v) => {
           setView(v);
           setStartTotal((t) => t ?? v.cards.length);
         });
+        stop = w;
+        watchRef.current = w;
       } catch {
         setError("The review list couldn't load. Reload the page to try again.");
       }
     })();
     return () => {
       cancelled = true;
+      watchRef.current = null;
       stop?.();
     };
-    // seen changes only when a card is first shown; re-subscribing then is cheap
-  }, [db, ws, nowMs, seen]);
+  }, [db, ws, nowMs]);
 
   const cards: DeckCardView[] = useMemo(() => view?.cards ?? [], [view]);
   // BP-28 (F-S7-07): a draft written under an applied config version shows "What changed".
