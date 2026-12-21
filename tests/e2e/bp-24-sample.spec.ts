@@ -135,6 +135,10 @@ test.describe("BP-24 sample workspace", () => {
       await expect(page.locator("main").getByText(/^Loading/), route).toHaveCount(0, { timeout: 15_000 });
       await expect(page.getByRole("button", { name: /^(approve|send)/i }), route).toHaveCount(0);
     }
+    // The pages read the sample database, and opening them queued nothing to send (D576).
+    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.test'")).toBe(1);
+    expect(await n(page, "select 1 from sends")).toBe(0);
+    expect(await n(page, "select 1 from audit_log where action like 'approv%' or action like 'send%' or action like 'outbox%'")).toBe(0);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 });

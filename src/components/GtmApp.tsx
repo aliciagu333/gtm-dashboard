@@ -498,10 +498,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
       // waits on "Loading…" for ever. The sample's seat is the Owner's with no person behind it;
       // the action wrapper still refuses approve and send in the sample (D576).
       setTeam({ ctx: { role: "owner", ws, actorId: null }, membershipId: null, sharingReady: false });
-      setApproverDone(true);
       if (page === "linkedin") {
         const eb = await import("@/lib/linkedin/extension-bridge");
-        if (!cancelled) setLiBridge(eb.chromeBridge());
+        if (!cancelled) setLiBridge(eb.inertBridge());
       }
       if (page === "meetings") {
         // No meeting agents in the sample: they would need the founder's Claude key.
