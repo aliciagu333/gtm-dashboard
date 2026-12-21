@@ -98,7 +98,8 @@ export default function PrivacyPage() {
         <h2 id="privacy-report-h">Problem reports</h2>
         <p className="wrap">
           &ldquo;Report a problem&rdquo; shows you the whole report first. Keys, tokens, email addresses and names are
-          removed. It leaves only if you open the GitHub issue or copy it yourself, and GitHub issues are public.
+          removed. It leaves only if you email it from your own email app, open the GitHub issue or copy it yourself.
+          Email goes only to the person running this beta; GitHub issues are public.
         </p>
       </section>
 

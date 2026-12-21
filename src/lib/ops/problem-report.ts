@@ -17,6 +17,20 @@ export const ISSUE_REPO = "aliciagu333/gtm-dashboard";
 export const ISSUE_NEW_URL = `https://github.com/${ISSUE_REPO}/issues/new`;
 /** Longest prefilled issue link (whole URL); longer reports are shortened and offered via Copy. */
 export const ISSUE_LINK_MAX_CHARS = 6000;
+/**
+ * Beta feedback by email (D261): the address founders send reports to, set at build time from
+ * the repository variable FEEDBACK_EMAIL (never written in this public repository). Empty means
+ * the email option is hidden. The founder's own email app sends it; the app never does.
+ */
+export const FEEDBACK_EMAIL_RAW = process.env.NEXT_PUBLIC_FEEDBACK_EMAIL ?? "";
+/** Longest mailto link: some email apps cut links past about 2,000 characters. */
+export const MAIL_LINK_MAX_CHARS = 1900;
+const SINGLE_ADDRESS = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+/** The feedback address, or null when unset or not one plain address (no list, no extra fields). */
+export function feedbackAddress(raw: string = FEEDBACK_EMAIL_RAW): string | null {
+  const a = raw.trim();
+  return SINGLE_ADDRESS.test(a) ? a : null;
+}
 export const EMPTY_DESCRIPTION_MESSAGE = "Describe what happened first, in a sentence or two.";
 const SHORTENED_NOTE =
   "\n\n[This report was shortened to fit the link. Press Copy in the app for the full report and paste it here.]";
@@ -151,6 +165,10 @@ export function buildProblemReport(input: ProblemReportInput): BuildResult {
 
 export interface ReportLinks {
   issueUrl: string;
+  /** mailto link to the feedback address, or null when none is set (D261). */
+  mailUrl: string | null;
+  /** True when the mail link holds a shortened report. */
+  mailTruncated: boolean;
   /** True when the link holds a shortened report; Copy always has the whole text. */
   truncated: boolean;
   copyText: string;
@@ -167,17 +185,37 @@ function safeSlice(s: string, n: number): string {
   return cut;
 }
 
-export function reportLinks(report: ProblemReport): ReportLinks {
-  const full = issueUrl(report.title, report.text);
-  if (full.length <= ISSUE_LINK_MAX_CHARS) return { issueUrl: full, truncated: false, copyText: report.text };
+function mailUrl(to: string, title: string, body: string): string {
+  return `mailto:${to}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+}
+
+/** The longest link `make` builds from the report that fits `max`, shortened with a note if needed. */
+function fit(text: string, max: number, make: (body: string) => string, note: string): { url: string; truncated: boolean } {
+  const full = make(text);
+  if (full.length <= max) return { url: full, truncated: false };
   let lo = 0;
-  let hi = report.text.length;
+  let hi = text.length;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (issueUrl(report.title, safeSlice(report.text, mid) + SHORTENED_NOTE).length <= ISSUE_LINK_MAX_CHARS) lo = mid;
+    if (make(safeSlice(text, mid) + note).length <= max) lo = mid;
     else hi = mid - 1;
   }
-  return { issueUrl: issueUrl(report.title, safeSlice(report.text, lo) + SHORTENED_NOTE), truncated: true, copyText: report.text };
+  return { url: make(safeSlice(text, lo) + note), truncated: true };
+}
+
+const MAIL_SHORTENED_NOTE = "\n\n[This report was shortened to fit the email. Press Copy in the app for the full report and paste it here.]";
+
+export function reportLinks(report: ProblemReport, feedbackTo: string | null = feedbackAddress()): ReportLinks {
+  const issue = fit(report.text, ISSUE_LINK_MAX_CHARS, (b) => issueUrl(report.title, b), SHORTENED_NOTE);
+  const to = feedbackTo === null ? null : feedbackAddress(feedbackTo);
+  const mail = to ? fit(report.text, MAIL_LINK_MAX_CHARS, (b) => mailUrl(to, report.title, b), MAIL_SHORTENED_NOTE) : null;
+  return {
+    issueUrl: issue.url,
+    truncated: issue.truncated,
+    mailUrl: mail?.url ?? null,
+    mailTruncated: mail?.truncated ?? false,
+    copyText: report.text,
+  };
 }
 
 // ---- save (local only) ------------------------------------------------------------------
@@ -185,7 +223,7 @@ export function reportLinks(report: ProblemReport): ReportLinks {
 export interface SavedReport {
   id: string;
   text: string;
-  via: "issue" | "copy";
+  via: "issue" | "copy" | "email";
   createdAtMs: number;
 }
 
@@ -194,7 +232,7 @@ export async function saveProblemReport(
   db: Db,
   ctx: ActionContext,
   report: ProblemReport,
-  opts: { via: "issue" | "copy" },
+  opts: { via: "issue" | "copy" | "email" },
 ): Promise<ActionResult<{ id: string }>> {
   return runAction(db, ctx, {
     name: "help.report.save",
