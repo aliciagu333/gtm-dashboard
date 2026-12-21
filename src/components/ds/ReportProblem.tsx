@@ -110,7 +110,7 @@ export function ReportProblem({ getDb, getWs, version, redactNames }: ReportProb
     if (!links?.mailUrl) return;
     // The founder's own email app opens with the report filled in; they press Send (D261).
     window.location.href = links.mailUrl;
-    setStatus("Your email app opened with the report. Check it, then press Send.");
+    setStatus("Your email app opened with the report. Check it, then press Send. If nothing opened, use Copy.");
     void save("email");
   }, [links, save]);
 

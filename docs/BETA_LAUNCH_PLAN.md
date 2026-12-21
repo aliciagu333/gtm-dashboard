@@ -36,25 +36,26 @@ Each step starts only when the one before is done. Claude does every step except
 4. **Bug bar before invites:** §2. A bug is S1 or S2 if it matches the table in docs/TESTING_TIERS.md; when unsure, the higher one.
 5. **Small PRs:** one bug or one feature per PR, so a failure points to one change.
 
-## 5. Alicia's checklist (draft for the pinned message)
+## 5. Alicia's checklist (live version: issue #209)
 Plain-language version of the open `needs-alicia` issues, in the order that matters for the beta.
 
 **Needed before the first invite**
 1. Sign in to the live site once with your Google account: https://gtm-dashboard-df4.pages.dev → Continue with Google (2 min). If Google says the address isn't allowed, do #145 first (add that address to the production sign-in client in Google Cloud, 2 min).
 2. Connect your Gmail in Settings → Sending and send one test email to your test address, then reply to it (15 min, #15).
 3. Check the beta founder kit (your Claude doc "GTM Dashboard — Beta founder kit") says the live address above, not the test site (5 min).
-4. For each founder you invite: add their Google address as a test user in Google Cloud → OAuth consent screen → Test users (1 min each; at most 100).
+4. Choose the beta feedback address and save it as the repository variable `FEEDBACK_EMAIL`; it is visible in the site's code, so use a separate beta address. Add a Gmail filter that labels "Problem report:" emails `gtm-beta-feedback` (5 min; D261).
+5. For each founder you invite: add their Google address as a test user in Google Cloud → OAuth consent screen → Test users (1 min each; at most 100).
 
 **Soon, not blocking the first invites**
-5. Submit the app for Google's review so founders stop seeing the "unverified app" screen (#109, free, ~30 min). Google can take weeks. If Google asks for a paid security check, stop and say so; we stay in the 100-person test phase.
-6. Run the first-value speed check once with your own Claude key (#136, ~10 min, at most $15 on your key).
+6. Submit the app for Google's review so founders stop seeing the "unverified app" screen (#109, free, ~30 min). Google can take weeks. If Google asks for a paid security check, stop and say so; we stay in the 100-person test phase.
+7. Run the first-value speed check once with your own Claude key (#136, ~10 min, at most $15 on your key).
 
 **Optional, any time (each makes a quality check stricter, nothing waits on it)**
-7. Label 90 sample emails for the voice check (#102, ~30 min).
-8. Label examples for the 4 quality checkers (#115, ~90 min).
-9. Edit 50 sample drafts for the highlight check (#113, ~60 min).
-10. Try team sharing with three of your Google accounts (#122, ~20 min).
-11. Register a free Microsoft app so founders on Outlook can connect (#141, ~10 min). Until then the beta is Gmail-only.
+8. Label 90 sample emails for the voice check (#102, ~30 min).
+9. Label examples for the 4 quality checkers (#115, ~90 min).
+10. Edit 50 sample drafts for the highlight check (#113, ~60 min).
+11. Try team sharing with three of your Google accounts (#122, ~20 min).
+12. Register a free Microsoft app so founders on Outlook can connect (#141, ~10 min). Until then the beta is Gmail-only.
 
 ## 6. Founder feedback route (Alicia chose A, 12-21)
 The product is a static website with no server (R37, D118), so feedback can't post itself anywhere. Two $0 options:
