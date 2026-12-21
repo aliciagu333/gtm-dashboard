@@ -23,7 +23,7 @@ Each step starts only when the one before is done. Claude does every step except
 | 2 | Fix every S1 and S2 from step 1. One fixer at a time, one bug per PR, each with its regression test. S3s are listed, not blocking. | Claude | 0 open S1/S2 |
 | 3 | Fix or quarantine-with-issue the two flaky Firefox tests (#149, #159), so a red CI run always means a real bug. | Claude | 10 green main runs in a row |
 | 4 | Sign in on production with her own Google account once, connect Gmail, and send one test email to her own test address (her steps 1 to 3 in §5). Claude watches the live site in the built-in browser while she does it. | **Alicia** + Claude | one real sign-in, one test email received, one reply seen in the app |
-| 5 | Founder feedback route (§6), once Alicia picks the option. | Claude | a test feedback note becomes an issue |
+| 5 | Founder feedback route (§6, option A): the Send feedback button, plus a daily triage task that turns each note into an issue. The feedback address is a setting, never written in this public repository. | Claude | a test feedback note becomes an issue |
 | 6 | Invite the first 3 founders: add them as Google test users, send them the beta founder kit. | **Alicia** | 3 founders signed in |
 | 7 | First week: live check after every merge, feedback triaged daily, bugs fixed by severity. Then widen to more founders in groups of 5 to 10. | Claude | 0 open S1/S2 at each widening |
 
@@ -56,9 +56,9 @@ Plain-language version of the open `needs-alicia` issues, in the order that matt
 10. Try team sharing with three of your Google accounts (#122, ~20 min).
 11. Register a free Microsoft app so founders on Outlook can connect (#141, ~10 min). Until then the beta is Gmail-only.
 
-## 6. Founder feedback route (Alicia picks)
+## 6. Founder feedback route (Alicia chose A, 12-21)
 The product is a static website with no server (R37, D118), so feedback can't post itself anywhere. Two $0 options:
-- **A. Email to Alicia (recommended).** A "Send feedback" button opens the founder's own email app with a short message to Alicia's feedback address already filled in (what they were doing, the screen, the app version; no prospect data). The founder presses Send. Once a day Claude reads that label in Alicia's Gmail and turns each note into a GitHub issue with a severity. Founders need nothing new.
+- **A. Email to Alicia (chosen).** A "Send feedback" button opens the founder's own email app with a short message to Alicia's feedback address already filled in (what they were doing, the screen, the app version; no prospect data). The founder presses Send. Once a day Claude reads that label in Alicia's Gmail and turns each note into a GitHub issue with a severity. Founders need nothing new.
 - **B. GitHub issue form.** The button opens a pre-filled GitHub "new issue" page. No triage step, but every founder needs a GitHub account and the feedback is public (the repo is public).
 
 Either way, product code never sends the message: the founder does, from their own mail app (CLAUDE.md "drafts only").
