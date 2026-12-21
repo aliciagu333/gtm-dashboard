@@ -105,20 +105,23 @@ export async function loadDeck(db: Pick<Db, "query">, ws: string, opts: { nowMs:
     if (a.later && b.later) return (laterAt.get(a.id) ?? 0) - (laterAt.get(b.id) ?? 0);
     return b.recommendation - a.recommendation || a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
   });
-  let reviewedIds: string[] = [];
-  if (opts.keepReviewed?.length) {
-    const rv = await db.query<{ id: string }>(
-      `select s.id from sequences s join review_actions ra on ra.subject_id = s.id and ra.subject_version = s.version
-        where s.id = any($1::uuid[]) and ra.verdict is not null and ra.verdict <> 'approve'`,
-      [opts.keepReviewed],
-    );
-    reviewedIds = rv.rows.map((x) => x.id);
-  }
+  const reviewedIds = await reviewedAmong(db, opts.keepReviewed ?? []);
   const done = await db.query<{ n: number }>(
     "select count(*)::int as n from review_actions where workspace_id = $1 and created_at >= to_timestamp($2 / 1000.0)",
     [ws, opts.nowMs - 86_400_000],
   );
   return { cards, peek: cards.filter((c) => c.later), reviewedIds, reviewedToday: Number(done.rows[0]?.n ?? 0) };
+}
+
+/** Which of these shown cards were reviewed (any verdict but approve), in this tab or another (UI-52). */
+async function reviewedAmong(db: Pick<Db, "query">, ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const rv = await db.query<{ id: string }>(
+    `select s.id from sequences s join review_actions ra on ra.subject_id = s.id and ra.subject_version = s.version
+      where s.id = any($1::uuid[]) and ra.verdict is not null and ra.verdict <> 'approve'`,
+    [ids],
+  );
+  return rv.rows.map((x) => x.id);
 }
 
 export type VerdictResult = { ok: true } | { ok: false; code: string; message: string };
@@ -176,32 +179,56 @@ export async function recordVerdict(
   }
 }
 
-/** Re-read the deck on every change notice (this tab or another), UI-04. Returns stop(). */
+/**
+ * Re-read the deck on every change notice (this tab or another), UI-04. Returns stop(), which
+ * also carries reread() for when the shown cards change. `keepReviewed` may be a getter, so a
+ * deck that shows more cards keeps its one subscription and its last view (D262).
+ */
 export function watchDeck(
   db: Pick<Db, "query">,
   ws: string,
-  opts: { nowMs: number; channel?: ChangeChannel; keepReviewed?: string[] },
+  opts: { nowMs: number; channel?: ChangeChannel; keepReviewed?: string[] | (() => string[]) },
   onView: (d: DeckView) => void,
-): () => void {
+): (() => void) & { reread: () => void } {
+  const keep = (): string[] => (typeof opts.keepReviewed === "function" ? opts.keepReviewed() : (opts.keepReviewed ?? []));
   let stopped = false;
   let running: Promise<void> = Promise.resolve();
+  let last: DeckView | null = null;
   const reread = (): void => {
     running = running.then(async () => {
       if (stopped) return;
       try {
-        const v = await loadDeck(db, ws, { nowMs: opts.nowMs, keepReviewed: opts.keepReviewed });
+        const v = await loadDeck(db, ws, { nowMs: opts.nowMs, keepReviewed: keep() });
+        last = v;
         if (!stopped) onView(v);
       } catch {
         // a failed re-read keeps the last view; the next notice tries again
       }
     });
   };
-  const stop = subscribeChanges((n) => {
-    if (n.tables.some((t) => ["review_actions", "sequences", "sequence_steps", "message_bodies", "accounts"].includes(t))) reread();
+  // D262: another tab's verdict on a shown card (the notice names `sequence:<id>`) marks it "Already
+  // reviewed" at once; the full re-read that follows replaces the view (UI-52 asks for 2 s, and a
+  // database read from a second tab took over 1 s in WebKit). Marking early only disables the
+  // card's actions, and the action wrapper refuses a second verdict anyway.
+  const markReviewed = (ids: string[]): void => {
+    const shown = new Set(keep());
+    const hit = ids.filter((i) => i.startsWith("sequence:")).map((i) => i.slice("sequence:".length)).filter((id) => shown.has(id));
+    if (!last || stopped || !hit.some((id) => !last!.reviewedIds.includes(id))) return;
+    last = { ...last, reviewedIds: [...new Set([...last.reviewedIds, ...hit])] };
+    onView(last);
+  };
+  const stop = subscribeChanges((n, from) => {
+    if (!n.tables.some((t) => ["review_actions", "sequences", "sequence_steps", "message_bodies", "accounts"].includes(t))) return;
+    // Only another tab's verdict: this tab's own approve must not flash "Already reviewed".
+    if (!from.local && n.tables.includes("review_actions")) markReviewed(n.ids);
+    reread();
   }, opts.channel ? { channel: opts.channel } : {});
   reread();
-  return () => {
-    stopped = true;
-    stop();
-  };
+  return Object.assign(
+    () => {
+      stopped = true;
+      stop();
+    },
+    { reread },
+  );
 }
