@@ -119,4 +119,26 @@ test.describe("BP-24 sample workspace", () => {
     expect(await n(page, "select 1 from audit_log where action = 'sample.clear'")).toBe(0);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
+  // D260 (beta live check): Meetings, LinkedIn, Setup and Agency waited on "Loading…" for ever in
+  // the sample, because the sample opened only what Today and Accounts read.
+  // @ctl:SAMPLE.open
+  test("every page in the sample finishes loading, and none offers approve or send", async ({ page }) => {
+    const clean = await gotoApp(page, "/", { signin: "success" });
+    await waitForStorage(page);
+    await settle(page);
+    await page.locator("[data-contract='AUTH.sample']").click();
+    await waitForStorage(page);
+    for (const route of ["/meetings", "/linkedin", "/setup", "/agency", "/replies"]) {
+      await page.goto(route);
+      await waitForStorage(page);
+      await expect(page.getByRole("region", { name: "Sample data" }), route).toBeVisible();
+      await expect(page.locator("main").getByText(/^Loading/), route).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.getByRole("button", { name: /^(approve|send)/i }), route).toHaveCount(0);
+    }
+    // The pages read the sample database, and opening them queued nothing to send (D576).
+    expect(await n(page, "select 1 from accounts where domain_norm = 'brightwell.test'")).toBe(1);
+    expect(await n(page, "select 1 from sends")).toBe(0);
+    expect(await n(page, "select 1 from audit_log where action like 'approv%' or action like 'send%' or action like 'outbox%'")).toBe(0);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
 });

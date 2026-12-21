@@ -89,3 +89,23 @@ export function fakeBridge(cfg: { installed: boolean; paste?: "inserted" | "not_
     },
   };
 }
+
+/**
+ * The sample company's bridge (D260): it never reaches the real paste helper, so sample text is
+ * never handed to the founder's installed extension and no real paste report lands in the sample.
+ * The page falls back to Copy and open.
+ */
+export function inertBridge(): ExtensionBridge {
+  return {
+    async installed() {
+      return false;
+    },
+    async handOver() {
+      return false;
+    },
+    async clear() {},
+    async reports() {
+      return [];
+    },
+  };
+}
