@@ -20,6 +20,8 @@ The beta with real founders starts as soon as the core is built; the remaining p
 4. The QA lane's 3-browser founder journey on `main` (sign in with fakes → onboarding → research → drafts → approval; Chromium, Firefox, WebKit) is green, with no open `bug` issue against it.
 5. The beta founder kit is ready (Alicia's Claude doc "GTM Dashboard — Beta founder kit").
 
+The launch itself (order of work, quality gates, bug bar, Alicia's checklist) is in docs/BETA_LAUNCH_PLAN.md (D259).
+
 **Priority.** P6a prompts get the builders, tests-ahead and pre-flight first. P6b (BP-24 to BP-29), P6c (BP-30, BP-31) and P6d (BP-32, BP-33) only fill slots that no startable P6a prompt can use, and continue after beta-ready. When beta-ready is reached, the coordinator opens a `needs-alicia` issue with one plain sentence: the staging address and what she does next to invite founders. `docs/build_queue.json` marks each prompt's `wave` and `beta_ready`.
 
 ## Prompt rules (D105)
