@@ -82,7 +82,7 @@ export function ReportProblem({ getDb, getWs, version, redactNames }: ReportProb
   }, [getDb, version, description, redactNames]);
 
   const save = useCallback(
-    async (via: "issue" | "copy"): Promise<boolean> => {
+    async (via: "issue" | "copy" | "email"): Promise<boolean> => {
       const db = getDb();
       if (!db || !report) return false;
       let ws = getWs();
@@ -104,6 +104,14 @@ export function ReportProblem({ getDb, getWs, version, redactNames }: ReportProb
     window.open(links.issueUrl, "_blank", "noopener,noreferrer");
     setStatus("GitHub opened in a new tab. Check the report there, then press Submit new issue.");
     void save("issue");
+  }, [links, save]);
+
+  const onEmail = useCallback(() => {
+    if (!links?.mailUrl) return;
+    // The founder's own email app opens with the report filled in; they press Send (D261).
+    window.location.href = links.mailUrl;
+    setStatus("Your email app opened with the report. Check it, then press Send. If nothing opened, use Copy.");
+    void save("email");
   }, [links, save]);
 
   const onCopy = useCallback(async () => {
@@ -168,15 +176,25 @@ export function ReportProblem({ getDb, getWs, version, redactNames }: ReportProb
           </div>
         ) : (
           <div className="stack">
-            <p className="wrap">Keys, tokens, email addresses and names are removed. GitHub issues are public.</p>
+            <p className="wrap">
+              Keys, tokens, email addresses and names are removed.
+              {links?.mailUrl ? " Email goes only to the person running this beta." : null} GitHub issues are public.
+            </p>
             <pre className="report-preview wrap" tabIndex={0} aria-label="Report">
               {report?.text}
             </pre>
-            {links?.truncated ? (
+            {links?.mailUrl && links.mailTruncated ? (
+              <p className="wrap">This report is long, so the email holds a shortened one. Use Copy for all of it.</p>
+            ) : links?.truncated ? (
               <p className="wrap">This report is long, so the GitHub link holds a shortened one. Use Copy for all of it.</p>
             ) : null}
             <div className="action-row">
-              <Button contract="HELP.report" primary onClick={onOpenIssue}>
+              {links?.mailUrl ? (
+                <Button contract="HELP.report" primary onClick={onEmail}>
+                  Email it
+                </Button>
+              ) : null}
+              <Button contract="HELP.report" primary={!links?.mailUrl} onClick={onOpenIssue}>
                 Open GitHub issue
               </Button>
               <Button contract="HELP.report" onClick={() => void onCopy()}>

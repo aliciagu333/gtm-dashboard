@@ -62,6 +62,8 @@ jobs:
           NEXT_PUBLIC_APP_VERSION: ${{ github.sha }}
           NEXT_PUBLIC_SITE_ORIGIN: https://gtm-dashboard-staging.pages.dev
           NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.STAGING_GOOGLE_OAUTH_CLIENT_ID || 'STAGING_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com' }}
+          # D261: beta feedback address (a repository variable, never in this public repo); unset hides "Email it".
+          NEXT_PUBLIC_FEEDBACK_EMAIL: ${{ vars.FEEDBACK_EMAIL || '' }}
         run: pnpm run build
       - name: Check the built headers (CSP allowlist, Trusted Types, HSTS, noindex)
         run: node tooling/ops/check-headers.mjs out/_headers --env staging
@@ -129,6 +131,8 @@ jobs:
           NEXT_PUBLIC_APP_VERSION: ${{ github.sha }}
           NEXT_PUBLIC_SITE_ORIGIN: https://gtm-dashboard-df4.pages.dev
           NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.PRODUCTION_GOOGLE_OAUTH_CLIENT_ID || 'PRODUCTION_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com' }}
+          # D261: beta feedback address (a repository variable, never in this public repo); unset hides "Email it".
+          NEXT_PUBLIC_FEEDBACK_EMAIL: ${{ vars.FEEDBACK_EMAIL || '' }}
         run: pnpm run build
       - name: Check the built headers (CSP allowlist, Trusted Types, HSTS)
         run: node tooling/ops/check-headers.mjs out/_headers --env production
