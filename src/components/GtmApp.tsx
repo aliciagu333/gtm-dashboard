@@ -493,7 +493,22 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
         if (!cancelled) setAccountName(r.rows[0]?.name ?? null);
       }
       if (cancelled) return;
-      if (page === "accounts" || page === "account") setAccountsWs(ws);
+      if (page === "accounts" || page === "account" || page === "home" || page === "linkedin") setAccountsWs(ws);
+      // D260: every page in the menu (and Setup, Agency) must finish loading in the sample, or it
+      // waits on "Loading…" for ever. The sample's seat is the Owner's with no person behind it;
+      // the action wrapper still refuses approve and send in the sample (D576).
+      setTeam({ ctx: { role: "owner", ws, actorId: null }, membershipId: null, sharingReady: false });
+      setApproverDone(true);
+      if (page === "linkedin") {
+        const eb = await import("@/lib/linkedin/extension-bridge");
+        if (!cancelled) setLiBridge(eb.chromeBridge());
+      }
+      if (page === "meetings") {
+        // No meeting agents in the sample: they would need the founder's Claude key.
+        setMeetingsDeps(null);
+        setMeetingsWs(ws);
+      }
+      if (cancelled) return;
       setReady(true);
       document.body.dataset.storage = "ready";
     };
