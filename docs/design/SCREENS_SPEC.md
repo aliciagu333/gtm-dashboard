@@ -43,7 +43,7 @@ Order, top to bottom. A section is hidden when it is empty, except Needs you, wh
 
 ## 2. Setup (once, guided; Settings is never needed to finish)
 1. **Who approves sends?** "Me" or "Someone else (my founder or client)". Someone else: name and email, then a pending Owner seat and an invite. Nothing sends until they accept.
-   - **Connect Claude** (D264), after the data-use notice and before Your company: choose your plan, follow the numbered steps to claim the plan's monthly API credits and create a key, paste it, "Save and test". Can be skipped.
+   - **Connect Claude** (D264, D267), after the data-use notice and before Your company: two link buttons with one or two word steps (claim the plan's monthly API credits; get a key), then one "Paste key" button that tests the key and moves on. A field with "Save and test" is the fallback; details sit under "Need help?". Can be skipped.
 2. **Your company:** paste your website. The agent drafts the product, customer and value in plain words for you to confirm.
 3. **Where you are**, asked as traction and mapped to a stage:
    - "No customers yet" → pre-seed
