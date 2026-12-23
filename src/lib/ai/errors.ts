@@ -44,7 +44,7 @@ const CREDIT_RE = /credit balance is too low|insufficient.*credit|no credit/i;
 export const SPEND_LIMIT_MESSAGE =
   "Paused: your Anthropic spend limit was reached. Raise it in your Anthropic Console, or wait until it resets. Nothing was retried.";
 const SPEND_LIMIT_CODE = "enforced_spend_limit_reached";
-const SPEND_LIMIT_RE = /^You have reached your (specified )?API usage limits/i;
+const SPEND_LIMIT_RE = /^You have reached your (specified )?(workspace )?API usage limits/i;
 
 function spendLimitCode(body: Record<string, unknown>): string | null {
   const err = body.error;

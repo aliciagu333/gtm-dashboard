@@ -257,6 +257,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
   const [keyStatus, setKeyStatus] = useState<string | null>(null);
   const [keyHelp, setKeyHelp] = useState(false);
   const [keyInput, setKeyInput] = useState("");
+  const keyTesting = useRef(false);
   const [question, setQuestion] = useState<OpenQuestion | null>(null);
   const [askStatus, setAskStatus] = useState<string | null>(null);
 
@@ -1371,17 +1372,26 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     const db = dbRef.current;
     const store = keyStoreRef.current;
     const ws = wsIdRef.current;
-    if (!db || !store || !ws) return;
-    const [{ connectKey }, { maskKey }] = await Promise.all([import("@/lib/ai/connect-key"), import("@/lib/ai/keystore")]);
-    // The fake transport in e2e, the real one otherwise; the key is tested before it is kept (D265).
-    const transport = cfgRef.current
-      ? await import("@/lib/app/fakes-bridge").then((m) => () => m.fakeAnthropicTransport())
-      : (await import("@/lib/ai/transport")).anthropicTransport;
-    const r = await connectKey(db, store, { role: "owner", ws, actorId: null }, keyInput, { transport, nowMs, sleep: sleepMs });
-    setKeyStatus(r.message);
-    if (r.saved) {
-      setKeyMasked(maskKey(keyInput.trim()));
-      setKeyInput("");
+    if (!db || !store || !ws || keyTesting.current) return;
+    keyTesting.current = true;
+    setKeyStatus("Testing your key…");
+    try {
+      const [{ connectKey }, { maskKey }] = await Promise.all([import("@/lib/ai/connect-key"), import("@/lib/ai/keystore")]);
+      // The fake transport in e2e, the real one otherwise; the key is tested before it is kept (D265).
+      const transport = cfgRef.current
+        ? await import("@/lib/app/fakes-bridge").then((m) => () => m.fakeAnthropicTransport())
+        : (await import("@/lib/ai/transport")).anthropicTransport;
+      const r = await connectKey(db, store, { role: "owner", ws, actorId: null }, keyInput, { transport, nowMs, sleep: sleepMs });
+      setKeyStatus(r.message);
+      // An empty field tested the saved key again (D267), so its masked form stays as it is.
+      if (r.saved && keyInput.trim()) {
+        setKeyMasked(maskKey(keyInput.trim()));
+        setKeyInput("");
+      }
+    } catch {
+      setKeyStatus("Something went wrong while saving. Try again.");
+    } finally {
+      keyTesting.current = false;
     }
   }, [keyInput]);
 
@@ -1389,7 +1399,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     const db = dbRef.current;
     const store = keyStoreRef.current;
     const ws = wsIdRef.current;
-    if (!db || !store || !ws) return;
+    // A test in progress would save its key after the removal.
+    if (!db || !store || !ws || keyTesting.current) return;
     const { removeKey } = await import("@/lib/ai/key-actions");
     const r = await removeKey(db, store, { role: "owner", ws, actorId: null });
     if (r.ok) {

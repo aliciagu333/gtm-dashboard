@@ -94,6 +94,52 @@ describe("connectKey", () => {
     expect(t).not.toHaveBeenCalled();
     expect(await store.has()).toBe(false);
   });
+
+  it("tests the saved key again when nothing new is pasted, without storing anything", async () => {
+    // @spec: docs/DECISIONS.md "With an empty field the button tests the saved key again"
+    const { d, ws } = await open();
+    const store = new KeyStore({ backend: memoryBackend() });
+    expect(await connectKey(d, store, owner(ws), "  ", deps(answer(200, okBody)))).toMatchObject({ code: "invalid", saved: false });
+    await store.save(KEY);
+    const save = vi.spyOn(store, "save");
+    expect(await connectKey(d, store, owner(ws), "", deps(answer(200, okBody)))).toMatchObject({ code: "ok", saved: true });
+    expect(await connectKey(d, store, owner(ws), "", deps(answer(401, errBody("invalid x-api-key"))))).toMatchObject({ code: "refused" });
+    expect(save).not.toHaveBeenCalled();
+    const t = vi.fn(answer(200, okBody));
+    await connectKey(d, store, { role: "member", ws, actorId: null }, "", deps(t));
+    expect(t).not.toHaveBeenCalled();
+  });
+
+  it("asks once, and a failed test says so plainly instead of promising a retry", async () => {
+    // @spec: docs/DECISIONS.md "one request, 20 seconds at most"
+    const { d, ws } = await open();
+    const store = new KeyStore({ backend: memoryBackend() });
+    const t = vi.fn(answer(529, errBody("overloaded")));
+    const r = await connectKey(d, store, owner(ws), KEY, deps(t));
+    expect(t).toHaveBeenCalledTimes(1);
+    expect((t.mock.calls[0][0].body as { timeoutMs?: number }).timeoutMs).toBe(20_000);
+    expect(r).toMatchObject({ code: "unchecked", saved: true });
+    expect(r.message).not.toMatch(/retrying|waiting/i);
+  });
+
+  it("does not keep a key that covers a whole organization, because every request would need a workspace", async () => {
+    // @spec: docs/DECISIONS.md "A key whose scope is the whole organization is refused"
+    const { d, ws } = await open();
+    const store = new KeyStore({ backend: memoryBackend() });
+    const r = await connectKey(d, store, owner(ws), KEY, deps(answer(400, errBody("anthropic-workspace-id header is required"))));
+    expect(r).toMatchObject({ code: "refused", saved: false });
+    expect(r.message).toMatch(/workspace/i);
+    expect(await store.has()).toBe(false);
+  });
+
+  it("keeps a good key whose workspace has only reached its spending limit", async () => {
+    // @spec: docs/DECISIONS.md "A key whose scope is the whole organization is refused"
+    const { d, ws } = await open();
+    const store = new KeyStore({ backend: memoryBackend() });
+    const r = await connectKey(d, store, owner(ws), KEY, deps(answer(400, errBody("You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."))));
+    expect(r).toMatchObject({ code: "unchecked", saved: true });
+    expect(r.message).not.toMatch(/organization/i);
+  });
 });
 
 describe("the real Anthropic request", () => {

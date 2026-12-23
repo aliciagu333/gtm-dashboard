@@ -54,7 +54,7 @@ export function AiKeyPanel(props: AiKeyPanelProps) {
       {props.status ? <p role="status">{props.status}</p> : null}
       {props.showHelp ? (
         <div id="ai-key-help" className="wrap">
-          <ClaudeGuide />
+          <ClaudeGuide paste="Paste it in the Anthropic key field above, then press Save and test." />
         </div>
       ) : null}
     </section>
