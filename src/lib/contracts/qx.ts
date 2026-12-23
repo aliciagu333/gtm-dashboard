@@ -15,7 +15,7 @@ export type SourceKind =
   | "founder_input"
   | "crm_import";
 
-/** What QX reads: every untrusted source kind, plus a reply, meeting notes and the founder's own company (input kinds only, never a source row; meeting_notes BP-17, D522; company_profile D267). */
+/** What QX reads: every untrusted source kind, plus a reply, meeting notes and the founder's own company (input kinds only, never a source row; meeting_notes BP-17, D522; company_profile D268). */
 export type QxInputKind = Exclude<SourceKind, "founder_input" | "crm_import"> | "reply" | "meeting_notes" | "company_profile";
 
 /** AGENTS §1 "QX field sets (D161)": the only `field` names allowed for each input kind. */
@@ -41,7 +41,7 @@ export const QX_FIELD_SETS: Readonly<Record<QxInputKind, readonly string[]>> = {
   ],
   reply: ["asks_to_stop", "mentions_date", "names_referral_role", "says_out_of_office"],
   meeting_notes: ["stage_reached", "next_step", "next_step_date", "objection", "problem_with_cost", "second_stakeholder", "budget_range", "timeline", "commitment"],
-  // Setup step 2 (D267): pages about the founder's own company, never a prospect's.
+  // Setup step 2 (D268): pages about the founder's own company, never a prospect's.
   company_profile: [
     "company_name",
     "what_it_does",
@@ -92,7 +92,7 @@ export interface QxInput {
 /** Why no output: a rejected output is retried once, then the page is "couldn't read" (AGENTS §2 row 0). */
 export type QxFailure = "couldnt_read";
 
-/** `callError` (D267): Claude itself could not run (no credit, a refused key, busy, the daily limit); it says nothing about the page. */
+/** `callError` (D268): Claude itself could not run (no credit, a refused key, busy, the daily limit); it says nothing about the page. */
 export type QxResult = { ok: true; output: QxOutput } | { ok: false; reason: QxFailure; callError?: string };
 
 export interface Quarantine {

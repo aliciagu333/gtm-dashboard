@@ -76,7 +76,7 @@ function factViolations(kind: QxInput["kind"], f: unknown, snapshot: { text: str
 
 /**
  * Drops facts whose quote is not found on the page (or is outside the length bounds), so one weak
- * quote does not lose a whole page (D267, company_profile only). Everything else is left for
+ * quote does not lose a whole page (D268, company_profile only). Everything else is left for
  * validateQxReply to reject, so every fact that comes back still has a verified quote.
  */
 export function dropUnquotedFacts(

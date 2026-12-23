@@ -1,4 +1,4 @@
-// D267: setup step 2 reads the founder's whole site, then public pages about the company and its
+// D268: setup step 2 reads the founder's whole site, then public pages about the company and its
 // founders. A small fake web answers by URL and by words in the query, and a fake QX answers by
 // URL, so each test shows which pages were read and what was kept from them.
 import { describe, expect, it } from "vitest";
@@ -86,7 +86,7 @@ function setup(
   return { deps, fetched, queries, read, rec };
 }
 
-describe("researchCompany (D267)", () => {
+describe("researchCompany (D268)", () => {
   it("reads the whole site, then the founders' sites and interviews, and names the founders", async () => {
     const s = setup();
     const seen: number[] = [];

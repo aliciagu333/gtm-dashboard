@@ -1,77 +1,83 @@
-"use client";
-
 /**
- * How to get a Claude key (D264), shown in setup's "Connect Claude" step and in Settings. Facts
- * from platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, checked 2026-12-23:
- * Max, Ultra and Team include monthly API credits, claimed once by linking a Console
+ * How to get a Claude key (D264, D267), shown in setup's "Connect Claude" step and in Settings:
+ * two links with one or two word steps, and the rest under "Need help?". Facts from
+ * platform.claude.com/docs/en/about-claude/api-credits-for-subscribers and /get-api-key, checked
+ * 2026-12-23: Max, Ultra and Team include monthly API credits, claimed once by linking a Console
  * organization, with no card; Free and Pro don't. A plan's normal chat allowance can't be used by
  * other apps, so the credits are the only way to run on a subscription.
  */
-import { useId, useState } from "react";
+import type { ReactNode } from "react";
 
 const BILLING = "https://claude.ai/settings/billing";
-const CONSOLE = "https://platform.claude.com/";
+const KEYS = "https://platform.claude.com/keys/api-keys";
+const FUNDS = "https://platform.claude.com/spending/billing";
 const CREDITS_DOC = "https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers";
 
-function Out({ href, children }: { href: string; children: string }) {
+function Out({ href, button, children }: { href: string; button?: boolean; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
+    <a href={href} target="_blank" rel="noopener noreferrer" className={button ? "btn" : undefined}>
       {children}
     </a>
   );
 }
 
-export function ClaudeGuide() {
-  const name = useId();
-  const [included, setIncluded] = useState(true);
+/** The presses to make on the page the link opens, in order. */
+function Presses({ steps }: { steps: string[] }) {
   return (
-    <div className="setup-step">
-      <fieldset className="setup-choices">
-        <legend>Which Claude plan do you have?</legend>
-        {(
-          [
-            [true, "Max, Ultra or Team"],
-            [false, "Pro or Free"],
-          ] as const
-        ).map(([v, label]) => (
-          <div key={label} className="setup-choice">
-            <input type="radio" id={`${name}-${v}`} name={name} checked={included === v} onChange={() => setIncluded(v)} />
-            <label htmlFor={`${name}-${v}`}>{label}</label>
-          </div>
-        ))}
-      </fieldset>
-      <p className="wrap">
-        {included
-          ? "Your plan includes free monthly API credits: $100 on Max, $200 on Ultra, and $20 to $100 per seat on Team. You claim them once, with no card."
-          : "Pro and Free plans don’t include API credits. You would pay Anthropic for what you use, or you can skip this for now."}
-      </p>
+    <ol className="guide-presses">
+      {steps.map((s) => (
+        <li key={s}>{s}</li>
+      ))}
+    </ol>
+  );
+}
+
+/** `paste` is the last step: setup puts its "Paste key" button there. */
+export function ClaudeGuide({ paste }: { paste: ReactNode }) {
+  return (
+    <div className="guide">
+      <p className="wrap">Free with the monthly API credits in Max, Ultra and Team plans. No card needed.</p>
       <ol className="guide-steps">
-        {included ? (
-          <li>
-            <strong>Claim your credits.</strong> Open <Out href={BILLING}>Claude billing settings</Out>. Under API credits, link
-            your Console organization. On Team, an owner does this in Organization settings, then Billing. Choose carefully: only
-            Anthropic support can change the link later.
-          </li>
-        ) : (
-          <li>
-            <strong>Add a little credit.</strong> Open the <Out href={CONSOLE}>Claude Console</Out> and press Add funds. Leave
-            auto-reload off, so it can never charge you again on its own.
-          </li>
-        )}
         <li>
-          <strong>Create a key.</strong> In the <Out href={CONSOLE}>Claude Console</Out>, press Get API key. If it asks where your
-          code runs, choose “Somewhere else”. Copy the key: it is shown only once.
+          <Out href={BILLING} button>
+            Claim credits
+          </Out>
+          <Presses steps={["API credits", "Pick organization", "Link"]} />
         </li>
         <li>
-          <strong>Paste it below</strong> and press Save and test.
+          <Out href={KEYS} button>
+            Get a key
+          </Out>
+          <Presses steps={["Same organization", "Create key", "Somewhere else", "Copy"]} />
         </li>
+        <li>{paste}</li>
       </ol>
-      {included ? (
-        <p className="setup-hint">
-          No API credits section? Your plan must be at least 7 days old. When a month&rsquo;s credits run out, the agent stops until
-          the next month unless you choose to add funds. <Out href={CREDITS_DOC}>How the credits work</Out>
-        </p>
-      ) : null}
+      <details className="wrap">
+        <summary>Need help?</summary>
+        <ul className="guide-help">
+          <li>
+            <strong>Pick the organization carefully.</strong> Only Anthropic support can change the link later. You need the Admin
+            or Billing role in it.
+          </li>
+          <li>
+            <strong>On Team,</strong> an owner claims the credits in Organization settings, then Billing.
+          </li>
+          <li>
+            <strong>No API credits section?</strong> Your plan must be at least 7 days old.
+          </li>
+          <li>
+            <strong>On Pro or Free?</strong> These plans don&rsquo;t include API credits. You can <Out href={FUNDS}>add funds</Out>{" "}
+            and leave auto-reload off, or skip this for now.
+          </li>
+          <li>
+            <strong>Asked for a scope?</strong> Choose one workspace, such as Default.
+          </li>
+          <li>
+            <strong>How much is it?</strong> $100 a month on Max, $200 on Ultra, and $20 to $100 per seat on Team, up to $500. When it
+            runs out, the agent stops until the next month unless you add funds. <Out href={CREDITS_DOC}>How the credits work</Out>
+          </li>
+        </ul>
+      </details>
     </div>
   );
 }

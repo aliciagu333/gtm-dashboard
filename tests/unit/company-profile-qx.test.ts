@@ -1,4 +1,4 @@
-// D267 (Tier 1: untrusted text): the founder's own company is read as QX kind company_profile.
+// D268 (Tier 1: untrusted text): the founder's own company is read as QX kind company_profile.
 // Only that kind drops a fact whose quote is not on the page instead of losing the whole page;
 // a fact that comes back always has a verified quote, and every other rule still rejects.
 import { afterEach, describe, expect, it } from "vitest";
@@ -47,7 +47,7 @@ async function extract(i: QxInput, modelReply: unknown) {
   return { result: await qx.extract(i), bodies };
 }
 
-describe("QX company_profile (D267)", () => {
+describe("QX company_profile (D268)", () => {
   it("keeps the facts whose quotes are on the page and drops the invented or too-short ones", async () => {
     const { result } = await extract(input(), reply("company_profile", [INVENTED, GOOD, TOO_SHORT]));
     expect(result.ok).toBe(true);
@@ -89,7 +89,7 @@ describe("QX company_profile (D267)", () => {
   });
 });
 
-describe("QX: Claude itself could not run (D267)", () => {
+describe("QX: Claude itself could not run (D268)", () => {
   it("names the account problem beside couldnt_read, so it isn't blamed on the page", async () => {
     db = await openMemoryDb();
     const cost = costBook();
@@ -115,7 +115,7 @@ describe("QX: Claude itself could not run (D267)", () => {
   });
 });
 
-describe("research client: Claude itself could not run (D267)", () => {
+describe("research client: Claude itself could not run (D268)", () => {
   const client = async (transport: Transport) => {
     db = await openMemoryDb();
     const cost = costBook();

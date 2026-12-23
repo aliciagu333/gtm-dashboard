@@ -155,7 +155,7 @@ function step0Api(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore 
     findFacts: async () => {
       if (!cfg && !keyStore) return loading;
       if (!cfg && !(await keyStore!.has())) {
-        return { ok: false, message: "The agent needs Claude to find the shared facts. Press Back to reach Connect Claude, or connect it in Settings." };
+        return { ok: false, message: "The agent needs Claude to find the shared facts. Connect Claude in Settings, then press this again." };
       }
       const { findSharedFacts } = await import("@/lib/research/pattern");
       const transport = cfg

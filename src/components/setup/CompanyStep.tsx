@@ -3,7 +3,7 @@
 /**
  * Setup step 2 "Your company" (F-S1-04; contract rows SETUP.company.url, SETUP.company.text,
  * SETUP.company.confirm, SETUP.company.founder.remove). Paste a website and we read the whole site and
- * public pages about the company and its founders (D267), then draft what you sell, who buys it
+ * public pages about the company and its founders (D268), then draft what you sell, who buys it
  * and why, or write about 3 sentences instead; either path alone is enough. The founder then
  * checks the three answers and the offering kind and presses "Looks right".
  *

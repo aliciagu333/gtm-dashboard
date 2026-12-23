@@ -40,7 +40,7 @@ export const PROFILER_SYSTEM = [
 /** Why a site could not be profiled. Every one ends on the text path. */
 export type SiteFailure = "unreachable" | "blocked" | "js_required" | "couldnt_read" | "draft_failed" | "cost_cap" | "linkedin" | AccountFailure;
 
-/** Claude itself could not run: nothing is known about the page (D267). */
+/** Claude itself could not run: nothing is known about the page (D268). */
 export type AccountFailure = "bad_key" | "no_credit" | "claude_busy";
 
 const ACCOUNT_FAILURES: Record<string, AccountFailure> = {

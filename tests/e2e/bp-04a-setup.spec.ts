@@ -132,7 +132,7 @@ test.describe("Setup step 2: your company (BP-04a)", () => {
     expect(p).toMatchObject({ product: "A search tool for help-center articles", source: { kind: "url", url: "https://acme-docs.example/" }, confirmed_at: null });
     expect(await n(page, "select 1 from agent_runs where job_type = 'setup_profiler'")).toBe(1);
     expect(await audits(page, "setup.company.draft")).toBe(1);
-    // D267: the whole site and public pages about the company are read, the given page first,
+    // D268: the whole site and public pages about the company are read, the given page first,
     // and never a sign-in page or LinkedIn.
     const read = await fetches(page);
     expect(read[0]).toBe("https://acme-docs.example/");

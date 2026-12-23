@@ -71,7 +71,7 @@ export function prepareQxInput(input: QxInput): PreparedQx {
   return { modelText, snapshot: stripped.text, snapshotMediaType: html ? "text/html" : "text/plain", controlsRemoved: stripped.removed, hiddenHeldText, injection };
 }
 
-/** Extra notes on an input kind's fields, ours and never the page's (D267). */
+/** Extra notes on an input kind's fields, ours and never the page's (D268). */
 const KIND_NOTES: Partial<Record<QxInputKind, string>> = {
   company_profile: [
     "Field notes: founder is a founder or co-founder of the company, written as: Full name, role. One fact per founder.",

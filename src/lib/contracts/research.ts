@@ -39,7 +39,7 @@ export type SearchResult =
  * still logged with its reason) or is refused before any call.
  */
 export type FetchResult =
-  /** `callError` (D267): Claude itself could not run (no credit, a refused key, busy); it says nothing about the page. */
+  /** `callError` (D268): Claude itself could not run (no credit, a refused key, busy); it says nothing about the page. */
   | { status: "stored"; sourceId: string; outcome: PageOutcome; callError?: string }
   | { status: "refused"; reason: ResearchRefusal };
 

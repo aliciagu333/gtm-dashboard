@@ -83,7 +83,7 @@ The Batch API halves the cost of non-urgent jobs. Web search costs $10 per 1,000
 
   Code rejects the output if a quote is not on the page, a string carries a URL or markup, or a field is outside the enum.
 
-  **QX field sets (D161).** `field` must be one of the names listed for the input kind; `value` is plain text of 200 characters or fewer; `quote` follows the card rule (on the page, 14 words or fewer, AI-40 minimum). Person fields (person_name, person_title, person_email) exist only on press and web_page, for agent 6's contact finder (BP-06, D383); founder and founder_background exist only on company_profile and name the founders of the user's own company (D267). For company_profile, a fact whose quote is not on the page is dropped and the rest are kept; every other rule still rejects the reply; a phone number is never a QX field.
+  **QX field sets (D161).** `field` must be one of the names listed for the input kind; `value` is plain text of 200 characters or fewer; `quote` follows the card rule (on the page, 14 words or fewer, AI-40 minimum). Person fields (person_name, person_title, person_email) exist only on press and web_page, for agent 6's contact finder (BP-06, D383); founder and founder_background exist only on company_profile and name the founders of the user's own company (D268). For company_profile, a fact whose quote is not on the page is dropped and the rest are kept; every other rule still rejects the reply; a phone number is never a QX field.
 
   | Input kind (source_kind) | Signal | Allowed fields |
   |---|---|---|
@@ -95,7 +95,7 @@ The Batch API halves the cost of non-urgent jobs. Web search costs $10 per 1,000
   | web_page | launch, docs, changelog | company_name, product_name, product_category, change_title, change_date, integration_named, pricing_note, customer_named, person_name, person_title, person_email |
   | reply (input kind only, never a source row) | – | asks_to_stop, mentions_date, names_referral_role, says_out_of_office |
   | meeting_notes (input kind only, never a source row; BP-17, D522) | meeting notes or a pasted transcript | stage_reached, next_step, next_step_date, objection, problem_with_cost, second_stakeholder, budget_range, timeline, commitment |
-  | company_profile (input kind only, never a source row; D267) | the founder's own company | company_name, what_it_does, product_name, product_category, customer_type, problem_solved, benefit_claimed, customer_named, pricing_note, milestone, founder, founder_background |
+  | company_profile (input kind only, never a source row; D268) | the founder's own company | company_name, what_it_does, product_name, product_category, customer_type, problem_solved, benefit_claimed, customer_named, pricing_note, milestone, founder, founder_background |
 
   founder_input and crm_import are trusted founder data and do not go through QX. Unknown fields, extra keys and map objects are rejected (AI-09).
 
@@ -327,7 +327,7 @@ Each spec lists **In** (inputs), **Out** (output fields), **Prompt** (outline), 
 - **Fail:** a rejected lesson is shown as "noise" or omitted. Nothing applies itself.
 
 **15–17. Supporting agents**
-- **Setup profiler:** reads the founder's whole site (up to 25 pages), then public pages about the company and its founders (up to 15, at most 10 searches, never LinkedIn), all through QX, and returns {product, customer, value, product_facts[], founders[], pages[]} (D267). A page from another site counts only when code finds the company on it. Unconfirmed facts are used nowhere.
+- **Setup profiler:** reads the founder's whole site (up to 25 pages), then public pages about the company and its founders (up to 15, at most 10 searches, never LinkedIn), all through QX, and returns {product, customer, value, product_facts[], founders[], pages[]} (D268). A page from another site counts only when code finds the company on it. Unconfirmed facts are used nowhere.
 - **Step-0 extractor:** turns best and lost customers (seed) or closed-won deals (Series A+) into shared_facts[] with cards, plus proposed criteria wording. The founder confirms before any batch runs (F-S2-18).
 - **Outcome prefill:** reads meeting notes through QX and fills the stage, rung, qualification fields, and next step with its date. Human edits are never overwritten (F-S6-06).
 

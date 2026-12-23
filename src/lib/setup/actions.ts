@@ -223,7 +223,7 @@ const reading = new Set<string>();
 
 /**
  * SETUP.company.url: reads the founder's site and public pages about the company and its founders
- * (company-research.ts, D267) and saves the draft.
+ * (company-research.ts, D268) and saves the draft.
  * Nothing is fetched before the data-use notice is acknowledged, or for an address that is not
  * a public website. Every failure is a plain message and offers the text path.
  */

@@ -1,5 +1,5 @@
 /**
- * Setup step 2's reading of the founder's company (D267): the whole website, then public pages
+ * Setup step 2's reading of the founder's company (D268): the whole website, then public pages
  * about the company and its founders (their own sites, articles, interviews). The plan is fixed
  * in code; no model chooses what to do next:
  *   1. the page the founder gave;
