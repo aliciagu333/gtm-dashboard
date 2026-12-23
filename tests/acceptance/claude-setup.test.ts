@@ -131,6 +131,15 @@ describe("connectKey", () => {
     expect(r.message).toMatch(/workspace/i);
     expect(await store.has()).toBe(false);
   });
+
+  it("keeps a good key whose workspace has only reached its spending limit", async () => {
+    // @spec: docs/DECISIONS.md "A key whose scope is the whole organization is refused"
+    const { d, ws } = await open();
+    const store = new KeyStore({ backend: memoryBackend() });
+    const r = await connectKey(d, store, owner(ws), KEY, deps(answer(400, errBody("You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."))));
+    expect(r).toMatchObject({ code: "unchecked", saved: true });
+    expect(r.message).not.toMatch(/organization/i);
+  });
 });
 
 describe("the real Anthropic request", () => {

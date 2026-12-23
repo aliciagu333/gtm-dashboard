@@ -63,7 +63,7 @@ export async function connectKey(db: Db, store: KeyStore, ctx: ActionContext, pa
     return { code: "refused", saved: !fresh, message: fresh ? CONNECT_KEY_MESSAGES.refused : CONNECT_KEY_MESSAGES.savedRefused };
   }
   // A key scoped to the whole organization needs a workspace header on every request; we send none.
-  if (res.errorCode === "bad_request" && /workspace/i.test(res.message ?? "")) {
+  if (res.errorCode === "bad_request" && /anthropic-workspace-id/i.test(res.message ?? "")) {
     return { code: "refused", saved: !fresh, message: CONNECT_KEY_MESSAGES.scope };
   }
   if (res.errorCode === "no_credit") return keep("no_credit", CONNECT_KEY_MESSAGES.noCredit);

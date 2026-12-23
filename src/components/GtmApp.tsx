@@ -1375,7 +1375,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     const db = dbRef.current;
     const store = keyStoreRef.current;
     const ws = wsIdRef.current;
-    if (!db || !store || !ws) return;
+    // A test in progress would save its key after the removal.
+    if (!db || !store || !ws || keyTesting.current) return;
     const { removeKey } = await import("@/lib/ai/key-actions");
     const r = await removeKey(db, store, { role: "owner", ws, actorId: null });
     if (r.ok) {

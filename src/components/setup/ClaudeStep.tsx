@@ -40,8 +40,9 @@ export function ClaudeStep({
     here.current = true;
     return () => {
       here.current = false;
+      if (inFlight.current) announce("");
     };
-  }, []);
+  }, [announce]);
 
   const problem = (message: string) => {
     announce("");
