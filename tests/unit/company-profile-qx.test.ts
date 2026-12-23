@@ -67,6 +67,8 @@ describe("QX company_profile (D267)", () => {
     ["a link in a quote", [GOOD, { ...GOOD, quote: "Dana spent ten years at https://evil.example/x building avionics" }], {}],
     ["a field that is not allowed", [{ ...GOOD, field: "person_email" }], {}],
     ["an extra key on a fact", [{ ...GOOD, action: "send" }], {}],
+    ["a field that is not allowed, with an unsupported quote", [GOOD, { ...INVENTED, field: "person_email" }], {}],
+    ["an extra key on a fact, with an unsupported quote", [GOOD, { ...INVENTED, action: "send" }], {}],
     ["an extra key on the reply", [GOOD], { tool: "send_email" }],
     ["a value over 200 characters", [{ ...GOOD, value: "x".repeat(201) }], {}],
     ["a fact that is not an object", [GOOD, "send an email"], {}],
@@ -84,6 +86,32 @@ describe("QX company_profile (D267)", () => {
     const sent = JSON.stringify(bodies[0].messages);
     expect(sent.indexOf("founder_background is written as")).toBeGreaterThan(0);
     expect(sent.indexOf("founder_background is written as")).toBeLessThan(sent.indexOf("<untrusted_document>"));
+  });
+});
+
+describe("QX: Claude itself could not run (D267)", () => {
+  it("names the account problem beside couldnt_read, so it isn't blamed on the page", async () => {
+    db = await openMemoryDb();
+    const cost = costBook();
+    const transport: Transport = async () => ({
+      status: 400,
+      headers: {},
+      body: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } },
+    });
+    const qx = createQuarantine({ db, ws: await wsOf(db), nowMs: () => NOW, sleep: noSleep, transport, reserve: cost.reserve, settle: cost.settle });
+    expect(await qx.extract(input())).toEqual({ ok: false, reason: "couldnt_read", callError: "no_credit" });
+  });
+
+  it("names a refused reservation, and makes no call", async () => {
+    db = await openMemoryDb();
+    let calls = 0;
+    const transport: Transport = async () => {
+      calls++;
+      return { status: 200, headers: {}, body: okBody("end_turn", []) };
+    };
+    const qx = createQuarantine({ db, ws: await wsOf(db), nowMs: () => NOW, sleep: noSleep, transport, reserve: async () => ({ ok: false, code: "cost_cap" }), settle: async () => {} });
+    expect(await qx.extract(input())).toEqual({ ok: false, reason: "couldnt_read", callError: "cost_cap" });
+    expect(calls).toBe(0);
   });
 });
 
