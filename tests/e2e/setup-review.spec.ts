@@ -23,6 +23,19 @@ test.describe("Setup: Gmail inside setup (D269)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("@ctl:GMAIL.connect after a page load, a second Google account is refused", async ({ page }) => {
+    await gotoApp(page, "/setup", { ...base, setupAt: "inbox", gmailConnected: true, gmailTokenMissing: true } as E2EConfig);
+    await waitForStorage(page);
+    await page.locator("[data-contract='SETUP.inbox.gmail']").click();
+    await page.evaluate(() => {
+      (window as unknown as { __GTM_E2E__: { email: string } }).__GTM_E2E__.email = "other@acme.example";
+    });
+    await page.locator("[data-contract='GMAIL.connect']").click(); // @ctl:GMAIL.connect
+    await expect(page.getByRole("alert").filter({ hasText: /account/i })).toBeVisible();
+    await expect(page.getByText(/gmail connected:/i)).toHaveCount(0);
+    expect(await dbQuery(page, "select 1 from mailboxes")).toHaveLength(1);
+  });
+
   test("the tracker's writing voice link opens its Settings panel", async ({ page }) => {
     const clean = await gotoApp(page, "/setup", { ...base, setupAt: "inbox" } as E2EConfig);
     await waitForStorage(page);
@@ -59,5 +72,7 @@ test.describe("Setup: no dead ends, and new founders start in it (D269)", () => 
     await page.waitForURL(/\/setup/);
     await waitForStorage(page);
     await expect(page.getByRole("heading", { name: /how we use your data/i })).toBeVisible();
+    // The redirect must not decide who the send gate treats as the founder.
+    expect(await dbQuery(page, "select 1 from settings_local where name = 'founder_email'")).toHaveLength(0);
   });
 });
