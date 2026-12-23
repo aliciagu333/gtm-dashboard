@@ -79,10 +79,16 @@ function factViolations(kind: QxInput["kind"], f: unknown, snapshot: { text: str
  * quote does not lose a whole page (D267, company_profile only). Everything else is left for
  * validateQxReply to reject, so every fact that comes back still has a verified quote.
  */
-export function dropUnquotedFacts(reply: Record<string, unknown> | null, snapshot: { text: string; mediaType: string }): Record<string, unknown> | null {
+export function dropUnquotedFacts(
+  kind: QxInput["kind"],
+  reply: Record<string, unknown> | null,
+  snapshot: { text: string; mediaType: string },
+): Record<string, unknown> | null {
   if (!reply || !Array.isArray(reply.facts)) return reply;
   const facts = reply.facts.filter((f: unknown) => {
     if (!isPlainObject(f) || typeof f.quote !== "string" || hasUrlOrMarkup(f.quote)) return true;
+    // Anything else wrong with the fact must still reach validateQxReply and reject the reply.
+    if (Object.keys(f).some((k) => !FACT_KEYS.includes(k)) || !QX_FIELD_SETS[kind].includes(String(f.field))) return true;
     return checkQuote({ quote: f.quote, snapshot: snapshot.text, mediaType: snapshot.mediaType }).ok;
   });
   return { ...reply, facts };

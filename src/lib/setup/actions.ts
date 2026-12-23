@@ -28,7 +28,7 @@ import {
   type ProfileSource,
 } from "./profile";
 import { PROFILER_JOB, PROFILER_PROMPT_VERSION, PROFILER_TIER, type SiteFailure } from "./profiler";
-import { researchCompany, type CompanyResearchDeps, type ResearchProgress } from "./company-research";
+import { researchCompany, withoutFounders, type CompanyResearchDeps, type ResearchProgress } from "./company-research";
 
 export const SETUP_ACTIONS = {
   ack: "setup.notice.ack",
@@ -280,8 +280,6 @@ export async function confirmProfile(db: Db, ctx: ActionContext, input: { fields
   const fields = normaliseFields(input.fields);
   const state = await readSetupState(db, ctx.ws);
   const removed = new Set(input.removedFounders ?? []);
-  // A removed founder's own facts go too.
-  const about = (value: string) => [...removed].some((n) => value.includes(n));
   const removes = state.profile?.research?.founders.some((f) => removed.has(f.name)) ?? false;
   if (state.profile?.confirmed_at && !removes && sameFields(state.profile, fields)) return { ok: true, applied: false, profile: state.profile };
   return saveProfile(
@@ -293,15 +291,7 @@ export async function confirmProfile(db: Db, ctx: ActionContext, input: { fields
     (cur) => ({
       ...fields,
       source: cur?.source ?? null,
-      ...(cur?.research
-        ? {
-            research: {
-              ...cur.research,
-              founders: cur.research.founders.filter((f) => !removed.has(f.name)),
-              facts: cur.research.facts.filter((f) => !f.field.startsWith("founder") || !about(f.value)),
-            },
-          }
-        : {}),
+      ...(cur?.research ? { research: withoutFounders(cur.research, [...removed]) } : {}),
     }),
     true,
   );

@@ -98,7 +98,7 @@ export function CompanyEntry({
         </Button>
       </div>
       {reading ? (
-        <p className="notice wrap" data-testid="reading-progress">
+        <p className="notice wrap" role="status">
           {readingLine(reading)}
         </p>
       ) : (
@@ -169,7 +169,7 @@ export function CompanyFindings({ research, onRemoveFounder }: { research: Compa
     <>
       <h3>Founders</h3>
       {founders.length === 0 ? (
-        <p className="setup-hint">We didn&rsquo;t find any founders by name on the pages we read.</p>
+        <p className="setup-hint">No founders listed. We only add people named on the pages we read.</p>
       ) : (
         <ul className="setup-found">
           {founders.map((f) => (

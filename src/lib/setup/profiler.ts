@@ -149,7 +149,7 @@ export async function profileSite(url: string, deps: ProfilerDeps): Promise<Prof
     mediaType: source.mediaType === "text/html" ? "text/html" : "text/plain",
     url: source.url,
   });
-  if (!extracted.ok) return { ok: false, code: "couldnt_read" };
+  if (!extracted.ok) return { ok: false, code: accountFailure(extracted.callError) ?? "couldnt_read" };
   const facts = extracted.output.facts.filter((f) => WEB_FIELDS.has(f.field) && typeof f.value === "string" && f.value.trim());
   if (facts.length === 0) return { ok: false, code: "couldnt_read" };
 

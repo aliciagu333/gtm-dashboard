@@ -111,7 +111,7 @@ export interface QuarantineDeps extends CallModelDeps {
   settle: (ledgerId: string, actualUsd: number) => Promise<void>;
 }
 
-const COULDNT_READ: QxResult = { ok: false, reason: "couldnt_read" };
+const COULDNT_READ = { ok: false, reason: "couldnt_read" } as const;
 
 export function createQuarantine(deps: QuarantineDeps): Quarantine {
   return {
@@ -123,7 +123,7 @@ export function createQuarantine(deps: QuarantineDeps): Quarantine {
         inputKind: input.kind,
         calls: QX_ATTEMPTS,
       });
-      if (!reserved.ok) return COULDNT_READ;
+      if (!reserved.ok) return { ...COULDNT_READ, callError: reserved.code ?? "cost_cap" };
 
       const { runId } = await startRun(deps.db, { ws: deps.ws, jobType: "qx", model: spec.id, promptVersion: QX_PROMPT_VERSION });
       const user = qxUserMessage(input.kind, input.url, prep.modelText);
@@ -145,7 +145,7 @@ export function createQuarantine(deps: QuarantineDeps): Quarantine {
         }
         const snapshot = { text: prep.snapshot, mediaType: prep.snapshotMediaType };
         const parsed = parseModelJson(r.text);
-        const v = validateQxReply(input, snapshot, input.kind === "company_profile" ? dropUnquotedFacts(parsed, snapshot) : parsed);
+        const v = validateQxReply(input, snapshot, input.kind === "company_profile" ? dropUnquotedFacts(input.kind, parsed, snapshot) : parsed);
         if (!v.ok) {
           violations = v.violations;
           continue;
@@ -173,7 +173,8 @@ export function createQuarantine(deps: QuarantineDeps): Quarantine {
           ? { fields: output.facts.map((f) => f.field), injection_suspected: output.injection_suspected, followable: output.followable_urls.length }
           : { couldnt_read: true, violations },
       });
-      return output ? { ok: true, output } : COULDNT_READ;
+      if (output) return { ok: true, output };
+      return base.outcome === "error" && base.errorCode ? { ...COULDNT_READ, callError: base.errorCode } : COULDNT_READ;
     },
   };
 }

@@ -92,7 +92,8 @@ export interface QxInput {
 /** Why no output: a rejected output is retried once, then the page is "couldn't read" (AGENTS §2 row 0). */
 export type QxFailure = "couldnt_read";
 
-export type QxResult = { ok: true; output: QxOutput } | { ok: false; reason: QxFailure };
+/** `callError` (D267): Claude itself could not run (no credit, a refused key, busy, the daily limit); it says nothing about the page. */
+export type QxResult = { ok: true; output: QxOutput } | { ok: false; reason: QxFailure; callError?: string };
 
 export interface Quarantine {
   extract(input: QxInput): Promise<QxResult>;

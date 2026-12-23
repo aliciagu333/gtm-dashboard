@@ -287,7 +287,7 @@ export async function runFirstValue(db: Db, ctx: ActionContext, input: FirstValu
     model: (req) => callModelWithBudget(req, { ...modelDeps, kind: "research" }),
   });
   if (!site.ok) {
-    const fetchedNothing = site.code === "unreachable" || site.code === "blocked" || site.code === "js_required" || site.code === "linkedin";
+    const fetchedNothing = ["unreachable", "blocked", "js_required", "linkedin", "bad_key", "no_credit", "claude_busy"].includes(site.code);
     if (fetchedNothing) out.couldNotRead.push({ url: input.siteUrl, reason: SITE_WORDS[site.code] });
     else out.read.push(input.siteUrl);
     const host = hostOf(input.siteUrl);
