@@ -37,7 +37,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 
 export const NO_SITE_MESSAGE =
   "First value reads your website, and you described your company in your own words, so there is nothing to read yet. Continue setup: research starts as soon as it is done.";
-export const NO_KEY_MESSAGE = "First value needs your Claude key to read the web. Add it in Settings, or continue setup now: research starts once the key is there.";
+export const NO_KEY_MESSAGE = "First value needs Claude to read the web. Connect it in setup or Settings, or continue now: research starts once it's connected.";
 
 export function createFirstValueApi(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null): FirstValueApi {
   const load = async (): Promise<FirstValueView> => (await import("@/lib/first-value/run")).firstValueView(db, { ws });

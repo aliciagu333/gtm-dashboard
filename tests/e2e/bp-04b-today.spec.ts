@@ -66,7 +66,7 @@ test.describe("Agent card (BP-04b, F-S1-07)", () => {
 test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
   test("@ctl:BLOCKER.action no Gmail, no key, no verified backup: each item has a status and one working action", async ({ page }) => {
     // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 7; SCREENS_SPEC §1 item 2
-    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, gmail: "success" } as E2EConfig);
+    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, gmail: "success" , claudeStep: true } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);
     const panel = page.getByRole("region", { name: "Nothing can send yet" });
     await expect(panel).toBeVisible();
@@ -86,9 +86,10 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
     expect(Number((await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log"))[0].n)).toBeGreaterThan(audit0);
 
     await key.getByRole("button", { name: /add key/i }).or(key.getByRole("link", { name: /add key/i })).click(); // @ctl:BLOCKER.action
-    await expect(page).toHaveURL(/\/settings/);
-    await waitForStorage(page); // D166/D358: Settings opens storage again after the move
-    await expect(page.getByLabel(/anthropic key/i)).toBeVisible();
+    // D264: "Add key" opens setup's guided Connect Claude step, not Settings.
+    await expect(page).toHaveURL(/\/setup\?step=claude/);
+    await waitForStorage(page); // D166/D358: setup opens storage again after the move
+    await expect(page.getByLabel(/paste your key/i)).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 

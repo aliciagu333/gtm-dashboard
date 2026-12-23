@@ -36,6 +36,7 @@ const deps = (t: Transport) => ({ transport: () => t, nowMs: () => NOW, sleep: a
 
 describe("connectKey", () => {
   it("keeps a working key, trimmed, and checks it with that key", async () => {
+    // @spec: docs/DECISIONS.md "A pasted key is tested before it is kept"
     const { d, ws } = await open();
     const store = new KeyStore({ backend: memoryBackend() });
     let used: unknown = null;
@@ -52,6 +53,7 @@ describe("connectKey", () => {
   });
 
   it("a key Anthropic refuses is never kept, and a working saved key stays", async () => {
+    // @spec: docs/DECISIONS.md "A pasted key is tested before it is kept"
     const { d, ws } = await open();
     const store = new KeyStore({ backend: memoryBackend() });
     await store.save(key("GOODKEY1"));
@@ -61,6 +63,7 @@ describe("connectKey", () => {
   });
 
   it("a real key with no credit is kept, and the message says how to get the credit", async () => {
+    // @spec: docs/DECISIONS.md "A pasted key is tested before it is kept"
     const { d, ws } = await open();
     const store = new KeyStore({ backend: memoryBackend() });
     const r = await connectKey(d, store, owner(ws), KEY, deps(answer(400, errBody("Your credit balance is too low to access the Anthropic API."))));
@@ -70,6 +73,7 @@ describe("connectKey", () => {
   });
 
   it("refuses a Claude sign-in token or admin key without calling anyone", async () => {
+    // @spec: docs/DECISIONS.md "A pasted key is tested before it is kept"
     const { d, ws } = await open();
     const store = new KeyStore({ backend: memoryBackend() });
     const t = vi.fn(answer(200, okBody));
@@ -81,6 +85,7 @@ describe("connectKey", () => {
   });
 
   it("only the Owner can connect a key; anyone else is refused before the key is used", async () => {
+    // @spec: docs/DECISIONS.md "A pasted key is tested before it is kept"
     const { d, ws } = await open();
     const store = new KeyStore({ backend: memoryBackend() });
     const t = vi.fn(answer(200, okBody));
@@ -93,6 +98,7 @@ describe("connectKey", () => {
 
 describe("the real Anthropic request", () => {
   it("sends only fields the Messages API knows, with thinking off or low so small answers fit", async () => {
+    // @spec: docs/DECISIONS.md "The real transport now drops both fields"
     const sent: Array<Record<string, unknown>> = [];
     vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)));
@@ -117,6 +123,7 @@ describe("the real Anthropic request", () => {
   });
 
   it("a token count request is passed on unchanged", async () => {
+    // @spec: docs/DECISIONS.md "The real transport now drops both fields"
     let body: unknown = null;
     vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
       body = JSON.parse(String(init.body));
@@ -130,6 +137,7 @@ describe("the real Anthropic request", () => {
 
 describe("Connect Claude in setup", () => {
   it("comes right after the notice, can be skipped, and is done once a key is saved", async () => {
+    // @spec: docs/DECISIONS.md "Setup gains a step \"Connect Claude\" between the data-use notice and \"Your company\""
     const { d, ws } = await open();
     const store = new KeyStore({ backend: memoryBackend() });
     const api = createSetupApi(d, ws, null, store);
@@ -151,6 +159,7 @@ describe("Connect Claude in setup", () => {
   });
 
   it("never pulls a founder back who already finished the company step without a key", async () => {
+    // @spec: docs/DECISIONS.md "Setup gains a step \"Connect Claude\" between the data-use notice and \"Your company\""
     const { d, ws } = await open();
     await ackDataNotice(d, owner(ws));
     const s = await readSetupState(d, ws);

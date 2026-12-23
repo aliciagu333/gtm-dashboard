@@ -50,7 +50,7 @@ export const TRACKER_HREF: Record<TrackerKey, string> = {
   icp: "/setup?step=icp",
   region_rules: "/accounts?region=unknown",
   identity: LEGAL_FIX_HREF,
-  claude_key: "/settings#claude-key",
+  claude_key: "/setup?step=claude",
   backup: "/data#backup",
   warmup: "/setup?step=health",
 };

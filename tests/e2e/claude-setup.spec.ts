@@ -9,7 +9,7 @@ test.describe("Setup: Connect Claude", () => {
     const clean = await gotoApp(page, "/setup", cfg);
     await waitForStorage(page);
     await expect(page.getByRole("heading", { name: "Connect Claude" })).toBeVisible();
-    await expect(page.getByText(/free API credits every month/i)).toBeVisible();
+    await expect(page.getByText(/free monthly API credits/i)).toBeVisible();
     await page.getByRole("radio", { name: /Pro or Free/i }).check();
     await expect(page.getByText(/don.t include API credits/i)).toBeVisible();
     await page.getByRole("radio", { name: /Max, Ultra or Team/i }).check();

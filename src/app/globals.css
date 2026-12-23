@@ -516,6 +516,14 @@ input:not([type]) {
   margin: 0;
 }
 
+.guide-steps {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: var(--space-6);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .setup-text-toggle {
   align-self: flex-start;
 }

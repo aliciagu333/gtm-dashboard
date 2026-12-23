@@ -20,7 +20,8 @@ import { createSetupRegistry, registerSetupSteps } from "@/lib/setup/registry";
 import { registerTestStep3 } from "@/lib/setup/test-step";
 import { registerStageSteps } from "@/lib/stage/setup-steps";
 import type { Step0Handlers } from "@/components/setup/Step0Step";
-import type { KeyStore } from "@/lib/ai/keystore";
+import { maskKey, type KeyStore } from "@/lib/ai/keystore";
+import { claudeSkipped, registerClaudeStep, skipClaude } from "@/lib/setup/claude-step";
 import { registerStep0 } from "@/lib/research/step0";
 import { registerSendingSteps } from "@/lib/setup/sending-steps";
 import type { DohTransport } from "@/lib/mail/dns";
@@ -46,6 +47,8 @@ export interface SetupE2EFlags {
   offering?: "product" | "services";
   /** Register the test stand-in for step 3 (D167) when no prompt has registered one. */
   fakeStep3?: boolean;
+  /** Show the "Connect Claude" step (D264); off by default in e2e so earlier prompts' setup tests keep their flow. */
+  claudeStep?: boolean;
   /** BP-10: step 2 done, so Today shows first value starting. */
   setupAt?: "first_value";
 }
@@ -71,6 +74,11 @@ export async function seedSetupForE2E(db: Db, ws: string, cfg: E2EConfig): Promi
       });
     }
   }
+}
+
+async function maskedKey(store: KeyStore): Promise<string | null> {
+  const raw = await store.get();
+  return raw ? maskKey(raw) : null;
 }
 
 async function profilerDeps(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null): Promise<ProfilerDeps | null> {
@@ -144,7 +152,7 @@ function step0Api(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore 
     findFacts: async () => {
       if (!cfg && !keyStore) return loading;
       if (!cfg && !(await keyStore!.has())) {
-        return { ok: false, message: "Add your Claude key in Settings, then come back: the agent needs it to find the shared facts." };
+        return { ok: false, message: "The agent needs Claude to find the shared facts. Press Back to reach Connect Claude, or connect it in Settings." };
       }
       const { findSharedFacts } = await import("@/lib/research/pattern");
       const transport = cfg
@@ -306,6 +314,8 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
   registerStep0(registry, db);
   registerSendingSteps(registry, db, { founderEmail });
   registerBookingStep(registry, db);
+  const claudeOffered = keyStore !== null && (!cfg || flags(cfg).claudeStep === true);
+  if (claudeOffered) registerClaudeStep(registry, db, { hasKey: () => keyStore.has(), skipped: () => claudeSkipped(ws) });
   if (flags(cfg).fakeStep3) registerTestStep3(registry); // a no-op now: BP-04b's real step 3 holds order 30
   // BP-10 first value, right after step 2. It never blocks setup (always "done"), so a founder who
   // leaves resumes at step 3; it shows when step 2's "Looks right" moves on. In e2e it shows only
@@ -322,10 +332,20 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
         resumeId: resume?.id ?? null,
         state: await readSetupState(db, ws),
         stage: await readCurrentStage(db, ws),
+        claude: claudeOffered ? { masked: await maskedKey(keyStore) } : null,
         step0: (await readCurrentStage(db, ws)) ? await loadStep0View(db, ws) : null,
       };
     },
     ack: () => ackDataNotice(db, ctx),
+    connectClaude: async (raw) => {
+      if (!keyStore) return { code: "unchecked", saved: false, message: "Still loading. Try again." };
+      const { connectKey } = await import("@/lib/ai/connect-key");
+      const transport = cfg
+        ? await import("./fakes-bridge").then((m) => () => m.fakeAnthropicTransport())
+        : (await import("@/lib/ai/transport")).anthropicTransport;
+      return connectKey(db, keyStore, ctx, raw, { transport, nowMs, sleep });
+    },
+    skipClaude: () => skipClaude(ws),
     readSite: async (url, base) => readSite(db, ctx, { url, base, deps: await profilerDeps(db, ws, cfg, keyStore) }),
     saveText: (text, base) => saveTextDraft(db, ctx, { text, base }),
     confirm: (fields, base) => confirmProfile(db, ctx, { fields, base }),

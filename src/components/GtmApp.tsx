@@ -1348,26 +1348,17 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     const store = keyStoreRef.current;
     const ws = wsIdRef.current;
     if (!db || !store || !ws) return;
-    const { saveKey } = await import("@/lib/ai/key-actions");
-    const { maskKey } = await import("@/lib/ai/keystore");
-    const r = await saveKey(db, store, { role: "owner", ws, actorId: null }, keyInput);
-    if (!r.ok) {
-      setKeyStatus(r.message);
-      return;
+    const [{ connectKey }, { maskKey }] = await Promise.all([import("@/lib/ai/connect-key"), import("@/lib/ai/keystore")]);
+    // The fake transport in e2e, the real one otherwise; the key is tested before it is kept (D265).
+    const transport = cfgRef.current
+      ? await import("@/lib/app/fakes-bridge").then((m) => () => m.fakeAnthropicTransport())
+      : (await import("@/lib/ai/transport")).anthropicTransport;
+    const r = await connectKey(db, store, { role: "owner", ws, actorId: null }, keyInput, { transport, nowMs, sleep: sleepMs });
+    setKeyStatus(r.message);
+    if (r.saved) {
+      setKeyMasked(maskKey(keyInput.trim()));
+      setKeyInput("");
     }
-    setKeyMasked(maskKey(keyInput));
-    setKeyInput("");
-    // Confirm the key with one tiny model call (the fake transport in e2e, real otherwise).
-    const { callModel } = await import("@/lib/ai/client");
-    const cfg = cfgRef.current;
-    const transport = cfg
-      ? (await import("@/lib/app/fakes-bridge")).fakeAnthropicTransport()
-      : (await import("@/lib/ai/transport")).anthropicTransport(() => store.get());
-    const res = await callModel(
-      { tier: "small", messages: [{ role: "user", content: "ping" }], maxTokens: 16 },
-      { transport, nowMs, sleep: sleepMs },
-    );
-    setKeyStatus(res.outcome === "ok" ? "Key works." : `That key didn't work: ${res.message ?? res.outcome}`);
   }, [keyInput]);
 
   const onRemoveKey = useCallback(async () => {

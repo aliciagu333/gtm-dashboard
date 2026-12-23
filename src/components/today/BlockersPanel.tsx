@@ -22,7 +22,7 @@ const COVERED_BY: Partial<Record<SendBlockerKey, BlockerId>> = { gmail: "gmail",
 
 const LINKS: Partial<Record<BlockerId, string>> = {
   setup: "/setup",
-  claude_key: "/settings#ai-key-h",
+  claude_key: "/setup?step=claude",
 };
 
 export function BlockersPanel({
