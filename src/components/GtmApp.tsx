@@ -1225,6 +1225,32 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     else if (page === "home" && (!cfg || (cfg as { openSetupOnSignIn?: boolean }).openSetupOnSignIn)) setFreshSignIn(true);
   }, [connect, page]);
 
+  // D269: a link to one Settings panel (the setup tracker's) scrolls to it. The panels render
+  // after the page loads, so the browser's own jump to the address finds nothing yet.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (page !== "settings" || !storageReady || !id) return;
+    let tries = 0;
+    let settled = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(id);
+      // Panels above can still be arriving and pushing it down, so it is brought back for a moment.
+      if (el) {
+        el.scrollIntoView({ block: "start" });
+        settled += 1;
+      }
+      if (settled >= 8 || (tries += 1) >= 100) clearInterval(timer);
+    }, 100);
+    const stop = () => clearInterval(timer);
+    window.addEventListener("wheel", stop, { once: true });
+    window.addEventListener("touchstart", stop, { once: true });
+    return () => {
+      stop();
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+    };
+  }, [page, storageReady]);
+
   // D269: signing in to a workspace where setup was never started goes straight into setup.
   useEffect(() => {
     const db = dbRef.current;
