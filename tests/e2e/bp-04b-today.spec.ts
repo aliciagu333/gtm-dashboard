@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoApp, dbQuery, waitForStorage, withoutAxeFontFetch, scanAxe, type E2EConfig } from "./_support";
+import { gotoApp, dbQuery, waitForStorage, waitForToday, withoutAxeFontFetch, scanAxe, type E2EConfig } from "./_support";
 
 // BP-04b tests-first (tests-ahead draft): Today's first-run agent card (and Help), and the
 // Blockers panel. Controls: SETUP.agentcard.ok, HELP.agentcard, BLOCKER.action.
@@ -28,7 +28,7 @@ test.describe("Agent card (BP-04b, F-S1-07)", () => {
   test("@ctl:SETUP.agentcard.ok the first visit to Today shows what the agent does and never does; Got it saves the seen flag", async ({ page }) => {
     // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 4 and SETUP.agentcard.ok
     const clean = await gotoApp(page, "/", { ...done, agentCardSeen: false } as E2EConfig);
-    await waitForStorage(page);
+    await waitForToday(page);
     const card = page.getByRole("region", { name: /what the agent does/i });
     await expect(card).toBeVisible();
     await expect(card).toContainText(/finds/i);
@@ -50,7 +50,7 @@ test.describe("Agent card (BP-04b, F-S1-07)", () => {
   test("@ctl:HELP.agentcard reopens the same card from Help and changes nothing", async ({ page }) => {
     // @spec: prompts/BP-04b-stage-pace-defaults.md HELP.agentcard "The same card | None"
     const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true } as E2EConfig);
-    await waitForStorage(page);
+    await waitForToday(page);
     await expect(page.getByRole("region", { name: /what the agent does/i })).toHaveCount(0);
     const before = await changeCounter(page);
     await page.getByRole("button", { name: /^help$/i }).click();
@@ -66,8 +66,8 @@ test.describe("Agent card (BP-04b, F-S1-07)", () => {
 test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
   test("@ctl:BLOCKER.action no Gmail, no key, no verified backup: each item has a status and one working action", async ({ page }) => {
     // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 7; SCREENS_SPEC §1 item 2
-    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, gmail: "success" } as E2EConfig);
-    await waitForStorage(page);
+    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, gmail: "success", claudeStep: true } as Parameters<typeof gotoApp>[2]);
+    await waitForToday(page);
     const panel = page.getByRole("region", { name: "Nothing can send yet" });
     await expect(panel).toBeVisible();
     const gmail = panel.getByRole("listitem").filter({ hasText: "Connect Gmail" });
@@ -86,16 +86,17 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
     expect(Number((await dbQuery<{ n: number }>(page, "select count(*)::int as n from audit_log"))[0].n)).toBeGreaterThan(audit0);
 
     await key.getByRole("button", { name: /add key/i }).or(key.getByRole("link", { name: /add key/i })).click(); // @ctl:BLOCKER.action
-    await expect(page).toHaveURL(/\/settings/);
-    await waitForStorage(page); // D166/D358: Settings opens storage again after the move
-    await expect(page.getByLabel(/anthropic key/i)).toBeVisible();
+    // D264: "Add key" opens setup's guided Connect Claude step, not Settings.
+    await expect(page).toHaveURL(/\/setup\?step=claude/);
+    await waitForStorage(page); // D166/D358: setup opens storage again after the move
+    await expect(page.getByLabel(/paste your key/i)).toBeVisible();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
   test("@ctl:BLOCKER.action Backups · Fix runs a backup check and the item clears", async ({ page }) => {
     // @spec: prompts/BP-04b scope "Backups · Not verified · Fix"
     const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, signin: "success", claudeKey: true, gmailConnected: true } as E2EConfig);
-    await waitForStorage(page);
+    await waitForToday(page);
     const panel = page.getByRole("region", { name: "Nothing can send yet" });
     const backup = panel.getByRole("listitem").filter({ hasText: "Backups" });
     await expect(backup).toContainText("Not verified");
@@ -109,7 +110,7 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
   test("@ctl:BLOCKER.action a failed action gives a plain reason and Try again", async ({ page }) => {
     // @spec: prompts/BP-04b BLOCKER.action "Action fails: plain reason and 'Try again'"
     const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, gmail: "admin_block" } as E2EConfig);
-    await waitForStorage(page);
+    await waitForToday(page);
     const panel = page.getByRole("region", { name: "Nothing can send yet" });
     const gmail = panel.getByRole("listitem").filter({ hasText: "Connect Gmail" });
     await gmail.getByRole("button", { name: /^connect$/i }).click(); // @ctl:BLOCKER.action
@@ -122,7 +123,7 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
   test("with every blocker cleared the panel is gone", async ({ page }) => {
     // @spec: docs/design/SCREENS_SPEC.md §1 item 2 "Blockers appear only when something stops sending"
     const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, claudeKey: true, backupVerified: true, gmailConnected: true } as E2EConfig);
-    await waitForStorage(page);
+    await waitForToday(page);
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.getByRole("region", { name: "Nothing can send yet" })).toHaveCount(0);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -132,7 +133,7 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
     // @spec: prompts/BP-04b design_checks
     await page.setViewportSize({ width: 320, height: 800 });
     const clean = await gotoApp(page, "/", { ...done, agentCardSeen: false } as E2EConfig);
-    await waitForStorage(page);
+    await waitForToday(page);
     await expect(page.getByRole("region", { name: /what the agent does/i })).toBeVisible();
     // D579: Today now also loads the tip, guide and review helpers; Firefox scans a static copy (D664).
     expect((await scanAxe(page, browserName)).violations).toEqual([]);

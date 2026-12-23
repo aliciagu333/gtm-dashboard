@@ -85,3 +85,4 @@
 - A tests-first file that mixes merged and unmerged providers: move the provider-dependent tests unchanged into their own file and list only that file in needsProvider, so the rest runs on every PR (D657).
 - BP-33: a controlled checkbox whose change waits on an async save fails Playwright's check() (state unchanged after click); update the box first and roll back on refusal.
 - BP-10: a tests-ahead spec drafted before the earlier prompts landed can name controls that don't exist (founder-day typed into a button); run it once against the built app before writing code around it (D433).
+- A fake that accepts any request hides a request the real service refuses: assert the exact body sent to the real API in a unit test (D266).

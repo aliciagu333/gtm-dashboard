@@ -4,9 +4,10 @@
  * Settings -> AI key panel (BP-03a, contract KEY.save / KEY.remove / KEY.help). The founder
  * pastes their own Anthropic key once; "Save and test" stores it (in the separate key store,
  * never the database) and makes one tiny model call to confirm it works. Only a masked form of
- * the key is ever shown. Help explains that a Pro/Max/Team plan includes monthly API credits.
+ * the key is ever shown. Help is the same guide as setup's "Connect Claude" step (D264).
  */
 import { Button } from "./Button";
+import { ClaudeGuide } from "./ClaudeGuide";
 
 export interface AiKeyPanelProps {
   keyMasked: string | null;
@@ -53,10 +54,7 @@ export function AiKeyPanel(props: AiKeyPanelProps) {
       {props.status ? <p role="status">{props.status}</p> : null}
       {props.showHelp ? (
         <div id="ai-key-help" className="wrap">
-          <p>
-            Create a key at console.anthropic.com. If you have a Claude Pro, Max, or Team plan, it includes monthly API
-            credits you can spend here, so most founders pay nothing extra.
-          </p>
+          <ClaudeGuide paste="Paste it in the Anthropic key field above, then press Save and test." />
         </div>
       ) : null}
     </section>

@@ -36,6 +36,7 @@ export function CompanyEntry({
   onReadSite,
   onToggleText,
   onContinueText,
+  onConnectClaude,
 }: {
   mode: "url" | "text";
   url: string;
@@ -49,6 +50,8 @@ export function CompanyEntry({
   onReadSite: () => void;
   onToggleText: () => void;
   onContinueText: () => void;
+  /** Set while Claude isn't connected: reading a website needs it (D264). */
+  onConnectClaude?: () => void;
 }) {
   const open = mode === "text";
   return (
@@ -57,6 +60,14 @@ export function CompanyEntry({
         Your company
       </h2>
       <p className="wrap">Paste your website and we&rsquo;ll draft what you sell, who buys it and why. You check it next.</p>
+      {onConnectClaude ? (
+        <div className="action-row">
+          <p className="notice wrap">Reading your website needs Claude.</p>
+          <Button contract="SETUP.claude.open" onClick={onConnectClaude}>
+            Connect Claude
+          </Button>
+        </div>
+      ) : null}
       <div className="setup-field">
         <label htmlFor={URL_ID}>Your website</label>
         <input
@@ -208,11 +219,13 @@ export function CompanyStep({
   state,
   onDone,
   announce,
+  onConnectClaude,
 }: {
   api: SetupApi;
   state: SetupState;
   onDone: () => void;
   announce: (m: string) => void;
+  onConnectClaude?: () => void;
 }) {
   const saved = state.profile;
   const [screen, setScreen] = useState<"entry" | "confirm">(saved ? "confirm" : "entry");
@@ -335,6 +348,7 @@ export function CompanyStep({
       onReadSite={onReadSite}
       onToggleText={() => setMode((m) => (m === "text" ? "url" : "text"))}
       onContinueText={onContinueText}
+      onConnectClaude={onConnectClaude}
     />
   );
 }

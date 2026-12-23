@@ -516,6 +516,42 @@ input:not([type]) {
   margin: 0;
 }
 
+.guide-steps {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: var(--space-6);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.guide {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The one or two word presses beside a guide link, in order. */
+.guide-presses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding: 0;
+  margin: var(--space-2) 0 0;
+  list-style: none;
+}
+
+.guide-presses li + li::before {
+  margin-right: var(--space-2);
+  color: var(--muted-foreground);
+  content: "\203A";
+}
+
+.guide-help {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-6);
+  margin: var(--space-2) 0 0;
+}
+
 .setup-text-toggle {
   align-self: flex-start;
 }
