@@ -8,6 +8,7 @@ import type { Transport, CallModelRequest } from "../../src/lib/ai/client";
 import { callModel } from "../../src/lib/ai/client";
 import type { ModelResult } from "../../src/lib/ai/types";
 import type { QxOutput } from "../../src/lib/contracts/qx";
+import { HOME_ONLY } from "../../src/lib/setup/company-research";
 import { createFakeResearch, type ResearchWorld } from "./contracts/research";
 import { createFakeQuarantine } from "./contracts/qx";
 import { okBody, noSleep } from "./ai";
@@ -46,7 +47,7 @@ export function acmeQx(url: string): QxOutput {
     url,
     published_at: null,
     company_domain: new URL(url).hostname,
-    source_type: "web_page",
+    source_type: "company_profile",
     facts: [
       { field: "product_name", value: "Acme Docs", quote: QUOTE },
       { field: "product_category", value: "Search tool for help-center articles", quote: QUOTE },
@@ -116,7 +117,7 @@ export function fakeProfilerDeps(opts: { world?: ResearchWorld; qxReplies?: unkn
   };
   const { model, rec } = profilerModel(opts.draft ?? ACME_DRAFT);
   return {
-    deps: { research: client, sources: research.sources, qx, model },
+    deps: { research: client, sources: research.sources, qx, model, limits: HOME_ONLY },
     fetched,
     allowed,
     qxInputs,

@@ -23,7 +23,7 @@ import type { Db } from "../db/open";
 import { QX_FIELD_SETS, type Quarantine, type QxInput, type QxInputKind, type QxOutput, type QxResult } from "../contracts/qx";
 import { stripControls } from "./qx-sanitize";
 import { detectInjection, type InjectionVerdict } from "./qx-detect";
-import { parseModelJson, validateQxReply } from "./qx-validate";
+import { dropUnquotedFacts, parseModelJson, validateQxReply } from "./qx-validate";
 import { visibleText } from "./visible-text";
 
 export const QX_PROMPT_VERSION = "qx-v1";
@@ -71,12 +71,22 @@ export function prepareQxInput(input: QxInput): PreparedQx {
   return { modelText, snapshot: stripped.text, snapshotMediaType: html ? "text/html" : "text/plain", controlsRemoved: stripped.removed, hiddenHeldText, injection };
 }
 
+/** Extra notes on an input kind's fields, ours and never the page's (D268). */
+const KIND_NOTES: Partial<Record<QxInputKind, string>> = {
+  company_profile: [
+    "Field notes: founder is a founder or co-founder of the company, written as: Full name, role. One fact per founder.",
+    "founder_background is written as: Full name: one short fact about them. what_it_does is one plain sentence.",
+    "List up to 12 facts. A quote may run across line breaks, so a name can be quoted with the words around it.",
+  ].join(" "),
+};
+
 /** The user turn: the allowed fields, then the document inside markers it cannot close. */
 export function qxUserMessage(kind: QxInputKind, url: string | null, modelText: string): string {
   const body = modelText.replace(/<\s*\/?\s*untrusted_document/gi, "[marker removed]");
   return [
     `Input kind: ${kind}`,
     `Allowed fields: ${QX_FIELD_SETS[kind].join(", ")}`,
+    ...(KIND_NOTES[kind] ? [KIND_NOTES[kind]] : []),
     `Document URL: ${url ?? "none"}`,
     "<untrusted_document>",
     body,
@@ -101,7 +111,7 @@ export interface QuarantineDeps extends CallModelDeps {
   settle: (ledgerId: string, actualUsd: number) => Promise<void>;
 }
 
-const COULDNT_READ: QxResult = { ok: false, reason: "couldnt_read" };
+const COULDNT_READ = { ok: false, reason: "couldnt_read" } as const;
 
 export function createQuarantine(deps: QuarantineDeps): Quarantine {
   return {
@@ -113,7 +123,7 @@ export function createQuarantine(deps: QuarantineDeps): Quarantine {
         inputKind: input.kind,
         calls: QX_ATTEMPTS,
       });
-      if (!reserved.ok) return COULDNT_READ;
+      if (!reserved.ok) return { ...COULDNT_READ, callError: reserved.code ?? "cost_cap" };
 
       const { runId } = await startRun(deps.db, { ws: deps.ws, jobType: "qx", model: spec.id, promptVersion: QX_PROMPT_VERSION });
       const user = qxUserMessage(input.kind, input.url, prep.modelText);
@@ -133,7 +143,9 @@ export function createQuarantine(deps: QuarantineDeps): Quarantine {
           violations = [`model outcome ${r.outcome}`];
           continue;
         }
-        const v = validateQxReply(input, { text: prep.snapshot, mediaType: prep.snapshotMediaType }, parseModelJson(r.text));
+        const snapshot = { text: prep.snapshot, mediaType: prep.snapshotMediaType };
+        const parsed = parseModelJson(r.text);
+        const v = validateQxReply(input, snapshot, input.kind === "company_profile" ? dropUnquotedFacts(input.kind, parsed, snapshot) : parsed);
         if (!v.ok) {
           violations = v.violations;
           continue;
@@ -161,7 +173,8 @@ export function createQuarantine(deps: QuarantineDeps): Quarantine {
           ? { fields: output.facts.map((f) => f.field), injection_suspected: output.injection_suspected, followable: output.followable_urls.length }
           : { couldnt_read: true, violations },
       });
-      return output ? { ok: true, output } : COULDNT_READ;
+      if (output) return { ok: true, output };
+      return base.outcome === "error" && base.errorCode ? { ...COULDNT_READ, callError: base.errorCode } : COULDNT_READ;
     },
   };
 }

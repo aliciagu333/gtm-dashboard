@@ -17,9 +17,36 @@ export interface ProfileFields {
 /** Where the draft came from: the founder's website, or their own words. */
 export type ProfileSource = { kind: "url"; url: string } | { kind: "text"; text: string };
 
+export interface Founder {
+  name: string;
+  role: string;
+  /** Short facts found about them, each from a page we read. */
+  background: string[];
+}
+
+export type ResearchPageKind = "own_site" | "founder_site" | "interview" | "article";
+
+export interface ResearchPage {
+  url: string;
+  title: string;
+  kind: ResearchPageKind;
+  /** False for a page we found but could not read (a video, for example). */
+  read: boolean;
+}
+
+export interface CompanyResearch {
+  /** False when the founder's own site could not be read and other pages were used instead. */
+  siteRead: boolean;
+  founders: Founder[];
+  pages: ResearchPage[];
+  facts: { field: string; value: string; url: string }[];
+}
+
 /** workspaces.product_profile. `rev` counts saves; `confirmed_at` is null while it is a draft. */
 export interface ProductProfile extends ProfileFields {
   source: ProfileSource | null;
+  /** What setup found about the company on the public web; absent when the founder wrote it. */
+  research?: CompanyResearch;
   rev: number;
   confirmed_at: string | null;
 }

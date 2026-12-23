@@ -3,7 +3,7 @@ import * as support from "./_support";
 
 // dbQuery is BP-03e's e2e helper (reads the in-browser database). Taken from the namespace so this
 // spec still lists before BP-03e merges; a builder replaces it with a named import.
-const { gotoApp, waitForStorage } = support;
+const { gotoApp, waitForStorage, waitForToday } = support;
 const dbQuery = (support as unknown as { dbQuery: <T = Record<string, unknown>>(page: Page, sql: string, params?: unknown[]) => Promise<T[]> }).dbQuery;
 
 // BP-14: "LinkedIn to send" (SCREENS_SPEC §3b), its Needs-you cell, copy-and-open with its
@@ -60,7 +60,7 @@ async function openList(page: Page, cfg: Cfg) {
 test.describe("LinkedIn to send (BP-14)", () => {
   test("Today's Needs-you cell: 'LinkedIn to send', the number to paste, 'You press Send', Open list", async ({ page }) => {
     const clean = await gotoApp(page, "/", { ...signedIn, seedLinkedIn: { statuses: ["approved", "approved"], people: 2 } } as never);
-    await waitForStorage(page);
+    await waitForToday(page); // D232
     const cell = page.getByRole("region", { name: /needs you/i }).getByText("LinkedIn to send").locator("..");
     await expect(cell).toContainText("2");
     await expect(cell).toContainText("You press Send");
