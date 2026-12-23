@@ -105,6 +105,9 @@ const SITE_WORDS: Record<SiteFailure, string> = {
   draft_failed: "we could not turn what it says into a short description",
   cost_cap: "today's spending cap is used up",
   linkedin: "LinkedIn pages are never read",
+  bad_key: "your Claude key didn't work",
+  no_credit: "your Claude account has no credit left",
+  claude_busy: "Claude was busy",
 };
 
 const hostOf = (url: string): string => new URL(url).hostname.toLowerCase().replace(/^www\./, "");

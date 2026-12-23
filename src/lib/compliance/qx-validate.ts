@@ -74,6 +74,20 @@ function factViolations(kind: QxInput["kind"], f: unknown, snapshot: { text: str
   return v;
 }
 
+/**
+ * Drops facts whose quote is not found on the page (or is outside the length bounds), so one weak
+ * quote does not lose a whole page (D267, company_profile only). Everything else is left for
+ * validateQxReply to reject, so every fact that comes back still has a verified quote.
+ */
+export function dropUnquotedFacts(reply: Record<string, unknown> | null, snapshot: { text: string; mediaType: string }): Record<string, unknown> | null {
+  if (!reply || !Array.isArray(reply.facts)) return reply;
+  const facts = reply.facts.filter((f: unknown) => {
+    if (!isPlainObject(f) || typeof f.quote !== "string" || hasUrlOrMarkup(f.quote)) return true;
+    return checkQuote({ quote: f.quote, snapshot: snapshot.text, mediaType: snapshot.mediaType }).ok;
+  });
+  return { ...reply, facts };
+}
+
 /** Validate the model's reply for this input against the text QX read. */
 export function validateQxReply(
   input: QxInput,

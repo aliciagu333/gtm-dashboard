@@ -2,8 +2,9 @@
 
 /**
  * Setup step 2 "Your company" (F-S1-04; contract rows SETUP.company.url, SETUP.company.text,
- * SETUP.company.confirm). Paste a website and the setup profiler drafts what you sell, who buys
- * it and why, or write about 3 sentences instead; either path alone is enough. The founder then
+ * SETUP.company.confirm, SETUP.company.founder.remove). Paste a website and we read the whole site and
+ * public pages about the company and its founders (D267), then draft what you sell, who buys it
+ * and why, or write about 3 sentences instead; either path alone is enough. The founder then
  * checks the three answers and the offering kind and presses "Looks right".
  *
  * Every field is controlled (UI-17: a refused save never wipes an edit), carries the right
@@ -11,7 +12,8 @@
  * container reads and saves only through the setup API (the shared action wrapper).
  */
 import { useEffect, useRef, useState } from "react";
-import type { AnswerField, ProfileFields } from "@/lib/setup/profile";
+import type { AnswerField, CompanyResearch, ProfileFields, ResearchPageKind } from "@/lib/setup/profile";
+import type { ResearchProgress } from "@/lib/setup/company-research";
 import type { SetupApi, SetupResult, SetupState } from "@/lib/app/setup-types";
 import { Button } from "../ds/Button";
 import { FieldError } from "../ds/FieldError";
@@ -31,6 +33,7 @@ export function CompanyEntry({
   textError,
   message,
   busy,
+  reading,
   onUrlChange,
   onTextChange,
   onReadSite,
@@ -45,6 +48,8 @@ export function CompanyEntry({
   textError: string | null;
   message: string | null;
   busy: boolean;
+  /** Set while the site is being read. */
+  reading?: ResearchProgress | null;
   onUrlChange: (v: string) => void;
   onTextChange: (v: string) => void;
   onReadSite: () => void;
@@ -59,7 +64,10 @@ export function CompanyEntry({
       <h2 id="step-company-h" tabIndex={-1}>
         Your company
       </h2>
-      <p className="wrap">Paste your website and we&rsquo;ll draft what you sell, who buys it and why. You check it next.</p>
+      <p className="wrap">
+        Paste your website. We read the whole site, then your founders&rsquo; own sites, articles and interviews, and draft what you sell, who buys it and
+        why. You check it next.
+      </p>
       {onConnectClaude ? (
         <div className="action-row">
           <p className="notice wrap">Reading your website needs Claude.</p>
@@ -89,6 +97,13 @@ export function CompanyEntry({
           Read my site
         </Button>
       </div>
+      {reading ? (
+        <p className="notice wrap" data-testid="reading-progress">
+          {readingLine(reading)}
+        </p>
+      ) : (
+        <p className="setup-hint">Takes about 2 minutes. Our estimate: $0.10 to $0.30 of your Claude credit. LinkedIn is never read.</p>
+      )}
       {message ? <p className="notice wrap">{message}</p> : null}
       <button
         type="button"
@@ -133,10 +148,75 @@ export function CompanyEntry({
   );
 }
 
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function readingLine(p: ResearchProgress): string {
+  const found = p.founders.length ? ` Founders found: ${p.founders.join(", ")}.` : "";
+  return `Reading… ${count(p.pagesRead, "page")} so far.${found} Keep this page open.`;
+}
+
+const PAGE_GROUPS: ReadonlyArray<[ResearchPageKind, string]> = [
+  ["own_site", "Your website"],
+  ["founder_site", "Founders' own sites"],
+  ["interview", "Interviews"],
+  ["article", "Articles and other pages"],
+];
+
+/** What setup found: the founders, and every page with its link, so the founder can check it. */
+export function CompanyFindings({ research, onRemoveFounder }: { research: CompanyResearch; onRemoveFounder: (name: string) => void }) {
+  const { founders, pages } = research;
+  return (
+    <>
+      <h3>Founders</h3>
+      {founders.length === 0 ? (
+        <p className="setup-hint">We didn&rsquo;t find any founders by name on the pages we read.</p>
+      ) : (
+        <ul className="setup-found">
+          {founders.map((f) => (
+            <li key={f.name}>
+              <div className="wrap">
+                <strong>{f.name}</strong>, {f.role}
+                {f.background.length ? <p className="setup-hint">{f.background.join(". ")}</p> : null}
+              </div>
+              <Button contract="SETUP.company.founder.remove" ariaLabel={`Remove ${f.name}`} onClick={() => onRemoveFounder(f.name)}>
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details className="setup-pages">
+        <summary>What we read: {count(pages.filter((p) => p.read).length, "page")}</summary>
+        {PAGE_GROUPS.map(([kind, label]) => {
+          const group = pages.filter((p) => p.kind === kind);
+          if (group.length === 0) return null;
+          return (
+            <div key={kind}>
+              <h4>{label}</h4>
+              <ul>
+                {group.map((p) => (
+                  <li key={p.url} className="wrap">
+                    <a href={p.url} target="_blank" rel="noopener noreferrer">
+                      {p.title}
+                    </a>
+                    {p.read ? null : " (found, not read)"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </details>
+    </>
+  );
+}
+
 export function CompanyConfirm({
   fields,
   errors,
   fromUrl,
+  research,
+  onRemoveFounder,
   busy,
   onChange,
   onConfirm,
@@ -144,6 +224,8 @@ export function CompanyConfirm({
   fields: ProfileFields;
   errors: Partial<Record<AnswerField, string>>;
   fromUrl: boolean;
+  research?: CompanyResearch | null;
+  onRemoveFounder?: (name: string) => void;
   busy: boolean;
   onChange: (f: ProfileFields) => void;
   onConfirm: () => void;
@@ -154,7 +236,11 @@ export function CompanyConfirm({
         Your company
       </h2>
       <p className="wrap">
-        {fromUrl ? "We drafted this from your website. Change anything that's off." : "Check this and change anything that's off."}
+        {!fromUrl
+          ? "Check this and change anything that's off."
+          : research && !research.siteRead
+            ? "We couldn't open your website, so we drafted this from other public pages about your company. Check it closely."
+            : "We drafted this from your website and public pages about your company. Change anything that's off."}
       </p>
       {(["product", "customer", "value"] as const).map((k) => {
         const id = FIELD_IDS[k];
@@ -197,6 +283,7 @@ export function CompanyConfirm({
           </div>
         ))}
       </fieldset>
+      {research && onRemoveFounder ? <CompanyFindings research={research} onRemoveFounder={onRemoveFounder} /> : null}
       <div className="action-row">
         <Button contract="SETUP.company.confirm" primary onClick={onConfirm}>
           Looks right
@@ -237,6 +324,9 @@ export function CompanyStep({
   const [message, setMessage] = useState<string | null>(null);
   const [fields, setFields] = useState<ProfileFields>(saved ? fieldsOf({ ok: true, applied: false, profile: saved })! : EMPTY);
   const [fromUrl, setFromUrl] = useState(saved?.source?.kind === "url");
+  const [research, setResearch] = useState<CompanyResearch | null>(saved?.research ?? null);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [reading, setReading] = useState<ResearchProgress | null>(null);
   const [errors, setErrors] = useState<Partial<Record<AnswerField, string>>>({});
   const [busy, setBusy] = useState(false);
   const base = useRef(state.version);
@@ -265,6 +355,8 @@ export function CompanyStep({
     if (!f || !r.ok || !r.profile) return;
     base.current = `r${r.profile.rev}`;
     setFields(f);
+    setResearch(r.profile.research ?? null);
+    setRemoved([]);
     setErrors({});
     setFromUrl(viaUrl);
     setScreen("confirm");
@@ -276,7 +368,8 @@ export function CompanyStep({
       setUrlError(null);
       setMessage(null);
       announce("Reading your site…");
-      const r = await api.readSite(url, base.current);
+      setReading({ pagesRead: 0, founders: [] });
+      const r = await api.readSite(url, base.current, setReading).finally(() => setReading(null));
       if (r.ok) {
         announce("Draft ready. Check it below.");
         toConfirm(r, true);
@@ -315,7 +408,7 @@ export function CompanyStep({
 
   const onConfirm = () =>
     run(async () => {
-      const r = await api.confirm(fields, base.current);
+      const r = await api.confirm(fields, base.current, removed);
       if (r.ok) {
         setErrors({});
         announce("Saved.");
@@ -332,7 +425,25 @@ export function CompanyStep({
     });
 
   if (screen === "confirm") {
-    return <CompanyConfirm fields={fields} errors={errors} fromUrl={fromUrl} busy={busy} onChange={setFields} onConfirm={onConfirm} />;
+    const shown = research ? { ...research, founders: research.founders.filter((f) => !removed.includes(f.name)) } : null;
+    const onRemoveFounder = (name: string) => {
+      setRemoved((r) => [...r, name]);
+      announce(`${name} removed.`);
+      // The pressed button is gone, so focus moves to the step's heading.
+      focusOn("step-company-h");
+    };
+    return (
+      <CompanyConfirm
+        fields={fields}
+        errors={errors}
+        fromUrl={fromUrl}
+        research={shown}
+        onRemoveFounder={onRemoveFounder}
+        busy={busy}
+        onChange={setFields}
+        onConfirm={onConfirm}
+      />
+    );
   }
   return (
     <CompanyEntry
@@ -343,6 +454,7 @@ export function CompanyStep({
       textError={textError}
       message={message}
       busy={busy}
+      reading={reading}
       onUrlChange={setUrl}
       onTextChange={setText}
       onReadSite={onReadSite}

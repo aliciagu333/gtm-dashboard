@@ -44,7 +44,7 @@ Order, top to bottom. A section is hidden when it is empty, except Needs you, wh
 ## 2. Setup (once, guided; Settings is never needed to finish)
 1. **Who approves sends?** "Me" or "Someone else (my founder or client)". Someone else: name and email, then a pending Owner seat and an invite. Nothing sends until they accept.
    - **Connect Claude** (D264), after the data-use notice and before Your company: choose your plan, follow the numbered steps to claim the plan's monthly API credits and create a key, paste it, "Save and test". Can be skipped.
-2. **Your company:** paste your website. The agent drafts the product, customer and value in plain words for you to confirm.
+2. **Your company:** paste your website. The agent reads the whole site (up to 25 pages) and up to 15 public pages about the company and its founders: their own sites, articles and interviews, never LinkedIn (D267). It drafts the product, customer and value in plain words for you to confirm, and lists the founders it found (each with Remove) and every page it read, with links. When Claude itself can't run (no credit, a refused key, busy) the message says so.
 3. **Where you are**, asked as traction and mapped to a stage:
    - "No customers yet" → pre-seed
    - "1–30 paying customers" → seed

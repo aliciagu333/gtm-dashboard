@@ -21,12 +21,14 @@ import {
   fieldErrors,
   normaliseFields,
   sameFields,
+  type CompanyResearch,
   type AnswerField,
   type ProductProfile,
   type ProfileFields,
   type ProfileSource,
 } from "./profile";
-import { profileSite, PROFILER_JOB, PROFILER_PROMPT_VERSION, PROFILER_TIER, type ProfilerDeps, type SiteFailure } from "./profiler";
+import { PROFILER_JOB, PROFILER_PROMPT_VERSION, PROFILER_TIER, type SiteFailure } from "./profiler";
+import { researchCompany, type CompanyResearchDeps, type ResearchProgress } from "./company-research";
 
 export const SETUP_ACTIONS = {
   ack: "setup.notice.ack",
@@ -75,6 +77,10 @@ export const SETUP_MESSAGES: Record<Exclude<SetupErrorCode, SiteUrlRefusal | "fo
   couldnt_read: "We couldn't read your site. Write about your company instead.",
   draft_failed: "We couldn't draft this from your site. Write about your company instead.",
   cost_cap: "Today's AI spending limit is used up. Write about your company instead.",
+  bad_key: "Your Claude key didn't work, so we couldn't read your site. Check the key, or write about your company instead.",
+  no_credit:
+    "Your Claude account has no credit left, so we couldn't read your site. Add credit in the Claude Console and try again, or write about your company instead.",
+  claude_busy: "Claude is busy or unreachable right now. Try again in a minute, or write about your company instead.",
   unavailable: "Reading your website needs Claude. Connect it, or write about your company instead.",
   busy: "Still reading your site.",
   version_conflict: "This changed in another tab. Reload and try again.",
@@ -95,6 +101,7 @@ function parseProfile(raw: unknown): ProductProfile | null {
     value: s(o.value),
     offering_kind: o.offering_kind === "services" ? "services" : "product",
     source,
+    ...(o.research && typeof o.research === "object" ? { research: o.research as CompanyResearch } : {}),
     rev: Number.isFinite(Number(o.rev)) ? Number(o.rev) : 0,
     confirmed_at: typeof o.confirmed_at === "string" && o.confirmed_at ? o.confirmed_at : null,
   };
@@ -215,14 +222,15 @@ export async function saveTextDraft(db: Db, ctx: ActionContext, input: { text: s
 const reading = new Set<string>();
 
 /**
- * SETUP.company.url: reads the founder's site through the setup profiler and saves the draft.
+ * SETUP.company.url: reads the founder's site and public pages about the company and its founders
+ * (company-research.ts, D267) and saves the draft.
  * Nothing is fetched before the data-use notice is acknowledged, or for an address that is not
  * a public website. Every failure is a plain message and offers the text path.
  */
 export async function readSite(
   db: Db,
   ctx: ActionContext,
-  input: { url: string; base: string; deps: ProfilerDeps | null },
+  input: { url: string; base: string; deps: CompanyResearchDeps | null; onProgress?: (p: ResearchProgress) => void },
 ): Promise<SetupResult> {
   if (ctx.role !== "owner") return fail("forbidden", { message: "You don't have permission to do that." });
   if (!(await noticeAcked(db, ctx.ws))) return fail("notice_required");
@@ -243,7 +251,7 @@ export async function readSite(
       await finishRun(db, run.runId, { result, input: req.messages, output: result.text });
       return result;
     };
-    const r = await profileSite(checked.url, { ...deps, model });
+    const r = await researchCompany(checked.url, { ...deps, model }, input.onProgress);
     if (!r.ok) return fail(r.code, { textPath: r.code !== "linkedin", field: "url" });
     const fields = normaliseFields(r.fields);
     const saved = await saveProfile(
@@ -252,7 +260,7 @@ export async function readSite(
       SETUP_ACTIONS.draft,
       input.base,
       `url:${checked.url}:${JSON.stringify(fields)}`,
-      () => ({ ...fields, source: { kind: "url", url: checked.url } }),
+      () => ({ ...fields, source: { kind: "url", url: checked.url }, research: r.research }),
       false,
     );
     if (saved.ok && saved.applied && runId) await linkOutput(db, { ws: ctx.ws, runId, kind: "product_profile" });
@@ -263,7 +271,7 @@ export async function readSite(
 }
 
 /** SETUP.company.confirm: the founder's checked answers become the confirmed profile. */
-export async function confirmProfile(db: Db, ctx: ActionContext, input: { fields: ProfileFields; base: string }): Promise<SetupResult> {
+export async function confirmProfile(db: Db, ctx: ActionContext, input: { fields: ProfileFields; base: string; removedFounders?: readonly string[] }): Promise<SetupResult> {
   const errors = fieldErrors(input.fields);
   const first = (["product", "customer", "value"] as const).find((k) => errors[k]);
   if (first) return { ok: false, code: "invalid", message: errors[first] as string, field: first, errors };
@@ -271,14 +279,30 @@ export async function confirmProfile(db: Db, ctx: ActionContext, input: { fields
   if (!(await noticeAcked(db, ctx.ws))) return fail("notice_required");
   const fields = normaliseFields(input.fields);
   const state = await readSetupState(db, ctx.ws);
-  if (state.profile?.confirmed_at && sameFields(state.profile, fields)) return { ok: true, applied: false, profile: state.profile };
+  const removed = new Set(input.removedFounders ?? []);
+  // A removed founder's own facts go too.
+  const about = (value: string) => [...removed].some((n) => value.includes(n));
+  const removes = state.profile?.research?.founders.some((f) => removed.has(f.name)) ?? false;
+  if (state.profile?.confirmed_at && !removes && sameFields(state.profile, fields)) return { ok: true, applied: false, profile: state.profile };
   return saveProfile(
     db,
     ctx,
     SETUP_ACTIONS.confirm,
     input.base,
-    JSON.stringify(fields),
-    (cur) => ({ ...fields, source: cur?.source ?? null }),
+    JSON.stringify(removes ? [fields, [...removed].sort()] : fields),
+    (cur) => ({
+      ...fields,
+      source: cur?.source ?? null,
+      ...(cur?.research
+        ? {
+            research: {
+              ...cur.research,
+              founders: cur.research.founders.filter((f) => !removed.has(f.name)),
+              facts: cur.research.facts.filter((f) => !f.field.startsWith("founder") || !about(f.value)),
+            },
+          }
+        : {}),
+    }),
     true,
   );
 }

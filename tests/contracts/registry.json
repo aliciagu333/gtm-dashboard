@@ -250,6 +250,13 @@
       ]
     },
     {
+      "id": "SETUP.company.founder.remove",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "SETUP.stage.pick",
       "route": "/setup",
       "roles": [

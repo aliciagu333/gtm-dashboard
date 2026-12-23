@@ -5,6 +5,7 @@
  */
 import type { ProfileFields } from "../setup/profile";
 import type { SetupResult, SetupState } from "../setup/actions";
+import type { ResearchProgress } from "../setup/company-research";
 import type { CompanyStage } from "../contracts/stage-config";
 import type { SalesCycle, Traction } from "../stage/seed";
 import type { Step0View } from "./step0-view";
@@ -90,9 +91,9 @@ export interface SetupApi {
   connectClaude(raw: string): Promise<ConnectKeyResult>;
   /** Go on without Claude for this visit. */
   skipClaude(): void;
-  readSite(url: string, base: string): Promise<SetupResult>;
+  readSite(url: string, base: string, onProgress?: (p: ResearchProgress) => void): Promise<SetupResult>;
   saveText(text: string, base: string): Promise<SetupResult>;
-  confirm(fields: ProfileFields, base: string): Promise<SetupResult>;
+  confirm(fields: ProfileFields, base: string, removedFounders?: readonly string[]): Promise<SetupResult>;
   /** BP-04b: step 3 "Where you are", the sales-cycle question and step 5 "Time and pace". */
   pickStage(traction: Traction): StepSave;
   pickCycle(cycle: SalesCycle): StepSave;

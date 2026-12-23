@@ -15,7 +15,7 @@ import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import type { E2EConfig } from "./fakes-bridge";
 import type { HealthOutcome, LegalSaveOutcome, SendingSetupApi, SetupApi, SetupView } from "./setup-types";
-import type { ProfilerDeps } from "@/lib/setup/profiler";
+import type { CompanyResearchDeps } from "@/lib/setup/company-research";
 import { createSetupRegistry, registerSetupSteps } from "@/lib/setup/registry";
 import { registerTestStep3 } from "@/lib/setup/test-step";
 import { registerStageSteps } from "@/lib/stage/setup-steps";
@@ -81,7 +81,7 @@ async function maskedKey(store: KeyStore): Promise<string | null> {
   return raw ? maskKey(raw) : null;
 }
 
-async function profilerDeps(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null): Promise<ProfilerDeps | null> {
+async function profilerDeps(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null): Promise<CompanyResearchDeps | null> {
   if (cfg) {
     const { fakeSetupWeb } = await import("@/fakes/setup-web");
     const web = fakeSetupWeb();
@@ -89,6 +89,7 @@ async function profilerDeps(db: Db, ws: string, cfg: E2EConfig | null, keyStore:
       research: web.research,
       sources: web.sources,
       qx: web.qx,
+      nowMs,
       model: (req) => callModelWithBudget(req, { db, ws, kind: "research", zone: founderZone(), transport: web.transport, nowMs, sleep }),
     };
   }
@@ -105,8 +106,10 @@ async function profilerDeps(db: Db, ws: string, cfg: E2EConfig | null, keyStore:
   const zone = founderZone();
   const cost = ledgerCostDeps(db, ws, { nowMs, zone });
   return {
-    research: createResearchClient({ db, ws, transport, nowMs, sleep, ...cost }),
+    // The founder asked us to read their whole site, so one host may be read more often than a prospect's.
+    research: createResearchClient({ db, ws, transport, nowMs, sleep, ...cost, perHostLimit: 35 }),
     sources: createSourceReader(db, ws),
+    nowMs,
     qx: createQuarantine({ db, ws, transport, nowMs, sleep, reserve: (usd) => cost.reserve(usd, { kind: "web_fetch", calls: 1 }), settle: cost.settle }),
     model: (req) => callModelWithBudget(req, { db, ws, kind: "research", zone, transport, nowMs, sleep }),
   };
@@ -346,9 +349,9 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
       return connectKey(db, keyStore, ctx, raw, { transport, nowMs, sleep });
     },
     skipClaude: () => skipClaude(ws),
-    readSite: async (url, base) => readSite(db, ctx, { url, base, deps: await profilerDeps(db, ws, cfg, keyStore) }),
+    readSite: async (url, base, onProgress) => readSite(db, ctx, { url, base, deps: await profilerDeps(db, ws, cfg, keyStore), onProgress }),
     saveText: (text, base) => saveTextDraft(db, ctx, { text, base }),
-    confirm: (fields, base) => confirmProfile(db, ctx, { fields, base }),
+    confirm: (fields, base, removedFounders) => confirmProfile(db, ctx, { fields, base, removedFounders }),
     pickStage: async (traction) => said(await pickTraction(db, ctx, { traction, idempotencyId: idem("stage") })),
     pickCycle: async (cycle) => said(await pickSalesCycle(db, ctx, { cycle, idempotencyId: idem("cycle") })),
     savePace: async (minutes, weeklyGoal) => said(await savePace(db, ctx, { minutes, weeklyGoal, idempotencyId: idem("pace") })),

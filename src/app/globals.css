@@ -524,6 +524,33 @@ input:not([type]) {
   overflow-wrap: anywhere;
 }
 
+.setup-found {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.setup-found li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.setup-pages summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.setup-pages ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-6);
+}
+
 .setup-text-toggle {
   align-self: flex-start;
 }

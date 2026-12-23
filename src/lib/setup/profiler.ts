@@ -26,7 +26,7 @@ export interface ProfilerDeps {
 export const PROFILER_JOB = "setup_profiler";
 export const PROFILER_PROMPT_VERSION = "setup-profiler-v1";
 export const PROFILER_TIER = "mid" as const;
-export const PROFILER_MAX_TOKENS = 400;
+export const PROFILER_MAX_TOKENS = 1_000;
 
 export const PROFILER_SYSTEM = [
   "You draft a short, plain-words description of a company for its founder to check.",
@@ -38,7 +38,23 @@ export const PROFILER_SYSTEM = [
 ].join("\n");
 
 /** Why a site could not be profiled. Every one ends on the text path. */
-export type SiteFailure = "unreachable" | "blocked" | "js_required" | "couldnt_read" | "draft_failed" | "cost_cap" | "linkedin";
+export type SiteFailure = "unreachable" | "blocked" | "js_required" | "couldnt_read" | "draft_failed" | "cost_cap" | "linkedin" | AccountFailure;
+
+/** Claude itself could not run: nothing is known about the page (D267). */
+export type AccountFailure = "bad_key" | "no_credit" | "claude_busy";
+
+const ACCOUNT_FAILURES: Record<string, AccountFailure> = {
+  auth: "bad_key",
+  no_credit: "no_credit",
+  spend_limit: "no_credit",
+  rate_limit: "claude_busy",
+  overloaded: "claude_busy",
+  server: "claude_busy",
+  network: "claude_busy",
+};
+
+/** The account failure behind a model call's error code, or null when it is something else. */
+export const accountFailure = (code: string | null | undefined): AccountFailure | null => ACCOUNT_FAILURES[code ?? ""] ?? null;
 
 export type ProfileSiteResult =
   | { ok: true; fields: ProfileFields; sourceId: string; facts: readonly QxFact[]; injectionSuspected: boolean }
@@ -89,12 +105,26 @@ export function parseProfilerReply(text: string | null): ProfileFields | null {
 
 const SPEND_CODES = new Set(["cost_cap", "spend_paused", "spend_limit"]);
 
-const OUTCOME_FAILURE: Record<string, SiteFailure> = {
+export const OUTCOME_FAILURE: Record<string, SiteFailure> = {
   not_found: "unreachable",
   blocked: "blocked",
   js_required: "js_required",
   unreadable: "couldnt_read",
 };
+
+/** The profiler's own model call: QX facts in, the three answers out. */
+export async function draftProfile(
+  facts: readonly QxFact[],
+  model: ProfilerDeps["model"],
+): Promise<{ ok: true; fields: ProfileFields } | { ok: false; code: SiteFailure }> {
+  const result = await model(profilerRequest(facts));
+  if (result.outcome !== "ok") {
+    const code = result.errorCode ?? "";
+    return { ok: false, code: code !== "spend_limit" && SPEND_CODES.has(code) ? "cost_cap" : (accountFailure(code) ?? "draft_failed") };
+  }
+  const fields = parseProfilerReply(result.text ?? selectTextBlock(result.blocks)?.text ?? null);
+  return fields ? { ok: true, fields } : { ok: false, code: "draft_failed" };
+}
 
 /** Reads `url` (already checked by checkSiteUrl) and drafts the three answers from QX fields. */
 export async function profileSite(url: string, deps: ProfilerDeps): Promise<ProfileSiteResult> {
@@ -105,6 +135,8 @@ export async function profileSite(url: string, deps: ProfilerDeps): Promise<Prof
     if (fetched.reason === "cost_cap" || fetched.reason === "spend_paused") return { ok: false, code: "cost_cap" };
     return { ok: false, code: "couldnt_read" };
   }
+  const account = accountFailure(fetched.callError);
+  if (account) return { ok: false, code: account };
   if (fetched.outcome !== "ok" && fetched.outcome !== "partial") return { ok: false, code: OUTCOME_FAILURE[fetched.outcome] ?? "couldnt_read" };
   const source = await deps.sources.get(fetched.sourceId);
   const text = source?.snapshotText ?? "";
@@ -121,9 +153,7 @@ export async function profileSite(url: string, deps: ProfilerDeps): Promise<Prof
   const facts = extracted.output.facts.filter((f) => WEB_FIELDS.has(f.field) && typeof f.value === "string" && f.value.trim());
   if (facts.length === 0) return { ok: false, code: "couldnt_read" };
 
-  const result = await deps.model(profilerRequest(facts));
-  if (result.outcome !== "ok") return { ok: false, code: SPEND_CODES.has(result.errorCode ?? "") ? "cost_cap" : "draft_failed" };
-  const fields = parseProfilerReply(result.text ?? selectTextBlock(result.blocks)?.text ?? null);
-  if (!fields) return { ok: false, code: "draft_failed" };
-  return { ok: true, fields, sourceId: fetched.sourceId, facts, injectionSuspected: extracted.output.injection_suspected };
+  const draft = await draftProfile(facts, deps.model);
+  if (!draft.ok) return draft;
+  return { ok: true, fields: draft.fields, sourceId: fetched.sourceId, facts, injectionSuspected: extracted.output.injection_suspected };
 }
