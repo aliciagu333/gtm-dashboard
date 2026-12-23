@@ -15,6 +15,7 @@ import { pickTraction, setPlainLanguage, markAgentCardSeen } from "@/lib/stage/a
 import { readPlainLanguage } from "@/lib/ui/plain-language";
 import { AGENT_CARD, AI_WRONG_NOTE } from "@/lib/setup/agent-card";
 import { listBlockers } from "@/lib/setup/blockers";
+import { saveLegalIdentity } from "@/lib/legal/identity";
 
 let db: Db | null = null;
 afterEach(async () => {
@@ -151,6 +152,14 @@ describe("BP-04b Blockers panel (acceptance 7, GC-A7 shown)", () => {
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
     await pickTraction(db, ctx, { traction: "customers_1_30", idempotencyId: idem("stage") });
+    // D269: the footer's legal details are a setup step that stops sending, so they are saved here.
+    await saveLegalIdentity(db, ctx, {
+      legalEntity: "NewCo Inc",
+      postalAddress: "1 Main St, Austin TX",
+      privacyUrl: "https://newco.example/privacy",
+      retentionMonths: 12,
+      idempotencyId: idem("legal"),
+    });
     await db.writeInfra(idem("bk"), async (tx) => {
       await tx.query(
         "insert into backups (backup_id, change_counter, device_id, checksum, verified_at) values ('b1', 1, 'd1', 'x', '2026-12-06T10:00:00Z')",

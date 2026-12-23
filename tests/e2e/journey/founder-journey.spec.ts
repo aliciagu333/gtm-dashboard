@@ -130,7 +130,7 @@ test.describe("founder journey", () => {
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
     await page.getByRole("radio", { name: /^20 minutes/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
-    // Setup goes on to "How will you send?" (D264). Leaving here, Today still says Finish setup.
+    // Setup goes on to "How will you send?" (D269). Leaving here, Today still says Finish setup.
     await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
     await page.goto("/");
     await waitForStorage(page);

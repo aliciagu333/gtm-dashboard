@@ -51,6 +51,10 @@ export interface SendingSetupApi {
   chooseMode(mode: "gmail" | "manual"): StepSave;
   health(): Promise<HealthView>;
   recheck(): Promise<HealthOutcome>;
+  /** The address Gmail is connected as in this tab (D269), or null. */
+  gmailAddress(): string | null;
+  /** Asks Google for Gmail from the founder's click and connects the mailbox (GMAIL.connect). */
+  connectGmail(): Promise<{ ok: true; address: string } | { ok: false; message: string }>;
   /** "Send a test to myself": null when sent, else the message. */
   sendTest(): StepSave;
   shareSteps(verdict: DomainVerdict): Promise<string>;
@@ -90,6 +94,8 @@ export interface SetupApi {
   connectClaude(raw: string): Promise<ConnectKeyResult>;
   /** Go on without Claude for this visit. */
   skipClaude(): void;
+  /** D269: move past Step 0 for this visit; research still waits for it. */
+  skipStep0(): void;
   readSite(url: string, base: string): Promise<SetupResult>;
   saveText(text: string, base: string): Promise<SetupResult>;
   confirm(fields: ProfileFields, base: string): Promise<SetupResult>;

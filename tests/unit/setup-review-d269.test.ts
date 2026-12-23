@@ -1,4 +1,4 @@
-// D264: Today keeps saying "Finish setup" while the footer's legal details are missing
+// D269: Today keeps saying "Finish setup" while the footer's legal details are missing
 // (SCREENS_SPEC §1 item 2: every unfinished setup item that stops sending), and every setup
 // tracker link points at something that exists.
 import { describe, it, expect, afterEach } from "vitest";
@@ -15,7 +15,7 @@ afterEach(async () => {
   db = null;
 });
 
-describe("setup blockers (D264)", () => {
+describe("setup blockers (D269)", () => {
   it("keeps 'Finish setup' until the legal details are saved", async () => {
     db = await openMemoryDb();
     const ctx = await ownerCtx(db);
@@ -35,7 +35,7 @@ describe("setup blockers (D264)", () => {
 
   it("points tracker links at places that exist", () => {
     expect(TRACKER_HREF.voice).toBe("/settings#voice-title");
-    expect(TRACKER_HREF.claude_key).toBe("/settings#ai-key-h");
+    expect(TRACKER_HREF.claude_key).toBe("/setup?step=claude");
     expect(TRACKER_HREF.icp).toBe("/setup?step=step0");
   });
 });

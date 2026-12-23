@@ -80,7 +80,7 @@ function CompanyView({ api, view, onDone, announce, goTo }: StepViewProps) {
   return <CompanyStep api={api} state={view.state} onDone={onDone} announce={announce} onConnectClaude={onConnectClaude} />;
 }
 
-// BP-04b's steps. Step 5 ends setup and lands on Today, which lists what still blocks sending.
+// BP-04b's steps. Each goes on to the next step, through to the booking link (D269).
 /** Moves on when the save worked; otherwise returns the field message. */
 async function thenNext(save: Promise<string | null>, onDone: () => void): Promise<string | null> {
   const msg = await save;
@@ -117,18 +117,27 @@ function Step0View({ api, view, onDone }: StepViewProps) {
       return r;
     },
   };
-  return <Step0Step view={view.step0} handlers={handlers} />;
+  const skip = () => {
+    api.skipStep0();
+    onDone();
+  };
+  return (
+    <>
+      <Step0Step view={view.step0} handlers={handlers} />
+      <div className="action-row">
+        <Button contract="SETUP.step0.skip" onClick={skip}>
+          Skip for now
+        </Button>
+      </div>
+    </>
+  );
 }
 
-function PaceView({ api, view }: StepViewProps) {
+function PaceView({ api, view, onDone }: StepViewProps) {
   return (
     <PaceStep
       stage={view.stage}
-      onSave={async (minutes, goal) => {
-        const msg = await api.savePace(minutes, goal);
-        if (msg === null) window.location.assign("/");
-        return msg;
-      }}
+      onSave={(minutes, goal) => thenNext(api.savePace(minutes, goal), onDone)}
     />
   );
 }

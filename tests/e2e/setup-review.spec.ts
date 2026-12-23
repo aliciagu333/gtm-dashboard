@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
 
-// D268 (setup review): connecting Gmail and sending the test email work inside setup, without a
+// D269 (setup review): connecting Gmail and sending the test email work inside setup, without a
 // trip to Settings that loses the founder's place; the tracker's links open something real.
 const base = { autoSignedIn: true, email: "founder@acme.example" };
 
-test.describe("Setup: Gmail inside setup (D268)", () => {
+test.describe("Setup: Gmail inside setup (D269)", () => {
   test("@ctl:GMAIL.connect @ctl:HEALTH.testmail connects Gmail on the inbox step, then sends the test from step 9", async ({ page }) => {
     const clean = await gotoApp(page, "/setup", { ...base, setupAt: "inbox", dns: "pass", testMessage: "signed" } as E2EConfig);
     await waitForStorage(page);
@@ -43,7 +43,7 @@ test.describe("Setup: Gmail inside setup (D268)", () => {
   });
 });
 
-test.describe("Setup: no dead ends, and new founders start in it (D268)", () => {
+test.describe("Setup: no dead ends, and new founders start in it (D269)", () => {
   test("Skip for now at Step 0 goes on to Time and pace; research stays locked", async ({ page }) => {
     const clean = await gotoApp(page, "/setup", { ...base, setup: "stage_done", stage: "seed" } as E2EConfig);
     await waitForStorage(page);

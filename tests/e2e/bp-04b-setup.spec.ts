@@ -129,7 +129,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByRole("radio", { name: /^20 minutes/i }).check(); // @ctl:SETUP.pace.save
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.pace.save
 
-    // D264: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
+    // D269: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
     await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
     await page.goto("/");
     await waitForStorage(page);
@@ -151,7 +151,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByLabel(/commitments per month/i).selectOption("5");
     await page.getByRole("radio", { name: /^10 minutes/i }).check(); // @ctl:SETUP.pace.save
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.pace.save
-    // D264: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
+    // D269: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
     await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
     await page.goto("/");
     await waitForStorage(page);
@@ -226,7 +226,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await finishStep0(page); // D365: step 0 comes before step 5
     await page.getByRole("radio", { name: /^10 minutes/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
-    // D264: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
+    // D269: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
     await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
     await page.goto("/");
     await waitForStorage(page);

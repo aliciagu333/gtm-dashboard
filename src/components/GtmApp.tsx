@@ -386,6 +386,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
   const sendingRef = useRef<SendingController | null>(null);
   /** The Gmail-scoped token (send + read), separate from the sign-in token. */
   const gmailTokenRef = useRef<GoogleToken | null>(null);
+  const [freshSignIn, setFreshSignIn] = useState(false);
 
   const refreshChip = useCallback(async () => {
     if (managerRef.current) setChip(await managerRef.current.chip());
@@ -820,21 +821,29 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           setBasics(view.config);
           setPlain(view.plain);
         } else if (page === "setup") {
-          // BP-11 step 8 sends the founder's test email through Gmail: the in-browser fake under e2e.
-          let setupGmail: import("@/lib/mail/gmail").GmailAdapter | null = null;
-          if (cfg?.gmailConnected) {
-            const [{ GmailAdapter }, { fakeGmailTransport }, { GMAIL_SCOPES }] = await Promise.all([
-              import("@/lib/mail/gmail"),
-              import("@/lib/app/fakes-gmail"),
-              import("@/lib/auth/scopes"),
-            ]);
-            const address = cfg.email ?? "founder@example.com";
-            const token: GoogleToken = { accessToken: "ya29.e2e-gmail", scopes: [...GMAIL_SCOPES], email: address, expiresAtMs: nowMs() + 3_600_000 };
-            setupGmail = new GmailAdapter({ transport: fakeGmailTransport({ address, nowMs }).transport, getToken: () => token, nowMs });
-          }
+          // D269: setup connects Gmail itself and sends the test through this tab's Gmail access.
+          // After a page load the sign-in token is gone, so the address also comes from the
+          // connected mailbox or the one saved on this device.
+          const savedAddress = (
+            await db.query<{ a: string | null }>(
+              `select coalesce((select address from mailboxes order by created_at desc limit 1),
+                 (select value #>> '{}' from settings_local where name = 'founder_email')) as a`,
+            )
+          ).rows[0]?.a;
           const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
-            founderEmail: () => tokenRef.current?.email ?? cfg?.email ?? null,
-            gmail: () => setupGmail,
+            founderEmail: () => tokenRef.current?.email ?? gmailTokenRef.current?.email ?? cfg?.email ?? savedAddress ?? null,
+            gmail: () => (gmailTokenRef.current ? (sendingRef.current?.gmail ?? null) : null),
+            gmailAddress: () => gmailTokenRef.current?.email ?? null,
+            connectGmail: async () => {
+              const controller = sendingRef.current;
+              if (!controller) return { ok: false, message: "Still loading. Try again." };
+              const { resp, accountEmail } = await askGoogleForGmail();
+              const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? null);
+              if (!r.ok) return { ok: false, message: r.message };
+              gmailTokenRef.current = r.token;
+              await controller.tick({ opening: true }).catch(() => undefined);
+              return { ok: true, address: r.token.email };
+            },
           });
           const view = await api.load();
           if (cancelled) return;
@@ -1031,7 +1040,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
 
         // Settings -> Sending (BP-03e): the Gmail controller, on demand (UI-92). Today needs it
         // too, for the Blockers panel's "Connect Gmail" (BP-04b, BLOCKER.action).
-        if (page === "settings" || page === "home") {
+        if (page === "settings" || page === "home" || page === "setup") {
           const wsRowS = await db.query<{ id: string }>("select id from workspaces limit 1");
           if (cancelled) return;
           wsIdRef.current = wsRowS.rows[0].id;
@@ -1211,7 +1220,22 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
       },
     );
     if (!admitted.ok) setError(admitted.message);
-  }, [connect]);
+    else if (page === "home" && (!cfg || (cfg as { openSetupOnSignIn?: boolean }).openSetupOnSignIn)) setFreshSignIn(true);
+  }, [connect, page]);
+
+  // D269: signing in to a workspace where setup was never started goes straight into setup.
+  useEffect(() => {
+    const db = dbRef.current;
+    if (!freshSignIn || !storageReady || !db) return;
+    void db
+      .query<{ fresh: boolean }>(
+        `select w.current_stage is null and not exists (select 1 from memberships m where m.workspace_id = w.id and m.data_notice_ack_at is not null) as fresh
+           from workspaces w limit 1`,
+      )
+      .then((r) => {
+        if (r.rows[0]?.fresh) window.location.assign("/setup");
+      });
+  }, [freshSignIn, storageReady]);
 
   const onSample = useCallback(() => {
     setError(null);

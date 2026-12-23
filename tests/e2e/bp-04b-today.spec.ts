@@ -16,6 +16,8 @@ type Cfg = E2EConfig & {
   agentCardSeen?: boolean;
   claudeKey?: boolean;
   backupVerified?: boolean;
+  /** D269: the footer's legal details are saved (without them Today keeps "Finish setup"). */
+  legalIdentity?: boolean;
   gmail?: "success" | "partial_scopes" | "admin_block";
   gmailConnected?: boolean;
 };
@@ -95,7 +97,7 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
 
   test("@ctl:BLOCKER.action Backups · Fix runs a backup check and the item clears", async ({ page }) => {
     // @spec: prompts/BP-04b scope "Backups · Not verified · Fix"
-    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, signin: "success", claudeKey: true, gmailConnected: true } as E2EConfig);
+    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, signin: "success", claudeKey: true, gmailConnected: true, legalIdentity: true } as E2EConfig);
     await waitForStorage(page);
     const panel = page.getByRole("region", { name: "Nothing can send yet" });
     const backup = panel.getByRole("listitem").filter({ hasText: "Backups" });
@@ -122,7 +124,7 @@ test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
 
   test("with every blocker cleared the panel is gone", async ({ page }) => {
     // @spec: docs/design/SCREENS_SPEC.md §1 item 2 "Blockers appear only when something stops sending"
-    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, claudeKey: true, backupVerified: true, gmailConnected: true } as E2EConfig);
+    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, claudeKey: true, backupVerified: true, gmailConnected: true, legalIdentity: true } as E2EConfig);
     await waitForStorage(page);
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.getByRole("region", { name: "Nothing can send yet" })).toHaveCount(0);

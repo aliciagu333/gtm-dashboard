@@ -140,6 +140,7 @@ export function OtherChannels({ api, view, onChange }: { api: OutlookApi; view: 
 
 /** Both panels on the setup page, reading their state once and after every change. */
 export function SetupExtras({ api, outlook = true }: { api: OutlookApi; outlook?: boolean }) {
+  // D269: the channel checklists are optional and long, so setup keeps them folded.
   const [view, setView] = useState<OutlookView | null>(null);
   const reload = useCallback(async () => setView(await api.load()), [api]);
   useEffect(() => {
@@ -149,7 +150,10 @@ export function SetupExtras({ api, outlook = true }: { api: OutlookApi; outlook?
   return (
     <>
       {outlook ? <OutlookPanel api={api} view={view} onChange={reload} /> : null}
-      <OtherChannels api={api} view={view} onChange={reload} />
+      <details>
+        <summary>Other channels (optional)</summary>
+        <OtherChannels api={api} view={view} onChange={reload} />
+      </details>
     </>
   );
 }

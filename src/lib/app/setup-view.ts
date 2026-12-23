@@ -22,6 +22,7 @@ import { registerStageSteps } from "@/lib/stage/setup-steps";
 import type { Step0Handlers } from "@/components/setup/Step0Step";
 import { maskKey, type KeyStore } from "@/lib/ai/keystore";
 import { claudeSkipped, registerClaudeStep, skipClaude } from "@/lib/setup/claude-step";
+import { skipStep0, step0Skipped } from "@/lib/setup/step0-skip";
 import { registerStep0 } from "@/lib/research/step0";
 import { registerSendingSteps } from "@/lib/setup/sending-steps";
 import type { DohTransport } from "@/lib/mail/dns";
@@ -174,7 +175,7 @@ const realDoh: DohTransport = async (url) => {
   return { status: r.status, body: await r.json().catch(() => null) };
 };
 
-const NO_GMAIL = "Connect Gmail in Settings, then send the test from here.";
+const NO_GMAIL = "Connect Gmail first, then send the test.";
 
 /**
  * BP-11 steps 6, 8 and 9 and the setup tracker. Under e2e the DNS answers come from the
@@ -182,7 +183,8 @@ const NO_GMAIL = "Connect Gmail in Settings, then send the test from here.";
  * is cfg.testMessage. In normal use DNS goes to dns.google and the test message is read back
  * from the founder's own Gmail when this tab has Gmail access.
  */
-function sendingApi(db: Db, ws: string, cfg: E2EConfig | null, email: () => string | null, keyStore: KeyStore | null, gmail: () => GmailAdapter | null): SendingSetupApi {
+function sendingApi(db: Db, ws: string, cfg: E2EConfig | null, email: () => string | null, keyStore: KeyStore | null, opts: SetupApiOptions): SendingSetupApi {
+  const gmail = opts.gmail ?? (() => null);
   const ctx = ownerCtx(ws);
   const idem = (label: string): string => `${label}:${crypto.randomUUID()}`;
   const domainOf = (a: string | null): string | null => {
@@ -208,6 +210,8 @@ function sendingApi(db: Db, ws: string, cfg: E2EConfig | null, email: () => stri
   };
   const readMode = async () => (await import("@/lib/setup/inbox")).readSendMode(db, ws);
   return {
+    gmailAddress: () => opts.gmailAddress?.() ?? null,
+    connectGmail: async () => (opts.connectGmail ? opts.connectGmail() : { ok: false, message: "Still loading. Try again." }),
     sendMode: readMode,
     chooseMode: async (mode) => {
       const r = await (await import("@/lib/setup/inbox")).chooseSendMode(db, ctx, { mode, idempotencyId: idem("inbox") });
@@ -304,6 +308,9 @@ export interface SetupApiOptions {
   founderEmail?: () => string | null;
   /** This tab's Gmail access (null: not connected here). */
   gmail?: () => GmailAdapter | null;
+  /** Connects Gmail on this page (D269), so setup never sends the founder away to Settings. */
+  connectGmail?: SendingSetupApi["connectGmail"];
+  gmailAddress?: () => string | null;
 }
 
 export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keyStore: KeyStore | null = null, opts: SetupApiOptions = {}): SetupApi {
@@ -311,7 +318,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
   const registry = createSetupRegistry();
   registerSetupSteps(registry, db);
   registerStageSteps(registry, db);
-  registerStep0(registry, db);
+  registerStep0(registry, db, { skipped: () => step0Skipped(ws) });
   registerSendingSteps(registry, db, { founderEmail });
   registerBookingStep(registry, db);
   const claudeOffered = keyStore !== null && (!cfg || flags(cfg).claudeStep === true);
@@ -346,6 +353,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
       return connectKey(db, keyStore, ctx, raw, { transport, nowMs, sleep });
     },
     skipClaude: () => skipClaude(ws),
+    skipStep0: () => skipStep0(ws),
     readSite: async (url, base) => readSite(db, ctx, { url, base, deps: await profilerDeps(db, ws, cfg, keyStore) }),
     saveText: (text, base) => saveTextDraft(db, ctx, { text, base }),
     confirm: (fields, base) => confirmProfile(db, ctx, { fields, base }),
@@ -354,7 +362,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
     savePace: async (minutes, weeklyGoal) => said(await savePace(db, ctx, { minutes, weeklyGoal, idempotencyId: idem("pace") })),
     step0: step0Api(db, ws, cfg, keyStore),
     firstValue: createFirstValueApi(db, ws, cfg, keyStore),
-    sending: sendingApi(db, ws, cfg, founderEmail, keyStore, opts.gmail ?? (() => null)),
+    sending: sendingApi(db, ws, cfg, founderEmail, keyStore, opts),
     saveBookingLink: async (url) => {
       const r = await (await import("@/lib/booking/actions")).saveBookingLink(db, ctx, { url, idempotencyId: idem("booking-link") });
       return r.ok ? null : r.message;
