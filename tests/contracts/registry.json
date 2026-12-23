@@ -327,6 +327,13 @@
       ]
     },
     {
+      "id": "KEY.paste",
+      "route": "/setup",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "KEY.remove",
       "route": "/settings",
       "roles": [

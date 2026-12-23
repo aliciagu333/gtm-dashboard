@@ -66,7 +66,7 @@ test.describe("Agent card (BP-04b, F-S1-07)", () => {
 test.describe("Blockers panel (BP-04b, GC-A7 shown)", () => {
   test("@ctl:BLOCKER.action no Gmail, no key, no verified backup: each item has a status and one working action", async ({ page }) => {
     // @spec: prompts/BP-04b-stage-pace-defaults.md acceptance 7; SCREENS_SPEC §1 item 2
-    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, gmail: "success" , claudeStep: true } as Parameters<typeof gotoApp>[2]);
+    const clean = await gotoApp(page, "/", { ...done, agentCardSeen: true, gmail: "success", claudeStep: true } as Parameters<typeof gotoApp>[2]);
     await waitForStorage(page);
     const panel = page.getByRole("region", { name: "Nothing can send yet" });
     await expect(panel).toBeVisible();
