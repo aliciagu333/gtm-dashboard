@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
 
-// D264 (setup review): connecting Gmail and sending the test email work inside setup, without a
+// D268 (setup review): connecting Gmail and sending the test email work inside setup, without a
 // trip to Settings that loses the founder's place; the tracker's links open something real.
 const base = { autoSignedIn: true, email: "founder@acme.example" };
 
-test.describe("Setup: Gmail inside setup (D264)", () => {
+test.describe("Setup: Gmail inside setup (D268)", () => {
   test("@ctl:GMAIL.connect @ctl:HEALTH.testmail connects Gmail on the inbox step, then sends the test from step 9", async ({ page }) => {
     const clean = await gotoApp(page, "/setup", { ...base, setupAt: "inbox", dns: "pass", testMessage: "signed" } as E2EConfig);
     await waitForStorage(page);
@@ -23,16 +23,12 @@ test.describe("Setup: Gmail inside setup (D264)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("the tracker's voice and Claude key links open their Settings panel", async ({ page }) => {
+  test("the tracker's writing voice link opens its Settings panel", async ({ page }) => {
     const clean = await gotoApp(page, "/setup", { ...base, setupAt: "inbox" } as E2EConfig);
     await waitForStorage(page);
-    for (const [key, id] of [["voice", "voice-title"], ["claude_key", "ai-key-h"]] as const) {
-      await page.goto("/setup?step=inbox");
-      await waitForStorage(page);
-      await page.locator(`[data-contract='TRACKER.item'][data-key='${key}']`).click();
-      await waitForStorage(page);
-      await expect(page.locator(`#${id}`)).toBeInViewport();
-    }
+    await page.locator("[data-contract='TRACKER.item'][data-key='voice']").click();
+    await waitForStorage(page);
+    await expect(page.locator("#voice-title")).toBeInViewport();
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
@@ -44,5 +40,24 @@ test.describe("Setup: Gmail inside setup (D264)", () => {
     const radio = await page.getByRole("radio", { name: /no customers yet/i }).boundingBox();
     const label = await page.getByText("No customers yet", { exact: true }).boundingBox();
     expect(radio && label && Math.abs(radio.y + radio.height / 2 - (label.y + label.height / 2))).toBeLessThan(8);
+  });
+});
+
+test.describe("Setup: no dead ends, and new founders start in it (D268)", () => {
+  test("Skip for now at Step 0 goes on to Time and pace; research stays locked", async ({ page }) => {
+    const clean = await gotoApp(page, "/setup", { ...base, setup: "stage_done", stage: "seed" } as E2EConfig);
+    await waitForStorage(page);
+    await page.getByRole("button", { name: /^skip for now$/i }).click();
+    await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
+    expect(await dbQuery(page, "select 1 from step0_inputs where completed_at is not null")).toHaveLength(0);
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("signing in to a brand-new workspace opens setup", async ({ page }) => {
+    await gotoApp(page, "/", { signin: "success", email: "founder@acme.example", openSetupOnSignIn: true } as E2EConfig);
+    await page.getByRole("button", { name: /continue with google/i }).click();
+    await page.waitForURL(/\/setup/);
+    await waitForStorage(page);
+    await expect(page.getByRole("heading", { name: /how we use your data/i })).toBeVisible();
   });
 });

@@ -48,6 +48,7 @@ test.describe("Setup → inbox step: Outlook (BP-26, F-S4-01)", () => {
 test.describe("Setup → other channels (BP-26, F-S4-14)", () => {
   test("@ctl:TRACK.channel ticking a warm-intros item saves it and shows that track's next step", async ({ page }) => {
     const clean = await openBp26(page, "/setup");
+    await page.getByText("Other channels (optional)").click(); // D268: folded so setup stays short
     const track = page.getByRole("region", { name: /warm intros/i });
     for (const name of [/warm intros/i, /events|dinners/i, /group chats/i, /demo slots/i]) await expect(page.getByRole("region", { name })).toBeVisible();
     const before = await track.getByTestId("next-step").innerText();
