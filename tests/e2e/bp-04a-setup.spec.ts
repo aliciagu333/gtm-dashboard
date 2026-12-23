@@ -132,7 +132,32 @@ test.describe("Setup step 2: your company (BP-04a)", () => {
     expect(p).toMatchObject({ product: "A search tool for help-center articles", source: { kind: "url", url: "https://acme-docs.example/" }, confirmed_at: null });
     expect(await n(page, "select 1 from agent_runs where job_type = 'setup_profiler'")).toBe(1);
     expect(await audits(page, "setup.company.draft")).toBe(1);
-    expect(await fetches(page)).toEqual(["https://acme-docs.example/"]);
+    // D268: the whole site and public pages about the company are read, the given page first,
+    // and never a sign-in page or LinkedIn.
+    const read = await fetches(page);
+    expect(read[0]).toBe("https://acme-docs.example/");
+    expect(read).toEqual(expect.arrayContaining(["https://acme-docs.example/team", "https://podcast.example/priya-raman"]));
+    expect(read.filter((u) => /login|linkedin/.test(u))).toEqual([]);
+    await expect(page.getByText("Priya Raman", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ran a support team for six years")).toBeVisible();
+    await page.getByText("What we read: 3 pages").click();
+    await expect(page.getByRole("link", { name: "Interview: Priya Raman of Acme Docs" })).toHaveAttribute("href", "https://podcast.example/priya-raman");
+    expect(clean.errors, clean.errors.join("\n")).toEqual([]);
+  });
+
+  test("@ctl:SETUP.company.founder.remove a founder we got wrong can be removed, and is gone once saved", async ({ page }) => {
+    const clean = await open(page, acked);
+    await page.getByRole("textbox", { name: "Your website" }).fill("acme-docs.example");
+    await page.getByRole("button", { name: "Read my site" }).click(); // @ctl:SETUP.company.url
+    await page.getByRole("button", { name: "Remove Priya Raman" }).click(); // @ctl:SETUP.company.founder.remove
+    await expect(page.getByText("Priya Raman", { exact: true })).toHaveCount(0);
+    await expect(companyHeading(page)).toBeFocused();
+    await page.getByRole("button", { name: "Looks right" }).click(); // @ctl:SETUP.company.confirm
+    await expect(step3(page)).toBeVisible();
+    const research = (await profile(page))?.research as { founders: unknown[]; facts: { value: string }[]; pages: unknown[] };
+    expect(research.founders).toEqual([]);
+    expect(JSON.stringify(research.facts)).not.toContain("Priya");
+    expect(research.pages.length).toBe(3);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 

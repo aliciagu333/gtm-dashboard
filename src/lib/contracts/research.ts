@@ -39,7 +39,8 @@ export type SearchResult =
  * still logged with its reason) or is refused before any call.
  */
 export type FetchResult =
-  | { status: "stored"; sourceId: string; outcome: PageOutcome }
+  /** `callError` (D268): Claude itself could not run (no credit, a refused key, busy); it says nothing about the page. */
+  | { status: "stored"; sourceId: string; outcome: PageOutcome; callError?: string }
   | { status: "refused"; reason: ResearchRefusal };
 
 export interface SearchOptions {
@@ -52,6 +53,8 @@ export interface ResearchClient {
   search(query: string, opts?: SearchOptions): Promise<SearchResult>;
   /** Adds a URL the founder gave (setup step 2, BP-04a) to the provenance set: provenance "user". */
   allowUserUrl(url: string): void;
+  /** Adds a link QX returned in `followable_urls` (D160): provenance "qx_followable". */
+  allowFollowable?(url: string): void;
   fetch(url: string): Promise<FetchResult>;
 }
 

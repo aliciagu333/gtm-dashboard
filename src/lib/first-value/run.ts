@@ -105,6 +105,9 @@ const SITE_WORDS: Record<SiteFailure, string> = {
   draft_failed: "we could not turn what it says into a short description",
   cost_cap: "today's spending cap is used up",
   linkedin: "LinkedIn pages are never read",
+  bad_key: "your Claude key didn't work",
+  no_credit: "your Claude account has no credit left",
+  claude_busy: "Claude was busy",
 };
 
 const hostOf = (url: string): string => new URL(url).hostname.toLowerCase().replace(/^www\./, "");
@@ -284,7 +287,7 @@ export async function runFirstValue(db: Db, ctx: ActionContext, input: FirstValu
     model: (req) => callModelWithBudget(req, { ...modelDeps, kind: "research" }),
   });
   if (!site.ok) {
-    const fetchedNothing = site.code === "unreachable" || site.code === "blocked" || site.code === "js_required" || site.code === "linkedin";
+    const fetchedNothing = !site.pageFetched && ["unreachable", "blocked", "js_required", "linkedin", "bad_key", "no_credit", "claude_busy"].includes(site.code);
     if (fetchedNothing) out.couldNotRead.push({ url: input.siteUrl, reason: SITE_WORDS[site.code] });
     else out.read.push(input.siteUrl);
     const host = hostOf(input.siteUrl);
