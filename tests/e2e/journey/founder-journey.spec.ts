@@ -16,7 +16,7 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  *   2. the founder lands on Today with their workspace
  *   2a. onboarding (BP-04a): the data-use notice, Connect Claude (D264), then step 2 "Your company" by the text path
  *   2b. onboarding (BP-04b): step 3 "Where you are", the sales cycle, step 0 (BP-05a) and step 5 "Time and pace",
- *       landing on Today with what still blocks sending
+ *       then step 8; Today lists what still blocks sending
  *   3. Settings → AI: their own Anthropic key is saved and tested
  *   4. Settings → Sending: Gmail is connected (fake Gmail) and reply capture is healthy
  *   5. the browser database holds the mailbox and the audit trail for both
@@ -130,9 +130,12 @@ test.describe("founder journey", () => {
     await expect(page.getByRole("heading", { name: /time and pace/i })).toBeVisible();
     await page.getByRole("radio", { name: /^20 minutes/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
-    await expect(page).toHaveURL(/\/$/);
+    // Setup goes on to "How will you send?" (D269). Leaving here, Today still says Finish setup.
+    await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
+    await page.goto("/");
     await waitForStorage(page);
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
+    await expect(page.getByText("Finish setup", { exact: true })).toBeVisible();
     const pace = await dbQuery<{ stage: string; cycle: string; goal: number; minutes: number }>(
       page,
       `select w.current_stage as stage, w.sales_cycle as cycle, w.weekly_goal as goal, m.time_budget_min as minutes

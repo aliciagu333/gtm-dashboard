@@ -114,7 +114,7 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  test("@ctl:SETUP.pace.save saves minutes and the weekly goal (default 3) and lands on Today with the remaining blockers", async ({ page }) => {
+  test("@ctl:SETUP.pace.save saves minutes and the weekly goal (default 3) and goes on to step 8, How will you send", async ({ page }) => {
     // @spec: prompts/BP-04b-stage-pace-defaults.md SETUP.pace.save; SCREENS_SPEC §2 step 5
     const clean = await gotoApp(page, "/setup", atStep3 as E2EConfig);
     await waitForStorage(page);
@@ -129,8 +129,10 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByRole("radio", { name: /^20 minutes/i }).check(); // @ctl:SETUP.pace.save
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.pace.save
 
-    await expect(page).toHaveURL(/\/$|\/today/);
-    await waitForStorage(page); // D166/D358: Today opens storage again after the move
+    // D269: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
+    await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
+    await page.goto("/");
+    await waitForStorage(page);
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
     expect(Number((await dbQuery<{ t: number }>(page, "select time_budget_min as t from memberships where role = 'owner'"))[0].t)).toBe(20);
     expect(Number((await dbQuery<{ g: number }>(page, "select weekly_goal as g from workspaces"))[0].g)).toBe(3);
@@ -149,8 +151,10 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await page.getByLabel(/commitments per month/i).selectOption("5");
     await page.getByRole("radio", { name: /^10 minutes/i }).check(); // @ctl:SETUP.pace.save
     await page.getByRole("button", { name: /^continue$/i }).click(); // @ctl:SETUP.pace.save
-    await expect(page).toHaveURL(/\/$|\/today/);
-    await waitForStorage(page); // D166/D358: Today opens storage again after the move
+    // D269: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
+    await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
+    await page.goto("/");
+    await waitForStorage(page);
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
     expect(Number((await dbQuery<{ g: number }>(page, "select weekly_goal as g from workspaces"))[0].g)).toBe(5);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
@@ -222,8 +226,10 @@ test.describe("Setup step 3, sales cycle, step 5 (BP-04b)", () => {
     await finishStep0(page); // D365: step 0 comes before step 5
     await page.getByRole("radio", { name: /^10 minutes/i }).check();
     await page.getByRole("button", { name: /^continue$/i }).click();
-    await expect(page).toHaveURL(/\/$|\/today/);
-    await waitForStorage(page); // D166/D358: Today opens storage again after the move
+    // D269: setup goes on to steps 8-11 (SCREENS_SPEC §2); Today still lists what blocks sending.
+    await expect(page.getByRole("heading", { name: /how will you send/i })).toBeVisible();
+    await page.goto("/");
+    await waitForStorage(page);
     await expect(page.getByText("Nothing can send yet")).toBeVisible();
     expect(performance.now() - t0).toBeLessThan(5 * 60_000);
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);

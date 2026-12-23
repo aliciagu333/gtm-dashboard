@@ -5,6 +5,7 @@
  * table when it exists; until then Gmail is never connected.
  */
 import type { PgClient } from "../db/client";
+import { legalIdentityStatus } from "../legal/identity";
 
 export type BlockerId = "setup" | "gmail" | "claude_key" | "backup";
 
@@ -40,7 +41,8 @@ export async function listBlockers(db: Reader, input: { ws: string; hasClaudeKey
   const items: Blocker[] = [];
   const w = await db.query<{ s: string | null }>("select current_stage as s from workspaces where id = $1", [input.ws]);
   // DB-102: a workspace that never chose a stage gets "Finish setup", never a default stage.
-  if (!w.rows[0]?.s) items.push({ ...BLOCKER_TEXT.setup });
+  // D269: the footer's legal details are a setup step too, and nothing sends without them.
+  if (!w.rows[0]?.s || !(await legalIdentityStatus(db, input.ws)).complete) items.push({ ...BLOCKER_TEXT.setup });
   if (!(await gmailConnected(db, input.ws))) items.push({ ...BLOCKER_TEXT.gmail });
   if (!input.hasClaudeKey) items.push({ ...BLOCKER_TEXT.claude_key });
   const b = await db.query<{ n: number }>("select count(*)::int as n from backups where verified_at is not null");

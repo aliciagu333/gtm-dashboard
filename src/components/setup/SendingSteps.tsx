@@ -18,6 +18,39 @@ import { LegalIdentityForm } from "./LegalIdentityForm";
 export const MANUAL_PATH_TEXT =
   "Your unsubscribe link works instantly. If someone asks you to stop by replying, you'll tell us in the daily check, and new sends wait until you do.";
 
+/** "Connect Gmail" on the setup page itself (D269): the pop-up opens from this click. */
+function GmailConnect({ api, onConnected }: { api: SendingSetupApi; onConnected?: () => void }) {
+  const [address, setAddress] = useState(() => api.gmailAddress());
+  const [error, setError] = useState<string | null>(null);
+  const busy = useRef(false);
+  const connect = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const r = await api.connectGmail();
+      setError(r.ok ? null : r.message);
+      if (r.ok) {
+        setAddress(r.address);
+        onConnected?.();
+      }
+    } finally {
+      busy.current = false;
+    }
+  };
+  if (!api.canConnectGmail) return null;
+  if (address) return <p className="wrap" role="status">{`Gmail connected: ${address}`}</p>;
+  return (
+    <>
+      <div className="action-row">
+        <Button contract="GMAIL.connect" primary onClick={() => void connect()}>
+          Sign in with Google
+        </Button>
+      </div>
+      {error ? <p className="field-error wrap">{error}</p> : null}
+    </>
+  );
+}
+
 // ---- Step 6: Inbox -----------------------------------------------------------------------------
 
 export function InboxStep({ api, onNext, onChanged }: { api: SendingSetupApi; onNext: () => void; onChanged: () => void }) {
@@ -81,9 +114,8 @@ export function InboxStep({ api, onNext, onChanged }: { api: SendingSetupApi; on
       {mode === "gmail" ? (
         <div className="card" role="group" aria-labelledby="inbox-gmail-h">
           <h3 id="inbox-gmail-h">Connect your Gmail</h3>
-          <p className="wrap">
-            Finish connecting in <a href="/settings">Settings, Sending</a>. You&rsquo;ll sign in with Google and allow send and read.
-          </p>
+          <p className="wrap">Sign in with Google and allow send and read.</p>
+          <GmailConnect api={api} onConnected={onChanged} />
         </div>
       ) : null}
       {message ? <p className="field-error wrap">{message}</p> : null}
@@ -122,6 +154,7 @@ export function HealthStep({ api, onNext, onChanged }: { api: SendingSetupApi; o
   const [verdict, setVerdict] = useState<DomainVerdict | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [testLine, setTestLine] = useState<string | null>(null);
+  const [needsGmail, setNeedsGmail] = useState(false);
   const [steps, setSteps] = useState<string | null>(null);
   const busy = useRef(false);
 
@@ -157,6 +190,7 @@ export function HealthStep({ api, onNext, onChanged }: { api: SendingSetupApi; o
     run(async () => {
       setMessage(null);
       const msg = await api.sendTest();
+      setNeedsGmail(msg !== null && api.gmailAddress() === null);
       if (msg !== null) {
         setMessage(msg);
         return;
@@ -246,6 +280,15 @@ export function HealthStep({ api, onNext, onChanged }: { api: SendingSetupApi; o
         </section>
       ) : null}
       {message ? <p className="field-error wrap">{message}</p> : null}
+      {needsGmail || !view.domain ? (
+        <GmailConnect
+          api={api}
+          onConnected={() => {
+            setMessage(null);
+            void api.health().then(setView);
+          }}
+        />
+      ) : null}
       <div className="setup-nav">
         <Button contract="SETUP.next" primary={checked || view.freeGmail} onClick={() => void next()}>
           Continue

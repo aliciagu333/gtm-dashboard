@@ -387,6 +387,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
   const sendingRef = useRef<SendingController | null>(null);
   /** The Gmail-scoped token (send + read), separate from the sign-in token. */
   const gmailTokenRef = useRef<GoogleToken | null>(null);
+  const [freshSignIn, setFreshSignIn] = useState(false);
 
   const refreshChip = useCallback(async () => {
     if (managerRef.current) setChip(await managerRef.current.chip());
@@ -821,21 +822,27 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           setBasics(view.config);
           setPlain(view.plain);
         } else if (page === "setup") {
-          // BP-11 step 8 sends the founder's test email through Gmail: the in-browser fake under e2e.
-          let setupGmail: import("@/lib/mail/gmail").GmailAdapter | null = null;
-          if (cfg?.gmailConnected) {
-            const [{ GmailAdapter }, { fakeGmailTransport }, { GMAIL_SCOPES }] = await Promise.all([
-              import("@/lib/mail/gmail"),
-              import("@/lib/app/fakes-gmail"),
-              import("@/lib/auth/scopes"),
-            ]);
-            const address = cfg.email ?? "founder@example.com";
-            const token: GoogleToken = { accessToken: "ya29.e2e-gmail", scopes: [...GMAIL_SCOPES], email: address, expiresAtMs: nowMs() + 3_600_000 };
-            setupGmail = new GmailAdapter({ transport: fakeGmailTransport({ address, nowMs }).transport, getToken: () => token, nowMs });
-          }
+          // D269: setup connects Gmail itself and sends the test through this tab's Gmail access.
+          // After a page load the sign-in token is gone, so the address also comes from the
+          // connected mailbox, the one saved on this device, or this tab's first sign-in.
+          const { setupAddresses } = await import("@/lib/setup/setup-address");
+          const savedAddress = (await setupAddresses(db, null)).founder;
           const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
-            founderEmail: () => tokenRef.current?.email ?? cfg?.email ?? null,
-            gmail: () => setupGmail,
+            founderEmail: () => tokenRef.current?.email ?? gmailTokenRef.current?.email ?? cfg?.email ?? savedAddress ?? null,
+            gmail: () => (gmailTokenRef.current ? (sendingRef.current?.gmail ?? null) : null),
+            gmailAddress: () => gmailTokenRef.current?.email ?? null,
+            connectGmail: async () => {
+              const controller = sendingRef.current;
+              if (!controller) return { ok: false, message: "Still loading. Try again." };
+              const { resp, accountEmail } = await askGoogleForGmail();
+              // Never a second Google account: after a page load the address on this device still binds.
+              const { expected } = await setupAddresses(db, tokenRef.current?.email ?? null);
+              const r = await controller.connect(resp, accountEmail, expected);
+              if (!r.ok) return { ok: false, message: r.message };
+              gmailTokenRef.current = r.token;
+              await controller.tick({ opening: true }).catch(() => undefined);
+              return { ok: true, address: r.token.email };
+            },
           });
           const view = await api.load();
           if (cancelled) return;
@@ -1032,7 +1039,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
 
         // Settings -> Sending (BP-03e): the Gmail controller, on demand (UI-92). Today needs it
         // too, for the Blockers panel's "Connect Gmail" (BP-04b, BLOCKER.action).
-        if (page === "settings" || page === "home") {
+        if (page === "settings" || page === "home" || page === "setup") {
           const wsRowS = await db.query<{ id: string }>("select id from workspaces limit 1");
           if (cancelled) return;
           wsIdRef.current = wsRowS.rows[0].id;
@@ -1212,7 +1219,51 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
       },
     );
     if (!admitted.ok) setError(admitted.message);
-  }, [connect]);
+    else if (page === "home" && (!cfg || (cfg as { openSetupOnSignIn?: boolean }).openSetupOnSignIn)) setFreshSignIn(true);
+  }, [connect, page]);
+
+  // D269: a link to one Settings panel (the setup tracker's) scrolls to it. The panels render
+  // after the page loads, so the browser's own jump to the address finds nothing yet.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (page !== "settings" || !storageReady || !id) return;
+    let tries = 0;
+    let settled = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(id);
+      // Panels above can still be arriving and pushing it down, so it is brought back for a moment.
+      if (el) {
+        el.scrollIntoView({ block: "start" });
+        settled += 1;
+      }
+      if (settled >= 8 || (tries += 1) >= 100) clearInterval(timer);
+    }, 100);
+    const stop = () => clearInterval(timer);
+    window.addEventListener("wheel", stop, { once: true });
+    window.addEventListener("touchstart", stop, { once: true });
+    return () => {
+      stop();
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+    };
+  }, [page, storageReady]);
+
+  // D269: signing in to a workspace where setup was never started goes straight into setup.
+  useEffect(() => {
+    const db = dbRef.current;
+    if (!freshSignIn || !storageReady || !db) return;
+    void db
+      .query<{ fresh: boolean }>(
+        `select w.current_stage is null and not exists (select 1 from memberships m where m.workspace_id = w.id and m.data_notice_ack_at is not null) as fresh
+           from workspaces w limit 1`,
+      )
+      .then(async (r) => {
+        if (!r.rows[0]?.fresh) return;
+        // The token does not survive the page load, so setup needs the address saved first.
+        (await import("@/lib/setup/setup-address")).rememberTabAddress(tokenRef.current?.email);
+        window.location.assign("/setup");
+      });
+  }, [freshSignIn, storageReady]);
 
   const onSample = useCallback(() => {
     setError(null);

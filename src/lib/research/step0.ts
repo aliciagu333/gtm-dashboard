@@ -83,8 +83,8 @@ export async function isStep0Done(db: Db, ws: string): Promise<boolean> {
 }
 
 /** Step 0 in the setup wizard: after the sales-cycle question (35), before step 5 (50). */
-export function registerStep0(registry: SetupStepRegistry, db: Db): void {
-  registry.register({ id: "step0", order: 40, home: "BP-05a", isDone: (ctx) => isStep0Done(db, ctx.ws) });
+export function registerStep0(registry: SetupStepRegistry, db: Db, opts: { skipped?: () => boolean } = {}): void {
+  registry.register({ id: "step0", order: 40, home: "BP-05a", isDone: async (ctx) => opts.skipped?.() || isStep0Done(db, ctx.ws) });
 }
 
 // --- pre-seed ------------------------------------------------------------------------------

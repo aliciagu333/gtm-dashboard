@@ -1223,6 +1223,19 @@ main .acct-page-title h1 {
 }
 
 /* ---- Accounts list and shared form bits (design pass part 4, D245) ------------- */
+
+/* A label next to its radio button reads as plain text, not as a field eyebrow (D269). */
+.choice label,
+.setup-choice label {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--foreground);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 label:has(> input[type="checkbox"]),
 label:has(> input[type="radio"]) {
   display: inline-flex;
