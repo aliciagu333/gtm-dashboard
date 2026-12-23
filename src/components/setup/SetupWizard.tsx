@@ -17,6 +17,7 @@ import type { SetupApi, SetupView } from "@/lib/app/setup-types";
 import { Button } from "../ds/Button";
 import { StatusLine } from "../ds/StatusLine";
 import { NoticeStep } from "./NoticeStep";
+import { ClaudeStep } from "./ClaudeStep";
 import { CompanyStep } from "./CompanyStep";
 import { CycleStep, PaceStep, StageStep } from "./SetupSteps";
 import { HealthStep, InboxStep, LegalStep, SetupTracker } from "./SendingSteps";
@@ -35,6 +36,8 @@ export interface StepViewProps {
   announce: (m: string) => void;
   /** Saved data changed (the setup tracker reads it again). */
   changed: () => void;
+  /** Open an earlier step (false when it can't be opened now). */
+  goTo: (id: string) => boolean;
 }
 
 function NoticeView({ api, view, onDone, announce }: StepViewProps) {
@@ -56,8 +59,25 @@ function NoticeView({ api, view, onDone, announce }: StepViewProps) {
   return <NoticeStep acknowledged={view.state.noticeAckAt !== null} busy={busy} onAck={onAck} />;
 }
 
-function CompanyView({ api, view, onDone, announce }: StepViewProps) {
-  return <CompanyStep api={api} state={view.state} onDone={onDone} announce={announce} />;
+/** D264: connect Claude before the website is read, the first thing that needs it. */
+function ClaudeView({ api, view, onDone, announce }: StepViewProps) {
+  return (
+    <ClaudeStep
+      masked={view.claude?.masked ?? null}
+      onConnect={api.connectClaude}
+      onSkip={() => {
+        api.skipClaude();
+        onDone();
+      }}
+      onDone={onDone}
+      announce={announce}
+    />
+  );
+}
+
+function CompanyView({ api, view, onDone, announce, goTo }: StepViewProps) {
+  const onConnectClaude = view.claude && !view.claude.masked ? () => void goTo("claude") : undefined;
+  return <CompanyStep api={api} state={view.state} onDone={onDone} announce={announce} onConnectClaude={onConnectClaude} />;
 }
 
 // BP-04b's steps. Step 5 ends setup and lands on Today, which lists what still blocks sending.
@@ -148,6 +168,7 @@ const TRACKER_STEPS = new Set(["inbox", "health", "legal"]);
 
 const STEP_VIEWS: Record<string, (p: StepViewProps) => ReactNode> = {
   notice: NoticeView,
+  claude: ClaudeView,
   company: CompanyView,
   first_value: FirstValueView,
   stage: StageView,
@@ -240,6 +261,9 @@ export function SetupWizard({
   const onDone = async () => {
     const v = await api.load();
     setView(v);
+    // Connecting Claude can happen at any time (Today and the tracker link here): go back to
+    // where setup stopped, not through every step again.
+    if (stepId === "claude") return go(v.resumeId, "push");
     const current = v.steps.findIndex((s) => s.id === stepId);
     const next = v.steps[current + 1] ?? null;
     go(next ? pick(v, next.id) : null, "push");
@@ -297,7 +321,7 @@ export function SetupWizard({
         </span>
       </div>
       {View ? (
-        <View key={stepId} api={api} view={view} onDone={() => void onDone()} announce={setStatus} changed={changed} />
+        <View key={stepId} api={api} view={view} onDone={() => void onDone()} announce={setStatus} changed={changed} goTo={goTo} />
       ) : (
         <section className="setup-step" aria-labelledby="step-missing-h">
           <h2 id="step-missing-h" tabIndex={-1}>

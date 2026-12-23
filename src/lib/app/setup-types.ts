@@ -12,6 +12,7 @@ import type { Step0Handlers } from "@/components/setup/Step0Step";
 import type { FirstValueApi } from "./first-value-view";
 import type { DomainVerdict } from "../health/domain";
 import type { TrackerItem } from "../setup/tracker";
+import type { ConnectKeyResult } from "../ai/connect-key";
 
 /** BP-11: the legal identity form's values (GC-F2). */
 export interface LegalValues {
@@ -73,6 +74,8 @@ export interface SetupView {
   state: SetupState;
   /** The workspace's current stage (BP-04b), which names step 5's goal; null before step 3. */
   stage: CompanyStage | null;
+  /** Setup's "Connect Claude" step (D264): the saved key, masked; null when the step isn't offered. */
+  claude: { masked: string | null } | null;
   /** BP-05a step 0 (step 4): the saved list for the current stage; null before step 3. */
   step0: Step0View | null;
 }
@@ -83,6 +86,10 @@ export type StepSave = Promise<string | null>;
 export interface SetupApi {
   load(): Promise<SetupView>;
   ack(): Promise<SetupResult>;
+  /** D264: check the pasted Claude key and keep it if Anthropic accepts it. */
+  connectClaude(raw: string): Promise<ConnectKeyResult>;
+  /** Go on without Claude for this visit. */
+  skipClaude(): void;
   readSite(url: string, base: string): Promise<SetupResult>;
   saveText(text: string, base: string): Promise<SetupResult>;
   confirm(fields: ProfileFields, base: string): Promise<SetupResult>;

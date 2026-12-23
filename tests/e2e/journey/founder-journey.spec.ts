@@ -14,7 +14,7 @@ import { gotoApp, dbQuery, waitForStorage, STORAGE_OPEN_TIMEOUT_MS, scanAxe, wit
  * not in this file yet. Covered today, after BP-03a/03d/03e/04a/04b:
  *   1. sign in with the in-browser fakes
  *   2. the founder lands on Today with their workspace
- *   2a. onboarding (BP-04a): the data-use notice, then step 2 "Your company" by the text path
+ *   2a. onboarding (BP-04a): the data-use notice, Connect Claude (D264), then step 2 "Your company" by the text path
  *   2b. onboarding (BP-04b): step 3 "Where you are", the sales cycle, step 0 (BP-05a) and step 5 "Time and pace",
  *       then step 8; Today lists what still blocks sending
  *   3. Settings → AI: their own Anthropic key is saved and tested
@@ -77,7 +77,7 @@ test.describe("founder journey", () => {
     // times each engine's budget. Same steps, same checks.
     test.slow();
     // 1 + 2: sign in with the fakes and land on Today.
-    const clean = await gotoApp(page, "/", { ...founder, gmail: "success" });
+    const clean = await gotoApp(page, "/", { ...founder, gmail: "success", claudeStep: true } as Parameters<typeof gotoApp>[2]);
     await expect(page.locator("h1")).toHaveText(/Today/);
     await expect(page.getByText("Lane", { exact: false }).first()).toBeVisible();
 
@@ -90,6 +90,9 @@ test.describe("founder journey", () => {
     await page.goto("/setup");
     await waitForStorage(page);
     await page.getByRole("button", { name: /i understand/i }).click();
+    // D264: Connect Claude is part of setup; a working key moves on by itself.
+    await page.getByLabel(/paste your key/i).fill("sk-ant-api03-FAKEE2EKEY");
+    await page.getByRole("button", { name: /save and test/i }).click();
     await page.getByRole("button", { name: /write it instead/i }).click();
     await page
       .getByLabel("What you sell, in about 3 sentences")
