@@ -51,6 +51,8 @@ export interface SendingSetupApi {
   chooseMode(mode: "gmail" | "manual"): StepSave;
   health(): Promise<HealthView>;
   recheck(): Promise<HealthOutcome>;
+  /** False where Gmail can't be connected from setup (the sample company). */
+  canConnectGmail: boolean;
   /** The address Gmail is connected as in this tab (D269), or null. */
   gmailAddress(): string | null;
   /** Asks Google for Gmail from the founder's click and connects the mailbox (GMAIL.connect). */

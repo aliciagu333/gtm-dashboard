@@ -1223,6 +1223,7 @@ main .acct-page-title h1 {
 }
 
 /* ---- Accounts list and shared form bits (design pass part 4, D245) ------------- */
+
 /* A label next to its radio button reads as plain text, not as a field eyebrow (D269). */
 .choice label,
 .setup-choice label {

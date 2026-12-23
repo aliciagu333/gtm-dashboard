@@ -210,6 +210,7 @@ function sendingApi(db: Db, ws: string, cfg: E2EConfig | null, email: () => stri
   };
   const readMode = async () => (await import("@/lib/setup/inbox")).readSendMode(db, ws);
   return {
+    canConnectGmail: !!opts.connectGmail,
     gmailAddress: () => opts.gmailAddress?.() ?? null,
     connectGmail: async () => (opts.connectGmail ? opts.connectGmail() : { ok: false, message: "Still loading. Try again." }),
     sendMode: readMode,

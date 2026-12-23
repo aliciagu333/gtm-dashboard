@@ -827,8 +827,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           // connected mailbox or the one saved on this device.
           const savedAddress = (
             await db.query<{ a: string | null }>(
-              `select coalesce((select address from mailboxes order by created_at desc limit 1),
-                 (select value #>> '{}' from settings_local where name = 'founder_email')) as a`,
+              `select coalesce((select value #>> '{}' from settings_local where name = 'founder_email'),
+                 (select address from mailboxes order by created_at desc limit 1)) as a`,
             )
           ).rows[0]?.a;
           const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
@@ -839,7 +839,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               const controller = sendingRef.current;
               if (!controller) return { ok: false, message: "Still loading. Try again." };
               const { resp, accountEmail } = await askGoogleForGmail();
-              const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? null);
+              // Never a second Google account: after a page load the address on this device still binds.
+              const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? savedAddress ?? null);
               if (!r.ok) return { ok: false, message: r.message };
               gmailTokenRef.current = r.token;
               await controller.tick({ opening: true }).catch(() => undefined);
@@ -1233,8 +1234,11 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
         `select w.current_stage is null and not exists (select 1 from memberships m where m.workspace_id = w.id and m.data_notice_ack_at is not null) as fresh
            from workspaces w limit 1`,
       )
-      .then((r) => {
-        if (r.rows[0]?.fresh) window.location.assign("/setup");
+      .then(async (r) => {
+        if (!r.rows[0]?.fresh) return;
+        // The token does not survive the page load, so setup needs the address saved first.
+        await (await import("@/lib/app/manual-view")).rememberFounderAddress(db, tokenRef.current?.email ?? null);
+        window.location.assign("/setup");
       });
   }, [freshSignIn, storageReady]);
 

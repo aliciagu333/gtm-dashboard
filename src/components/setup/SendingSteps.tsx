@@ -37,6 +37,7 @@ function GmailConnect({ api, onConnected }: { api: SendingSetupApi; onConnected?
       busy.current = false;
     }
   };
+  if (!api.canConnectGmail) return null;
   if (address) return <p className="wrap" role="status">{`Gmail connected: ${address}`}</p>;
   return (
     <>
