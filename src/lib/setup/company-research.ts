@@ -62,7 +62,7 @@ const onHost = (url: string, host: string): boolean => {
 };
 
 /** Hosts where many people keep pages under one address, so only the founder's own path is theirs. */
-const SHARED_HOSTS = ["github.com", "gitlab.com", "sites.google.com", "docs.google.com", "medium.com", "linktr.ee", "about.me", "notion.so", "bio.link", "beacons.ai", "producthunt.com", "ycombinator.com", "crunchbase.com"];
+const SHARED_HOSTS = ["github.com", "gitlab.com", "sites.google.com", "docs.google.com", "medium.com", "linktr.ee", "about.me", "notion.so", "bio.link", "beacons.ai", "producthunt.com", "ycombinator.com", "crunchbase.com", "facebook.com", "instagram.com", "x.com", "twitter.com", "youtube.com", "tiktok.com", "huggingface.co", "wellfound.com", "npmjs.com", "pypi.org", "apps.apple.com", "play.google.com", "etsy.com", "gumroad.com", "patreon.com", "behance.net", "dribbble.com"];
 /** Hosts that give each customer a subdomain: "docs.vercel.app" is not a part of "vercel.app". */
 const SUBDOMAIN_HOSTS = ["github.io", "gitlab.io", "vercel.app", "netlify.app", "pages.dev", "web.app", "herokuapp.com", "notion.site", "webflow.io", "framer.website", "framer.app", "wixsite.com", "wordpress.com", "substack.com", "carrd.co", "gitbook.io", "readthedocs.io", "myshopify.com", "squarespace.com", "medium.com", "blogspot.com"];
 const PART_OF_SITE = /^(docs?|app|blog|help|support|web|home|info|about|learn|developers?|get|go|try|en|m)\./;
@@ -87,7 +87,8 @@ export function siteOf(url: string): Site {
 
 /** True when `url` is on the founder's site: its host or a subdomain, inside its path on a shared host. */
 export function onSite(url: string, site: Site): boolean {
-  if (!onHost(url, site.host) || VISITORS_WRITE.test(bareHost(url))) return false;
+  const h = bareHost(url);
+  if (!onHost(url, site.host) || (h !== site.host && VISITORS_WRITE.test(h))) return false;
   if (!site.path) return true;
   const p = new URL(url).pathname.toLowerCase();
   return p === site.path || p.startsWith(`${site.path}/`);
@@ -131,7 +132,7 @@ function pageRank(url: string): number {
 
 const LIKELY_PATHS = ["/about", "/team", "/company", "/product", "/pricing", "/blog", "/news"];
 
-const PERSON = /^\p{Lu}[\p{L}'’.-]*(\s+(\p{Lu}[\p{L}'’.-]*|de|del|della|der|den|di|da|das|do|dos|du|la|le|van|von|zu|bin|bint|ibn|al|el|y|e)){1,4}$/u;
+const PERSON = /^\p{Lu}[\p{L}'’.-]*(\s+(\p{Lu}[\p{L}'’.-]*|a[ls]-\p{Lu}[\p{L}'’-]*|los|las|ten|ter|de|del|della|der|den|di|da|das|do|dos|du|la|le|van|von|zu|bin|bint|ibn|al|el|y|e)){1,4}$/u;
 const COMPANY = /^[\p{L}\p{N}][\p{L}\p{N}&.'’+ -]{0,39}$/u;
 
 /** A name that may go into a search: the shape of a name, and nothing that reads as an instruction. */
