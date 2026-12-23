@@ -824,13 +824,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
         } else if (page === "setup") {
           // D269: setup connects Gmail itself and sends the test through this tab's Gmail access.
           // After a page load the sign-in token is gone, so the address also comes from the
-          // connected mailbox or the one saved on this device.
-          const savedAddress = (
-            await db.query<{ a: string | null }>(
-              `select coalesce((select value #>> '{}' from settings_local where name = 'founder_email'),
-                 (select address from mailboxes order by created_at desc limit 1)) as a`,
-            )
-          ).rows[0]?.a;
+          // connected mailbox, the one saved on this device, or this tab's first sign-in.
+          const { setupAddresses } = await import("@/lib/setup/setup-address");
+          const savedAddress = (await setupAddresses(db, null)).founder;
           const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
             founderEmail: () => tokenRef.current?.email ?? gmailTokenRef.current?.email ?? cfg?.email ?? savedAddress ?? null,
             gmail: () => (gmailTokenRef.current ? (sendingRef.current?.gmail ?? null) : null),
@@ -840,7 +836,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               if (!controller) return { ok: false, message: "Still loading. Try again." };
               const { resp, accountEmail } = await askGoogleForGmail();
               // Never a second Google account: after a page load the address on this device still binds.
-              const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? savedAddress ?? null);
+              const { expected } = await setupAddresses(db, tokenRef.current?.email ?? null);
+              const r = await controller.connect(resp, accountEmail, expected);
               if (!r.ok) return { ok: false, message: r.message };
               gmailTokenRef.current = r.token;
               await controller.tick({ opening: true }).catch(() => undefined);
@@ -1263,7 +1260,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
       .then(async (r) => {
         if (!r.rows[0]?.fresh) return;
         // The token does not survive the page load, so setup needs the address saved first.
-        await (await import("@/lib/app/manual-view")).rememberFounderAddress(db, tokenRef.current?.email ?? null);
+        (await import("@/lib/setup/setup-address")).rememberTabAddress(tokenRef.current?.email);
         window.location.assign("/setup");
       });
   }, [freshSignIn, storageReady]);

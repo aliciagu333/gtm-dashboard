@@ -31,7 +31,7 @@ test.describe("Setup: Gmail inside setup (D269)", () => {
       (window as unknown as { __GTM_E2E__: { email: string } }).__GTM_E2E__.email = "other@acme.example";
     });
     await page.locator("[data-contract='GMAIL.connect']").click(); // @ctl:GMAIL.connect
-    await expect(page.getByRole("alert").filter({ hasText: /account/i })).toBeVisible();
+    await expect(page.locator(".field-error").filter({ hasText: /account/i })).toBeVisible();
     await expect(page.getByText(/gmail connected:/i)).toHaveCount(0);
     expect(await dbQuery(page, "select 1 from mailboxes")).toHaveLength(1);
   });

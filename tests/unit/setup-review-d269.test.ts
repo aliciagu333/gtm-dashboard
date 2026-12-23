@@ -9,6 +9,7 @@ import { saveLegalIdentity } from "@/lib/legal/identity";
 import { listBlockers } from "@/lib/setup/blockers";
 import { TRACKER_HREF } from "@/lib/setup/tracker";
 import { connectMailbox } from "@/lib/mail/mailbox";
+import { GMAIL_SCOPES, SIGNIN_SCOPES } from "@/lib/auth/scopes";
 import { rememberFounderAddress } from "@/lib/app/manual-view";
 import { rememberTabAddress, setupAddresses } from "@/lib/setup/setup-address";
 
@@ -61,7 +62,8 @@ describe("setup's founder address (D269)", () => {
     rememberTabAddress("tab@acme.example");
     await rememberFounderAddress(db, "saved@acme.example");
     expect(await setupAddresses(db, "now@acme.example")).toEqual({ expected: "now@acme.example", founder: "saved@acme.example" });
-    await connectMailbox(db, ctx, { address: "box@acme.example", scopesGranted: [], nowMs: Date.now() });
+    const c = await connectMailbox(db, ctx, { address: "box@acme.example", scopesGranted: [...SIGNIN_SCOPES, ...GMAIL_SCOPES], nowMs: 1_800_000_000_000 });
+    expect(c).toMatchObject({ ok: true });
     expect(await setupAddresses(db, "now@acme.example")).toEqual({ expected: "box@acme.example", founder: "box@acme.example" });
   });
 });
