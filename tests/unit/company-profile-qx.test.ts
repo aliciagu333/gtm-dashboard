@@ -80,6 +80,16 @@ describe("QX company_profile (D268)", () => {
     });
   }
 
+  for (const [what, r] of [
+    ["not JSON", "I could not read this page"],
+    ["a reply whose facts are not a list", { ...reply("company_profile", []), facts: "none" }],
+    ["a fact whose quote is not text", reply("company_profile", [GOOD, { ...GOOD, quote: 5 }])],
+  ] as const) {
+    it(`gives couldnt_read, never an exception, for ${what}`, async () => {
+      expect((await extract(input(), r)).result).toEqual({ ok: false, reason: "couldnt_read" });
+    });
+  }
+
   it("is still a tool-less call, with our notes before the page and never inside it", async () => {
     const { bodies } = await extract(input(), reply("company_profile", [GOOD]));
     expect(bodies[0].tools).toBeUndefined();
