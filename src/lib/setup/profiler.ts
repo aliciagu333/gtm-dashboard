@@ -58,7 +58,8 @@ export const accountFailure = (code: string | null | undefined): AccountFailure 
 
 export type ProfileSiteResult =
   | { ok: true; fields: ProfileFields; sourceId: string; facts: readonly QxFact[]; injectionSuspected: boolean }
-  | { ok: false; code: SiteFailure };
+  /** `pageFetched`: the page was read and a later step failed. */
+  | { ok: false; code: SiteFailure; pageFetched?: true };
 
 const WEB_FIELDS = new Set(QX_FIELD_SETS.web_page);
 
@@ -149,12 +150,12 @@ export async function profileSite(url: string, deps: ProfilerDeps): Promise<Prof
     mediaType: source.mediaType === "text/html" ? "text/html" : "text/plain",
     url: source.url,
   });
-  if (!extracted.ok && SPEND_CODES.has(extracted.callError ?? "") && extracted.callError !== "spend_limit") return { ok: false, code: "cost_cap" };
-  if (!extracted.ok) return { ok: false, code: accountFailure(extracted.callError) ?? "couldnt_read" };
+  if (!extracted.ok && SPEND_CODES.has(extracted.callError ?? "") && extracted.callError !== "spend_limit") return { ok: false, code: "cost_cap", pageFetched: true };
+  if (!extracted.ok) return { ok: false, code: accountFailure(extracted.callError) ?? "couldnt_read", pageFetched: true };
   const facts = extracted.output.facts.filter((f) => WEB_FIELDS.has(f.field) && typeof f.value === "string" && f.value.trim());
   if (facts.length === 0) return { ok: false, code: "couldnt_read" };
 
   const draft = await draftProfile(facts, deps.model);
-  if (!draft.ok) return draft;
+  if (!draft.ok) return { ...draft, pageFetched: true };
   return { ok: true, fields: draft.fields, sourceId: fetched.sourceId, facts, injectionSuspected: extracted.output.injection_suspected };
 }
