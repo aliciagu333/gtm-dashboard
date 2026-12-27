@@ -10,6 +10,7 @@ import type { DriveBackupStore } from "@/lib/backup/drive";
 import type { GmailAdapter } from "@/lib/mail/gmail";
 import { keepThisDevice, openApp, restoreVersion, resumeRecovery, type LaunchResult, type TokenAnswer } from "@/lib/recovery/launch";
 import { provider, isProvided } from "@/lib/contracts/providers";
+import type { RestoreHold } from "@/lib/contracts/restore-hold";
 import { restoreAndCount } from "@/lib/app/browser-db";
 import { writeBrowserDb } from "@/lib/app/restore-cut";
 import { markReplacing, withDatabaseAlone } from "@/lib/app/db-alone";
@@ -17,6 +18,7 @@ import { createSafetyCopies } from "@/lib/db/safety-copy";
 import { idbSafetyStore } from "@/lib/db/safety-copy-idb";
 import { hasFounderWork } from "@/lib/recovery/founder-work";
 import { keepOptOuts } from "@/lib/rights/keep-store";
+import { applyCarried, carriedOptOuts } from "@/lib/rights/carry-opt-outs";
 import { keepIdbBackend } from "@/lib/rights/keep-idb";
 import { nowMs } from "@/lib/clock";
 import type { LaunchNotesView } from "@/components/LaunchNotes";
@@ -49,21 +51,30 @@ export class RestoreNotFinished extends Error {
 /**
  * Replace this browser's database with a verified backup (the bytes were checksum-matched). The
  * work that is here is copied to the device's safety store first (D274), and nothing is touched
- * until the new bytes have opened and every other tab has let go (D275).
+ * until the new bytes have opened and every other tab has let go (D275). The mark set here stays
+ * until sending is on hold in the new copy (holdThenDone): a page that dies earlier gets the old
+ * work back.
  */
 async function replaceBrowserDb(old: Db, bytes: Uint8Array, e2e: boolean): Promise<Db> {
   await restoreAndCount(bytes);
-  // Opt-outs and erasures here may be newer than the backup: the keep store applies them again (DB-101).
-  if (!e2e) await keepOptOuts(old, keepIdbBackend());
-  const before = (await hasFounderWork(old)) ? await createSafetyCopies(idbSafetyStore(), { nowMs }).save(old.raw, "restore") : null;
   const name = dbName(e2e);
   return withDatabaseAlone(
     async () => {
+      // Opt-outs and erasures here may be newer than the backup, so they come along (DB-101).
+      const carried = await carriedOptOuts(old);
+      if (!e2e) await keepOptOuts(old, keepIdbBackend());
+      const before = (await hasFounderWork(old))
+        ? await createSafetyCopies(idbSafetyStore(), { nowMs })
+            .save(old.raw, "restore")
+            .catch((e: unknown) => {
+              throw new RestoreNotFinished((e as Error)?.message); // no room for the copy: change nothing
+            })
+        : null;
       await old.close();
       markReplacing(before ? "copy" : "none");
       try {
         const next = await openDatabase(new PgliteClient(await writeBrowserDb(name, bytes)));
-        markReplacing(null);
+        await applyCarried(next, carried);
         return next;
       } catch (e) {
         if (before) {
@@ -75,6 +86,19 @@ async function replaceBrowserDb(old: Db, bytes: Uint8Array, e2e: boolean): Promi
     },
     { untilReload: !e2e },
   );
+}
+
+/** The restore is done once sending is on hold in the new copy; until then the mark stays. */
+function holdThenDone(): RestoreHold {
+  const hold = provider("restore-hold");
+  return {
+    active: (db) => hold.active(db),
+    catchUp: (db, ws, o) => hold.catchUp(db, ws, o),
+    onRestored: async (db, o) => {
+      await hold.onRestored(db, o);
+      markReplacing(null);
+    },
+  };
 }
 
 export function notesFrom(r: LaunchResult, holdKnown: boolean): LaunchNotesView {
@@ -101,7 +125,7 @@ function launchDeps(d: BrowserLaunchDeps, current: { db: Db }) {
     nowMs: d.nowMs,
     requestToken: d.requestToken,
     restoreAndCount,
-    recovery: provider("restore-hold"),
+    recovery: holdThenDone(),
     replaceDb: async (bytes: Uint8Array) => {
       current.db = await replaceBrowserDb(current.db, bytes, d.e2e);
       return current.db;
@@ -129,7 +153,7 @@ export async function restoreSafetyCopy(db: Db, id: string, e2e: boolean): Promi
   const next = await replaceBrowserDb(db, bytes, e2e);
   await keepThisDevice(next, over, nowMs());
   // Opt-outs that arrived after the copy was made are only in Gmail and Drive until it catches up (DB-101).
-  await provider("restore-hold").onRestored(next, { backupAtMs: Number(id.split("-").pop()) });
+  await holdThenDone().onRestored(next, { backupAtMs: Number(id.split("-").pop()) });
   return true;
 }
 

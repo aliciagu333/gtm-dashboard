@@ -779,6 +779,9 @@ export interface DataPageProps {
 }
 
 /** "Restore a version" (D273): the versions, newest first, each with a second press to confirm. */
+/** The button that opened the confirmation is gone, so focus moves to its replacement (WCAG 2.4.3). */
+const focusOnce = (el: HTMLButtonElement | null) => el?.focus();
+
 function VersionList({ versions, onRestore }: { versions: NonNullable<DataPageProps["versions"]>; onRestore: DataPageProps["onRestoreVersion"] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const when = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -797,7 +800,7 @@ function VersionList({ versions, onRestore }: { versions: NonNullable<DataPagePr
                 {picked === v.id ? (
                   <>
                     <span className="wrap">This replaces what is here now. A copy of it is kept on this device. </span>
-                    <button type="button" className="btn" data-contract="DATA.restore_version" onClick={() => onRestore(v)}>
+                    <button type="button" className="btn" data-contract="DATA.restore_version" ref={focusOnce} onClick={() => onRestore(v)}>
                       Restore this version
                     </button>{" "}
                     <button type="button" className="btn" onClick={() => setPicked(null)}>

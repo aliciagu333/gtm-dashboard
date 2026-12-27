@@ -12,6 +12,7 @@ import { headerStatus } from "@/lib/recovery/launch";
 import { nowMs } from "@/lib/clock";
 import { launchInBrowser, resumeInBrowser, type BrowserLaunchDeps } from "./launch-view";
 import { openKeepStore, applyKeepOnOpen } from "@/lib/rights/keep-store";
+import { restoreWasCut } from "./db-alone";
 import type { KvBackend } from "@/lib/ai/keystore";
 import type { DriveTransport } from "@/lib/backup/drive";
 
@@ -140,7 +141,7 @@ export function startDataSafety(d: DataSafetyDeps): DataSafety {
     } catch (e) {
       const name = (e as Error)?.name;
       if (name === "OtherTabsOpen") d.notes((prev) => ({ ...NO_NOTES, ...prev, alert: OTHER_TABS_MESSAGE }));
-      if (name === "RestoreNotFinished") {
+      if (name === "RestoreNotFinished" || restoreWasCut()) {
         gaveUp(true);
         reloadWithNote(RESTORE_NOT_FINISHED);
         return false;

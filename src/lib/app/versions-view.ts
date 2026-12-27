@@ -10,6 +10,7 @@ import { idbSafetyStore } from "@/lib/db/safety-copy-idb";
 import { listVersions } from "@/lib/recovery/launch";
 import { nowMs } from "@/lib/clock";
 import { restoreInBrowser, restoreSafetyCopy, type BrowserLaunchDeps } from "./launch-view";
+import { restoreWasCut } from "./db-alone";
 import { OTHER_TABS_MESSAGE, RESTORE_NOT_FINISHED, reloadWithNote } from "./data-safety";
 
 export interface BackupVersion {
@@ -34,6 +35,7 @@ export function versionDate(atMs: number): string {
 
 /** Restores the picked version and reloads; otherwise returns why nothing changed. */
 export async function restorePicked(deps: BrowserLaunchDeps, v: BackupVersion): Promise<string | null> {
+  const done = `Your version from ${versionDate(v.createdAtMs)} is back. What was here before is kept under Restore a version.`;
   try {
     const failed = await withBackupLock(async () => {
       if (v.where === "device") return (await restoreSafetyCopy(deps.db, v.id, deps.e2e)) ? null : "That copy is no longer on this device. Pick another version.";
@@ -41,12 +43,14 @@ export async function restorePicked(deps: BrowserLaunchDeps, v: BackupVersion): 
       return r.restored ? null : r.header.problem;
     });
     if (failed) return failed;
-    reloadWithNote(`Your version from ${versionDate(v.createdAtMs)} is back. What was here before is kept under Restore a version.`);
+    reloadWithNote(done);
     return null;
   } catch (e) {
     const name = (e as Error)?.name;
     if (name === "OtherTabsOpen") return OTHER_TABS_MESSAGE;
-    if (name === "RestoreNotFinished") reloadWithNote(RESTORE_NOT_FINISHED);
-    return RESTORE_NOT_FINISHED;
+    // The database is closed by now. With the mark still set, the reload puts the old work back;
+    // without it, the picked version is in place and only its reply check is left to do.
+    reloadWithNote(name === "RestoreNotFinished" || restoreWasCut() ? RESTORE_NOT_FINISHED : done);
+    return null;
   }
 }

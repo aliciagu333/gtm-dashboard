@@ -155,13 +155,41 @@ export async function erasuresOf(db: Pick<PgClient, "query">): Promise<KeptErasu
   return r.rows.map((x) => ({ hash: x.h, requestedAt: x.req, completedAt: x.done ?? "" }));
 }
 
-/** Copies the database's do-not-email list, erasure log and pepper into the device keep store. */
+/**
+ * Copies the database's do-not-email list, erasure log and pepper into the device keep store. With
+ * no hash there is nothing to keep, and a new browser's own random pepper must not be: it would
+ * stop the hashes in Drive from matching (DB-101, D275). Hashes of another pepper are never mixed.
+ */
 export async function keepOptOuts(db: Pick<PgClient, "query">, backend: KvBackend): Promise<void> {
+  const suppression = await suppressionRows(db);
+  const erasures = await erasuresOf(db);
+  if (suppression.length === 0 && erasures.length === 0) return;
   const keep = openKeepStore(backend);
-  await keep.addSuppression(await suppressionRows(db));
-  await keep.addErasures(await erasuresOf(db));
   const pepper = await readPepper(db);
+  const had = await keep.read();
+  if (had.pepper && had.pepper !== pepper && had.suppression.length + had.erasures.length > 0) return;
+  await keep.addSuppression(suppression);
+  await keep.addErasures(erasures);
   if (pepper) await keep.setPepper(pepper);
+}
+
+/** Adds kept hashes to the database (never changes or removes one). Returns the opt-outs added. */
+export async function insertKept(tx: Pick<PgClient, "query">, k: { suppression: KeptSuppression[]; erasures: KeptErasure[] }): Promise<number> {
+  let merged = 0;
+  for (const s of k.suppression) {
+    const r = await tx.query(
+      "insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values ($1, $2, $3, coalesce($4::timestamptz, now())) on conflict do nothing",
+      [s.emailHash, s.domainHash, KNOWN_REASONS.has(s.reason) ? s.reason : "import", s.at || null],
+    );
+    merged += (r as { affectedRows?: number }).affectedRows ?? 0;
+  }
+  for (const e of k.erasures) {
+    await tx.query(
+      "insert into erasure_log (identifier_hash, requested_at, completed_at) values ($1, coalesce($2::timestamptz, now()), $3::timestamptz) on conflict (identifier_hash) do nothing",
+      [e.hash, e.requestedAt || null, e.completedAt || null],
+    );
+  }
+  return merged;
 }
 
 // ---- the open path ----
@@ -181,45 +209,33 @@ export async function applyKeepOnOpen(db: Db, o: { keep: KvBackend; drive: Drive
       // Drive unreachable: the device store still applies; the next open merges Drive.
     }
   }
-  const suppression = unionBy(local.suppression, remote.suppression, suppressionKey);
-  const erasures = unionBy(local.erasures, remote.erasures, (e) => e.hash);
-  const keptPepper = local.pepper ?? remote.pepper;
-  if (suppression.length === 0 && erasures.length === 0 && !keptPepper) return { merged: 0, replayed: 0 };
+  // Each home is hashed with one pepper. One without a single hash has nothing to match, so its
+  // pepper has no say; one hashed with another pepper is left alone, and never hides the other home.
+  const homes = [local, remote].filter((h) => h.suppression.length + h.erasures.length > 0);
+  const kept = homes.length > 0 ? homes : [local, remote].filter((h) => h.pepper);
+  if (kept.length === 0) return { merged: 0, replayed: 0 };
 
   // One guarded write (BR-3) keyed by what is being applied: the same keep contents apply once;
   // a restored database has no record of the key, so it replays again (D561).
-  const key = `keep.apply:${fnv1a(JSON.stringify([keptPepper, suppression.map(suppressionKey), erasures.map((e) => e.hash)]))}`;
+  const key = `keep.apply:${fnv1a(JSON.stringify(kept.map((h) => [h.pepper, h.suppression.map(suppressionKey), h.erasures.map((e) => e.hash)])))}`;
   const out = await db.writeOnce(key, async (tx) => {
-    const current = await readPepper(tx);
-    let pepperMatches = !keptPepper || keptPepper === current;
-    if (!pepperMatches) {
+    let current = await readPepper(tx);
+    const adopt = kept.find((h) => h.pepper)?.pepper ?? null;
+    if (adopt && !kept.some((h) => !h.pepper || h.pepper === current)) {
       const empty = await tx.query<{ n: number }>(
         "select ((select count(*) from suppression_global) + (select count(*) from erasure_log))::int as n",
       );
       if (empty.rows[0].n === 0) {
         await tx.query("select set_config('gtm.adopt_pepper', 'on', true)");
-        await tx.query("update founder_pepper set pepper = $1 where id", [keptPepper]);
+        await tx.query("update founder_pepper set pepper = $1 where id", [adopt]);
         await tx.query("select set_config('gtm.adopt_pepper', 'off', true)");
-        pepperMatches = true;
+        current = adopt;
       }
     }
     // Hashes made with another pepper can never match here; they stay kept for the right database.
-    if (!pepperMatches) return { merged: 0, replayed: 0 };
-
-    let merged = 0;
-    for (const s of suppression) {
-      const r = await tx.query(
-        "insert into suppression_global (email_hash, domain_hash, reason, first_seen_at) values ($1, $2, $3, coalesce($4::timestamptz, now())) on conflict do nothing",
-        [s.emailHash, s.domainHash, KNOWN_REASONS.has(s.reason) ? s.reason : "import", s.at || null],
-      );
-      merged += (r as { affectedRows?: number }).affectedRows ?? 0;
-    }
-    for (const e of erasures) {
-      await tx.query(
-        "insert into erasure_log (identifier_hash, requested_at, completed_at) values ($1, coalesce($2::timestamptz, now()), $3::timestamptz) on conflict (identifier_hash) do nothing",
-        [e.hash, e.requestedAt || null, e.completedAt || null],
-      );
-    }
+    const mine = kept.filter((h) => !h.pepper || h.pepper === current);
+    const erasures = unionBy(mine.flatMap((h) => h.erasures), [], (e) => e.hash);
+    const merged = await insertKept(tx, { suppression: mine.flatMap((h) => h.suppression), erasures });
     let replayed = 0;
     const victims = await peopleByIdentifierHash(tx, new Set(erasures.map((e) => e.hash)));
     for (const p of victims) {

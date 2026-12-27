@@ -8,15 +8,19 @@ import { idbPrivateFiles, opfsPrivateFiles } from "@/lib/meetings/private-files"
 import { deleteDevice, DEVICE_DELETE_FAILED } from "@/lib/rights/delete-device";
 import { deleteSampleIdb } from "@/lib/sample/browser";
 import { nowMs } from "@/lib/clock";
+import { reloadWithNote } from "./data-safety";
 import { dropBrowserDb, withDatabaseAlone } from "./db-alone";
 
+class NotDeleted extends Error {}
+
 export async function deleteThisDevice(o: { db: Db; keep: KvBackend; e2e: boolean }): Promise<{ ok: true } | { ok: false; message: string }> {
+  let closed = false;
   try {
     // Alone first: with another tab still open nothing is touched.
     return await withBackupLock(() =>
       withDatabaseAlone(
-        () =>
-          deleteDevice({
+        async () => {
+          const out = await deleteDevice({
             db: o.db,
             keep: o.keep,
             closeOtherTabs: async () => undefined,
@@ -30,13 +34,19 @@ export async function deleteThisDevice(o: { db: Db; keep: KvBackend; e2e: boolea
             dropDatabase: async () => {
               await deleteSampleIdb(o.e2e);
               await o.db.close();
+              closed = true;
               await dropBrowserDb(o.e2e ? "/pglite/gtm-dashboard-e2e" : "/pglite/gtm-dashboard");
             },
-          }),
+          });
+          if (!out.ok) throw new NotDeleted(out.message); // lets the other tabs back in
+          return out;
+        },
         { untilReload: !o.e2e },
       ),
     );
-  } catch {
-    return { ok: false, message: DEVICE_DELETE_FAILED };
+  } catch (e) {
+    const message = e instanceof NotDeleted ? e.message : DEVICE_DELETE_FAILED;
+    if (closed) reloadWithNote(message); // this page has nothing open any more
+    return { ok: false, message };
   }
 }
