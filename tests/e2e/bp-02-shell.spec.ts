@@ -23,6 +23,9 @@ test.describe("BP-02 app shell", () => {
   test("the page has one hidden h1 naming the page and the document title is '{Workspace} · Today'", async ({ page }) => {
     await gotoApp(page, "/", signedIn);
     await expect(page).toHaveTitle(/Lane · Today/);
+    // The static title must not come back once the page has settled.
+    await page.waitForTimeout(2500);
+    expect(await page.title()).toBe("Lane · Today");
     const h1 = page.locator("h1");
     await expect(h1).toHaveCount(1);
     await expect(h1).toHaveText(/Today/);
@@ -34,6 +37,7 @@ test.describe("BP-02 app shell", () => {
     expect(html).toContain("Outbound</");
     expect(html).toContain("get outreach drafts you approve before anything sends");
     expect(html).toContain('href="/privacy');
+    expect(html).toContain('name="google-site-verification" content="QZXZi2hxNj8sY5sxhr7TWcqOMiUXSL4RdNGdtZs2IZM"');
   });
 
   test("shows the role badge in words next to the workspace name", async ({ page }) => {
