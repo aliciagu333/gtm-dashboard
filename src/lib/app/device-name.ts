@@ -5,7 +5,7 @@
  */
 const KEY = "gtm.device";
 
-export function describeBrowser(ua: string): string {
+function shortName(ua: string): string {
   const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
   const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "this device";
   return `${browser} on ${os}`;
@@ -16,10 +16,10 @@ export function backupDeviceName(): string {
     const saved = localStorage.getItem(KEY);
     if (saved) return saved;
     const tag = crypto.randomUUID().slice(0, 4).toUpperCase();
-    const name = `${describeBrowser(navigator.userAgent)} ${tag}`;
+    const name = `${shortName(navigator.userAgent)} ${tag}`;
     localStorage.setItem(KEY, name);
     return name;
   } catch {
-    return describeBrowser(navigator.userAgent); // storage is blocked
+    return shortName(navigator.userAgent); // storage is blocked
   }
 }

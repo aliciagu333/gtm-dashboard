@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { describe, expect, it, vi } from "vitest";
-import { createTokenHolder, type HeldTokens } from "@/lib/auth/token-holder";
+import { createTokenHolder, ownedBy, type HeldTokens } from "@/lib/auth/token-holder";
 import type { GoogleToken } from "@/lib/auth/token";
 
 const NOW = 1_700_000_000_000;
@@ -65,5 +65,12 @@ describe("the page side", () => {
   it("no worker, or one that doesn't answer, means signed out as before; it never hangs", async () => {
     expect(await createTokenHolder(() => null, { nowMs: () => NOW }).read()).toEqual({ signin: null, gmail: null });
     expect(await createTokenHolder(() => fake(undefined), { nowMs: () => NOW, timeoutMs: 20 }).read()).toEqual({ signin: null, gmail: null });
+  });
+
+  it("only the account remembered on this browser may use it", () => {
+    const both = { signin: tok(), gmail: tok() };
+    expect(ownedBy(both, tok().email.toUpperCase())).toEqual(both);
+    expect(ownedBy(both, "someone@else.example.com")).toEqual({ signin: null, gmail: null });
+    expect(ownedBy(both, null)).toEqual({ signin: null, gmail: null });
   });
 });

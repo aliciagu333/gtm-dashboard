@@ -93,7 +93,7 @@ test.describe("The deck (BP-08)", () => {
     await page.getByRole("textbox", { name: /draft/i }).first().fill("Hi Dana,\n\nThe last words I typed.\n\nBest,\nAvery");
     await page.locator("[data-contract='DECK.edit']").first().click();
     // Leaving the editor shows the new text, not the one from before.
-    await expect(page.locator(".deck-sequence").getByText(/The last words I typed/)).toBeVisible();
+    await expect(deck(page).getByText(/The last words I typed/)).toBeVisible();
     await expect.poll(async () => JSON.stringify(await dbQuery(page, "select * from message_bodies"))).toContain("The last words I typed");
   });
 

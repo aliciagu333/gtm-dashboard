@@ -2,7 +2,7 @@
  * Automatic backups (D273, ARCHITECTURE_V2_INTEGRITY §3): 60 s after the last change, sooner than
  * five minutes even if the founder never pauses, at once when the tab is hidden, and as soon as
  * Google is connected with something unsaved. One at a time, across tabs too (the caller's lock).
- * A failure is tried again by itself; the header chip says "Not backed up" until one verifies.
+ * A failure is tried again by itself, after a minute and then every five; the header chip says "Not backed up" until one verifies.
  */
 export const AUTO_BACKUP_DELAY_MS = 60_000;
 export const AUTO_BACKUP_MAX_WAIT_MS = 5 * 60_000;
@@ -35,6 +35,7 @@ export interface AutoBackup {
 export function createAutoBackup(deps: AutoBackupDeps): AutoBackup {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let waitedMs = 0;
+  let failures = 0;
   let running = false;
   let again = false;
   let stopped = false;
@@ -74,8 +75,9 @@ export function createAutoBackup(deps: AutoBackupDeps): AutoBackup {
       running = false;
     }
     if (stopped) return;
-    if (failed) schedule(AUTO_BACKUP_MAX_WAIT_MS);
-    else if (again) schedule(AUTO_BACKUP_DELAY_MS);
+    failures = failed ? failures + 1 : 0;
+    if (failures > 1) schedule(AUTO_BACKUP_MAX_WAIT_MS);
+    else if (failed || again) schedule(AUTO_BACKUP_DELAY_MS);
     again = false;
   }
 

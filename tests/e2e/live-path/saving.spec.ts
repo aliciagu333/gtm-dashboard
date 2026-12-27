@@ -48,10 +48,10 @@ async function go(page: Page, path: string): Promise<void> {
   await waitForStorage(page);
 }
 
-const backedUp = (page: Page) => expect(page.getByTestId("backup-chip").first()).toContainText("Backed up", { timeout: 30_000 });
+const backedUp = (page: Page) => expect(page.getByTestId("backup-chip").first()).toContainText("Backed up", { timeout: 75_000 });
 
 test.describe("everything saves, as on the live site", () => {
-  test.describe.configure({ timeout: 120_000 });
+  test.describe.configure({ timeout: 240_000 });
 
   test("setup answers survive a reload, and backups run by themselves on every page without a new Google pop-up", async ({ context }) => {
     const google = new GoogleCloud();

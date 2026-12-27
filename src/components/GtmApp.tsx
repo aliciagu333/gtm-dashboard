@@ -12,7 +12,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { nowMs } from "@/lib/clock";
 import { SIGNIN_SCOPES, SIGNIN_REQUEST_SCOPES } from "@/lib/auth/scopes";
-import { ConfirmGoogle } from "./ConfirmGoogle";
 import { isRealClientId, loadGisScript, requestGoogleToken } from "@/lib/auth/gis";
 import { forgetSignIn, readRememberedSignIn, rememberSignIn } from "@/lib/auth/remembered";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
@@ -30,7 +29,6 @@ import { StatusChip } from "./StatusChip";
 import { Rail } from "./ds/Rail";
 import { TabBar } from "./ds/TabBar";
 import { StatusLine } from "./ds/StatusLine";
-import { SaveFailed } from "./ds/SaveFailed";
 import { NameText } from "./ds/NameText";
 import type { CostView } from "./ds/CostPanel";
 import type { BulkEstimateView } from "./ds/BulkEstimate";
@@ -44,7 +42,6 @@ import type { ActiveConfig } from "@/lib/stage/config";
 import type { BlockerId } from "@/lib/setup/blockers";
 import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import { term } from "@/lib/ui/terms";
-import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
@@ -87,6 +84,9 @@ export interface OpenQuestion {
 // BP-24 extras load on their own so first-load JS stays inside the 200 KB budget.
 // BP-26 part 2: follow-up panels, loaded only when shown (UI-92).
 // D227: shown only on demand, so they load when first shown (keeps first-load JS under the UI-92 budget).
+const SaveFailed = dynamic(() => import("./ds/SaveFailed").then((m) => m.SaveFailed), { ssr: false });
+const ConfirmGoogle = dynamic(() => import("./ConfirmGoogle").then((m) => m.ConfirmGoogle), { ssr: false });
+const BlockersPanel = dynamic(() => import("./today/BlockersPanel").then((m) => m.BlockersPanel), { ssr: false });
 const SignIn = dynamic(() => import("./SignIn").then((m) => m.SignIn), { ssr: false });
 const ActivityLog = dynamic(() => import("./ds/ActivityLog").then((m) => m.ActivityLog), { ssr: false });
 const AgentCard = dynamic(() => import("./today/AgentCard").then((m) => m.AgentCard), { ssr: false });
@@ -153,14 +153,9 @@ const DEVICE_ID = "this-device";
 /** Reply check cadence while Settings is open (GC-J1: healthy needs a good check < 5 min old). */
 const TICK_MS = 60_000;
 /** BP-13b (D218): time between post-restore re-checks (one Gmail search each) while sending is held. */
-const HOLD_RETRY_MS = 5_000;
 const liveToken = (t: GoogleToken | null): boolean => !!t && t.expiresAtMs > nowMs();
 /** This device's recordings, and its safety copies of the database (D274). */
 const deviceFiles = async () => (await import("@/lib/meetings/private-files")).devicePrivateFiles().catch(() => null);
-async function clearSafetyCopies(): Promise<void> {
-  const [{ createSafetyCopies }, { idbSafetyStore }] = await Promise.all([import("@/lib/db/safety-copy"), import("@/lib/db/safety-copy-idb")]);
-  await createSafetyCopies(idbSafetyStore(), { nowMs }).clear();
-}
 
 
 /**
@@ -647,31 +642,20 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           setAppMode("signed_out");
         }
         if (held) {
-          const mine = (t: GoogleToken | null) => (t && rememberedRef.current && t.email.toLowerCase() === rememberedRef.current.toLowerCase() ? t : null);
-          const signin = mine(held.signin);
+          const { signin, gmail } = (await import("@/lib/auth/token-holder")).ownedBy(held, rememberedRef.current);
           if (signin && !tokenRef.current) {
             tokenRef.current = signin;
             setGoogleLive(true); // a real, unexpired token for the remembered address (D277)
           }
-          gmailTokenRef.current ??= mine(held.gmail);
+          gmailTokenRef.current ??= gmail;
           if (!rememberedRef.current && !tokenRef.current) holderRef.current?.clear();
         }
         // BP-24 (D571, D576): finish a "Clear sample data" asked for on the last page, before
         // anything opens the sample again: delete its database, and a founder gets one audit row.
         const cleared = takeSampleClear();
         if (cleared) {
-          const [{ createModeSwitch }, { clearSampleData }, { deleteSampleIdb }] = await Promise.all([
-            import("@/lib/auth/mode"),
-            import("@/lib/sample/workspace"),
-            import("@/lib/sample/browser"),
-          ]);
           const founder = cleared === "founder";
-          const modes = createModeSwitch({
-            mode: founder ? "connected" : "signed_out",
-            session: founder ? { email: founderAddress() ?? "", signedInAtMs: nowMs() } : null,
-          });
-          modes.enterSample();
-          await clearSampleData({ modes, realDb: founder ? db : null, idempotencyId: `sample.clear:${nowMs()}`, dropSampleDb: () => deleteSampleIdb(!!cfg) });
+          await (await import("@/lib/app/sample-clear")).finishSampleClear({ founder, email: founderAddress() ?? "", db, e2e: !!cfg });
           setAppMode(founder && founderAddress() ? "connected" : "signed_out");
         }
         // BP-13b drills: fakes of Drive and Gmail that outlive a purged browser (test-only, never in production).
@@ -700,21 +684,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         // hold, an interrupted backup, Google pausing our client. Runs before anything reads data.
         const prepareLaunch = async (current: Db) => {
           const lv = await import("@/lib/app/launch-view");
-          const { GmailAdapter, gmailFetchTransport } = await import("@/lib/mail/gmail");
-          const gmailT = fakes ? fakes.gmail : cfg ? (await import("@/lib/app/fakes-gmail")).fakeGmailTransport({ address: cfg.email ?? "founder@example.com", nowMs }).transport : gmailFetchTransport();
-          const gmail = new GmailAdapter({ transport: gmailT, getToken: () => gmailTokenRef.current ?? (fakes ? fakes.gmailToken() : null), nowMs });
-          const wsL = (await current.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
-          const launchDeps = {
-            ws: wsL,
-            e2e: !!cfg,
-            store,
-            gmail,
-            mailboxId: "",
-            deviceId: backupDevice,
-            nowMs,
-            requestToken: async () =>
-              fakes?.googleDisabled() ? { ok: false as const, error: "invalid_client" } : { ok: true as const, token: tokenRef.current },
-          };
+          const launchDeps = await lv.browserLaunchDeps({ db: current, cfg, fakes, store, deviceId: backupDevice, signin: () => tokenRef.current, gmail: () => gmailTokenRef.current });
           launchDepsRef.current = { ...launchDeps, db: current };
           return { lv, launchDeps };
         };
@@ -730,13 +700,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           if (out.result.recovery === "pending") {
             // Keep trying the post-restore check; the hold line goes when it finishes.
             const retry = () => {
-              holdTimer = setTimeout(async () => {
-                if (cancelled) return;
-                const r = await lv.resumeInBrowser({ ...launchDeps, db: dbRef.current! }, 1).catch(() => null);
-                if (cancelled) return;
-                if (!r || r.result.recovery === "pending") return retry();
-                setLaunchNotes((prev) => (prev ? { ...prev, hold: null } : prev));
-              }, HOLD_RETRY_MS);
+              holdTimer = lv.retryHold({ ...launchDeps, getDb: () => dbRef.current }, () => cancelled, retry, () => setLaunchNotes((prev) => (prev ? { ...prev, hold: null } : prev)));
             };
             startHoldRetry = retry;
           }
@@ -765,11 +729,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
             manager: () => managerRef.current,
             refresh: async () => {
               await refreshChip();
-              const db0 = dbRef.current;
-              if (!db0) return;
-              const { headerStatus } = await import("@/lib/recovery/launch");
-              const h = await headerStatus(db0, { nowMs: nowMs() });
-              setLaunchNotes((prev) => ({ restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem }));
+              if (dbRef.current) await (await import("@/lib/app/backup-now")).showBackupProblem(dbRef.current, setLaunchNotes);
             },
             operator: async () => (sendingRef.current ? (await sendingRef.current.gateDeps()).operator : null),
             renewTokens: () => {
@@ -793,7 +753,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           const purge = await runRetentionPurge(db, { ws: wsSetup, nowMs: at, zone }, { files: (await deviceFiles()) ?? undefined });
           if (purge.removed > 0) {
             const manager = managerRef.current;
-            await clearSafetyCopies();
+            await (await import("@/lib/app/rights-browser")).clearSafetyCopies();
             const { withBackupLock } = await import("@/lib/backup/auto");
             void withBackupLock(() => keepAfterPurge(db, {
               ws: wsSetup,
@@ -999,7 +959,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         }
         // BP-23: Your data page and Settings -> Notifications.
         const makeRights = async () => {
-          const { createRightsApi } = await import("@/lib/app/rights-view");
+          const [{ createRightsApi }, { browserRights }] = await Promise.all([import("@/lib/app/rights-view"), import("@/lib/app/rights-browser")]);
           return createRightsApi({
             db,
             ws: wsSetup,
@@ -1007,21 +967,15 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
             keep: keepRef.current!,
             signedInAtMs: () => signedInAtRef.current,
             backupNow: async () => (managerRef.current ? managerRef.current.backupNow() : { ok: false }),
-            closeOtherTabs: async () => (await import("@/lib/app/db-alone")).askOtherTabsToLetGo(),
-            files: deviceFiles,
-            clearSafetyCopies,
-            dropDatabase: async () => {
-              const { dropBrowserDb, withDatabaseAlone } = await import("@/lib/app/db-alone");
-              await withDatabaseAlone(
-                async () => {
-                  await db.close();
-                  dbRef.current = null;
-                  await dropBrowserDb(cfg ? "/pglite/gtm-dashboard-e2e" : "/pglite/gtm-dashboard");
-                  forgetSignIn(); // before the other tabs open again: none may bring it back
-                },
-                { untilReload: false },
-              );
-            },
+            ...browserRights({
+              db,
+              e2e: !!cfg,
+              files: deviceFiles,
+              dropped: () => {
+                dbRef.current = null;
+                forgetSignIn(); // before the other tabs open again: none may bring it back
+              },
+            }),
             signOut: async () => {
               safetyRef.current?.stop();
               safetyRef.current = null;
@@ -1034,14 +988,6 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               setEmail(null);
               setName(null);
               setPhase("signed_out");
-            },
-            save: (fileName, blob) => {
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = fileName;
-              a.click();
-              setTimeout(() => URL.revokeObjectURL(url), 1000);
             },
           });
         };
@@ -1261,10 +1207,10 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         await learningCode;
         // D273: automatic backups, and bringing data back, as soon as Google is connected.
         if (!cancelled && !cfg) {
-          const { startDataSafety, takeNote, UPDATE_NOT_FINISHED } = await import("@/lib/app/data-safety");
-          const note = takeNote();
-          if (db.migrateResult.failed) setLaunchNotes((prev) => ({ restored: null, hold: null, problem: null, paused: null, comparison: null, ...prev, alert: UPDATE_NOT_FINISHED }));
-          if (note) setNotice(note);
+          const { startDataSafety, openingNotes } = await import("@/lib/app/data-safety");
+          const opening = openingNotes(db);
+          if (opening.notes) setLaunchNotes((prev) => ({ ...opening.notes!, ...prev, alert: opening.notes!.alert }));
+          if (opening.line) setNotice(opening.line);
           const { launchDeps } = await prepareLaunch(db);
           if (cancelled) return;
           safetyRef.current = startDataSafety({
@@ -1449,44 +1395,22 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   const onBackupNow = useCallback(async () => {
     if (!managerRef.current || !(await withToken())) return;
     setNotice("Backing up…");
-    let out: { ok: boolean };
-    try {
-      const manager = managerRef.current;
-      const { withBackupLock } = await import("@/lib/backup/auto");
-      if (launchNotes?.comparison && dbRef.current) {
-        const { keepThisDevice } = await import("@/lib/recovery/launch");
-        const { backupId, backupChanges } = launchNotes.comparison;
-        await keepThisDevice(dbRef.current, { backupId, changeCounter: backupChanges }, nowMs());
-        setLaunchNotes((prev) => (prev ? { ...prev, comparison: null } : prev));
-      }
-      out = await withBackupLock(() => manager.backupNow());
-    } catch (e) {
-      // The device's storage is full: nothing was written; say so plainly (ARCHITECTURE_V2_INTEGRITY §3).
-      const { isQuotaExceededError } = await import("@/lib/db/client");
-      const { QUOTA_MESSAGE } = await import("@/lib/db/write");
-      setNotice(null);
-      setLaunchNotes((prev) => ({ restored: null, hold: null, problem: null, paused: null, comparison: null, ...prev, alert: isQuotaExceededError(e) ? QUOTA_MESSAGE : "The backup couldn't start. Please try again." }));
-      return;
-    }
-    await refreshChip();
-    if (dbRef.current) {
-      const { headerStatus } = await import("@/lib/recovery/launch");
-      const h = await headerStatus(dbRef.current, { nowMs: nowMs() });
-      setLaunchNotes((prev) => (prev || h.problem ? { restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem } : prev));
-    }
-    setNotice(out.ok ? "Your work is backed up to your Google Drive." : "Backup didn't finish — see the status above.");
+    const { runBackupNow } = await import("@/lib/app/backup-now");
+    await runBackupNow({
+      manager: managerRef.current,
+      getDb: () => dbRef.current,
+      comparison: launchNotes?.comparison ?? null,
+      notes: setLaunchNotes,
+      notice: setNotice,
+      refreshChip,
+    });
   }, [refreshChip, withToken, launchNotes]);
 
   const onDownload = useCallback(async () => {
     if (!dbRef.current) return;
     const blob = (await (dbRef.current.raw as { dump?: () => Promise<Blob> }).dump?.()) as Blob | undefined;
     if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "gtm-backup.pgdump";
-    a.click();
-    URL.revokeObjectURL(url);
+    (await import("@/lib/app/rights-browser")).saveFile("gtm-backup.pgdump", blob);
     setNotice("Backup file downloaded.");
   }, []);
 

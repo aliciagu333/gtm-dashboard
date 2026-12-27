@@ -62,12 +62,15 @@ export async function gotoApp(page: Page, path: string, cfg: E2EConfig = {}): Pr
     }
     // D388: Firefox's own "Layout was forced before the page was fully loaded" notice (raised by
     // Playwright's injected script, "debugger eval code") is not a React hydration warning.
+    // D276: Firefox's "execution of microtasks on this page was reordered" notice is about its own
+    // scheduling (seen on backup screens, where the page unpacks a gzip copy); it says nothing of React.
     // D222: Firefox also reports a lazy chunk whose download the test's own reload cancelled as a
     // "Loading failed for the <script>" warning; the matching requestfailed is filtered below.
     else if (
       m.type() === "warning" &&
       /hydrat|Warning:/i.test(m.text()) &&
       !/Layout was forced before the page was fully loaded/.test(m.text()) &&
+      !/The execution of microtasks on this page was reordered to avoid unsafe execution/.test(m.text()) &&
       !/Loading failed for the <script> with source .http:\/\/localhost:\d+\/_next\/static\/chunks\//.test(m.text())
     )
       errors.push(`hydration: ${m.text()}`);

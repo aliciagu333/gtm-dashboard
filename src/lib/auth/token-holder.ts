@@ -55,6 +55,12 @@ export function createTokenHolder(worker: () => WorkerLike | null, o: { nowMs: (
     },
   };
 }
+/** Only the account remembered on this browser may use what an earlier page left (D277). */
+export function ownedBy(held: HeldTokens, email: string | null): HeldTokens {
+  const own = (t: GoogleToken | null) => (t && email && t.email.toLowerCase() === email.toLowerCase() ? t : null);
+  return { signin: own(held.signin), gmail: own(held.gmail) };
+}
+
 export type TokenHolder = ReturnType<typeof createTokenHolder>;
 
 /** The worker controlling this page, or null (first visit, or a browser without one). */

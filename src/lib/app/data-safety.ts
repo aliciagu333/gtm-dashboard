@@ -56,6 +56,10 @@ export function takeNote(): string | null {
     return null;
   }
 }
+/** What a page says as it opens: the line a reload left for it, and an update that didn't finish. */
+export function openingNotes(db: Db): { line: string | null; notes: LaunchNotesView | null } {
+  return { line: takeNote(), notes: db.migrateResult.failed ? { ...NO_NOTES, alert: UPDATE_NOT_FINISHED } : null };
+}
 export function reloadWithNote(text: string): void {
   try {
     sessionStorage.setItem(NOTE_KEY, text);

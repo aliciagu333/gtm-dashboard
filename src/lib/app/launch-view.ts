@@ -7,7 +7,10 @@
 import { PgliteClient } from "@/lib/db/client";
 import { openDatabase, type Db } from "@/lib/db/open";
 import type { DriveBackupStore } from "@/lib/backup/drive";
-import type { GmailAdapter } from "@/lib/mail/gmail";
+import { GmailAdapter, gmailFetchTransport } from "@/lib/mail/gmail";
+import type { GoogleToken } from "@/lib/auth/token";
+import type { E2EConfig } from "./fakes-bridge";
+import type { DrillFakes } from "./drill-bridge";
 import { keepThisDevice, openApp, restoreVersion, resumeRecovery, type LaunchResult, type TokenAnswer } from "@/lib/recovery/launch";
 import { provider, isProvided } from "@/lib/contracts/providers";
 import type { RestoreHold } from "@/lib/contracts/restore-hold";
@@ -34,6 +37,51 @@ export interface BrowserLaunchDeps {
   deviceId: string;
   nowMs: () => number;
   requestToken: () => Promise<TokenAnswer>;
+}
+
+/** What a launch needs from this page; the fakes exist only under Playwright. */
+export async function browserLaunchDeps(o: {
+  db: Db;
+  cfg: E2EConfig | null;
+  fakes: DrillFakes | null;
+  store: DriveBackupStore;
+  deviceId: string;
+  signin: () => GoogleToken | null;
+  gmail: () => GoogleToken | null;
+}): Promise<Omit<BrowserLaunchDeps, "db">> {
+  const transport = o.fakes
+    ? o.fakes.gmail
+    : o.cfg
+      ? (await import("./fakes-gmail")).fakeGmailTransport({ address: o.cfg.email ?? "founder@example.com", nowMs }).transport
+      : gmailFetchTransport();
+  return {
+    ws: (await o.db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id,
+    e2e: !!o.cfg,
+    store: o.store,
+    gmail: new GmailAdapter({ transport, getToken: () => o.gmail() ?? (o.fakes ? o.fakes.gmailToken() : null), nowMs }),
+    mailboxId: "",
+    deviceId: o.deviceId,
+    nowMs,
+    requestToken: async () => (o.fakes?.googleDisabled() ? { ok: false, error: "invalid_client" } : { ok: true, token: o.signin() }),
+  };
+}
+
+const HOLD_RETRY_MS = 5_000; // Playwright runs only; the live site retries in data-safety.ts
+/** One more try at the post-restore check, later; `again` when it is still pending, `cleared` when it finished. */
+export function retryHold(
+  d: Omit<BrowserLaunchDeps, "db"> & { getDb: () => Db | null },
+  stopped: () => boolean,
+  again: () => void,
+  cleared: () => void,
+): ReturnType<typeof setTimeout> {
+  return setTimeout(async () => {
+    const db = d.getDb();
+    if (stopped() || !db) return;
+    const r = await resumeInBrowser({ ...d, db }, 1).catch(() => null);
+    if (stopped()) return;
+    if (!r || r.result.recovery === "pending") again();
+    else cleared();
+  }, HOLD_RETRY_MS);
 }
 
 function dbName(e2e: boolean): string {
