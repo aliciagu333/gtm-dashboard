@@ -136,9 +136,14 @@ test.describe("everything saves, as on the live site", () => {
       await expect(page.getByText(/Your version from .* is back/)).toBeVisible({ timeout: 45_000 });
       await waitForStorage(page);
     };
+    // A second tab is open, as it often is: it lets go and comes back on the restored version.
+    const second = await open(context, "/");
     // The list is newest first; the version to go back to is the last one made before the change.
     await pick(google.backups().length - first, "Google Drive");
     expect(await profile(page)).toEqual(old);
+    await waitForStorage(second);
+    expect(await profile(second)).toEqual(old);
+    await second.close();
     await pick(0, "Copy on this device");
     expect(JSON.stringify(await profile(page))).toContain("Founders of clinics");
   });

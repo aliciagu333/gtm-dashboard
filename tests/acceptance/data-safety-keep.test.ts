@@ -66,6 +66,28 @@ describe("opt-outs after a restore on a new browser (D273, DB-101)", () => {
   });
 
   // @spec: docs/spec/BUG_PREVENTION.md "Restore from backup loses opt-outs made after the backup"
+  it("opt-outs from two histories live side by side, on this device and in Drive, and each still counts", async () => {
+    const drive = namedDrive();
+    const keep = memoryBackend();
+    const one = await fresh();
+    const two = await fresh();
+    const oneEmpty = await snapshot(one);
+    const twoEmpty = await snapshot(two);
+    await createSuppressor(one, { drive: drive.transport }).suppress(await wsOf(one), { email: "a@one.example.com" }, "dnc_manual");
+    await keepOptOuts(one, keep);
+    await createSuppressor(two, { drive: drive.transport }).suppress(await wsOf(two), { email: "b@two.example.com" }, "dnc_manual");
+    await keepOptOuts(two, keep);
+    for (const [snap, email] of [[oneEmpty, "a@one.example.com"], [twoEmpty, "b@two.example.com"]] as const) {
+      const fromDevice = await again(snap);
+      await applyKeepOnOpen(fromDevice, { keep, drive: null });
+      expect(await suppressed(fromDevice, email)).toBe(true);
+      const fromDrive = await again(snap);
+      await applyKeepOnOpen(fromDrive, { keep: memoryBackend(), drive: drive.transport });
+      expect(await suppressed(fromDrive, email)).toBe(true);
+    }
+  });
+
+  // @spec: docs/spec/BUG_PREVENTION.md "Restore from backup loses opt-outs made after the backup"
   it("an opt-out made here before restoring another history is carried over", async () => {
     const here = await fresh();
     const ctx = await seedWorkspace(here, "pre_seed");
