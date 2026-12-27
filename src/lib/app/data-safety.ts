@@ -6,15 +6,22 @@
 import type { Db } from "@/lib/db/open";
 import type { BackupManager } from "@/lib/backup/manager";
 import type { LaunchNotesView } from "@/components/LaunchNotes";
-import { createAutoBackup, withBackupLock, type AutoBackupOutcome } from "@/lib/backup/auto";
+import { createAutoBackup, withBackupLock } from "@/lib/backup/auto";
 import { subscribeChanges } from "@/lib/db/changes";
+import { headerStatus } from "@/lib/recovery/launch";
+import { nowMs } from "@/lib/clock";
 import { launchInBrowser, resumeInBrowser, type BrowserLaunchDeps } from "./launch-view";
-import { OtherTabsOpen } from "./db-alone";
+import { openKeepStore, applyKeepOnOpen } from "@/lib/rights/keep-store";
+import type { KvBackend } from "@/lib/ai/keystore";
+import type { DriveTransport } from "@/lib/backup/drive";
 
 const CHECK_MS = 60_000;
 const HOLD_RETRY_MS = 30_000;
-const RESTORED_KEY = "gtm.restored";
+const NOTE_KEY = "gtm.note";
+const GIVE_UP_KEY = "gtm.restoreFailed";
 export const OTHER_TABS_MESSAGE = "Your backup is ready to come back, but this app is open in another tab. Close the other tabs, then reload this page.";
+export const RESTORE_NOT_FINISHED = "That version couldn't be opened in this browser, so what you had is still here. Free up some space on this device, then try again.";
+export const DELETION_FINISHED = "Your workspace is deleted. Only the do-not-email list was kept, so nobody who opted out is ever contacted again.";
 
 export interface DataSafetyDeps {
   launch: Omit<BrowserLaunchDeps, "db">;
@@ -23,9 +30,12 @@ export interface DataSafetyDeps {
   /** A Google token that can reach Drive, in this tab, now. */
   hasDrive: () => boolean;
   hasGmail: () => boolean;
-  /** The header chip and the backup problem line. */
-  refresh: (out: AutoBackupOutcome) => Promise<void>;
-  notes: (n: LaunchNotesView) => void;
+  refreshChip: () => Promise<void>;
+  notes: (set: (prev: LaunchNotesView | null) => LaunchNotesView | null) => void;
+  /** Opt-outs and erasures kept on this device and in Drive; also remembers a deletion that was cut off. */
+  keep: KvBackend;
+  drive: DriveTransport;
+  finishDeletion: () => Promise<boolean>;
 }
 
 export interface DataSafety {
@@ -34,24 +44,38 @@ export interface DataSafety {
   stop(): void;
 }
 
-/** What a restore told the founder, kept over the reload that follows it. */
-export function takeRestoredNote(): string | null {
+/** One line for the founder that outlives the reload it explains. */
+export function takeNote(): string | null {
   try {
-    const t = sessionStorage.getItem(RESTORED_KEY);
-    sessionStorage.removeItem(RESTORED_KEY);
+    const t = sessionStorage.getItem(NOTE_KEY);
+    sessionStorage.removeItem(NOTE_KEY);
     return t;
   } catch {
     return null;
   }
 }
-export function reloadAfterRestore(text: string): void {
+export function reloadWithNote(text: string): void {
   try {
-    sessionStorage.setItem(RESTORED_KEY, text);
+    sessionStorage.setItem(NOTE_KEY, text);
   } catch {
-    // Storage is blocked: the restore still happened; only this line is lost.
+    // Storage is blocked: only this line is lost.
   }
-  window.location.reload();
+  delete document.body.dataset.storage;
+  // Setup has no place for the line, and its answers are back: Today says it and what is left to do.
+  if (window.location.pathname.startsWith("/setup")) window.location.assign("/");
+  else window.location.reload();
 }
+
+const NO_NOTES: LaunchNotesView = { restored: null, hold: null, problem: null, paused: null, comparison: null, alert: null };
+/** A restore this browser can't finish is not tried again on every page of the same tab. */
+const gaveUp = (set?: true): boolean => {
+  try {
+    if (set) sessionStorage.setItem(GIVE_UP_KEY, "1");
+    return sessionStorage.getItem(GIVE_UP_KEY) !== null;
+  } catch {
+    return !!set;
+  }
+};
 
 export function startDataSafety(d: DataSafetyDeps): DataSafety {
   let checked = false;
@@ -66,7 +90,13 @@ export function startDataSafety(d: DataSafetyDeps): DataSafety {
     unsaved: async () => (await d.manager.chip()).needsFix,
     backup: () => d.manager.backupNow(),
     lock: withBackupLock,
-    done: d.refresh,
+    done: async () => {
+      await d.refreshChip();
+      const db = d.getDb();
+      if (!db) return;
+      const h = await headerStatus(db, { nowMs: nowMs() });
+      d.notes((prev) => (prev || h.problem ? { ...NO_NOTES, ...prev, problem: h.problem } : prev));
+    },
   });
 
   // The post-restore check needs Gmail: try again while it is connected, until it clears (DB-101).
@@ -76,7 +106,7 @@ export function startDataSafety(d: DataSafetyDeps): DataSafety {
       if (stopped || !db) return;
       const r = d.hasGmail() ? await resumeInBrowser({ ...d.launch, db }, 1).catch(() => null) : null;
       if (!r || r.result.recovery === "pending") return retryHold();
-      d.notes(r.notes);
+      d.notes((prev) => (prev ? { ...prev, hold: null } : prev));
     }, HOLD_RETRY_MS);
   };
 
@@ -84,17 +114,36 @@ export function startDataSafety(d: DataSafetyDeps): DataSafety {
     const db = d.getDb();
     if (!db || db.readOnly || !d.hasDrive()) return true;
     try {
+      // A workspace deletion cut off earlier finishes first: nothing may be backed up again.
+      if ((await openKeepStore(d.keep).read()).deleting) {
+        if (await d.finishDeletion()) {
+          reloadWithNote(DELETION_FINISHED);
+          return false;
+        }
+        return true;
+      }
+      if (gaveUp()) return true;
       const out = await withBackupLock(() => launchInBrowser({ ...d.launch, db }));
       if (out.result.restored) {
-        reloadAfterRestore(out.result.header.text);
+        reloadWithNote(`${out.result.header.text}. Your work is back on this device.`);
         return false;
       }
+      d.notes(() => out.notes);
+      // Drive didn't answer: ask again in a minute, and back nothing up over what may be there.
+      if (out.result.driveRead === false || out.result.paused.backups) return true;
       checked = true;
-      d.notes(out.notes);
       if (out.result.recovery === "pending") retryHold();
-      void auto.flush();
+      // Opt-outs and erasures from the founder's other devices.
+      await applyKeepOnOpen(db, { keep: d.keep, drive: d.drive });
+      await auto.flush();
     } catch (e) {
-      if (e instanceof OtherTabsOpen) d.notes({ restored: null, hold: null, problem: null, paused: null, comparison: null, alert: OTHER_TABS_MESSAGE });
+      const name = (e as Error)?.name;
+      if (name === "OtherTabsOpen") d.notes((prev) => ({ ...NO_NOTES, ...prev, alert: OTHER_TABS_MESSAGE }));
+      if (name === "RestoreNotFinished") {
+        gaveUp(true);
+        reloadWithNote(RESTORE_NOT_FINISHED);
+        return false;
+      }
     }
     return true;
   };
@@ -102,7 +151,10 @@ export function startDataSafety(d: DataSafetyDeps): DataSafety {
   const googleArrived = (): Promise<boolean> => (checked ? auto.flush().then(() => true) : (checking ??= check().finally(() => (checking = null))));
 
   // Founder actions publish a notice; what the app saves by itself (replies, jobs) is found by the minute check.
-  const unsubscribe = subscribeChanges(() => auto.changed());
+  const unsubscribe = subscribeChanges(() => {
+    auto.changed();
+    void d.refreshChip().catch(() => undefined);
+  });
   const poll = setInterval(() => {
     if (!checked) return void (d.hasDrive() && googleArrived());
     void d.manager.chip().then((c) => c.needsFix && auto.changed()).catch(() => undefined);

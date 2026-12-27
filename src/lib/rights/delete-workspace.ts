@@ -41,13 +41,14 @@ export interface DeleteWorkspaceDeps {
   nowMs?: number;
 }
 
-export type DeleteCode = "needs_sign_in" | "name_mismatch" | "drive_unreachable" | "not_finished";
+export type DeleteCode = "needs_sign_in" | "name_mismatch" | "drive_unreachable" | "not_finished" | "device_busy";
 export type DeleteResult = { ok: true } | { ok: false; code: DeleteCode; message: string };
 
 export const DELETE_MESSAGES: Record<DeleteCode, string> = {
   needs_sign_in: NEEDS_SIGN_IN_MESSAGE,
   name_mismatch: "Type the workspace name exactly as shown to confirm.",
   drive_unreachable: "Couldn't reach Google Drive, so nothing was deleted. Try again.",
+  device_busy: "Your Google Drive is cleared, but this browser still has your data because the app is open in another tab. Close the other tabs, then open the app and sign in: it finishes by itself.",
   not_finished: "Not finished: Google Drive stopped answering partway. It will finish the next time you open the app.",
 };
 const fail = (code: DeleteCode): DeleteResult => ({ ok: false, code, message: DELETE_MESSAGES[code] });
@@ -103,7 +104,11 @@ async function run(d: DeleteWorkspaceDeps): Promise<DeleteResult> {
   // 5. The other tab, then the database last; 6. sign-out, then the marker.
   await d.closeOtherTabs();
   if (d.files) for (const name of await d.files.list()) await d.files.del(name);
-  await d.dropDatabase();
+  try {
+    await d.dropDatabase();
+  } catch {
+    return fail("device_busy"); // the marker stays: the next open finishes it
+  }
   await d.signOut();
   await keep.setDeleting(null);
   return { ok: true };

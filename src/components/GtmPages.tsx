@@ -4,6 +4,7 @@
  * Pages other than Today, split out of GtmApp so they load only when opened (UI-92: Today's
  * first load stays within 200 KB gzip). GtmApp keeps all state; each page gets what it shows.
  */
+import { useState } from "react";
 import { Brand } from "./ds/Brand";
 import { SectionIndex } from "./ds/SectionIndex";
 import type React from "react";
@@ -749,12 +750,13 @@ export interface DataPageProps {
   onDownload: () => Promise<void>;
   onRestoreList: () => Promise<void>;
   onDisconnect: () => void;
-  versions: { backupId: string; createdAtMs: number }[] | null;
+  onRestoreVersion: (v: import("@/lib/app/versions-view").BackupVersion) => Promise<void>;
+  versions: import("@/lib/app/versions-view").BackupVersion[] | null;
   deviceDeleteOpen: boolean;
   setDeviceDeleteOpen: (value: React.SetStateAction<boolean>) => void;
   deleteText: string;
   setDeleteText: (value: React.SetStateAction<string>) => void;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
   notice: string | null;
   rights: {
     workspaceName(): Promise<string>;
@@ -762,6 +764,7 @@ export interface DataPageProps {
     deleteAll(
       typedName: string,
     ): Promise<import("@/lib/app/rights-view").RightsOutcome>;
+    finishDeletion(): Promise<boolean>;
     list(): Promise<import("@/lib/rights/dsr").DsrRow[]>;
     log(
       email: string,
@@ -775,6 +778,46 @@ export interface DataPageProps {
   fromSetup: boolean;
 }
 
+/** "Restore a version" (D273): the versions, newest first, each with a second press to confirm. */
+function VersionList({ versions, onRestore }: { versions: NonNullable<DataPageProps["versions"]>; onRestore: DataPageProps["onRestoreVersion"] }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const when = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  return (
+    <section aria-labelledby="versions-heading">
+      <h2 id="versions-heading">Backup versions</h2>
+      {versions.length === 0 ? (
+        <p>No verified backups yet.</p>
+      ) : (
+        <ul className="stack">
+          {versions.map((v) => {
+            const label = when.format(v.createdAtMs);
+            return (
+              <li key={v.id}>
+                {label} · {v.where === "drive" ? "Google Drive" : "Copy on this device"}{" "}
+                {picked === v.id ? (
+                  <>
+                    <span className="wrap">This replaces what is here now. A copy of it is kept on this device. </span>
+                    <button type="button" className="btn" data-contract="DATA.restore_version" onClick={() => onRestore(v)}>
+                      Restore this version
+                    </button>{" "}
+                    <button type="button" className="btn" onClick={() => setPicked(null)}>
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="btn" aria-label={`Restore the version from ${label}`} onClick={() => setPicked(v.id)}>
+                    Restore
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function DataPage(p: DataPageProps) {
   const {
     chip,
@@ -784,6 +827,7 @@ export function DataPage(p: DataPageProps) {
     ready,
     onDownload,
     onRestoreList,
+    onRestoreVersion,
     onDisconnect,
     versions,
     deviceDeleteOpen,
@@ -858,18 +902,7 @@ export function DataPage(p: DataPageProps) {
         </button>
       </div>
       {versions ? (
-        <section aria-labelledby="versions-heading">
-          <h2 id="versions-heading">Backup versions</h2>
-          {versions.length === 0 ? (
-            <p>No verified backups yet.</p>
-          ) : (
-            <ul>
-              {versions.map((v) => (
-                <li key={v.backupId}>{v.backupId}</li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <VersionList versions={versions} onRestore={onRestoreVersion} />
       ) : null}
       <section>
         <h2 id="delete-heading">Delete everything on this device</h2>
@@ -883,6 +916,15 @@ export function DataPage(p: DataPageProps) {
         </button>
         {deviceDeleteOpen ? (
           <>
+            <p className="wrap">
+              This removes your workspace, recordings and Claude key from this browser. Your Google Drive backups stay, so
+              signing in again brings your work back.
+            </p>
+            {chip?.needsFix ? (
+              <p className="notice wrap">
+                Your latest changes aren&rsquo;t in your Google Drive yet. Press Back up now first, or you will lose them.
+              </p>
+            ) : null}
             <label htmlFor="delete-confirm">Type DELETE to confirm</label>
             <input
               id="delete-confirm"

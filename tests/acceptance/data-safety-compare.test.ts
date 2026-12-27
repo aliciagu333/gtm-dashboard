@@ -38,7 +38,7 @@ describe("the comparison question (D273, DB-110)", () => {
     expect(asked.restored).toBe(false);
     expect(asked.comparison).not.toBeNull();
 
-    await keepThisDevice(a.db, asked.comparison!.backup.changeCounter, a.clock.now);
+    await keepThisDevice(a.db, asked.comparison!.backup, a.clock.now);
     expect((await a.backupNow()).ok).toBe(true);
     const again = await a.openApp();
     expect(again.restored).toBe(false);

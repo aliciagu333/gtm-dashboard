@@ -12,6 +12,8 @@ const ALONE_TIMEOUT_MS = 15_000;
 const locks = (): LockManager | null => (typeof navigator !== "undefined" && navigator.locks ? navigator.locks : null);
 
 let release: (() => void) | null = null;
+/** One channel per page: a page never hears its own message, but it would hear a second channel's. */
+let channel: BroadcastChannel | null = null;
 
 function hold(mode: LockMode, signal?: AbortSignal): Promise<() => void> {
   return new Promise((resolve, reject) => {
@@ -24,12 +26,17 @@ function hold(mode: LockMode, signal?: AbortSignal): Promise<() => void> {
 /** Call before the database is opened: waits out a replacement and takes this tab's share. */
 export async function joinDatabase(): Promise<void> {
   if (!release) release = await hold("shared");
-  if (typeof BroadcastChannel === "undefined") return;
-  const ch = new BroadcastChannel(CHANNEL);
-  ch.onmessage = (e: MessageEvent) => {
+  if (typeof BroadcastChannel === "undefined" || channel) return;
+  channel = new BroadcastChannel(CHANNEL);
+  channel.onmessage = (e: MessageEvent) => {
     const type = (e.data as { type?: string } | null)?.type;
-    if (type === "workspace_deleted" || type === "db_replacing") window.location.reload();
+    if (type === "db_replacing") window.location.reload();
   };
+}
+
+/** The other tabs reload, and wait there while this one replaces or deletes the database. */
+export function askOtherTabsToLetGo(): void {
+  channel?.postMessage({ type: "db_replacing" });
 }
 
 export class OtherTabsOpen extends Error {
@@ -45,11 +52,9 @@ export class OtherTabsOpen extends Error {
  * replacement this page has the new database open itself, outside the shared worker.
  */
 export async function withDatabaseAlone<T>(fn: () => Promise<T>, o: { untilReload: boolean }): Promise<T> {
-  const ch = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
   release?.();
   release = null;
-  ch?.postMessage({ type: "db_replacing" });
-  ch?.close();
+  askOtherTabsToLetGo();
   let done: () => void;
   try {
     done = await hold("exclusive", AbortSignal.timeout(ALONE_TIMEOUT_MS));

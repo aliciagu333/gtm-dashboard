@@ -7,10 +7,12 @@ import type { Db } from "../db/open";
 import type { KvBackend } from "../ai/keystore";
 import type { DriveTransport } from "../backup/drive";
 import { exportWorkspace, chooseExportMode, USE_CHROME_MESSAGE } from "../rights/export";
-import { deleteWorkspace } from "../rights/delete-workspace";
+import { deleteWorkspace, resumeDeletion } from "../rights/delete-workspace";
 import { logDsr, listDsr, completeDsr, type DsrRow, type DsrType } from "../rights/dsr";
 import { nowMs } from "../clock";
 import type { ByteSink } from "../rights/zip";
+import { withBackupLock } from "../backup/auto";
+import type { PrivateFiles } from "../meetings/private-files";
 import { recentSignIn, NEEDS_SIGN_IN_MESSAGE } from "../auth/step-up";
 
 export interface RightsDeps {
@@ -24,6 +26,9 @@ export interface RightsDeps {
   closeOtherTabs(): Promise<void>;
   dropDatabase(): Promise<void>;
   signOut(): Promise<void>;
+  /** This device's recordings, and its safety copies (D274): both hold people's data. */
+  files(): Promise<PrivateFiles | null>;
+  clearSafetyCopies(): Promise<void>;
   /** Saves a finished file (a download link in every browser). */
   save(name: string, blob: Blob): void;
   /** Chromium's File System Access: a file on disk to stream into (null when not available or cancelled). */
@@ -38,6 +43,21 @@ const moment = (d: RightsDeps) => ({ signedInAtMs: d.signedInAtMs(), nowMs: nowM
 
 export function createRightsApi(d: RightsDeps) {
   const ctx = { role: "owner" as const, ws: d.ws, actorId: null };
+  const deletion = async (typedName: string) => ({
+    db: d.db,
+    ws: d.ws,
+    typedName,
+    signIn: moment(d),
+    drive: d.drive,
+    keep: d.keep,
+    files: (await d.files()) ?? undefined,
+    closeOtherTabs: d.closeOtherTabs,
+    dropDatabase: async () => {
+      await d.clearSafetyCopies();
+      await d.dropDatabase();
+    },
+    signOut: d.signOut,
+  });
   return {
     async workspaceName(): Promise<string> {
       const r = await d.db.query<{ name: string }>("select name from workspaces where id = $1", [d.ws]);
@@ -60,19 +80,15 @@ export function createRightsApi(d: RightsDeps) {
     },
 
     async deleteAll(typedName: string): Promise<RightsOutcome> {
-      const r = await deleteWorkspace({
-        db: d.db,
-        ws: d.ws,
-        typedName,
-        signIn: moment(d),
-        drive: d.drive,
-        keep: d.keep,
-        closeOtherTabs: d.closeOtherTabs,
-        dropDatabase: d.dropDatabase,
-        signOut: d.signOut,
-      });
+      // Under the backup lock (D273): no automatic backup may put data back into Drive meanwhile.
+      const r = await withBackupLock(async () => deleteWorkspace(await deletion(typedName)));
       if (r.ok) return { ok: true, message: "Deleted — only the do-not-email list was kept, so nobody who opted out is ever contacted again." };
       return { ok: false, needsSignIn: r.code === "needs_sign_in", message: r.message };
+    },
+
+    /** Finishes a deletion that was cut off; true when the workspace is gone now. */
+    async finishDeletion(): Promise<boolean> {
+      return (await withBackupLock(async () => resumeDeletion(await deletion("")))).ok;
     },
 
     list(): Promise<DsrRow[]> {
@@ -85,7 +101,8 @@ export function createRightsApi(d: RightsDeps) {
     },
 
     async complete(requestId: string): Promise<RightsOutcome> {
-      const r = await completeDsr(d.db, ctx, {
+      // Under the backup lock, so a backup begun before the erasure can't land in Drive after it.
+      const r = await withBackupLock(() => completeDsr(d.db, ctx, {
         requestId,
         signIn: moment(d),
         drive: d.drive,
@@ -93,7 +110,9 @@ export function createRightsApi(d: RightsDeps) {
         backup: verifiedBackup(d.db, d.backupNow),
         idempotencyId: key("dsr.complete"),
         nowMs: nowMs(),
-      });
+      }));
+      // The copies on this device still hold the person (D274), whether or not Drive answered.
+      if (r.ok) await d.clearSafetyCopies();
       if (!r.ok) return { ok: false, needsSignIn: r.code === "needs_sign_in", message: r.message };
       const data = r.data as { status: string; message: string } | null;
       return data?.status === "done" ? { ok: true, message: `Done. ${data.message}` } : { ok: false, message: data?.message ?? "Not finished. Try again." };

@@ -17,6 +17,7 @@ import { forgetSignIn, readRememberedSignIn, rememberSignIn } from "@/lib/auth/r
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
+import type { BackupVersion } from "@/lib/app/versions-view";
 import type { DriveTransport } from "@/lib/backup/drive";
 import type { ChipStatus } from "@/lib/backup/chip";
 import type { Db } from "@/lib/db/open";
@@ -151,6 +152,13 @@ const DEVICE_ID = "this-device";
 const TICK_MS = 60_000;
 /** BP-13b (D218): time between post-restore re-checks (one Gmail search each) while sending is held. */
 const HOLD_RETRY_MS = 5_000;
+const liveToken = (t: GoogleToken | null): boolean => !!t && t.expiresAtMs > nowMs();
+/** This device's recordings, and its safety copies of the database (D274). */
+const deviceFiles = async () => (await import("@/lib/meetings/private-files")).devicePrivateFiles().catch(() => null);
+async function clearSafetyCopies(): Promise<void> {
+  const [{ createSafetyCopies }, { idbSafetyStore }] = await Promise.all([import("@/lib/db/safety-copy"), import("@/lib/db/safety-copy-idb")]);
+  await createSafetyCopies(idbSafetyStore(), { nowMs }).clear();
+}
 
 
 /**
@@ -235,7 +243,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   const [notice, setNotice] = useState<string | null>(null);
   // BP-13b: what the app found when it opened (restore, post-restore hold, backup problem, Google paused).
   const [launchNotes, setLaunchNotes] = useState<LaunchNotesView | null>(null);
-  const [versions, setVersions] = useState<{ backupId: string; createdAtMs: number }[] | null>(null);
+  const [versions, setVersions] = useState<BackupVersion[] | null>(null);
   const [deleteText, setDeleteText] = useState("");
   const [deviceDeleteOpen, setDeviceDeleteOpen] = useState(false);
   // BP-23: Your data (export, workspace delete, per-person requests) and Settings -> Notifications.
@@ -394,6 +402,30 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   /** The founder's address: this tab's sign-in, or the one remembered from before. */
   const founderAddress = useCallback(() => tokenRef.current?.email || rememberedRef.current, []);
 
+  /** D273: Google access carried between pages, and automatic backups (never under e2e fakes). */
+  const holderRef = useRef<import("@/lib/auth/token-holder").TokenHolder | null>(null);
+  const safetyRef = useRef<import("@/lib/app/data-safety").DataSafety | null>(null);
+  const launchDepsRef = useRef<import("@/lib/app/launch-view").BrowserLaunchDeps | null>(null);
+  const googleArrived = useCallback(async (): Promise<boolean> => {
+    holderRef.current?.put({ signin: tokenRef.current, gmail: gmailTokenRef.current });
+    return safetyRef.current ? safetyRef.current.googleArrived() : true;
+  }, []);
+  /** The Gmail consent also covers Drive, so one click keeps both reply checks and backups going. */
+  const holdGmail = useCallback(
+    (token: GoogleToken) => {
+      gmailTokenRef.current = token;
+      if (cfgRef.current) return;
+      if (SIGNIN_SCOPES.every((s) => token.scopes.includes(s))) tokenRef.current = token;
+      void googleArrived();
+    },
+    [googleArrived],
+  );
+  const dropTokens = useCallback(() => {
+    tokenRef.current = null;
+    gmailTokenRef.current = null;
+    holderRef.current?.clear();
+  }, []);
+
   const refreshChip = useCallback(async () => {
     if (managerRef.current) setChip(await managerRef.current.chip());
   }, []);
@@ -408,8 +440,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       setAdminGuide(false);
       setPhase("connected");
       await refreshChip();
+      void googleArrived();
     },
-    [refreshChip],
+    [refreshChip, googleArrived],
   );
 
   useEffect(() => {
@@ -434,6 +467,12 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     // pop-up straight from the click (Safari blocks a pop-up that waits on a script download).
     if (!cfg && isRealClientId(CLIENT_ID)) void loadGisScript().catch(() => undefined);
     sharedRef.current = new SharedToken(browserTokenChannel());
+    // D273: the Google access an earlier page held, read while the database opens.
+    const heldTokens = cfg
+      ? null
+      : import("@/lib/auth/token-holder")
+          .then(({ createTokenHolder, pageWorker }) => (holderRef.current = createTokenHolder(pageWorker, { nowMs })).read())
+          .catch(() => null);
 
     // DB-115: browser data belongs to one exact address. The e2e sets forceMove to exercise
     // the guided move screen deterministically; the real production address check runs in the
@@ -447,6 +486,12 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     // sign-in buttons (or the connected view) never wait on storage opening.
     // BP-24 (D571): the sample opens its own database; nothing real is touched.
     const sampleNow = sampleEntry();
+    let sampleHeld: import("@/lib/auth/token-holder").HeldTokens | null = null;
+    const onPageHide = () => {
+      const now = sampleNow ? sampleHeld : { signin: tokenRef.current, gmail: gmailTokenRef.current };
+      if (now?.signin || now?.gmail) holderRef.current?.put(now);
+    };
+    window.addEventListener("pagehide", onPageHide);
     setAppMode(sampleNow ? "sample" : "signed_out");
     if (cfg?.autoSignedIn) {
       const token: GoogleToken = {
@@ -574,13 +619,31 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
             import("@/lib/backup/drive-transport"),
             import("@/lib/backup/manager"),
           ]);
+        const held = await heldTokens;
         if (sampleNow) {
+          sampleHeld = held;
           await openSamplePage(cfg);
           return;
         }
         if (!dbOpening) return;
         let db = await dbOpening;
         if (cancelled) return;
+        // Only the account remembered here may use it; after a sign-out in any tab nobody may.
+        if (!cfg && !sampleNow && rememberedRef.current && !readRememberedSignIn(nowMs())) {
+          // Another tab signed out or deleted this device while this one waited for the database (D275).
+          dropTokens();
+          rememberedRef.current = null;
+          setEmail(null);
+          setName(null);
+          setPhase("signed_out");
+          setAppMode("signed_out");
+        }
+        if (held) {
+          const mine = (t: GoogleToken | null) => (t && rememberedRef.current && t.email.toLowerCase() === rememberedRef.current.toLowerCase() ? t : null);
+          tokenRef.current ??= mine(held.signin);
+          gmailTokenRef.current ??= mine(held.gmail);
+          if (!rememberedRef.current && !tokenRef.current) holderRef.current?.clear();
+        }
         // BP-24 (D571, D576): finish a "Clear sample data" asked for on the last page, before
         // anything opens the sample again: delete its database, and a founder gets one audit row.
         const cleared = takeSampleClear();
@@ -620,25 +683,32 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           getToken: () => (fakes?.googleDisabled() ? null : tokenRef.current),
           nowMs,
         });
+        const backupDevice = cfg ? "this-device" : (await import("@/lib/app/device-name")).backupDeviceName();
         // BP-13b launch (D482): restore from Drive when this browser is empty, the post-restore
         // hold, an interrupted backup, Google pausing our client. Runs before anything reads data.
-        if (tokenRef.current) {
+        const prepareLaunch = async (current: Db) => {
           const lv = await import("@/lib/app/launch-view");
           const { GmailAdapter, gmailFetchTransport } = await import("@/lib/mail/gmail");
           const gmailT = fakes ? fakes.gmail : cfg ? (await import("@/lib/app/fakes-gmail")).fakeGmailTransport({ address: cfg.email ?? "founder@example.com", nowMs }).transport : gmailFetchTransport();
           const gmail = new GmailAdapter({ transport: gmailT, getToken: () => gmailTokenRef.current ?? (fakes ? fakes.gmailToken() : null), nowMs });
-          const wsL = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
+          const wsL = (await current.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
           const launchDeps = {
             ws: wsL,
             e2e: !!cfg,
             store,
             gmail,
             mailboxId: "",
-            deviceId: "this-device",
+            deviceId: backupDevice,
             nowMs,
             requestToken: async () =>
               fakes?.googleDisabled() ? { ok: false as const, error: "invalid_client" } : { ok: true as const, token: tokenRef.current },
           };
+          launchDepsRef.current = { ...launchDeps, db: current };
+          return { lv, launchDeps };
+        };
+        // On the live site this runs once Google is connected, after the page is ready (startDataSafety below).
+        if (cfg && tokenRef.current) {
+          const { lv, launchDeps } = await prepareLaunch(db);
           const out = await lv.launchInBrowser({ ...launchDeps, db });
           if (cancelled) return;
           db = out.db;
@@ -672,7 +742,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           if (!db.readOnly) await applyKeepOnOpen(db, { keep: keepRef.current, drive: transport });
           if (cancelled) return;
         }
-        managerRef.current = new BackupManagerCls({ db, store, deviceId: "this-device", nowMs, restoreAndCount });
+        managerRef.current = new BackupManagerCls({ db, store, deviceId: backupDevice, nowMs, restoreAndCount });
         if (drillMod && fakes) {
           const wsD = (await db.query<{ id: string }>("select id from workspaces limit 1")).rows[0].id;
           await drillMod.installDrillBridge({
@@ -708,16 +778,18 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           const [{ runRetentionPurge, keepAfterPurge }, { verifiedBackup }] = await Promise.all([import("@/lib/retention/purge"), import("@/lib/app/rights-view")]);
           const zone = cfg?.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
           const at = nowMs();
-          const purge = await runRetentionPurge(db, { ws: wsSetup, nowMs: at, zone });
+          const purge = await runRetentionPurge(db, { ws: wsSetup, nowMs: at, zone }, { files: (await deviceFiles()) ?? undefined });
           if (purge.removed > 0) {
             const manager = managerRef.current;
-            void keepAfterPurge(db, {
+            await clearSafetyCopies();
+            const { withBackupLock } = await import("@/lib/backup/auto");
+            void withBackupLock(() => keepAfterPurge(db, {
               ws: wsSetup,
               nowMs: at,
               keep: keepRef.current!,
               drive: transport,
               backup: manager ? verifiedBackup(db, () => manager.backupNow()) : null,
-            });
+            }));
           }
           if (cancelled) return;
         }
@@ -866,7 +938,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               const { expected } = await setupAddresses(db, founderAddress());
               const r = await controller.connect(resp, accountEmail, expected);
               if (!r.ok) return { ok: false, message: r.message };
-              gmailTokenRef.current = r.token;
+              holdGmail(r.token);
               await controller.tick({ opening: true }).catch(() => undefined);
               return { ok: true, address: r.token.email };
             },
@@ -914,28 +986,34 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           if (!cancelled) setAccountsWs(wsSetup);
         }
         // BP-23: Your data page and Settings -> Notifications.
-        if (page === "data") {
+        const makeRights = async () => {
           const { createRightsApi } = await import("@/lib/app/rights-view");
-          const api = createRightsApi({
+          return createRightsApi({
             db,
             ws: wsSetup,
             drive: transport,
             keep: keepRef.current!,
             signedInAtMs: () => signedInAtRef.current,
             backupNow: async () => (managerRef.current ? managerRef.current.backupNow() : { ok: false }),
-            closeOtherTabs: async () => {
-              const ch = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("gtm-workspace");
-              ch?.postMessage({ type: "workspace_deleted" });
-              ch?.close();
-            },
+            closeOtherTabs: async () => (await import("@/lib/app/db-alone")).askOtherTabsToLetGo(),
+            files: deviceFiles,
+            clearSafetyCopies,
             dropDatabase: async () => {
-              const { dropIndexedDb } = await import("@/lib/rights/keep-idb");
-              await (db.raw as { close?: () => Promise<void> }).close?.();
-              dbRef.current = null;
-              await dropIndexedDb(cfg ? "/pglite/gtm-dashboard-e2e" : "/pglite/gtm-dashboard");
+              const { dropBrowserDb, withDatabaseAlone } = await import("@/lib/app/db-alone");
+              await withDatabaseAlone(
+                async () => {
+                  await db.close();
+                  dbRef.current = null;
+                  await dropBrowserDb(cfg ? "/pglite/gtm-dashboard-e2e" : "/pglite/gtm-dashboard");
+                  forgetSignIn(); // before the other tabs open again: none may bring it back
+                },
+                { untilReload: false },
+              );
             },
             signOut: async () => {
-              tokenRef.current = null;
+              safetyRef.current?.stop();
+              safetyRef.current = null;
+              dropTokens();
               rememberedRef.current = null;
               forgetSignIn();
               signedInAtRef.current = null;
@@ -953,6 +1031,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               setTimeout(() => URL.revokeObjectURL(url), 1000);
             },
           });
+        };
+        if (page === "data") {
+          const api = await makeRights();
           if (!cancelled) setRights(api);
         }
         if (page === "settings") {
@@ -1165,6 +1246,27 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         // data-hydrated, UI-80): e2e waits on this event instead of guessing how long PGlite
         // takes to open (issue #10, D166).
         await learningCode;
+        // D273: automatic backups, and bringing data back, as soon as Google is connected.
+        if (!cancelled && !cfg) {
+          const { startDataSafety, takeNote } = await import("@/lib/app/data-safety");
+          const note = takeNote();
+          if (note) setNotice(note);
+          const { launchDeps } = await prepareLaunch(db);
+          if (cancelled) return;
+          safetyRef.current = startDataSafety({
+            launch: launchDeps,
+            getDb: () => dbRef.current,
+            manager: managerRef.current,
+            hasDrive: () => liveToken(tokenRef.current),
+            hasGmail: () => liveToken(gmailTokenRef.current),
+            refreshChip,
+            notes: setLaunchNotes,
+            keep: keepRef.current!,
+            drive: transport,
+            finishDeletion: async () => (await makeRights()).finishDeletion(),
+          });
+          if (liveToken(tokenRef.current)) void safetyRef.current.googleArrived();
+        }
         if (!cancelled) {
           setStorageReady(true);
           document.body.dataset.storage = "ready";
@@ -1184,9 +1286,12 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       cancelled = true;
       if (tickTimer) clearInterval(tickTimer);
       if (holdTimer) clearTimeout(holdTimer);
+      window.removeEventListener("pagehide", onPageHide);
+      safetyRef.current?.stop();
+      safetyRef.current = null;
       delete document.body.dataset.storage;
     };
-  }, [refreshChip]);
+  }, [refreshChip, dropTokens, founderAddress, holdGmail]);
 
   /** `expected` holds a repeat sign-in to the account already on this browser (SEC-19). */
   const signIn = useCallback(async (expected: string | null) => {
@@ -1255,14 +1360,19 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   const onGoogle = useCallback(() => signIn(rememberedRef.current), [signIn]);
   /** Drive needs a token, and a page load drops it: ask Google from the founder's own click. */
   const withToken = useCallback(async (): Promise<boolean> => {
-    if (!tokenRef.current) await onGoogle();
-    if (!tokenRef.current) setNotice("Google didn't sign you in, so nothing was done. Try again.");
-    return !!tokenRef.current;
-  }, [onGoogle]);
+    if (!liveToken(tokenRef.current)) await onGoogle();
+    if (!liveToken(tokenRef.current)) {
+      setNotice("Google didn't sign you in, so nothing was done. Try again.");
+      return false;
+    }
+    // D273: work missing here comes back before anything is saved over it (this page then reloads).
+    return googleArrived();
+  }, [onGoogle, googleArrived]);
   const forgetFounder = useCallback(() => {
     rememberedRef.current = null;
     forgetSignIn();
-  }, []);
+    dropTokens();
+  }, [dropTokens]);
 
   // D269: a link to one Settings panel (the setup tracker's) scrolls to it. The panels render
   // after the page loads, so the browser's own jump to the address finds nothing yet.
@@ -1294,18 +1404,25 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   useEffect(() => {
     const db = dbRef.current;
     if (!freshSignIn || !storageReady || !db) return;
-    void db
-      .query<{ fresh: boolean }>(
+    const fresh = async () => {
+      // D273: a new or cleared browser first takes the founder's own work back from Drive.
+      if (safetyRef.current) {
+        setNotice("Checking your Google Drive for saved work…");
+        if (!(await googleArrived())) return null;
+        setNotice(null);
+      }
+      return db.query<{ fresh: boolean }>(
         `select w.current_stage is null and not exists (select 1 from memberships m where m.workspace_id = w.id and m.data_notice_ack_at is not null) as fresh
            from workspaces w limit 1`,
-      )
-      .then(async (r) => {
-        if (!r.rows[0]?.fresh) return;
+      );
+    };
+    void fresh().then(async (r) => {
+        if (!r?.rows[0]?.fresh) return;
         // The token does not survive the page load, so setup needs the address saved first.
         (await import("@/lib/setup/setup-address")).rememberTabAddress(tokenRef.current?.email);
         window.location.assign("/setup");
       });
-  }, [freshSignIn, storageReady]);
+  }, [freshSignIn, storageReady, googleArrived]);
 
   const onSample = useCallback(() => {
     setError(null);
@@ -1319,7 +1436,15 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     setNotice("Backing up…");
     let out: { ok: boolean };
     try {
-      out = await managerRef.current.backupNow();
+      const manager = managerRef.current;
+      const { withBackupLock } = await import("@/lib/backup/auto");
+      if (launchNotes?.comparison && dbRef.current) {
+        const { keepThisDevice } = await import("@/lib/recovery/launch");
+        const { backupId, backupChanges } = launchNotes.comparison;
+        await keepThisDevice(dbRef.current, { backupId, changeCounter: backupChanges }, nowMs());
+        setLaunchNotes((prev) => (prev ? { ...prev, comparison: null } : prev));
+      }
+      out = await withBackupLock(() => manager.backupNow());
     } catch (e) {
       // The device's storage is full: nothing was written; say so plainly (ARCHITECTURE_V2_INTEGRITY §3).
       const { isQuotaExceededError } = await import("@/lib/db/client");
@@ -1335,7 +1460,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       setLaunchNotes((prev) => (prev || h.problem ? { restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem } : prev));
     }
     setNotice(out.ok ? "Your work is backed up to your Google Drive." : "Backup didn't finish — see the status above.");
-  }, [refreshChip, withToken]);
+  }, [refreshChip, withToken, launchNotes]);
 
   const onDownload = useCallback(async () => {
     if (!dbRef.current) return;
@@ -1352,12 +1477,24 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
 
   const onRestoreList = useCallback(async () => {
     if (!managerRef.current || !(await withToken())) return;
-    const list = await managerRef.current.listVerified();
-    setVersions(list.map((b) => ({ backupId: b.backupId, createdAtMs: b.createdAtMs })));
+    const { versionList } = await import("@/lib/app/versions-view");
+    const v = await versionList(launchDepsRef.current, managerRef.current);
+    setVersions(v.versions);
+    if (v.message) setNotice(v.message);
   }, [withToken]);
 
+  /** "Restore a version" (D273): what is here is copied to this device first, then the page reloads. */
+  const onRestoreVersion = useCallback(async (v: BackupVersion) => {
+    const db = dbRef.current;
+    const deps = launchDepsRef.current;
+    if (!db || !deps) return;
+    setNotice("Bringing that version back…");
+    const { restorePicked } = await import("@/lib/app/versions-view");
+    const failed = await restorePicked({ ...deps, db }, v);
+    if (failed) setNotice(failed);
+  }, []);
+
   const onDisconnect = useCallback(() => {
-    tokenRef.current = null;
     forgetFounder();
     setPhase("signed_out");
     setEmail(null);
@@ -1406,7 +1543,6 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   }, []);
 
   const onSignOut = useCallback(() => {
-    tokenRef.current = null;
     forgetFounder();
     setShowActivity(false);
     setEmail(null);
@@ -1415,11 +1551,24 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     setPhase("signed_out");
   }, [forgetFounder]);
 
-  const onDelete = useCallback(() => {
-    if (deleteText !== "DELETE") return;
+  const onDelete = useCallback(async () => {
+    const db = dbRef.current;
+    const keep = keepRef.current;
+    if (deleteText !== "DELETE" || !db || !keep) return;
+    setNotice("Deleting…");
+    const { deleteThisDevice } = await import("@/lib/app/delete-device-view");
+    const out = await deleteThisDevice({ db, keep, e2e: !!cfgRef.current });
+    if (!out.ok) {
+      setNotice(out.message);
+      return;
+    }
+    dbRef.current = null;
     forgetFounder();
     setPhase("signed_out");
-    setNotice("Everything on this device was deleted. Your Drive backups are untouched.");
+    const done = "Everything on this device was deleted. Your Drive backups are untouched.";
+    setNotice(done);
+    // The page still holds the old, closed database: start again on an empty one.
+    if (!cfgRef.current) (await import("@/lib/app/data-safety")).reloadWithNote(done);
   }, [deleteText, forgetFounder]);
 
   // BP-31 (SIGNIN.domain): turn the company sign-in rule on or off.
@@ -1569,14 +1718,14 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         return;
       }
       setConnectCode(null);
-      gmailTokenRef.current = r.token;
+      holdGmail(r.token);
       await refreshSending();
       await controller.tick({ opening: true });
       await refreshSending();
     } finally {
       setSendingBusy(false);
     }
-  }, [askGoogleForGmail, refreshSending]);
+  }, [askGoogleForGmail, refreshSending, holdGmail, founderAddress]);
 
   const onSession = useCallback(async () => {
     const controller = sendingRef.current;
@@ -1594,7 +1743,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           setSessionError(renewed.message);
           return;
         }
-        gmailTokenRef.current = renewed.token;
+        holdGmail(renewed.token);
         await controller.tick({ opening: true });
       }
       const r = await controller.startSession();
@@ -1603,7 +1752,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       await refreshSending();
       setSendingBusy(false);
     }
-  }, [askGoogleForGmail, refreshSending]);
+  }, [askGoogleForGmail, refreshSending, holdGmail, founderAddress]);
 
   const onDecide = useCallback(
     async (sendId: string, choice: "sent" | "send_again") => {
@@ -1811,7 +1960,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           setNotice("Gmail isn't connected.");
           return;
         }
-        gmailTokenRef.current = r.token;
+        holdGmail(r.token);
         setBlockerFailed((f) => ({ ...f, gmail: undefined }));
         await refreshSending();
         setNotice("Gmail connected.");
@@ -1878,7 +2027,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   }
 
   if (page === "data") {
-    const dataPage = <DataPage sample={!!sample} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} email={email} ready={ready} onDownload={onDownload} onRestoreList={onRestoreList} onDisconnect={onDisconnect} versions={versions} deviceDeleteOpen={deviceDeleteOpen} setDeviceDeleteOpen={setDeviceDeleteOpen} deleteText={deleteText} setDeleteText={setDeleteText} onDelete={onDelete} notice={notice} rights={rights} onStepUp={onStepUp} fromSetup={fromSetup} />;
+    const dataPage = <DataPage sample={!!sample} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} email={email} ready={ready} onDownload={onDownload} onRestoreList={onRestoreList} onRestoreVersion={onRestoreVersion} onDisconnect={onDisconnect} versions={versions} deviceDeleteOpen={deviceDeleteOpen} setDeviceDeleteOpen={setDeviceDeleteOpen} deleteText={deleteText} setDeleteText={setDeleteText} onDelete={onDelete} notice={notice} rights={rights} onStepUp={onStepUp} fromSetup={fromSetup} />;
     // D249: signed in, Your data sits in the app like the other screens (rail, Settings marked);
     // from setup it stays a page of its own, so setup's single path is kept.
     if (!email || fromSetup) return dataPage;
