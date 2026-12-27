@@ -12,7 +12,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { nowMs } from "@/lib/clock";
 import { SIGNIN_SCOPES, SIGNIN_REQUEST_SCOPES } from "@/lib/auth/scopes";
+import { ConfirmGoogle } from "./ConfirmGoogle";
 import { isRealClientId, loadGisScript, requestGoogleToken } from "@/lib/auth/gis";
+import { forgetSignIn, readRememberedSignIn, rememberSignIn } from "@/lib/auth/remembered";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
 import type { GoogleToken } from "@/lib/auth/token";
 import type { BackupManager } from "@/lib/backup/manager";
@@ -388,6 +390,12 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   /** The Gmail-scoped token (send + read), separate from the sign-in token. */
   const gmailTokenRef = useRef<GoogleToken | null>(null);
   const [freshSignIn, setFreshSignIn] = useState(false);
+  /** D277: who signed in on this browser before this page load. No token comes with it. */
+  const rememberedRef = useRef<string | null>(null);
+  /** The founder's address: this tab's sign-in, or the one remembered from before. */
+  const founderAddress = useCallback(() => tokenRef.current?.email || rememberedRef.current, []);
+  /** True once Google has confirmed the founder in this page; approving needs it (UI-09, GC-A1). */
+  const [googleLive, setGoogleLive] = useState(false);
 
   const refreshChip = useCallback(async () => {
     if (managerRef.current) setChip(await managerRef.current.chip());
@@ -396,6 +404,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   const connect = useCallback(
     async (token: GoogleToken, displayName: string | null) => {
       tokenRef.current = token;
+      setGoogleLive(true);
       sharedRef.current?.set(token);
       setEmail(token.email || null);
       setName(displayName ?? token.email ?? null);
@@ -454,12 +463,33 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       identityRef.current = { email: token.email, email_verified: cfg.emailVerified ?? true, hd: cfg.hd ?? null };
       if (cfg.signInAgeMin !== undefined) signedInAtRef.current = nowMs() - cfg.signInAgeMin * 60_000;
       sharedRef.current.set(token);
+      setGoogleLive(true);
       setEmail(token.email);
       setName(cfg.name ?? token.email);
       setPhase(sampleNow ? "sample" : "connected");
       if (!sampleNow) setAppMode("connected");
     } else {
-      setPhase(sampleNow ? "sample" : "signed_out");
+      // D277: a page load is not a sign-out. The company sign-in rule still applies.
+      const who = sampleNow ? null : readRememberedSignIn(nowMs());
+      if (who) {
+        rememberedRef.current = who.email;
+        void import("@/lib/auth/domain").then(({ checkSignInDomain, readMirror }) => {
+          if (cancelled) return;
+          const identity = { email: who.email, email_verified: who.emailVerified, hd: who.hd };
+          if (!checkSignInDomain({ restriction: readMirror(), identity }).ok) {
+            rememberedRef.current = null;
+            forgetSignIn();
+            setPhase("signed_out");
+            return;
+          }
+          setEmail(who.email);
+          setName(who.name ?? who.email);
+          setPhase("connected");
+          setAppMode("connected");
+        });
+      } else {
+        setPhase(sampleNow ? "sample" : "signed_out");
+      }
     }
 
     // BP-24 (D571): the sample's own database. No backup manager, no real providers, no e2e
@@ -568,11 +598,11 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           const founder = cleared === "founder";
           const modes = createModeSwitch({
             mode: founder ? "connected" : "signed_out",
-            session: founder ? { email: tokenRef.current?.email ?? "", signedInAtMs: nowMs() } : null,
+            session: founder ? { email: founderAddress() ?? "", signedInAtMs: nowMs() } : null,
           });
           modes.enterSample();
           await clearSampleData({ modes, realDb: founder ? db : null, idempotencyId: `sample.clear:${nowMs()}`, dropSampleDb: () => deleteSampleIdb(!!cfg) });
-          setAppMode(founder && tokenRef.current ? "connected" : "signed_out");
+          setAppMode(founder && founderAddress() ? "connected" : "signed_out");
         }
         // BP-13b drills: fakes of Drive and Gmail that outlive a purged browser (test-only, never in production).
         const drillMod = cfg?.drill ? await import("@/lib/app/drill-bridge") : null;
@@ -811,7 +841,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           // BP-11: the manual path and region questions (loaded on demand, UI-92).
           const mv = await import("@/lib/app/manual-view");
           const m = await mv.loadManualToday(db, wsSetup, {
-            founderEmail: () => tokenRef.current?.email ?? cfg?.email ?? null,
+            founderEmail: () => founderAddress() ?? cfg?.email ?? null,
             clipboardBlocked: cfg?.clipboard === "blocked",
           });
           if (cancelled) return;
@@ -827,17 +857,19 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           // connected mailbox, the one saved on this device, or this tab's first sign-in.
           const { setupAddresses } = await import("@/lib/setup/setup-address");
           const savedAddress = (await setupAddresses(db, null)).founder;
+          // D277: the connected mailbox still shows as connected after a page load.
+          const mailbox = (await (await import("@/lib/mail/mailbox")).getActiveMailbox(db, "gmail"))?.address ?? null;
           const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
-            founderEmail: () => tokenRef.current?.email || gmailTokenRef.current?.email || cfg?.email || savedAddress || null,
+            founderEmail: () => founderAddress() || gmailTokenRef.current?.email || cfg?.email || savedAddress || null,
             gmail: () => (gmailTokenRef.current ? (sendingRef.current?.gmail ?? null) : null),
-            gmailAddress: () => gmailTokenRef.current?.email ?? null,
+            gmailAddress: () => gmailTokenRef.current?.email ?? mailbox,
             connectGmail: async () => {
               const controller = sendingRef.current;
               if (!controller) return { ok: false, message: "Still loading. Try again." };
               const { resp, accountEmail } = await askGoogleForGmail();
               // Never a second Google account: after a page load the address on this device still binds.
-              const { expected } = await setupAddresses(db, tokenRef.current?.email || null);
-              const r = await controller.connect(resp, accountEmail, expected);
+              const { expected } = await setupAddresses(db, founderAddress());
+              const r = await controller.reconnect(resp, accountEmail, expected);
               if (!r.ok) return { ok: false, message: r.message };
               gmailTokenRef.current = r.token;
               await controller.tick({ opening: true }).catch(() => undefined);
@@ -851,7 +883,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         if (page === "setup" || page === "settings") {
           const ov = await import("@/lib/app/outlook-view");
           if (cancelled) return;
-          setOutlookApi(ov.createOutlookApi(db, wsSetup, { nowMs, e2e: cfg ? (cfg.seedBp26 ?? {}) : null, founderEmail: cfg?.email ?? tokenRef.current?.email ?? "", clientId: MS_CLIENT_ID }));
+          setOutlookApi(ov.createOutlookApi(db, wsSetup, { nowMs, e2e: cfg ? (cfg.seedBp26 ?? {}) : null, founderEmail: cfg?.email ?? founderAddress() ?? "", clientId: MS_CLIENT_ID }));
         }
         // Accounts (BP-05b): e2e fixtures (accounts, spend) before the screen reads anything.
         if (page === "accounts" || page === "account") {
@@ -909,6 +941,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
             },
             signOut: async () => {
               tokenRef.current = null;
+              rememberedRef.current = null;
+              setGoogleLive(false);
+              forgetSignIn();
               signedInAtRef.current = null;
               setWsDeleted(true);
               setEmail(null);
@@ -1159,7 +1194,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     };
   }, [refreshChip]);
 
-  const onGoogle = useCallback(async () => {
+  /** `expected` holds a repeat sign-in to the account already on this browser (SEC-19). */
+  const signIn = useCallback(async (expected: string | null) => {
     setError(null);
     setAdminGuide(false);
     const cfg = cfgRef.current;
@@ -1195,7 +1231,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       emailVerified = g.emailVerified ?? false;
     }
     const { interpretTokenResponse } = await import("@/lib/auth/signin");
-    const r = interpretTokenResponse(resp, { nowMs: nowMs(), neededScopes: SIGNIN_SCOPES, accountEmail });
+    const r = interpretTokenResponse(resp, { nowMs: nowMs(), neededScopes: SIGNIN_SCOPES, accountEmail, expectedEmail: expected });
     if (!r.ok) {
       setError(r.message);
       if (r.code === "admin_blocked") setAdminGuide(true);
@@ -1218,9 +1254,22 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         },
       },
     );
+    if (admitted.ok) rememberSignIn({ email: identity.email, name: displayName, emailVerified, hd }, nowMs());
     if (!admitted.ok) setError(admitted.message);
     else if (page === "home" && (!cfg || (cfg as { openSetupOnSignIn?: boolean }).openSetupOnSignIn)) setFreshSignIn(true);
   }, [connect, page]);
+  const onGoogle = useCallback(() => signIn(rememberedRef.current), [signIn]);
+  /** Drive needs a token, and a page load drops it: ask Google from the founder's own click. */
+  const withToken = useCallback(async (): Promise<boolean> => {
+    if (!tokenRef.current) await onGoogle();
+    if (!tokenRef.current) setNotice("Google didn't sign you in, so nothing was done. Try again.");
+    return !!tokenRef.current;
+  }, [onGoogle]);
+  const forgetFounder = useCallback(() => {
+    rememberedRef.current = null;
+    setGoogleLive(false);
+    forgetSignIn();
+  }, []);
 
   // D269: a link to one Settings panel (the setup tracker's) scrolls to it. The panels render
   // after the page loads, so the browser's own jump to the address finds nothing yet.
@@ -1273,7 +1322,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   }, []);
 
   const onBackupNow = useCallback(async () => {
-    if (!managerRef.current) return;
+    if (!managerRef.current || !(await withToken())) return;
     setNotice("Backing up…");
     let out: { ok: boolean };
     try {
@@ -1293,7 +1342,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       setLaunchNotes((prev) => (prev || h.problem ? { restored: null, hold: null, paused: null, comparison: null, alert: null, ...prev, problem: h.problem } : prev));
     }
     setNotice(out.ok ? "Your work is backed up to your Google Drive." : "Backup didn't finish — see the status above.");
-  }, [refreshChip]);
+  }, [refreshChip, withToken]);
 
   const onDownload = useCallback(async () => {
     if (!dbRef.current) return;
@@ -1309,18 +1358,19 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   }, []);
 
   const onRestoreList = useCallback(async () => {
-    if (!managerRef.current) return;
+    if (!managerRef.current || !(await withToken())) return;
     const list = await managerRef.current.listVerified();
     setVersions(list.map((b) => ({ backupId: b.backupId, createdAtMs: b.createdAtMs })));
-  }, []);
+  }, [withToken]);
 
   const onDisconnect = useCallback(() => {
     tokenRef.current = null;
+    forgetFounder();
     setPhase("signed_out");
     setEmail(null);
     setName(null);
     setNotice("Google disconnected. Your local data is kept.");
-  }, []);
+  }, [forgetFounder]);
 
   // BP-23 (SEC-45): a fresh "Sign in with Google" click before export, deletion or a request.
   const onStepUp = useCallback(async (): Promise<boolean> => {
@@ -1364,25 +1414,29 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
 
   const onSignOut = useCallback(() => {
     tokenRef.current = null;
+    forgetFounder();
     setShowActivity(false);
     setEmail(null);
     setName(null);
     setNotice(null);
     setPhase("signed_out");
-  }, []);
+  }, [forgetFounder]);
 
   const onDelete = useCallback(() => {
     if (deleteText !== "DELETE") return;
+    forgetFounder();
     setPhase("signed_out");
     setNotice("Everything on this device was deleted. Your Drive backups are untouched.");
-  }, [deleteText]);
+  }, [deleteText, forgetFounder]);
 
   // BP-31 (SIGNIN.domain): turn the company sign-in rule on or off.
   const onSetDomain = useCallback(async (domain: string | null): Promise<SignInOutcome> => {
     const db = dbRef.current;
     const ws = wsIdRef.current;
-    const identity = identityRef.current;
     if (!db || !ws) return { ok: false, message: "Your workspace is still opening. Try again in a moment." };
+    // D277: a remembered founder has no fresh Google identity yet, so ask from this click.
+    if (!identityRef.current) await onGoogle();
+    const identity = identityRef.current;
     if (domain !== null && !identity) return { ok: false, message: "Sign in with Google again, then turn this on." };
     const { setDomainRestriction } = await import("@/lib/auth/domain");
     const r = await setDomainRestriction(db, { role: "owner", ws }, {
@@ -1393,7 +1447,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     const saved = r.data?.domain ?? null;
     setSigninDomain(saved);
     return { ok: true, message: saved ? `Saved. Only accounts from ${saved} can sign in.` : "Saved. Any Google account can sign in." };
-  }, []);
+  }, [onGoogle]);
 
   const onSaveKey = useCallback(async () => {
     const db = dbRef.current;
@@ -1515,7 +1569,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     setSendingBusy(true);
     try {
       const { resp, accountEmail } = await askGoogleForGmail();
-      const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? null);
+      const r = await controller.connect(resp, accountEmail, founderAddress());
       if (!r.ok) {
         setConnectError(r.message);
         setConnectCode(r.code);
@@ -1758,7 +1812,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         const controller = sendingRef.current;
         if (!controller) return;
         const { resp, accountEmail } = await askGoogleForGmail();
-        const r = await controller.connect(resp, accountEmail, tokenRef.current?.email ?? null);
+        const r = await controller.connect(resp, accountEmail, founderAddress());
         if (!r.ok) {
           setBlockerFailed((f) => ({ ...f, gmail: r.message }));
           setNotice("Gmail isn't connected.");
@@ -1774,6 +1828,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       setBlockerBusy(null);
     }
   };
+
+  const approverEmail = googleLive ? email : null;
+  const confirmBar = phase === "connected" && !googleLive ? <ConfirmGoogle onConfirm={() => void onGoogle()} error={error} /> : null;
 
   if (moved) {
     return <MoveScreen permanent={permanentOrigin} />;
@@ -1797,7 +1854,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   }
 
   if (page === "accounts" || page === "account") {
-    return <AccountsPage woken={woken} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} page={page} ready={ready} accountsWs={accountsWs} dbRef={dbRef} accountsInitial={accountsInitial} enrichDeps={enrichDeps} teammates={teammates} ownerCtx={ownerCtx} email={email} wsIdRef={wsIdRef} cfgRef={cfgRef} accountId={accountId} accountName={accountName} accountMeetings={accountMeetings} reloadAccountMeetings={reloadAccountMeetings} showActivity={showActivity} />;
+    return <AccountsPage woken={woken} team={team} teamWs={teamWs} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} launchNotes={launchNotes} page={page} ready={ready} accountsWs={accountsWs} dbRef={dbRef} accountsInitial={accountsInitial} enrichDeps={enrichDeps} teammates={teammates} ownerCtx={ownerCtx} email={approverEmail} confirmBar={confirmBar} wsIdRef={wsIdRef} cfgRef={cfgRef} accountId={accountId} accountName={accountName} accountMeetings={accountMeetings} reloadAccountMeetings={reloadAccountMeetings} showActivity={showActivity} />;
   }
 
   if (page === "signoff") {
@@ -1811,7 +1868,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
 
   // BP-15: one reply's card (`/replies?id=`), e.g. from an alert; the same section as Today.
   if (page === "replies") {
-    return <RepliesPage setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} ready={ready} dbRef={dbRef} wsIdRef={wsIdRef} keyStoreRef={keyStoreRef} cfgRef={cfgRef} showActivity={showActivity} role={team?.ctx.role ?? "owner"} />;
+    return <RepliesPage googleLive={googleLive} confirmBar={confirmBar} setShowActivity={setShowActivity} onSignOut={onSignOut} name={name} chip={chip} onBackupNow={onBackupNow} ready={ready} dbRef={dbRef} wsIdRef={wsIdRef} keyStoreRef={keyStoreRef} cfgRef={cfgRef} showActivity={showActivity} role={team?.ctx.role ?? "owner"} />;
   }
 
   if (page === "bulk") {
@@ -1941,6 +1998,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               {ready && accountsWs && dbRef.current ? <LinkedInCell db={dbRef.current} ws={accountsWs} nowMs={nowMs} onCount={setLiCount} /> : null}
               {dbRef.current && wsIdRef.current ? (
                 <RepliesSection
+                  signedIn={googleLive}
                   db={dbRef.current}
                   ws={wsIdRef.current}
                   zone={ZONE}
@@ -1971,6 +2029,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               {sessionError}
             </p>
           ) : null}
+          {confirmBar}
           {manual && team?.ctx.role !== "viewer" ? <ManualToday api={manual.api} initial={manual.view} /> : null}
           {storageReady && dbRef.current && wsIdRef.current && team?.ctx.role !== "viewer" ? <TodayAsks db={dbRef.current} ws={wsIdRef.current} nowMs={nowMs} /> : null}
           {ready && dbRef.current && wsIdRef.current && team?.ctx.role !== "viewer" ? <ReviewHelpers db={dbRef.current} ws={wsIdRef.current} /> : null}
@@ -1980,7 +2039,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               ws={wsIdRef.current}
               ctx={ownerCtx()}
               nowMs={nowMs}
-              session={email ? { signedIn: true, email } : null}
+              session={approverEmail ? { signedIn: true, email: approverEmail } : null}
               approveFails={cfgRef.current?.approveFails}
             />
           ) : null}
@@ -2021,7 +2080,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               getOperator={() => sendingRef.current?.operatorCheck() ?? null}
               deviceId={DEVICE_ID}
               getDrive={() => driveRef.current}
-              getSession={() => (email ? { signedIn: true, email } : null)}
+              getSession={() => (approverEmail ? { signedIn: true, email: approverEmail } : null)}
               confirmSequenceId={confirmSequenceId}
               refreshKey={sending}
             />

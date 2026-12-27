@@ -1076,6 +1076,8 @@ export function MeetingsPage(p: MeetingsPageProps) {
 }
 
 export interface AccountsPageProps {
+  /** D277: asks for Google again after a page load. */
+  confirmBar: React.ReactNode;
   /** BP-25: accounts back from snooze this open. */
   woken: string[];
   team: {
@@ -1143,6 +1145,7 @@ export function AccountsPage(p: AccountsPageProps) {
     teammates,
     ownerCtx,
     email,
+    confirmBar,
     wsIdRef,
     cfgRef,
     accountId,
@@ -1188,6 +1191,7 @@ export function AccountsPage(p: AccountsPageProps) {
                   ))}
                 </ul>
               ) : null}
+              {confirmBar}
               <AccountsScreen
                 db={dbRef.current}
                 ws={accountsWs}
@@ -1405,6 +1409,9 @@ export function AgencyPage(p: AgencyPageProps) {
 }
 
 export interface RepliesPageProps {
+  /** D277: asks for Google again after a page load. */
+  confirmBar: React.ReactNode;
+  googleLive: boolean;
   setShowActivity: (value: React.SetStateAction<boolean>) => void;
   onSignOut: () => void;
   name: string | null;
@@ -1434,6 +1441,8 @@ export function RepliesPage(p: RepliesPageProps) {
     cfgRef,
     showActivity,
     role = "owner",
+    googleLive,
+    confirmBar,
   } = p;
   return (
     <div className="shell">
@@ -1453,9 +1462,11 @@ export function RepliesPage(p: RepliesPageProps) {
         </header>
         <main>
           <h1>Replies</h1>
+          {confirmBar}
           {ready && dbRef.current && wsIdRef.current ? <FollowUps db={dbRef.current} ws={wsIdRef.current} page="replies" zone={ZONE} nowMs={nowMs} /> : null}
           {ready && dbRef.current && wsIdRef.current ? (
             <RepliesSection
+              signedIn={googleLive}
               db={dbRef.current}
               ws={wsIdRef.current}
               zone={ZONE}
