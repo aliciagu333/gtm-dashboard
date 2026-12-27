@@ -16,13 +16,14 @@ type Cfg = E2EConfig & { firstValue?: "three"; founderDay?: boolean };
 // first-value drafts are previews that can never be approved (F-S3-02).
 const cfg: Cfg = { signin: "success", email: "founder@example.com", name: "Founder Example", firstValue: "three", founderDay: true, seedDeck: { drafts: 1 } } as Cfg;
 const go = (page: Page, path: string) => gotoApp(page, path, cfg as E2EConfig);
-// D433: the Google token lives in memory only (BP-01b), so after a page load the founder presses
-// "Continue with Google" again; their data stays in the browser database either way.
-async function signInAgain(page: Page): Promise<void> {
-  const again = page.getByRole("button", { name: "Continue with Google" });
-  await expect(again.or(page.locator("[data-storage]"))).toBeVisible({ timeout: 30_000 });
-  if (await again.isVisible()) await again.click();
+// D277: a page load keeps the founder signed in; approving needs Google in the page again, so they
+// press "Confirm with Google". Their data stays in the browser database either way.
+async function confirmAfterLoad(page: Page): Promise<void> {
   await waitForStorage(page);
+  const confirm = page.getByRole("button", { name: "Confirm with Google" });
+  await confirm.click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
 }
 
 test.describe("Founder-day smoke (BR-12)", () => {
@@ -50,13 +51,13 @@ test.describe("Founder-day smoke (BR-12)", () => {
 
     // Review and approve one account (BP-08, BP-09).
     await page.goto("/");
-    await signInAgain(page);
+    await confirmAfterLoad(page);
     await page.locator("[data-contract='DECK.approve']").first().click({ timeout: 30_000 });
     await expect(page.locator("[data-contract='DECK.undo']").first()).toBeVisible();
 
     // Reload: the approval and the accounts are still there.
     await page.reload();
-    await signInAgain(page);
+    await confirmAfterLoad(page);
     await expect(page.getByText(/approved/i).first()).toBeVisible({ timeout: 30_000 });
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
