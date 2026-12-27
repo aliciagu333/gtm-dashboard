@@ -149,6 +149,9 @@ jobs:
         if: steps.scope.outputs.docs_only != 'true'
       - run: pnpm run build
         if: steps.scope.outputs.docs_only != 'true'
+        env:
+          # D276: the live-path specs click the real sign-in button; Google is answered at the network.
+          NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID: 1-e2e.apps.googleusercontent.com
       - name: Playwright version
         if: steps.scope.outputs.docs_only != 'true'
         run: echo "PLAYWRIGHT_VERSION=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_ENV"
@@ -377,6 +380,7 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     permissions:
       contents: read
+      issues: write # the live check inside deploy.yml files a bug when saving breaks (D276)
     uses: ./.github/workflows/deploy.yml
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -8,6 +8,25 @@
 const LOCK = "gtm-database";
 const CHANNEL = "gtm-workspace";
 const ALONE_TIMEOUT_MS = 15_000;
+/** In localStorage while the database is being replaced (restore-cut.ts): "copy" or "none". */
+export const REPLACING_KEY = "gtm.replacing";
+
+/** Set just before the old database goes, cleared once the new one has opened. */
+export function markReplacing(mark: "copy" | "none" | null): void {
+  try {
+    if (mark) localStorage.setItem(REPLACING_KEY, mark);
+    else localStorage.removeItem(REPLACING_KEY);
+  } catch {
+    // Storage is blocked: a restore cut off half way can't be noticed, everything else works.
+  }
+}
+export function restoreWasCut(): boolean {
+  try {
+    return localStorage.getItem(REPLACING_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
 
 const locks = (): LockManager | null => (typeof navigator !== "undefined" && navigator.locks ? navigator.locks : null);
 

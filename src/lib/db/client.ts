@@ -5,6 +5,8 @@
  * transaction; a crash leaves the whole change or none of it.
  */
 import { PGlite, type PGliteInterface } from "@electric-sql/pglite";
+import { isLeaderChangedError } from "./client-errors";
+export { isLeaderChangedError, isQuotaExceededError, QuotaExceededError } from "./client-errors";
 
 export interface QueryResult<T> {
   rows: T[];
@@ -18,41 +20,12 @@ export interface PgClient {
   close(): Promise<void>;
 }
 
-/** Thrown when the browser refuses to persist a write because storage is full (DB-105). */
-export class QuotaExceededError extends Error {
-  constructor(message = "Storage quota exceeded") {
-    super(message);
-    this.name = "QuotaExceededError";
-  }
-}
-
 /** Thrown when a write is attempted while the database is read-only (schema newer than code). */
 export class ReadOnlyError extends Error {
   constructor(message = "database is read-only: its schema is newer than this version — reload to continue") {
     super(message);
     this.name = "ReadOnlyError";
   }
-}
-
-/** True for a QuotaExceededError or a native DOMException of the same name. */
-export function isQuotaExceededError(e: unknown): boolean {
-  if (e instanceof QuotaExceededError) return true;
-  return (
-    typeof e === "object" &&
-    e !== null &&
-    "name" in e &&
-    (e as { name?: unknown }).name === "QuotaExceededError"
-  );
-}
-
-/**
- * True when the tab that held the database closed mid-call and another tab took over (DB-108).
- * PGlite's worker protocol reports it as an error named LeaderChangedError / "Leader changed".
- */
-export function isLeaderChangedError(e: unknown): boolean {
-  if (typeof e !== "object" || e === null) return false;
-  const x = e as { name?: unknown; message?: unknown };
-  return x.name === "LeaderChangedError" || (typeof x.message === "string" && /^Leader changed\b/.test(x.message));
 }
 
 /** A statement that only reads, so repeating it after a leader handover is always safe. */

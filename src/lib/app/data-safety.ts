@@ -21,6 +21,7 @@ const NOTE_KEY = "gtm.note";
 const GIVE_UP_KEY = "gtm.restoreFailed";
 export const OTHER_TABS_MESSAGE = "Your backup is ready to come back, but this app is open in another tab. Close the other tabs, then reload this page.";
 export const RESTORE_NOT_FINISHED = "That version couldn't be opened in this browser, so what you had is still here. Free up some space on this device, then try again.";
+export const UPDATE_NOT_FINISHED = "The app updated, but your saved data couldn't be brought up to date yet. Nothing was lost. Reload the page to try again.";
 export const DELETION_FINISHED = "Your workspace is deleted. Only the do-not-email list was kept, so nobody who opted out is ever contacted again.";
 
 export interface DataSafetyDeps {

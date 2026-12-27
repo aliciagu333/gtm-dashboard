@@ -30,6 +30,7 @@ import { StatusChip } from "./StatusChip";
 import { Rail } from "./ds/Rail";
 import { TabBar } from "./ds/TabBar";
 import { StatusLine } from "./ds/StatusLine";
+import { SaveFailed } from "./ds/SaveFailed";
 import { NameText } from "./ds/NameText";
 import type { CostView } from "./ds/CostPanel";
 import type { BulkEstimateView } from "./ds/BulkEstimate";
@@ -220,6 +221,7 @@ export function GtmApp({ page, accountId = null, loading }: { page: PageName; ac
         mode={entry ? "sample" : "connected"}
         buttonless
       />
+      <SaveFailed />
       <GtmAppPage page={page} accountId={accountId} sample={entry} onRole={setRole} loading={loading} />
     </>
   );
@@ -1259,8 +1261,9 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         await learningCode;
         // D273: automatic backups, and bringing data back, as soon as Google is connected.
         if (!cancelled && !cfg) {
-          const { startDataSafety, takeNote } = await import("@/lib/app/data-safety");
+          const { startDataSafety, takeNote, UPDATE_NOT_FINISHED } = await import("@/lib/app/data-safety");
           const note = takeNote();
+          if (db.migrateResult.failed) setLaunchNotes((prev) => ({ restored: null, hold: null, problem: null, paused: null, comparison: null, ...prev, alert: UPDATE_NOT_FINISHED }));
           if (note) setNotice(note);
           const { launchDeps } = await prepareLaunch(db);
           if (cancelled) return;

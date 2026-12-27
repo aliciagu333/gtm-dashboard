@@ -86,6 +86,17 @@ test.describe("The deck (BP-08)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  test("D272 an edit is kept when the founder leaves the page right after typing", async ({ page }) => {
+    await open(page, { ...signedIn, seedDeck: { drafts: 1 } });
+    await page.locator("[data-contract='DECK.sequence']").first().click();
+    await page.locator("[data-contract='DECK.edit']").first().click();
+    await page.getByRole("textbox", { name: /draft/i }).first().fill("Hi Dana,\n\nThe last words I typed.\n\nBest,\nAvery");
+    await page.locator("[data-contract='DECK.edit']").first().click();
+    // Leaving the editor shows the new text, not the one from before.
+    await expect(page.locator(".deck-sequence").getByText(/The last words I typed/)).toBeVisible();
+    await expect.poll(async () => JSON.stringify(await dbQuery(page, "select * from message_bodies"))).toContain("The last words I typed");
+  });
+
   test("UI-04 / UI-52 two tabs: a verdict in one drops the card in the other, which then says Already reviewed", async ({ context }) => {
     const a = await context.newPage();
     const b = await context.newPage();

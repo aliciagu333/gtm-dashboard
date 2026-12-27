@@ -87,3 +87,4 @@
 - BP-10: a tests-ahead spec drafted before the earlier prompts landed can name controls that don't exist (founder-day typed into a button); run it once against the built app before writing code around it (D433).
 - A fake that accepts any request hides a request the real service refuses: assert the exact body sent to the real API in a unit test (D266).
 - When a call to an outside service fails, keep its error code apart from the page's own outcome; folding "no credit" into "couldn't read" sent the founder after the wrong problem (D268).
+- A test switch that starts every browser test signed in hides everything between sign-in and the first save. Keep one suite that opens the site as a stranger does, with only the outside service faked at the network (tests/e2e/live-path, D276).

@@ -5,7 +5,7 @@
  */
 import { PGliteWorker } from "@electric-sql/pglite/worker";
 import { forceBufferedWasm } from "./buffered-wasm";
-import { joinDatabase } from "./db-alone";
+import { joinDatabase, restoreWasCut } from "./db-alone";
 
 export function dbDataDir(e2e: boolean): string {
   return e2e ? "idb://gtm-dashboard-e2e" : "idb://gtm-dashboard";
@@ -14,6 +14,7 @@ export function dbDataDir(e2e: boolean): string {
 export async function startDbWorker(e2e: boolean): Promise<PGliteWorker> {
   forceBufferedWasm();
   await joinDatabase();
+  if (restoreWasCut()) await (await import("./restore-cut")).finishCutRestore(dbDataDir(e2e).slice("idb://".length));
   const dataDir = dbDataDir(e2e);
   // One worker per tab; PGlite elects one tab's worker to own the database and routes every
   // tab's queries to it, so tabs never hold separate copies (issue 128, DB-107).

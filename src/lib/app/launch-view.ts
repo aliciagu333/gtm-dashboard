@@ -11,7 +11,8 @@ import type { GmailAdapter } from "@/lib/mail/gmail";
 import { keepThisDevice, openApp, restoreVersion, resumeRecovery, type LaunchResult, type TokenAnswer } from "@/lib/recovery/launch";
 import { provider, isProvided } from "@/lib/contracts/providers";
 import { restoreAndCount } from "@/lib/app/browser-db";
-import { dropBrowserDb, withDatabaseAlone } from "@/lib/app/db-alone";
+import { writeBrowserDb } from "@/lib/app/restore-cut";
+import { markReplacing, withDatabaseAlone } from "@/lib/app/db-alone";
 import { createSafetyCopies } from "@/lib/db/safety-copy";
 import { idbSafetyStore } from "@/lib/db/safety-copy-idb";
 import { hasFounderWork } from "@/lib/recovery/founder-work";
@@ -56,18 +57,19 @@ async function replaceBrowserDb(old: Db, bytes: Uint8Array, e2e: boolean): Promi
   if (!e2e) await keepOptOuts(old, keepIdbBackend());
   const before = (await hasFounderWork(old)) ? await createSafetyCopies(idbSafetyStore(), { nowMs }).save(old.raw, "restore") : null;
   const name = dbName(e2e);
-  const load = async (data: Uint8Array) => {
-    await dropBrowserDb(`/pglite/${name}`);
-    const { PGlite } = await import("@electric-sql/pglite");
-    return PGlite.create(`idb://${name}`, { loadDataDir: new Blob([data as unknown as BlobPart]) });
-  };
   return withDatabaseAlone(
     async () => {
       await old.close();
+      markReplacing(before ? "copy" : "none");
       try {
-        return await openDatabase(new PgliteClient(await load(bytes)));
+        const next = await openDatabase(new PgliteClient(await writeBrowserDb(name, bytes)));
+        markReplacing(null);
+        return next;
       } catch (e) {
-        if (before) await (await load(before)).close(); // no room for the new one: put the work back
+        if (before) {
+          await (await writeBrowserDb(name, before)).close(); // no room for the new one: put the work back
+          markReplacing(null);
+        }
         throw new RestoreNotFinished((e as Error)?.message);
       }
     },

@@ -169,6 +169,32 @@ test.describe("everything saves, as on the live site", () => {
     expect(await profile(second)).toEqual(saved);
   });
 
+  test("a restore cut off half way opens with the work that was here", async ({ context }) => {
+    const google = new GoogleCloud();
+    await google.install(context);
+    const page = await startSetup(context);
+    await go(page, "/data");
+    await backedUp(page);
+    const saved = await profile(page);
+    // The browser removes the old database, then the tab dies before the new one is written.
+    await page.evaluate(() => {
+      const real = indexedDB.deleteDatabase.bind(indexedDB);
+      indexedDB.deleteDatabase = (name: string) => {
+        const req = real(name);
+        return name.startsWith("/pglite/") ? (new EventTarget() as unknown as IDBOpenDBRequest) : req;
+      };
+    });
+    await page.locator("[data-contract='DATA.restore']").click();
+    await page.getByRole("region", { name: "Backup versions" }).getByRole("button", { name: /^restore the version/i }).first().click();
+    await page.locator("[data-contract='DATA.restore_version']").click();
+    await page.waitForFunction(() => localStorage.getItem("gtm.replacing") === "copy", null, { timeout: 45_000 });
+    await page.close({ runBeforeUnload: false });
+
+    const next = await open(context);
+    expect(await profile(next)).toEqual(saved);
+    expect(await next.evaluate(() => localStorage.getItem("gtm.replacing"))).toBeNull();
+  });
+
   test("Google Drive being down never starts a founder over: nothing is saved over the backup, and the work comes back later", async ({ context, browser }) => {
     const google = new GoogleCloud();
     await google.install(context);
