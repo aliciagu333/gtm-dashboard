@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Brand } from "@/components/ds/Brand";
 
 // BP-09b: Terms of use in plain words. Static page, readable without signing in.
-export const metadata: Metadata = { title: "Terms of use · GTM dashboard" };
+export const metadata: Metadata = { title: "Terms of use · Outbound" };
 
 export default function TermsPage() {
   return (

@@ -10,7 +10,7 @@ import { SiteFooter } from "@/components/ds/SiteFooter";
 import { TRUSTED_TYPES_POLICY } from "@/lib/app/trusted-types";
 
 export const metadata: Metadata = {
-  title: "GTM dashboard",
+  title: "Outbound",
   description: "A calm, self-learning outbound workspace that runs in your browser.",
   manifest: "/manifest.webmanifest",
   // A declared icon stops browsers probing /favicon.ico, which the static site does not have (404 in the console).
