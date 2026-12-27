@@ -48,7 +48,7 @@ Status: approved by Alicia (M79) with D118. Facts checked on the web 2026-12-01 
 - **Laptop asleep / tab closed:** due emails wait; on next open, overdue ones are re-checked (replies, suppression, staleness, region, working hours) before sending; anything older than its send window rolls to the next working window.
 
 ## 5. Gmail, Drive and Google sign-in
-- **One Google sign-in** grants: `gmail.send` (sensitive), `gmail.readonly` (restricted), `drive.appdata` (non-sensitive), plus basic profile. Asked step by step with a plain reason each (incremental consent).
+- **One Google sign-in** grants: `gmail.send` (sensitive), `gmail.readonly` (restricted), `drive.appdata` (non-sensitive), plus basic profile and email address (D270). Asked step by step with a plain reason each (incremental consent).
 - **Token life:** ~1 hour, renewed only by a click. Research and reviewing don't need Google; sending, reply checks and backup do. Backup degrades gracefully (queued) without a token.
 - **Reply capture:** on open, then every 60 s while open (D119), and right before each send: Gmail history since the last check, Inbox + Spam, matched by thread and sender (GC-J1 health = last successful check time; stale → sending blocked).
 - **Replies flagged as soon as they arrive (M78), with no AI tokens spent on watching:**

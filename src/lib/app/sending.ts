@@ -239,7 +239,8 @@ export class SendingController {
   async connect(resp: unknown, accountEmail: string | null, expectedEmail: string | null): Promise<{ ok: true; token: GoogleToken } | { ok: false; code: string; message: string }> {
     const r = interpretGmailConsent(resp, { nowMs: this.d.nowMs(), accountEmail, expectedEmail });
     if (!r.ok) return { ok: false, code: r.code, message: r.message };
-    const address = (accountEmail ?? r.token.email ?? "").toLowerCase();
+    const address = (accountEmail || r.token.email || "").toLowerCase();
+    if (!address) return { ok: false, code: "no_address", message: "Google didn't share your email address. Press Sign in with Google again." };
     const c = await connectMailbox(this.d.db, this.d.ctx, { address, scopesGranted: r.token.scopes, nowMs: this.d.nowMs() });
     if (!c.ok) return { ok: false, code: c.code, message: c.message };
     return { ok: true, token: { ...r.token, email: address } };
@@ -254,6 +255,8 @@ export class SendingController {
     if (!mailbox) return { ok: false, code: "not_connected", message: "Connect Gmail first." };
     const r = interpretGmailConsent(resp, { nowMs: this.d.nowMs(), accountEmail, expectedEmail: mailbox.address });
     if (!r.ok) return { ok: false, code: r.code, message: r.message };
+    // With no address the account check above had nothing to compare (D270).
+    if (!(accountEmail || r.token.email)) return { ok: false, code: "no_address", message: "Google didn't share your email address. Press Sign in with Google again." };
     return { ok: true, token: { ...r.token, email: mailbox.address.toLowerCase() } };
   }
 
