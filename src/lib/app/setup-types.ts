@@ -56,6 +56,8 @@ export interface SendingSetupApi {
   canConnectGmail: boolean;
   /** The address Gmail is connected as in this tab (D269), or null. */
   gmailAddress(): string | null;
+  /** True while this page holds Google's Gmail access (a page load drops it). */
+  gmailReady(): boolean;
   /** Asks Google for Gmail from the founder's click and connects the mailbox (GMAIL.connect). */
   connectGmail(): Promise<{ ok: true; address: string } | { ok: false; message: string }>;
   /** "Send a test to myself": null when sent, else the message. */
