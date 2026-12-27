@@ -7,7 +7,7 @@
 import type { Db } from "@/lib/db/open";
 import { runAction, type ActionContext, type ActionResult } from "@/lib/db/action";
 import { auditAppend } from "@/lib/db/audit";
-import { normEmail, validEmail } from "./roles";
+import { newId, normEmail, validEmail } from "./roles";
 import { recordApproverChoice } from "./team";
 
 export type ApproverChoice = { choice: "me" } | { choice: "someone_else"; email: string; nowMs: number };
@@ -20,14 +20,15 @@ export async function chooseApprover(db: Db, ctx: ActionContext, args: ApproverC
   const email = normEmail(args.email);
   return runAction(db, ctx, {
     name: "setup.approver",
-    idempotencyId: `setup.approver:${ctx.ws}:${email}`,
+    idempotencyId: `setup.approver:${ctx.ws}:${newId()}`,
     input: email,
     allowRoles: ["owner"],
     validate: (v) => (validEmail(String(v)) ? true : "Enter their Google email, like name@company.com."),
     subject: "owner_seat",
     run: async (tx) => {
-      const pending = await tx.query<{ id: string }>("select id from memberships where workspace_id = $1 and role = 'owner' and status = 'pending'", [ctx.ws]);
+      const pending = await tx.query<{ id: string; invite_email: string | null }>("select id, invite_email from memberships where workspace_id = $1 and role = 'owner' and status = 'pending'", [ctx.ws]);
       if (pending.rows[0]) {
+        if (pending.rows[0].invite_email === email) return { state: "pending" as const }; // a second press
         await tx.query("update memberships set invite_email = $2, invite_sent_count = invite_sent_count + 1, invite_last_sent_at = to_timestamp($3 / 1000.0) where id = $1", [pending.rows[0].id, email, args.nowMs]);
         return { state: "pending" as const };
       }

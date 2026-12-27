@@ -374,7 +374,7 @@ export async function markNoShow(db: Db, ctx: ActionContext, input: { meetingId:
   const m = await meetingInfo(db, ctx.ws, input.meetingId);
   return runAction(db, ctx, {
     name: "meeting.no_show",
-    idempotencyId: `meeting.no_show:${input.meetingId}`,
+    idempotencyId: `meeting.no_show:${input.meetingId}:${m?.starts_ms ?? 0}`,
     input,
     subject: input.meetingId,
     validate: () => {

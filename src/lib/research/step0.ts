@@ -119,7 +119,16 @@ export async function saveHypothesis(db: Db, ctx: ActionContext, input: Hypothes
         evidence: input.evidence.trim(),
         keepKillRule: input.keepKillRule.trim(),
       };
+      const before = (await readPayload(tx, ctx.ws, "pre_seed")).hypothesis;
       await writePayload(tx, ctx.ws, "pre_seed", { hypothesis: h }, true);
+      if (before && (Object.keys(h) as (keyof typeof h)[]).every((k) => before[k] === h[k])) {
+        // Back, then Save with the same answer: keep the segment it already opened (D272).
+        const kept = await tx.query<{ id: string }>(
+          "select id from segments where workspace_id = $1 and stage = 'pre_seed' and hypothesis = $2 and keep_kill_rule = $3 order by created_at desc limit 1",
+          [ctx.ws, `${h.customerType}: ${h.problem}`, h.keepKillRule],
+        );
+        if (kept.rows[0]) return { segmentId: kept.rows[0].id };
+      }
       const seg = await tx.query<{ id: string }>(
         `insert into segments (workspace_id, stage, hypothesis, keep_kill_rule)
          values ($1, 'pre_seed', $2, $3) returning id`,

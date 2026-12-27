@@ -10,6 +10,8 @@ import { readyForPattern, type Customer, type CustomerKind, type ImportRows } fr
 
 export interface Step0View {
   stage: CompanyStage | null;
+  /** Pre-seed: the saved hypothesis, so coming back shows it. */
+  hypothesis: { customerType: string; problem: string; evidence: string; keepKillRule: string } | null;
   customers: Customer[];
   done: boolean;
   /** Enough customers for agent 16 to look for the shared facts. */
@@ -19,7 +21,7 @@ export interface Step0View {
 export async function loadStep0View(db: Db, ws: string): Promise<Step0View> {
   const s = await readStep0(db, ws);
   const customers = s.payload.customers ?? [];
-  return { stage: s.stage, customers, done: s.done, ready: readyForPattern(s.stage, customers) };
+  return { stage: s.stage, hypothesis: s.payload.hypothesis ?? null, customers, done: s.done, ready: readyForPattern(s.stage, customers) };
 }
 
 type ParseOut = ImportRows | { refused: true; reason: string };

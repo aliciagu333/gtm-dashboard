@@ -7,8 +7,8 @@
 import { useState } from "react";
 import { Button } from "../ds/Button";
 
-export function BookingStep({ onSave, onSkip, onDone }: { onSave: (url: string) => Promise<string | null>; onSkip: () => void; onDone: () => void }) {
-  const [value, setValue] = useState("");
+export function BookingStep({ current, onSave, onSkip, onDone }: { current: string | null; onSave: (url: string) => Promise<string | null>; onSkip: () => void; onDone: () => void }) {
+  const [value, setValue] = useState(current ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const submit = async () => {
