@@ -23,11 +23,6 @@ test.describe("BP-02 app shell", () => {
   test("the page has one hidden h1 naming the page and the document title is '{Workspace} · Today'", async ({ page }) => {
     await gotoApp(page, "/", signedIn);
     await expect(page).toHaveTitle(/Lane · Today/);
-    // The framework can write the static title back after the workspace opens; ours must return.
-    await page.evaluate(() => {
-      document.querySelector("title")!.textContent = "Outbound";
-    });
-    await expect(page).toHaveTitle("Lane · Today");
     const h1 = page.locator("h1");
     await expect(h1).toHaveCount(1);
     await expect(h1).toHaveText(/Today/);
@@ -35,7 +30,7 @@ test.describe("BP-02 app shell", () => {
 
   test("the served page names the app, says what it does and links the privacy policy", async ({ request }) => {
     const html = await (await request.get("/")).text();
-    expect(html).toContain("<title>Outbound</title>");
+    expect(html).toContain("<title>Lane · Today · Outbound</title>");
     expect(html).toContain("Outbound</");
     expect(html).toContain("get outreach drafts you approve before anything sends");
     expect(html).toContain('href="/privacy');

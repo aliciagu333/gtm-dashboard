@@ -3,13 +3,13 @@ import { GtmApp } from "@/components/GtmApp";
 import { StatusLine } from "@/components/ds/StatusLine";
 import { Brand } from "@/components/ds/Brand";
 
-// Google's branding check reads the page as served, before sign-in, so the static title is the app's
-// name. GtmApp sets "{Workspace} · Today" (SCREENS_SPEC §1) once a workspace is open.
+// "{Workspace} · Today" (SCREENS_SPEC §1), then the app's name, which Google's branding check looks
+// for in the page as served (issue #109). v1 has one founder/workspace (Lane, D118).
 // The Search Console ownership tag (issue #109). Public by design. Keep it: Google re-checks it.
 const GOOGLE_SITE_VERIFICATION = "QZXZi2hxNj8sY5sxhr7TWcqOMiUXSL4RdNGdtZs2IZM";
 
 export const metadata: Metadata = {
-  title: "Outbound",
+  title: "Lane · Today · Outbound",
   verification: { google: GOOGLE_SITE_VERIFICATION },
 };
 

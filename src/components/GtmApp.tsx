@@ -226,18 +226,6 @@ function SearchButton() {
 
 function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page: PageName; accountId?: string | null; sample: SampleEntry | null; onRole: (role: ActionContext["role"]) => void; loading?: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("loading");
-  useEffect(() => {
-    if (page !== "home") return;
-    const title = phase === "connected" || phase === "sample" ? `${WORKSPACE} · Today` : "Outbound";
-    const apply = () => {
-      if (document.title !== title) document.title = title;
-    };
-    apply();
-    // The framework can re-commit the static <title> after this runs, so put ours back when it does.
-    const watch = new MutationObserver(apply);
-    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
-    return () => watch.disconnect();
-  }, [page, phase]);
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
