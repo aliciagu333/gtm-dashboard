@@ -1,5 +1,5 @@
 /**
- * Who signed in on this browser (D271). The pages are separate loads, and each one forgot, so
+ * Who signed in on this browser (D277). The pages are separate loads, and each one forgot, so
  * leaving setup or reloading asked the founder to sign in again. Only the identity is kept; Google
  * tokens stay in memory (GC-G4), so sending and backup still ask Google with a click. Sign out,
  * disconnect and delete forget it, and so do 30 days without a visit.

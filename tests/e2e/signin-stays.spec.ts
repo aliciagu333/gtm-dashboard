@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
 
-// D271 (Alicia, live): finishing setup, reloading or coming back later asked her to sign in again,
+// D277 (Alicia, live): finishing setup, reloading or coming back later asked her to sign in again,
 // because every page load forgot who was signed in. These start signed out and click the button.
 const cfg = { signin: "success", email: "founder@acme.example" } as E2EConfig;
 const signInButton = (page: Page) => page.getByRole("button", { name: /continue with google/i });
@@ -19,7 +19,7 @@ async function expectStillIn(page: Page): Promise<void> {
   await expect(signInButton(page)).toHaveCount(0);
 }
 
-test.describe("sign-in stays (D271)", () => {
+test.describe("sign-in stays (D277)", () => {
   test("finishing setup lands on Today still signed in, and a reload stays there", async ({ page }) => {
     // The last two steps as a founder does them: legal details, then the booking link.
     await signIn(page, { setupAt: "legal" });

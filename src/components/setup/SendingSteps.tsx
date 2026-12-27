@@ -194,7 +194,7 @@ export function HealthStep({ api, onNext, onChanged }: { api: SendingSetupApi; o
   const sendTest = () =>
     run(async () => {
       setMessage(null);
-      // D271: a page load drops Google's access, so this click asks for it again.
+      // D277: a page load drops Google's access, so this click asks for it again.
       if (api.canConnectGmail && api.gmailAddress() && !api.gmailReady()) {
         const c = await api.connectGmail();
         if (!c.ok) {

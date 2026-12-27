@@ -9,7 +9,7 @@
  * trust page keeps its BP-01b controls. In-browser fakes are used only when Playwright set
  * window.__GTM_E2E__ (real Google on localhost otherwise).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { nowMs } from "@/lib/clock";
 import { SIGNIN_SCOPES, SIGNIN_REQUEST_SCOPES } from "@/lib/auth/scopes";
 import { isRealClientId, loadGisScript, requestGoogleToken } from "@/lib/auth/gis";
@@ -196,7 +196,7 @@ type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "
  * BP-24: every page gets the "Sample data" banner while the sample is open (D571) and the ⌘K
  * menu and "?" sheet (D572), around the page itself.
  */
-export function GtmApp({ page, accountId = null }: { page: PageName; accountId?: string | null }) {
+export function GtmApp({ page, accountId = null, loading }: { page: PageName; accountId?: string | null; loading?: ReactNode }) {
   const [entry, setEntry] = useState<SampleEntry | null>(null);
   // The menu lists only what this seat's role may do (BP-24); the page reports its seat (BP-32).
   const [role, setRole] = useState<ActionContext["role"]>("owner");
@@ -211,7 +211,7 @@ export function GtmApp({ page, accountId = null }: { page: PageName; accountId?:
         mode={entry ? "sample" : "connected"}
         buttonless
       />
-      <GtmAppPage page={page} accountId={accountId} sample={entry} onRole={setRole} />
+      <GtmAppPage page={page} accountId={accountId} sample={entry} onRole={setRole} loading={loading} />
     </>
   );
 }
@@ -225,7 +225,7 @@ function SearchButton() {
   );
 }
 
-function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName; accountId?: string | null; sample: SampleEntry | null; onRole: (role: ActionContext["role"]) => void }) {
+function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page: PageName; accountId?: string | null; sample: SampleEntry | null; onRole: (role: ActionContext["role"]) => void; loading?: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
@@ -389,7 +389,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
   /** The Gmail-scoped token (send + read), separate from the sign-in token. */
   const gmailTokenRef = useRef<GoogleToken | null>(null);
   const [freshSignIn, setFreshSignIn] = useState(false);
-  /** D271: who signed in on this browser before this page load. No token comes with it. */
+  /** D277: who signed in on this browser before this page load. No token comes with it. */
   const rememberedRef = useRef<string | null>(null);
   /** The founder's address: this tab's sign-in, or the one remembered from before. */
   const founderAddress = useCallback(() => tokenRef.current?.email || rememberedRef.current, []);
@@ -464,7 +464,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
       setPhase(sampleNow ? "sample" : "connected");
       if (!sampleNow) setAppMode("connected");
     } else {
-      // D271: a page load is not a sign-out. The company sign-in rule still applies.
+      // D277: a page load is not a sign-out. The company sign-in rule still applies.
       const who = sampleNow ? null : readRememberedSignIn(nowMs());
       if (who) {
         rememberedRef.current = who.email;
@@ -852,7 +852,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           // connected mailbox, the one saved on this device, or this tab's first sign-in.
           const { setupAddresses } = await import("@/lib/setup/setup-address");
           const savedAddress = (await setupAddresses(db, null)).founder;
-          // D271: the connected mailbox still shows as connected after a page load.
+          // D277: the connected mailbox still shows as connected after a page load.
           const mailbox = (await (await import("@/lib/mail/mailbox")).getActiveMailbox(db, "gmail"))?.address ?? null;
           const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
             founderEmail: () => founderAddress() || gmailTokenRef.current?.email || cfg?.email || savedAddress || null,
@@ -1427,7 +1427,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     const db = dbRef.current;
     const ws = wsIdRef.current;
     if (!db || !ws) return { ok: false, message: "Your workspace is still opening. Try again in a moment." };
-    // D271: a remembered founder has no fresh Google identity yet, so ask from this click.
+    // D277: a remembered founder has no fresh Google identity yet, so ask from this click.
     if (domain !== null && !identityRef.current) await onGoogle();
     const identity = identityRef.current;
     if (domain !== null && !identity) return { ok: false, message: "Sign in with Google again, then turn this on." };
@@ -1906,7 +1906,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     return (
       <main>
         <h1 className="sr-only">Today</h1>
-        <StatusLine message="Loading your workspace…" />
+        {loading ?? <StatusLine message="Loading your workspace…" />}
       </main>
     );
   }
