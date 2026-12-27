@@ -28,6 +28,14 @@ test.describe("BP-02 app shell", () => {
     await expect(h1).toHaveText(/Today/);
   });
 
+  test("the served page names the app, says what it does and links the privacy policy", async ({ request }) => {
+    const html = await (await request.get("/")).text();
+    expect(html).toContain("<title>Outbound</title>");
+    expect(html).toContain("Outbound</");
+    expect(html).toContain("get outreach drafts you approve before anything sends");
+    expect(html).toContain('href="/privacy');
+  });
+
   test("shows the role badge in words next to the workspace name", async ({ page }) => {
     await gotoApp(page, "/", signedIn);
     await expect(page.getByText("Owner", { exact: false })).toBeVisible();

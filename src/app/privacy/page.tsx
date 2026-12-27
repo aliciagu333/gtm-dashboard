@@ -5,7 +5,7 @@ import { PRIVACY_TEXT } from "@/lib/legal/privacy-text";
 // BP-09b (HELP.privacy): the plain-language privacy page, matching "Where your data lives" on /data.
 // Static: no client code, no network calls. BP-11 extends this same page for SEC-49: the
 // "Who processes your data" words come from the one shared copy in src/lib/legal/privacy-text.
-export const metadata: Metadata = { title: "Privacy · GTM dashboard" };
+export const metadata: Metadata = { title: "Privacy · Outbound" };
 
 export default function PrivacyPage() {
   return (

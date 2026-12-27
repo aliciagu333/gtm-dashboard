@@ -1,6 +1,6 @@
 {
-  "name": "GTM dashboard",
-  "short_name": "GTM",
+  "name": "Outbound",
+  "short_name": "Outbound",
   "description": "A calm, self-learning outbound workspace that runs in your browser.",
   "start_url": "/",
   "scope": "/",

@@ -44,6 +44,7 @@ import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
+import { Brand } from "./ds/Brand";
 import type { NotifPrefsView } from "./settings/NotificationsPanel";
 import type { EnrichDeps } from "@/lib/enrich/actions";
 import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
@@ -226,6 +227,10 @@ function SearchButton() {
 
 function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName; accountId?: string | null; sample: SampleEntry | null; onRole: (role: ActionContext["role"]) => void }) {
   const [phase, setPhase] = useState<Phase>("loading");
+  useEffect(() => {
+    if (page === "home" && (phase === "connected" || phase === "sample")) document.title = `${WORKSPACE} · Today`;
+    else if (page === "home") document.title = "Outbound";
+  }, [page, phase]);
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1859,7 +1864,14 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     return (
       <main>
         <h1 className="sr-only">Today</h1>
-        <StatusLine message="Loading your workspace…" />
+        {/* In the served HTML, so it says what the app is before any script runs (issue #109). */}
+        <div className="signin-page">
+          <div className="signin">
+            <Brand />
+            <p className="wrap signin-value">Find the companies that fit, and get outreach drafts you approve before anything sends.</p>
+            <StatusLine message="Loading your workspace…" />
+          </div>
+        </div>
       </main>
     );
   }
