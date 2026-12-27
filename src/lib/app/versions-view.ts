@@ -9,7 +9,7 @@ import { createSafetyCopies } from "@/lib/db/safety-copy";
 import { idbSafetyStore } from "@/lib/db/safety-copy-idb";
 import { listVersions } from "@/lib/recovery/launch";
 import { nowMs } from "@/lib/clock";
-import { restoreInBrowser, restoreSafetyCopy, type BrowserLaunchDeps } from "./launch-view";
+import { databaseWasClosed, restoreInBrowser, restoreSafetyCopy, type BrowserLaunchDeps } from "./launch-view";
 import { restoreWasCut } from "./db-alone";
 import { OTHER_TABS_MESSAGE, RESTORE_NOT_FINISHED, reloadWithNote } from "./data-safety";
 
@@ -48,7 +48,8 @@ export async function restorePicked(deps: BrowserLaunchDeps, v: BackupVersion): 
   } catch (e) {
     const name = (e as Error)?.name;
     if (name === "OtherTabsOpen") return OTHER_TABS_MESSAGE;
-    // The database is closed by now. With the mark still set, the reload puts the old work back;
+    if (!databaseWasClosed()) return RESTORE_NOT_FINISHED; // it stopped before anything was touched
+    // With the mark still set, the reload puts the old work back;
     // without it, the picked version is in place and only its reply check is left to do.
     reloadWithNote(name === "RestoreNotFinished" || restoreWasCut() ? RESTORE_NOT_FINISHED : done);
     return null;

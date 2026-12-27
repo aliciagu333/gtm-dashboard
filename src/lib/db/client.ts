@@ -99,7 +99,13 @@ export class PgliteClient implements PgClient {
    * empty database is 46 MB plain and 6 MB compressed, and one goes to Drive after every change.
    */
   async dump(): Promise<Blob | File> {
-    return this.pg.dumpDataDir("gzip");
+    try {
+      return await this.pg.dumpDataDir("gzip");
+    } catch (e) {
+      if (!isLeaderChangedError(e)) throw e; // the tab that held the database closed: ask the next one
+      await this.pg.waitReady;
+      return this.pg.dumpDataDir("gzip");
+    }
   }
 
   /** Reopen a database from a dump (a reload, or a new device restoring a backup). */

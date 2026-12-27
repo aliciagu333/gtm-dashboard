@@ -60,9 +60,10 @@ export async function mergeOnRestore(db: Db, drive: DriveTransport): Promise<{ m
   if (file.suppression.length === 0) return { merged: 0 };
   const out = await db.writeOnce(`suppression.drive_merge:${globalThis.crypto.randomUUID()}`, async (tx) => {
     const pepper = await readPepper(tx);
-    if (file.pepper && pepper && file.pepper !== pepper) return 0;
     let merged = 0;
     for (const s of file.suppression) {
+      const made = s.pepper ?? file.pepper;
+      if (made && pepper && made !== pepper) continue;
       const r = await tx.query<{ id: string }>(
         `insert into suppression_global (email_hash, domain_hash, reason, first_seen_at)
          values ($1, $2, $3, coalesce($4::timestamptz, now())) on conflict do nothing returning id`,

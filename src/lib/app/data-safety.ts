@@ -10,7 +10,7 @@ import { createAutoBackup, withBackupLock } from "@/lib/backup/auto";
 import { subscribeChanges } from "@/lib/db/changes";
 import { headerStatus } from "@/lib/recovery/launch";
 import { nowMs } from "@/lib/clock";
-import { launchInBrowser, resumeInBrowser, type BrowserLaunchDeps } from "./launch-view";
+import { databaseWasClosed, launchInBrowser, resumeInBrowser, type BrowserLaunchDeps } from "./launch-view";
 import { openKeepStore, applyKeepOnOpen } from "@/lib/rights/keep-store";
 import { restoreWasCut } from "./db-alone";
 import type { KvBackend } from "@/lib/ai/keystore";
@@ -144,6 +144,11 @@ export function startDataSafety(d: DataSafetyDeps): DataSafety {
       if (name === "RestoreNotFinished" || restoreWasCut()) {
         gaveUp(true);
         reloadWithNote(RESTORE_NOT_FINISHED);
+        return false;
+      }
+      // The backup is in place and only a later step failed: open it, and that step runs again.
+      if (databaseWasClosed()) {
+        reloadWithNote("Your work is back on this device.");
         return false;
       }
     }

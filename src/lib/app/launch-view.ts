@@ -40,6 +40,10 @@ function dbName(e2e: boolean): string {
   return e2e ? "gtm-dashboard-e2e" : "gtm-dashboard";
 }
 
+/** True once a restore on this page closed the database it had open: only a reload opens one again. */
+let closed = false;
+export const databaseWasClosed = (): boolean => closed;
+
 /** The new copy would not open here, so the old one was put back; the page must reload to use it. */
 export class RestoreNotFinished extends Error {
   constructor(message?: string) {
@@ -71,10 +75,14 @@ async function replaceBrowserDb(old: Db, bytes: Uint8Array, e2e: boolean): Promi
             })
         : null;
       await old.close();
+      closed = true;
       markReplacing(before ? "copy" : "none");
       try {
         const next = await openDatabase(new PgliteClient(await writeBrowserDb(name, bytes)));
-        await applyCarried(next, carried);
+        await applyCarried(next, carried).catch(async (e: unknown) => {
+          await next.close(); // or the old work can't be put back over it
+          throw e;
+        });
         return next;
       } catch (e) {
         if (before) {

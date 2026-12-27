@@ -83,16 +83,16 @@ async function run(d: DeleteWorkspaceDeps): Promise<DeleteResult> {
   let pepper = already.pepper;
   try {
     pepper = (await readPepper(d.db)) ?? pepper;
-    await keep.addSuppression(await suppressionRows(d.db));
-    await keep.addErasures(await erasuresOf(d.db));
+    await keep.addSuppression(await suppressionRows(d.db), pepper);
+    await keep.addErasures(await erasuresOf(d.db), pepper);
   } catch {
     // The database is already gone (a resumed deletion): the keep store has what it held.
   }
-  if (pepper) await keep.setPepper(pepper);
+  if (pepper) await keep.rememberPepper(pepper);
   const kept = await keep.read();
   try {
     await appendDriveSuppression(d.drive, kept.suppression, kept.pepper, files);
-    if (kept.erasures.length) await appendDriveErasures(d.drive, kept.erasures);
+    if (kept.erasures.length) await appendDriveErasures(d.drive, kept.erasures, kept.pepper);
     // 4. Every other Drive file: all backup versions and the sending lock.
     for (const f of await listDriveFiles(d.drive)) {
       if (!KEEP_FILE_NAMES.includes(f.name)) await driveCall(d.drive, { op: "files.delete", fileId: f.id });
