@@ -23,6 +23,22 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// D273: Google access follows the founder from page to page in this worker's memory. Only this
+// variable ever holds it: never a cache, a database or storage (GC-G4). See auth/token-holder.ts.
+let held = { signin: null, gmail: null };
+const live = (t) => (t && t.expiresAtMs > Date.now() ? t : null);
+
+self.addEventListener("message", (event) => {
+  if (event.origin !== self.location.origin) return;
+  const type = event.data && event.data.type;
+  if (type === "gtm-token-put") held = { signin: live(event.data.tokens.signin), gmail: live(event.data.tokens.gmail) };
+  else if (type === "gtm-token-clear") held = { signin: null, gmail: null };
+  else if (type === "gtm-token-get") {
+    held = { signin: live(held.signin), gmail: live(held.gmail) };
+    event.ports[0].postMessage(held);
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;

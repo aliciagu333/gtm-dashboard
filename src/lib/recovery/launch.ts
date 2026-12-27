@@ -21,6 +21,7 @@ import { chipStatus, relativeAgo } from "../backup/chip";
 import { sha256Hex } from "../backup/crypto";
 import type { GmailAdapter } from "../mail/gmail";
 import { addressOf } from "../mail/mime";
+import { hasFounderWork } from "./founder-work";
 
 import type { FoundReply, SearchReplies, RestoreHold } from "../contracts/restore-hold";
 export type { FoundReply, SearchReplies, RestoreHold } from "../contracts/restore-hold";
@@ -204,6 +205,12 @@ async function driveBackups(store: DriveBackupStore): Promise<Candidate[] | null
   );
 }
 
+/** Every backup in the founder's Drive, newest first, whichever browser made it; null when Drive can't be read. */
+export async function listVersions(store: DriveBackupStore): Promise<{ backupId: string; createdAtMs: number }[] | null> {
+  const found = await driveBackups(store);
+  return found?.map((c) => ({ backupId: c.meta.backupId, createdAtMs: c.meta.createdAtMs })) ?? null;
+}
+
 async function localState(db: Db, deviceId: string): Promise<LocalState> {
   const changeCounter = await db.changeCounter();
   const r = await db.query<{ backup_id: string }>(
@@ -211,7 +218,7 @@ async function localState(db: Db, deviceId: string): Promise<LocalState> {
   );
   const any = await db.query<{ n: number }>("select count(*)::int as n from backups");
   return {
-    empty: changeCounter === 0 && Number(any.rows[0].n) === 0,
+    empty: Number(any.rows[0].n) === 0 && (changeCounter === 0 || !(await hasFounderWork(db))),
     changeCounter,
     deviceId,
     lastBackupId: r.rows[0]?.backup_id ?? null,

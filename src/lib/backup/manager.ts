@@ -10,13 +10,14 @@ import { assertRealDb } from "../sample/guard";
 import type { Db } from "../db/open";
 import { PgliteClient } from "../db/client";
 import type { DriveBackupStore } from "./drive";
-import { verifyBackup } from "./verify";
+import { rowCountsMatch, verifyBackup } from "./verify";
 import { sha256Hex, blobToBytes } from "./crypto";
 import { chipStatus, type ChipStatus } from "./chip";
 import type { BackupRef } from "./restore-chooser";
 
 const COUNTED_TABLES = ["workspaces", "memberships", "settings_local", "audit_log", "diagnostics", "backups", "devices"];
 const KEEP_RECENT = 20;
+const SNAPSHOT_TRIES = 4;
 const KEEP_DAILY_DAYS = 30;
 
 export interface ManagerDeps {
@@ -144,14 +145,26 @@ export class BackupManager {
     return r.rows.length;
   }
 
+  /**
+   * The copy, with the change counter and row counts it holds (D273). The founder keeps working
+   * while it is made, so it is taken again when anything was written meanwhile; the last try keeps
+   * the counter from before the copy, so a later change never reads as backed up.
+   */
+  private async snapshot(): Promise<{ bytes: Uint8Array; changeCounter: number; declaredRowCounts: Record<string, number> }> {
+    for (let attempt = 1; ; attempt++) {
+      const changeCounter = await this.deps.db.changeCounter();
+      const declaredRowCounts = await this.countRows();
+      const bytes = await blobToBytes((await (this.deps.db.raw as PgliteClient).dump()) as Blob);
+      const still = (await this.deps.db.changeCounter()) === changeCounter && rowCountsMatch(declaredRowCounts, await this.countRows());
+      if (still || attempt === SNAPSHOT_TRIES) return { bytes, changeCounter, declaredRowCounts };
+    }
+  }
+
   async backupNow(): Promise<BackupOutcome> {
     const { db, store, nowMs } = this.deps;
-    const blob = (await (db.raw as PgliteClient).dump()) as Blob;
-    const bytes = await blobToBytes(blob);
+    const { bytes, changeCounter, declaredRowCounts } = await this.snapshot();
     const checksum = await sha256Hex(bytes);
-    const changeCounter = await db.changeCounter();
     const schemaVersion = await db.schemaVersion();
-    const declaredRowCounts = await this.countRows();
     const parentBackupId = await this.latestBackupId();
     const createdAtMs = nowMs();
     const backupId = `bk_${changeCounter}_${createdAtMs}_${this.deps.deviceId}`;

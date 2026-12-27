@@ -27,6 +27,7 @@ const token: GoogleToken = { accessToken: "ya29.X", scopes: [], email: "f@exampl
 let db: Db | null = null;
 afterEach(async () => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   await db?.close();
   db = null;
 });
@@ -259,7 +260,8 @@ function memorySafety(): SafetyStore & { items: SafetyCopy[]; full: boolean } {
 }
 
 describe("a copy on this device before older data is upgraded (D274, DB-109)", () => {
-  const older = MIGRATIONS.slice(0, -1);
+  const newest = Math.max(...MIGRATIONS.map((m) => m.version));
+  const older = MIGRATIONS.filter((m) => m.version !== newest);
 
   // @spec: docs/spec/BUG_PREVENTION.md "DB-109"
   it("an existing database is copied once before its upgrade, the copy opens at the old version with the data, and the data survives the upgrade", async () => {
@@ -269,9 +271,9 @@ describe("a copy on this device before older data is upgraded (D274, DB-109)", (
     const store = memorySafety();
     const copies = createSafetyCopies(store, { nowMs: () => NOW });
     const r = await runMigrations(client, MIGRATIONS, { beforeMigrate: copies.beforeUpgrade(client) });
-    expect(r.applied).toEqual([MIGRATIONS[MIGRATIONS.length - 1].version]);
+    expect(r.applied).toEqual([newest]);
     expect(store.items).toHaveLength(1);
-    expect(store.items[0]).toMatchObject({ reason: "upgrade", schemaVersion: older[older.length - 1].version, createdAtMs: NOW });
+    expect(store.items[0]).toMatchObject({ reason: "upgrade", schemaVersion: Math.max(...older.map((m) => m.version)), createdAtMs: NOW });
     const bytes = await copies.read(store.items[0].id);
     expect((await restoreAndCount(bytes!)).workspaces).toBe(1);
     expect((await client.query<{ name: string }>("select name from workspaces")).rows[0].name).toBe("Kept");
@@ -301,6 +303,7 @@ describe("a copy on this device before older data is upgraded (D274, DB-109)", (
   // @spec: docs/spec/BUG_PREVENTION.md "DB-109"
   it("keeps the last three copies for at most 30 days, and clears them all when asked (erasure, deletion)", async () => {
     db = await openMemoryDb();
+    vi.spyOn(db.raw as unknown as { dump: () => Promise<Blob> }, "dump").mockResolvedValue(new Blob(["copy"]));
     const store = memorySafety();
     let now = NOW;
     const copies = createSafetyCopies(store, { nowMs: () => now });

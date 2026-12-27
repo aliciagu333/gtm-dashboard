@@ -23,8 +23,7 @@ import {
   openKeepStore,
   readPepper,
   suppressionRows,
-  isoSql,
-  type KeptErasure,
+  erasuresOf,
 } from "./keep-store";
 
 export interface DeleteWorkspaceDeps {
@@ -66,13 +65,6 @@ export async function resumeDeletion(d: DeleteWorkspaceDeps): Promise<DeleteResu
   const kept = await openKeepStore(d.keep).read();
   if (!kept.deleting) return { ok: true };
   return run(d);
-}
-
-async function erasuresOf(db: Db): Promise<KeptErasure[]> {
-  const r = await db.query<{ h: string; req: string; done: string | null }>(
-    `select identifier_hash as h, ${isoSql("requested_at")} as req, ${isoSql("completed_at")} as done from erasure_log`,
-  );
-  return r.rows.map((x) => ({ hash: x.h, requestedAt: x.req, completedAt: x.done ?? "" }));
 }
 
 async function run(d: DeleteWorkspaceDeps): Promise<DeleteResult> {

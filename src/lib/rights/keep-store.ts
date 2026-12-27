@@ -148,6 +148,13 @@ export async function suppressionRows(db: Pick<PgClient, "query">): Promise<Kept
   return r.rows.map((x) => ({ emailHash: x.e, domainHash: x.d, reason: x.reason, at: x.at }));
 }
 
+export async function erasuresOf(db: Pick<PgClient, "query">): Promise<KeptErasure[]> {
+  const r = await db.query<{ h: string; req: string; done: string | null }>(
+    `select identifier_hash as h, ${isoSql("requested_at")} as req, ${isoSql("completed_at")} as done from erasure_log`,
+  );
+  return r.rows.map((x) => ({ hash: x.h, requestedAt: x.req, completedAt: x.done ?? "" }));
+}
+
 // ---- the open path ----
 
 /**

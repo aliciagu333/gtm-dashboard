@@ -121,9 +121,12 @@ export class PgliteClient implements PgClient {
     await this.pg.close();
   }
 
-  /** Dump the whole database to bytes (a backup export / tab-close snapshot). */
+  /**
+   * Dump the whole database to bytes (a backup, a download, a safety copy). Compressed (D273): an
+   * empty database is 46 MB plain and 6 MB compressed, and one goes to Drive after every change.
+   */
   async dump(): Promise<Blob | File> {
-    return this.pg.dumpDataDir("none");
+    return this.pg.dumpDataDir("gzip");
   }
 
   /** Reopen a database from a dump (a reload, or a new device restoring a backup). */
