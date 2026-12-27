@@ -37,13 +37,14 @@ export function createSafetyCopies(store: SafetyStore, o: { nowMs: () => number 
     return keep;
   };
 
-  const save = async (client: PgClient, reason: SafetyReason): Promise<void> => {
+  const save = async (client: PgClient, reason: SafetyReason): Promise<Uint8Array> => {
     if (!(client instanceof PgliteClient)) throw new Error("only a real database can be copied");
     const v = await client.query<{ v: number | null }>("select max(version)::int as v from schema_version");
     const bytes = new Uint8Array(await (await client.dump()).arrayBuffer());
     const createdAtMs = o.nowMs();
     await store.put({ id: `${reason}-${createdAtMs}`, createdAtMs, schemaVersion: Number(v.rows[0].v ?? 0), reason, bytes });
     await pruned();
+    return bytes;
   };
 
   return {

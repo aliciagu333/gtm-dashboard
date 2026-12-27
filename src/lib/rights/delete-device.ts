@@ -7,7 +7,7 @@
  */
 import type { KvBackend } from "../ai/keystore";
 import type { Db } from "../db/open";
-import { erasuresOf, openKeepStore, readPepper, suppressionRows } from "./keep-store";
+import { keepOptOuts } from "./keep-store";
 
 export interface DeleteDeviceDeps {
   db: Db;
@@ -25,11 +25,7 @@ export const DEVICE_KEEP_FAILED = "Nothing was deleted: this device couldn't sav
 
 export async function deleteDevice(d: DeleteDeviceDeps): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
-    const keep = openKeepStore(d.keep);
-    await keep.addSuppression(await suppressionRows(d.db));
-    await keep.addErasures(await erasuresOf(d.db));
-    const pepper = await readPepper(d.db);
-    if (pepper) await keep.setPepper(pepper);
+    await keepOptOuts(d.db, d.keep);
   } catch {
     return { ok: false, message: DEVICE_KEEP_FAILED };
   }

@@ -258,7 +258,8 @@ async function restoreFrom(deps: LaunchDeps, candidates: Candidate[]): Promise<{
     let db: Db;
     try {
       db = await deps.replaceDb(bytes);
-    } catch {
+    } catch (e) {
+      if ((e as Error)?.name === "OtherTabsOpen") throw e; // nothing wrong with the backup (D275)
       damaged.push(c);
       continue;
     }
@@ -373,6 +374,16 @@ export async function resumeRecovery(deps: LaunchDeps, attempts = RESUME_ATTEMPT
     recovery: state,
     paused: NOT_PAUSED,
   };
+}
+
+/**
+ * "Keep this device's work" after a comparison: this device's data becomes the newest version, so
+ * the question is not asked again at every sign-in (D273). The other version stays in Drive.
+ */
+export async function keepThisDevice(db: Db, backupChanges: number, atMs: number): Promise<void> {
+  await db.writeInfra(`keep-this-device:${atMs}`, (tx) =>
+    tx.query("update app_meta set value = (greatest(value::bigint, $1::bigint) + 1)::text where name = 'change_counter'", [backupChanges]),
+  );
 }
 
 /** "Restore a version": the founder chose this backup. Same checks and the same hold as an automatic restore. */

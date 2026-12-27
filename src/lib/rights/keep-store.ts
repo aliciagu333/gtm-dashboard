@@ -155,6 +155,15 @@ export async function erasuresOf(db: Pick<PgClient, "query">): Promise<KeptErasu
   return r.rows.map((x) => ({ hash: x.h, requestedAt: x.req, completedAt: x.done ?? "" }));
 }
 
+/** Copies the database's do-not-email list, erasure log and pepper into the device keep store. */
+export async function keepOptOuts(db: Pick<PgClient, "query">, backend: KvBackend): Promise<void> {
+  const keep = openKeepStore(backend);
+  await keep.addSuppression(await suppressionRows(db));
+  await keep.addErasures(await erasuresOf(db));
+  const pepper = await readPepper(db);
+  if (pepper) await keep.setPepper(pepper);
+}
+
 // ---- the open path ----
 
 /**

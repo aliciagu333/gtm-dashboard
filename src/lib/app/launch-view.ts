@@ -8,9 +8,16 @@ import { PgliteClient } from "@/lib/db/client";
 import { openDatabase, type Db } from "@/lib/db/open";
 import type { DriveBackupStore } from "@/lib/backup/drive";
 import type { GmailAdapter } from "@/lib/mail/gmail";
-import { openApp, resumeRecovery, type LaunchResult, type TokenAnswer } from "@/lib/recovery/launch";
+import { openApp, restoreVersion, resumeRecovery, type LaunchResult, type TokenAnswer } from "@/lib/recovery/launch";
 import { provider, isProvided } from "@/lib/contracts/providers";
 import { restoreAndCount } from "@/lib/app/browser-db";
+import { dropBrowserDb, withDatabaseAlone } from "@/lib/app/db-alone";
+import { createSafetyCopies } from "@/lib/db/safety-copy";
+import { idbSafetyStore } from "@/lib/db/safety-copy-idb";
+import { hasFounderWork } from "@/lib/recovery/founder-work";
+import { keepOptOuts } from "@/lib/rights/keep-store";
+import { keepIdbBackend } from "@/lib/rights/keep-idb";
+import { nowMs } from "@/lib/clock";
 import type { LaunchNotesView } from "@/components/LaunchNotes";
 import { HOLD_TEXT } from "@/components/LaunchNotes";
 
@@ -30,19 +37,34 @@ function dbName(e2e: boolean): string {
   return e2e ? "gtm-dashboard-e2e" : "gtm-dashboard";
 }
 
-/** Replace this browser's database with a verified backup (the bytes were checksum-matched). */
+/**
+ * Replace this browser's database with a verified backup (the bytes were checksum-matched). The
+ * work that is here is copied to the device's safety store first (D274), and nothing is touched
+ * until the new bytes have opened and every other tab has let go (D275).
+ */
 async function replaceBrowserDb(old: Db, bytes: Uint8Array, e2e: boolean): Promise<Db> {
-  // Prove the bytes open as a database before the old one is touched.
   await restoreAndCount(bytes);
-  await old.close();
+  // Opt-outs and erasures here may be newer than the backup: the keep store applies them again (DB-101).
+  if (!e2e) await keepOptOuts(old, keepIdbBackend());
+  const before = (await hasFounderWork(old)) ? await createSafetyCopies(idbSafetyStore(), { nowMs }).save(old.raw, "restore") : null;
   const name = dbName(e2e);
-  const { PGlite } = await import("@electric-sql/pglite");
-  await new Promise<void>((res) => {
-    const req = indexedDB.deleteDatabase(`/pglite/${name}`);
-    req.onsuccess = req.onerror = req.onblocked = () => res();
-  });
-  const pg = await PGlite.create(`idb://${name}`, { loadDataDir: new Blob([bytes as unknown as BlobPart]) });
-  return openDatabase(new PgliteClient(pg));
+  const load = async (data: Uint8Array) => {
+    await dropBrowserDb(`/pglite/${name}`);
+    const { PGlite } = await import("@electric-sql/pglite");
+    return PGlite.create(`idb://${name}`, { loadDataDir: new Blob([data as unknown as BlobPart]) });
+  };
+  return withDatabaseAlone(
+    async () => {
+      await old.close();
+      try {
+        return await openDatabase(new PgliteClient(await load(bytes)));
+      } catch (e) {
+        if (before) await (await load(before)).close(); // no room for the new one: put the work back
+        throw e;
+      }
+    },
+    { untilReload: !e2e },
+  );
 }
 
 export function notesFrom(r: LaunchResult, holdKnown: boolean): LaunchNotesView {
@@ -81,6 +103,21 @@ export async function launchInBrowser(d: BrowserLaunchDeps): Promise<{ db: Db; r
   const current = { db: d.db };
   const result = await openApp(launchDeps(d, current));
   return { db: result.db, result, notes: notesFrom(result, isProvided("restore-hold")) };
+}
+
+/** "Restore a version": the backup the founder picked replaces what is here (a safety copy is kept). */
+export async function restoreInBrowser(d: BrowserLaunchDeps, backupId: string): Promise<LaunchResult> {
+  return restoreVersion(launchDeps(d, { db: d.db }), backupId);
+}
+
+/** A safety copy from this device replaces what is here; what is here is copied first, too. */
+export async function restoreSafetyCopy(db: Db, id: string, e2e: boolean): Promise<boolean> {
+  const bytes = await createSafetyCopies(idbSafetyStore(), { nowMs }).read(id);
+  if (!bytes) return false;
+  const next = await replaceBrowserDb(db, bytes, e2e);
+  // Opt-outs that arrived after the copy was made are only in Gmail and Drive until it catches up (DB-101).
+  await provider("restore-hold").onRestored(next, { backupAtMs: Number(id.split("-").pop()) });
+  return true;
 }
 
 /** Retry the post-restore catch-up; LaunchNotes drops the hold line when it finishes. */

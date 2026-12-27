@@ -1,0 +1,87 @@
+/**
+ * Replacing or deleting this browser's database with other tabs open (D275). Every tab holds one
+ * shared lock for as long as it uses the database. A tab that must replace or delete it asks the
+ * others to reload, waits until it is alone, and only then touches it; the reloaded tabs wait for
+ * the lock before opening anything. Without this a second tab kept its old copy open and wrote it
+ * back over a restore, and a deletion never happened.
+ */
+const LOCK = "gtm-database";
+const CHANNEL = "gtm-workspace";
+const ALONE_TIMEOUT_MS = 15_000;
+
+const locks = (): LockManager | null => (typeof navigator !== "undefined" && navigator.locks ? navigator.locks : null);
+
+let release: (() => void) | null = null;
+
+function hold(mode: LockMode, signal?: AbortSignal): Promise<() => void> {
+  return new Promise((resolve, reject) => {
+    const l = locks();
+    if (!l) return resolve(() => undefined);
+    l.request(LOCK, { mode, signal }, () => new Promise<void>((done) => resolve(done))).catch(reject);
+  });
+}
+
+/** Call before the database is opened: waits out a replacement and takes this tab's share. */
+export async function joinDatabase(): Promise<void> {
+  if (!release) release = await hold("shared");
+  if (typeof BroadcastChannel === "undefined") return;
+  const ch = new BroadcastChannel(CHANNEL);
+  ch.onmessage = (e: MessageEvent) => {
+    const type = (e.data as { type?: string } | null)?.type;
+    if (type === "workspace_deleted" || type === "db_replacing") window.location.reload();
+  };
+}
+
+export class OtherTabsOpen extends Error {
+  constructor() {
+    super("another tab is still using the database");
+    this.name = "OtherTabsOpen";
+  }
+}
+
+/**
+ * Asks the other tabs to let go, waits until this tab is alone, then runs `fn`. Throws
+ * OtherTabsOpen. With `untilReload` the others stay out until this page reloads: after a
+ * replacement this page has the new database open itself, outside the shared worker.
+ */
+export async function withDatabaseAlone<T>(fn: () => Promise<T>, o: { untilReload: boolean }): Promise<T> {
+  const ch = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
+  release?.();
+  release = null;
+  ch?.postMessage({ type: "db_replacing" });
+  ch?.close();
+  let done: () => void;
+  try {
+    done = await hold("exclusive", AbortSignal.timeout(ALONE_TIMEOUT_MS));
+  } catch {
+    release = await hold("shared");
+    throw new OtherTabsOpen();
+  }
+  let finished = false;
+  try {
+    const out = await fn();
+    finished = true;
+    return out;
+  } finally {
+    if (!finished || !o.untilReload) {
+      done();
+      release = await hold("shared");
+    }
+  }
+}
+
+/** Deletes one IndexedDB database and resolves only when it is gone. */
+export function dropBrowserDb(name: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(name);
+    const timer = setTimeout(() => reject(new Error("the database is still open")), ALONE_TIMEOUT_MS);
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    req.onerror = () => {
+      clearTimeout(timer);
+      reject(req.error ?? new Error("the database could not be deleted"));
+    };
+  });
+}
