@@ -38,7 +38,10 @@ export function RepliesSection({
   emptyState = false,
   readOnly = false,
   role = "owner",
+  signedIn,
 }: {
+  /** Google has confirmed the founder in this page; approving a reply needs it (D277). */
+  signedIn: boolean;
   db: Db;
   ws: string;
   zone: string;
@@ -308,7 +311,7 @@ export function RepliesSection({
                 }
                 const { approveReply } = await import("@/lib/approval/reply");
                 // The Owner's own click in this signed-in browser (GC-A1); the database checks it again.
-                const r = await approveReply(db, { ...ctx, actorKind: "user", gesture: "click", session: { signedIn: true } }, { replyId: card.replyId, contentHash: card.contentHash, nowMs: nowMs() });
+                const r = await approveReply(db, { ...ctx, actorKind: "user", gesture: "click", session: { signedIn } }, { replyId: card.replyId, contentHash: card.contentHash, nowMs: nowMs() });
                 if (r.ok) {
                   setDone(r.data ? `Reply approved. Sends ${r.data.sendsAtLabel}.` : "Reply approved.");
                   nextAfter(card.replyId);

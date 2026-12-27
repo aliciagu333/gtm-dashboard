@@ -17,7 +17,9 @@ const address = "founder@gmail.com";
 async function connected() {
   db = await openMemoryDb();
   const ctx = await ownerCtx(db);
-  const c = new SendingController({ db, ctx, getToken: () => null, nowMs: () => 1_800_000_000_000, zone: "UTC", deviceId: "d1", deviceName: "test" });
+  // The clock moves, so a second connect is a new action and not a repeat of the first.
+  let t = 1_800_000_000_000;
+  const c = new SendingController({ db, ctx, getToken: () => null, nowMs: () => (t += 1000), zone: "UTC", deviceId: "d1", deviceName: "test" });
   expect(await c.connect(fakeGmailConsent("success"), address, null)).toMatchObject({ ok: true });
   const id = (await db.query<{ id: string }>("select id from mailboxes")).rows[0].id;
   return { c, id };
