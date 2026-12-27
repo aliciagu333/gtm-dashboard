@@ -9,7 +9,7 @@
  * trust page keeps its BP-01b controls. In-browser fakes are used only when Playwright set
  * window.__GTM_E2E__ (real Google on localhost otherwise).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { nowMs } from "@/lib/clock";
 import { SIGNIN_SCOPES, SIGNIN_REQUEST_SCOPES } from "@/lib/auth/scopes";
 import { isRealClientId, loadGisScript, requestGoogleToken } from "@/lib/auth/gis";
@@ -44,7 +44,6 @@ import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
-import { Brand } from "./ds/Brand";
 import type { NotifPrefsView } from "./settings/NotificationsPanel";
 import type { EnrichDeps } from "@/lib/enrich/actions";
 import type { NotifType, TypePrefs } from "@/lib/notify/prefs";
@@ -196,7 +195,7 @@ type PageName = "home" | "data" | "settings" | "bulk" | "setup" | "accounts" | "
  * BP-24: every page gets the "Sample data" banner while the sample is open (D571) and the ⌘K
  * menu and "?" sheet (D572), around the page itself.
  */
-export function GtmApp({ page, accountId = null }: { page: PageName; accountId?: string | null }) {
+export function GtmApp({ page, accountId = null, loading }: { page: PageName; accountId?: string | null; loading?: ReactNode }) {
   const [entry, setEntry] = useState<SampleEntry | null>(null);
   // The menu lists only what this seat's role may do (BP-24); the page reports its seat (BP-32).
   const [role, setRole] = useState<ActionContext["role"]>("owner");
@@ -211,7 +210,7 @@ export function GtmApp({ page, accountId = null }: { page: PageName; accountId?:
         mode={entry ? "sample" : "connected"}
         buttonless
       />
-      <GtmAppPage page={page} accountId={accountId} sample={entry} onRole={setRole} />
+      <GtmAppPage page={page} accountId={accountId} sample={entry} onRole={setRole} loading={loading} />
     </>
   );
 }
@@ -225,7 +224,7 @@ function SearchButton() {
   );
 }
 
-function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName; accountId?: string | null; sample: SampleEntry | null; onRole: (role: ActionContext["role"]) => void }) {
+function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page: PageName; accountId?: string | null; sample: SampleEntry | null; onRole: (role: ActionContext["role"]) => void; loading?: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("loading");
   useEffect(() => {
     if (page !== "home") return;
@@ -1872,14 +1871,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
     return (
       <main>
         <h1 className="sr-only">Today</h1>
-        {/* In the served HTML, so it says what the app is before any script runs (issue #109). */}
-        <div className="signin-page">
-          <div className="signin">
-            <Brand />
-            <p className="wrap signin-value">Find the companies that fit, and get outreach drafts you approve before anything sends.</p>
-            <StatusLine message="Loading your workspace…" />
-          </div>
-        </div>
+        {loading ?? <StatusLine message="Loading your workspace…" />}
       </main>
     );
   }

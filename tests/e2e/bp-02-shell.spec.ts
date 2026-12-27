@@ -23,9 +23,11 @@ test.describe("BP-02 app shell", () => {
   test("the page has one hidden h1 naming the page and the document title is '{Workspace} · Today'", async ({ page }) => {
     await gotoApp(page, "/", signedIn);
     await expect(page).toHaveTitle(/Lane · Today/);
-    // The static title must not come back once the page has settled.
-    await page.waitForTimeout(2500);
-    expect(await page.title()).toBe("Lane · Today");
+    // The framework can write the static title back after the workspace opens; ours must return.
+    await page.evaluate(() => {
+      document.querySelector("title")!.textContent = "Outbound";
+    });
+    await expect(page).toHaveTitle("Lane · Today");
     const h1 = page.locator("h1");
     await expect(h1).toHaveCount(1);
     await expect(h1).toHaveText(/Today/);
