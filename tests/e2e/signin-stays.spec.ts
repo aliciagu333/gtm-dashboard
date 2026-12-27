@@ -60,3 +60,21 @@ test.describe("sign-in stays (D277)", () => {
     expect(await dbQuery(page, "select 1 from sends")).toHaveLength(0);
   });
 });
+
+// Tier 1 (UI-09, GC-A1): approving still needs Google in this page, not just a remembered name.
+test("@ctl:AUTH.google after a reload, nothing is approved until Google confirms it is you", async ({ page }) => {
+  const set = { ...cfg, seedDeck: { drafts: 2 } } as E2EConfig;
+  await gotoApp(page, "/", set);
+  await signInButton(page).click();
+  await waitForStorage(page);
+  await page.reload();
+  await expectStillIn(page);
+  const approve = page.locator("[data-contract='DECK.approve']").first();
+  await approve.click();
+  expect(await dbQuery(page, "select 1 from approvals")).toHaveLength(0);
+  await page.getByRole("button", { name: /confirm with google/i }).click(); // @ctl:AUTH.google
+  await expect(page.getByRole("button", { name: /confirm with google/i })).toHaveCount(0);
+  await approve.click();
+  await expect(page.getByRole("status").filter({ hasText: /approved/i })).toBeVisible();
+  expect(await dbQuery(page, "select 1 from approvals")).toHaveLength(1);
+});
