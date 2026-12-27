@@ -6,7 +6,7 @@ import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
 const cfg = { signin: "success", email: "founder@acme.example" } as E2EConfig;
 const signInButton = (page: Page) => page.getByRole("button", { name: /continue with google/i });
 
-async function signIn(page: Page, extra: Partial<E2EConfig> = {}): Promise<void> {
+async function signIn(page: Page, extra: { setupAt?: "legal" } = {}): Promise<void> {
   await gotoApp(page, "/", { ...cfg, ...extra } as E2EConfig);
   await signInButton(page).click();
   await expect(page.locator("h1")).toHaveText(/Today/);
