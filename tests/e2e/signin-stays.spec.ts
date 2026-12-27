@@ -6,8 +6,8 @@ import { gotoApp, dbQuery, waitForStorage, type E2EConfig } from "./_support";
 const cfg = { signin: "success", email: "founder@acme.example" } as E2EConfig;
 const signInButton = (page: Page) => page.getByRole("button", { name: /continue with google/i });
 
-async function signIn(page: Page): Promise<void> {
-  await gotoApp(page, "/", cfg);
+async function signIn(page: Page, extra: Partial<E2EConfig> = {}): Promise<void> {
+  await gotoApp(page, "/", { ...cfg, ...extra } as E2EConfig);
   await signInButton(page).click();
   await expect(page.locator("h1")).toHaveText(/Today/);
   await waitForStorage(page);
@@ -21,10 +21,16 @@ async function expectStillIn(page: Page): Promise<void> {
 
 test.describe("sign-in stays (D271)", () => {
   test("finishing setup lands on Today still signed in, and a reload stays there", async ({ page }) => {
-    await signIn(page);
-    await page.goto("/setup?step=booking");
+    // The last two steps as a founder does them: legal details, then the booking link.
+    await signIn(page, { setupAt: "legal" });
+    await page.goto("/setup");
     await waitForStorage(page);
-    await page.getByRole("button", { name: /skip/i }).click();
+    await page.getByLabel(/legal (name|entity)|company name/i).fill("Lane Labs, Inc.");
+    await page.getByLabel(/postal address/i).fill("100 Market St, San Francisco, CA 94105");
+    await page.getByLabel(/privacy/i).fill("https://docs.getonlane.com/privacy");
+    await page.locator("[data-contract='LEGAL.save']").click();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await page.locator("[data-contract='BOOK.link.skip']").click();
     await page.waitForURL((u) => u.pathname === "/");
     await expectStillIn(page);
     await page.reload();

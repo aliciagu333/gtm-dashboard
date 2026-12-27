@@ -32,7 +32,7 @@ test.describe("Setup: Gmail inside setup (D269)", () => {
     });
     await page.locator("[data-contract='GMAIL.connect']").click(); // @ctl:GMAIL.connect
     await expect(page.getByText(/that's a different google account/i)).toBeVisible();
-    await expect(page.getByText(/gmail connected:/i)).toHaveCount(0);
+    await expect(page.getByText(/gmail connected: other@/i)).toHaveCount(0);
     expect(await dbQuery(page, "select 1 from mailboxes")).toHaveLength(1);
   });
 

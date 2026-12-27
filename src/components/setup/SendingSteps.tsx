@@ -21,6 +21,7 @@ export const MANUAL_PATH_TEXT =
 /** "Connect Gmail" on the setup page itself (D269): the pop-up opens from this click. */
 function GmailConnect({ api, onConnected }: { api: SendingSetupApi; onConnected?: () => void }) {
   const [address, setAddress] = useState(() => api.gmailAddress());
+  const [ready, setReady] = useState(() => api.gmailReady());
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const connect = async () => {
@@ -31,6 +32,7 @@ function GmailConnect({ api, onConnected }: { api: SendingSetupApi; onConnected?
       setError(r.ok ? null : r.message);
       if (r.ok) {
         setAddress(r.address);
+        setReady(true);
         onConnected?.();
       }
     } finally {
@@ -38,12 +40,15 @@ function GmailConnect({ api, onConnected }: { api: SendingSetupApi; onConnected?
     }
   };
   if (!api.canConnectGmail) return null;
-  if (address) return <p className="wrap" role="status">{`Gmail connected: ${address}`}</p>;
+  const connected = address ? <p className="wrap" role="status">{`Gmail connected: ${address}`}</p> : null;
+  if (ready) return connected;
   return (
     <>
+      {connected}
+      {address ? <p className="note wrap">Google asks you to confirm again after you leave the page. It is only needed to send.</p> : null}
       <div className="action-row">
-        <Button contract="GMAIL.connect" primary onClick={() => void connect()}>
-          Sign in with Google
+        <Button contract="GMAIL.connect" primary={!address} onClick={() => void connect()}>
+          {address ? "Reconnect Google" : "Sign in with Google"}
         </Button>
       </div>
       {error ? <p className="field-error wrap">{error}</p> : null}
@@ -189,6 +194,14 @@ export function HealthStep({ api, onNext, onChanged }: { api: SendingSetupApi; o
   const sendTest = () =>
     run(async () => {
       setMessage(null);
+      // D271: a page load drops Google's access, so this click asks for it again.
+      if (api.canConnectGmail && api.gmailAddress() && !api.gmailReady()) {
+        const c = await api.connectGmail();
+        if (!c.ok) {
+          setMessage(c.message);
+          return;
+        }
+      }
       const msg = await api.sendTest();
       setNeedsGmail(msg !== null && api.gmailAddress() === null);
       if (msg !== null) {

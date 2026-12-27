@@ -215,6 +215,7 @@ function sendingApi(db: Db, ws: string, cfg: E2EConfig | null, email: () => stri
   return {
     canConnectGmail: !!opts.connectGmail,
     gmailAddress: () => opts.gmailAddress?.() ?? null,
+    gmailReady: () => !!opts.gmail?.(),
     connectGmail: async () => (opts.connectGmail ? opts.connectGmail() : { ok: false, message: "Still loading. Try again." }),
     sendMode: readMode,
     chooseMode: async (mode) => {
