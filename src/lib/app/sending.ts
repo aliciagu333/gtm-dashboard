@@ -247,6 +247,16 @@ export class SendingController {
   }
 
   /**
+   * Google access again for setup (D277). Connecting lifts any pause, so a mailbox that is
+   * connected and not waiting on Google only renews: an owner, health or kill pause stays.
+   */
+  async reconnect(resp: unknown, accountEmail: string | null, expectedEmail: string | null): Promise<{ ok: true; token: GoogleToken } | { ok: false; code: string; message: string }> {
+    const mailbox = await getActiveMailbox(this.d.db, "gmail");
+    const waitsOnGoogle = ["needs_sign_in", "admin_blocked", "scope_missing"].includes(mailbox?.pausedReason ?? "");
+    return mailbox && !waitsOnGoogle ? this.renew(resp, accountEmail) : this.connect(resp, accountEmail, expectedEmail);
+  }
+
+  /**
    * Renew Google access for the connected mailbox from the founder's click (Start / Keep
    * sending, or after a reload). Only judges Google's answer: the mailbox row is unchanged.
    */

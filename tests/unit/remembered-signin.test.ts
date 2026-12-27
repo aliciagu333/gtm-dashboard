@@ -1,4 +1,4 @@
-// D271 (Tier 1, sign-in): the browser remembers who signed in, so a page load does not ask again.
+// D277 (Tier 1, sign-in): the browser remembers who signed in, so a page load does not ask again.
 // It never holds a Google token (GC-G4).
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { rememberSignIn, readRememberedSignIn, forgetSignIn, REMEMBER_MS } from "@/lib/auth/remembered";
@@ -16,7 +16,7 @@ beforeEach(() => {
 const who = { email: "founder@gmail.com", name: "Lane Founder", emailVerified: true, hd: null };
 const T = 1_800_000_000_000;
 
-describe("remembered sign-in (D271)", () => {
+describe("remembered sign-in (D277)", () => {
   it("returns who signed in, and keeps nothing but their identity", () => {
     rememberSignIn({ ...who, accessToken: "ya29.secret" } as typeof who, T);
     expect(readRememberedSignIn(T + 1000)).toEqual(who);
