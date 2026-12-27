@@ -22,8 +22,11 @@ export const SCOPE = {
  */
 export const GMAIL_SCOPES: readonly string[] = Object.freeze([SCOPE.gmailSend, SCOPE.gmailReadonly]);
 
-/** What we REQUEST at sign-in (BP-01b). */
-export const SIGNIN_REQUEST_SCOPES = [SCOPE.profile, SCOPE.driveAppData];
+/**
+ * What we REQUEST at sign-in (BP-01b). `email` is needed because Google's userinfo gives no
+ * address without it, and the address is how the founder's mailbox and approvals are bound (D270).
+ */
+export const SIGNIN_REQUEST_SCOPES = [SCOPE.profile, SCOPE.email, SCOPE.driveAppData];
 
 /** What we ENFORCE after the token comes back (the backup-critical, declinable scope). */
 export const SIGNIN_SCOPES = [SCOPE.driveAppData];

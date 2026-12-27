@@ -240,6 +240,7 @@ export class SendingController {
     const r = interpretGmailConsent(resp, { nowMs: this.d.nowMs(), accountEmail, expectedEmail });
     if (!r.ok) return { ok: false, code: r.code, message: r.message };
     const address = (accountEmail ?? r.token.email ?? "").toLowerCase();
+    if (!address) return { ok: false, code: "no_address", message: "Google didn't share your email address. Press Sign in with Google again." };
     const c = await connectMailbox(this.d.db, this.d.ctx, { address, scopesGranted: r.token.scopes, nowMs: this.d.nowMs() });
     if (!c.ok) return { ok: false, code: c.code, message: c.message };
     return { ok: true, token: { ...r.token, email: address } };

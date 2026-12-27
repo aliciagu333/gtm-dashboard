@@ -828,7 +828,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
           const { setupAddresses } = await import("@/lib/setup/setup-address");
           const savedAddress = (await setupAddresses(db, null)).founder;
           const api = setupMod.createSetupApi(db, wsSetup, cfg, keyStoreRef.current, {
-            founderEmail: () => tokenRef.current?.email ?? gmailTokenRef.current?.email ?? cfg?.email ?? savedAddress ?? null,
+            founderEmail: () => tokenRef.current?.email || gmailTokenRef.current?.email || cfg?.email || savedAddress || null,
             gmail: () => (gmailTokenRef.current ? (sendingRef.current?.gmail ?? null) : null),
             gmailAddress: () => gmailTokenRef.current?.email ?? null,
             connectGmail: async () => {
@@ -836,7 +836,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole }: { page: PageName
               if (!controller) return { ok: false, message: "Still loading. Try again." };
               const { resp, accountEmail } = await askGoogleForGmail();
               // Never a second Google account: after a page load the address on this device still binds.
-              const { expected } = await setupAddresses(db, tokenRef.current?.email ?? null);
+              const { expected } = await setupAddresses(db, tokenRef.current?.email || null);
               const r = await controller.connect(resp, accountEmail, expected);
               if (!r.ok) return { ok: false, message: r.message };
               gmailTokenRef.current = r.token;
