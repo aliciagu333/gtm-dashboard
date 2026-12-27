@@ -59,10 +59,15 @@ describe("the comparison question (D273, DB-110)", () => {
     expect((await a.backupNow()).ok).toBe(true);
     const id = (await a.db.query<{ backup_id: string }>("select backup_id from backups where status = 'verified' order by change_counter limit 1")).rows[0].backup_id;
 
+    const before = await a.db.changeCounter();
     expect((await a.restoreVersion(id)).restored).toBe(true);
     expect((await a.db.query("select id from sends")).rows).toHaveLength(1);
+    // Newer than every backup in Drive, whether or not the reply check wrote anything after the restore.
+    const newest = await a.db.query<{ n: string }>("select value as n from app_meta where name = 'change_counter'");
+    expect(Number(newest.rows[0].n)).toBeGreaterThan(before);
     const next = await a.openApp();
     expect(next.restored).toBe(false);
+    expect(next.comparison).toBeNull();
     expect((await a.db.query("select id from sends")).rows).toHaveLength(1);
     expect((await a.backupNow()).ok).toBe(true);
     expect((await a.openApp()).comparison).toBeNull();
