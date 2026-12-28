@@ -38,12 +38,13 @@ describe("leader handover (DB-108)", () => {
     expect(f.readyCalls()).toBe(1);
   });
 
-  it("writeInfra retries once too, and a second handover is reported, not hidden", async () => {
+  it("writeInfra retries too, also when one closing tab is announced twice (D276); a tab that never settles is reported, not hidden", async () => {
     const ok = fakeClient(1);
     expect((await writeInfra(ok.client, "id-2", async () => 1)).applied).toBe(true);
-    const twice = fakeClient(2);
-    await expect(writeInfra(twice.client, "id-3", async () => 1)).rejects.toThrow(/Leader changed/);
-    expect(twice.calls()).toBe(2);
+    expect((await writeInfra(fakeClient(2).client, "id-5", async () => 1)).applied).toBe(true);
+    const never = fakeClient(9);
+    await expect(writeInfra(never.client, "id-3", async () => 1)).rejects.toThrow(/Leader changed/);
+    expect(never.calls()).toBe(3);
   });
 
   it("another error is never retried", async () => {

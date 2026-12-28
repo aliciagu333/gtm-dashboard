@@ -92,12 +92,12 @@ function FirstValueView({ api, onDone }: StepViewProps) {
   return <FirstValue api={api.firstValue} onContinue={onDone} />;
 }
 
-function StageView({ api, onDone }: StepViewProps) {
-  return <StageStep onPick={(t) => thenNext(api.pickStage(t), onDone)} />;
+function StageView({ api, view, onDone }: StepViewProps) {
+  return <StageStep saved={view.answers.traction} onPick={(t) => thenNext(api.pickStage(t), onDone)} />;
 }
 
-function CycleView({ api, onDone }: StepViewProps) {
-  return <CycleStep onPick={(c) => thenNext(api.pickCycle(c), onDone)} />;
+function CycleView({ api, view, onDone }: StepViewProps) {
+  return <CycleStep saved={view.answers.cycle} onPick={(c) => thenNext(api.pickCycle(c), onDone)} />;
 }
 
 /** BP-05a step 0 (step 4): saving the hypothesis, or confirming the shared facts, finishes it. */
@@ -117,8 +117,9 @@ function Step0View({ api, view, onDone }: StepViewProps) {
       return r;
     },
   };
+  const done = view.step0.done;
   const skip = () => {
-    api.skipStep0();
+    if (!done) api.skipStep0();
     onDone();
   };
   return (
@@ -126,7 +127,7 @@ function Step0View({ api, view, onDone }: StepViewProps) {
       <Step0Step view={view.step0} handlers={handlers} />
       <div className="action-row">
         <Button contract="SETUP.step0.skip" onClick={skip}>
-          Skip for now
+          {!done ? "Skip for now" : view.stage === "pre_seed" ? "Keep as is" : "Continue"}
         </Button>
       </div>
     </>
@@ -137,14 +138,15 @@ function PaceView({ api, view, onDone }: StepViewProps) {
   return (
     <PaceStep
       stage={view.stage}
+      saved={view.answers}
       onSave={(minutes, goal) => thenNext(api.savePace(minutes, goal), onDone)}
     />
   );
 }
 
 /** BP-16 step 9: the booking link. Saving it (or skipping for now) finishes setup. */
-function BookingView({ api }: StepViewProps) {
-  return <BookingStep onSave={api.saveBookingLink} onSkip={() => window.location.assign("/")} onDone={() => window.location.assign("/")} />;
+function BookingView({ api, view }: StepViewProps) {
+  return <BookingStep current={view.answers.bookingUrl} onSave={api.saveBookingLink} onSkip={() => window.location.assign("/")} onDone={() => window.location.assign("/")} />;
 }
 
 /** The test-registered step 3 (D167): e2e only, until BP-04b registers the real one. */

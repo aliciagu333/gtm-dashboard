@@ -144,12 +144,11 @@ export async function keepAfterPurge(
   const entries: KeptErasure[] = r.rows.map((x) => ({ hash: x.hash, requestedAt: at, completedAt: at }));
   if (entries.length === 0) return { backupsDropped: 0 };
   const store = openKeepStore(o.keep);
-  await store.addErasures(entries);
   const pepper = await readPepper(db.raw);
-  if (pepper) await store.setPepper(pepper);
+  await store.addErasures(entries, pepper);
   if (!o.drive || !o.backup) return { backupsDropped: 0 };
   try {
-    await appendDriveErasures(o.drive, entries);
+    await appendDriveErasures(o.drive, entries, pepper);
     const fresh = await o.backup.takeAndVerify();
     if (!fresh.verified) return { backupsDropped: 0 };
     return { backupsDropped: await dropOlderBackups(db, o.drive, fresh.fileId, `retention.drop:${o.ws}:${o.nowMs}`) };

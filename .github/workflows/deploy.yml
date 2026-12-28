@@ -146,3 +146,14 @@ jobs:
       - name: Smoke the live production site (page, status.json, headers, this version)
         if: steps.deploy.outputs.skipped != 'true'
         run: node tooling/ops/smoke.mjs --url https://gtm-dashboard-df4.pages.dev --env production --version "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
+
+  # D276: the deployed site, signed out, as a founder gets it: set up, reload, back up, sign in on a
+  # second browser, restore, delete. Google is answered inside the test browser, so no real account,
+  # Drive or email is touched.
+  live-check:
+    name: live saving check
+    needs: production
+    uses: ./.github/workflows/live-check.yml
+    permissions:
+      contents: read
+      issues: write

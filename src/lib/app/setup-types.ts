@@ -75,7 +75,18 @@ export interface SetupStepInfo {
   order: number;
 }
 
+/** What the founder already answered, so a step they come back to shows it (D272). */
+export interface SetupAnswers {
+  traction: Traction | null;
+  cycle: SalesCycle | null;
+  minutes: 10 | 20 | 30 | null;
+  weeklyGoal: number | null;
+  bookingUrl: string | null;
+}
+
 export interface SetupView {
+  /** The saved answers for the steps that are one question each. */
+  answers: SetupAnswers;
   /** Every registered step, in order. */
   steps: SetupStepInfo[];
   /** The first unfinished step, or null when setup is complete. */

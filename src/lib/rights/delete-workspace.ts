@@ -23,8 +23,7 @@ import {
   openKeepStore,
   readPepper,
   suppressionRows,
-  isoSql,
-  type KeptErasure,
+  erasuresOf,
 } from "./keep-store";
 
 export interface DeleteWorkspaceDeps {
@@ -42,13 +41,14 @@ export interface DeleteWorkspaceDeps {
   nowMs?: number;
 }
 
-export type DeleteCode = "needs_sign_in" | "name_mismatch" | "drive_unreachable" | "not_finished";
+export type DeleteCode = "needs_sign_in" | "name_mismatch" | "drive_unreachable" | "not_finished" | "device_busy";
 export type DeleteResult = { ok: true } | { ok: false; code: DeleteCode; message: string };
 
 export const DELETE_MESSAGES: Record<DeleteCode, string> = {
   needs_sign_in: NEEDS_SIGN_IN_MESSAGE,
   name_mismatch: "Type the workspace name exactly as shown to confirm.",
   drive_unreachable: "Couldn't reach Google Drive, so nothing was deleted. Try again.",
+  device_busy: "Your Google Drive is cleared, but this browser still has your data because the app is open in another tab. Close the other tabs, then open the app and sign in: it finishes by itself.",
   not_finished: "Not finished: Google Drive stopped answering partway. It will finish the next time you open the app.",
 };
 const fail = (code: DeleteCode): DeleteResult => ({ ok: false, code, message: DELETE_MESSAGES[code] });
@@ -68,13 +68,6 @@ export async function resumeDeletion(d: DeleteWorkspaceDeps): Promise<DeleteResu
   return run(d);
 }
 
-async function erasuresOf(db: Db): Promise<KeptErasure[]> {
-  const r = await db.query<{ h: string; req: string; done: string | null }>(
-    `select identifier_hash as h, ${isoSql("requested_at")} as req, ${isoSql("completed_at")} as done from erasure_log`,
-  );
-  return r.rows.map((x) => ({ hash: x.h, requestedAt: x.req, completedAt: x.done ?? "" }));
-}
-
 async function run(d: DeleteWorkspaceDeps): Promise<DeleteResult> {
   // 2. Drive first.
   let files;
@@ -90,16 +83,16 @@ async function run(d: DeleteWorkspaceDeps): Promise<DeleteResult> {
   let pepper = already.pepper;
   try {
     pepper = (await readPepper(d.db)) ?? pepper;
-    await keep.addSuppression(await suppressionRows(d.db));
-    await keep.addErasures(await erasuresOf(d.db));
+    await keep.addSuppression(await suppressionRows(d.db), pepper);
+    await keep.addErasures(await erasuresOf(d.db), pepper);
   } catch {
     // The database is already gone (a resumed deletion): the keep store has what it held.
   }
-  if (pepper) await keep.setPepper(pepper);
+  if (pepper) await keep.rememberPepper(pepper);
   const kept = await keep.read();
   try {
     await appendDriveSuppression(d.drive, kept.suppression, kept.pepper, files);
-    if (kept.erasures.length) await appendDriveErasures(d.drive, kept.erasures);
+    if (kept.erasures.length) await appendDriveErasures(d.drive, kept.erasures, kept.pepper);
     // 4. Every other Drive file: all backup versions and the sending lock.
     for (const f of await listDriveFiles(d.drive)) {
       if (!KEEP_FILE_NAMES.includes(f.name)) await driveCall(d.drive, { op: "files.delete", fileId: f.id });
@@ -111,7 +104,11 @@ async function run(d: DeleteWorkspaceDeps): Promise<DeleteResult> {
   // 5. The other tab, then the database last; 6. sign-out, then the marker.
   await d.closeOtherTabs();
   if (d.files) for (const name of await d.files.list()) await d.files.del(name);
-  await d.dropDatabase();
+  try {
+    await d.dropDatabase();
+  } catch {
+    return fail("device_busy"); // the marker stays: the next open finishes it
+  }
   await d.signOut();
   await keep.setDeleting(null);
   return { ok: true };

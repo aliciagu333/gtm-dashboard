@@ -30,7 +30,7 @@ import type { GmailAdapter } from "@/lib/mail/gmail";
 import type { DomainVerdict, TestMessageLike } from "@/lib/health/domain";
 import { registerBookingStep } from "@/lib/booking/setup-step";
 import { loadStep0View } from "./step0-view";
-import { pickSalesCycle, pickTraction, savePace } from "@/lib/stage/actions";
+import { pickSalesCycle, pickTraction, readSetupAnswers, savePace } from "@/lib/stage/actions";
 import { readCurrentStage } from "@/lib/stage/config";
 import { ackDataNotice, confirmProfile, readSetupState, readSite, saveTextDraft } from "@/lib/setup/actions";
 import { callModelWithBudget } from "@/lib/cost/guarded";
@@ -342,6 +342,7 @@ export function createSetupApi(db: Db, ws: string, cfg: E2EConfig | null, keySto
       return {
         steps: registry.steps().map((s) => ({ id: s.id, order: s.order })),
         resumeId: resume?.id ?? null,
+        answers: await readSetupAnswers(db, ws),
         state: await readSetupState(db, ws),
         stage: await readCurrentStage(db, ws),
         claude: claudeOffered ? { masked: await maskedKey(keyStore) } : null,

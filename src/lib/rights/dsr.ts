@@ -180,13 +180,12 @@ export async function completeDsr(
   // 2. Keep the erasure (and the suppression) outside the restorable database.
   const store = openKeepStore(o.keep);
   const erasure = { hash: identifier, requestedAt: req.requested, completedAt: await isoOfMs(db.raw, o.nowMs) };
-  await store.addErasures([erasure]);
-  if (kept) await store.addSuppression([kept]);
   const pepper = await readPepper(db.raw);
-  if (pepper) await store.setPepper(pepper);
+  await store.addErasures([erasure], pepper);
+  if (kept) await store.addSuppression([kept], pepper);
   try {
-    await appendDriveErasures(o.drive, [erasure]);
-    if (kept) await appendDriveSuppression(o.drive, [kept], null);
+    await appendDriveErasures(o.drive, [erasure], pepper);
+    if (kept) await appendDriveSuppression(o.drive, [kept], pepper);
   } catch (e) {
     if (e instanceof DriveFileError) return { ok: true, applied: true, data: { status: "in_progress", message: DRIVE_LATER_MESSAGE } };
     throw e;

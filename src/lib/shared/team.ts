@@ -34,7 +34,7 @@ export async function approverChosen(db: Db): Promise<boolean> {
 export async function recordApproverChoice(db: Db, ctx: ActionContext, choice: "me" | "someone_else"): Promise<ActionResult<null>> {
   return runAction(db, ctx, {
     name: "setup.approver.choice",
-    idempotencyId: `setup.approver.choice:${ctx.ws}:${choice}`,
+    idempotencyId: `setup.approver.choice:${ctx.ws}:${newId()}`,
     allowRoles: ["owner", "admin"],
     subject: choice,
     run: async (tx) => {

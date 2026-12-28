@@ -49,7 +49,8 @@ export async function openQuestion(db: Db, args: OpenQuestionArgs): Promise<{ id
 }
 
 export async function answerQuestion(db: Db, args: { ws: string; id: string; choice: string }): Promise<{ ok: boolean }> {
-  const res = await db.writeInfra(`answer:${args.id}:${crypto.randomUUID()}`, async (tx) => {
+  // A decision by the founder: it counts as a change, so it is backed up (D272).
+  const res = await db.writeOnce(`answer:${args.id}:${crypto.randomUUID()}`, async (tx) => {
     const r = await tx.query<{ id: string }>(
       "update agent_questions set status = 'answered', answer = $3 where id = $1 and workspace_id = $2 and status = 'open' returning id",
       [args.id, args.ws, args.choice],

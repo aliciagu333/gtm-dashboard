@@ -187,6 +187,13 @@
       ]
     },
     {
+      "id": "DATA.restore_version",
+      "route": "/data",
+      "roles": [
+        "owner"
+      ]
+    },
+    {
       "id": "DATA.disconnect",
       "route": "/data",
       "roles": [

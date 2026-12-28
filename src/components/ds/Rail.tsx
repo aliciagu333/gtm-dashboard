@@ -7,7 +7,11 @@
 import { railItemsFor, type Role, type RailItem } from "@/lib/ui/permissions";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { Brand } from "./Brand";
-import { TeamSwitcher, type TeamWorkspace } from "../team/TeamSwitcher";
+import dynamic from "next/dynamic";
+import type { TeamWorkspace } from "../team/TeamSwitcher";
+
+// Shown only with more than one shared workspace, so it stays out of the first load (UI-92).
+const TeamSwitcher = dynamic(() => import("../team/TeamSwitcher").then((m) => m.TeamSwitcher), { ssr: false });
 
 const RAIL_CONTRACT: Record<RailItem, string> = {
   today: "SHELL.rail.today",

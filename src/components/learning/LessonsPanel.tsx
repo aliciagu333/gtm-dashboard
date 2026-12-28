@@ -4,6 +4,7 @@
  * §5). Each prompt shows its sentence, its source ("our estimate" or "your setting") and one
  * button per choice (RULE.prompt.act). Acting records the founder's choice and applies nothing.
  */
+import { useState } from "react";
 import type { Db } from "@/lib/db/open";
 import type { ActionContext } from "@/lib/db/action";
 import type { LessonsView } from "@/lib/app/learning-view";
@@ -31,15 +32,18 @@ export function Suggestions({
   view: LessonsView;
   onChanged: () => Promise<void>;
 }) {
+  const [error, setError] = useState<string | null>(null);
   if (!view.prompts.length) return null;
   const act = async (p: LessonView, choice: string) => {
     const { actOnRulePrompt } = await import("@/lib/learning/rules");
-    await actOnRulePrompt(db, ctx, { lessonId: p.id, choice, idempotencyId: idem("rule.prompt.act") });
+    const r = await actOnRulePrompt(db, ctx, { lessonId: p.id, choice, idempotencyId: idem("rule.prompt.act") });
+    setError(r.ok ? null : r.message);
     await onChanged();
   };
   return (
     <section className="card" aria-labelledby="suggestions-h">
       <h2 id="suggestions-h">Suggestions</h2>
+      {error ? <p role="alert" className="field-error wrap">{error}</p> : null}
       <ul className="plain-list">
         {view.prompts.map((p) => (
           <SuggestionItem

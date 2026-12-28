@@ -93,7 +93,9 @@ export async function openDatabase(client: PgClient, opts: MigrateOptions = {}):
     const ws = await client.query<{ n: number }>("select count(*)::int as n from workspaces");
     if (Number(ws.rows[0].n) === 0) {
       await client.transaction(async (tx) => {
-        const w = await tx.query<{ id: string }>("insert into workspaces (name) values ('My workspace') returning id");
+        // Two tabs can open a new browser at the same time: only the first makes the workspace (D273).
+        const w = await tx.query<{ id: string }>("insert into workspaces (name) select 'My workspace' where not exists (select 1 from workspaces) returning id");
+        if (!w.rows[0]) return;
         await tx.query(
           "insert into memberships (workspace_id, user_id, role, status) values ($1, null, 'owner', 'active')",
           [w.rows[0].id],

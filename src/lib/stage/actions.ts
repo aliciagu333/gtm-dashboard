@@ -251,6 +251,25 @@ export async function savePace(
   });
 }
 
+// --- the saved setup answers --------------------------------------------------------------------
+
+/** The founder's saved answers to the one-question setup steps (null: not answered yet). Read only. */
+export async function readSetupAnswers(
+  db: Pick<Db, "query">,
+  ws: string,
+): Promise<{ traction: Traction | null; cycle: SalesCycle | null; minutes: 10 | 20 | 30 | null; weeklyGoal: number | null; bookingUrl: string | null }> {
+  const r = await db.query<{ stage: CompanyStage | null; cycle: SalesCycle | null; goal: number | null; url: string | null; minutes: number | null }>(
+    `select w.current_stage as stage, w.sales_cycle as cycle, w.weekly_goal as goal, w.booking_url as url,
+            (select m.time_budget_min from memberships m where m.workspace_id = w.id and m.role = 'owner' and m.status <> 'removed' limit 1) as minutes
+       from workspaces w where w.id = $1`,
+    [ws],
+  );
+  const a = r.rows[0];
+  const traction = (Object.keys(TRACTION_STAGE) as Traction[]).find((t) => TRACTION_STAGE[t] === a?.stage) ?? null;
+  const minutes = MINUTES_CHOICES.find((m) => m === Number(a?.minutes)) ?? null;
+  return { traction, cycle: a?.cycle ?? null, minutes, weeklyGoal: a?.goal == null ? null : Number(a.goal), bookingUrl: a?.url ?? null };
+}
+
 // --- SETTINGS.stage.switch ----------------------------------------------------------------------
 
 export type ChangeArea = "stage" | "criteria" | "required" | "windows" | "sequence" | "decision_rules" | "budgets";

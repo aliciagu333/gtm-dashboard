@@ -78,8 +78,8 @@ const TRACTION_CHOICES: Choice<Traction>[] = [
   { value: "repeatable", label: "Repeatable sales, a team or a Series A", description: STAGE_DESCRIPTIONS.series_a_plus },
 ];
 
-export function StageStep({ onPick }: { onPick: (t: Traction) => Promise<string | null> }) {
-  const [value, setValue] = useState<Traction | null>(null);
+export function StageStep({ saved, onPick }: { saved: Traction | null; onPick: (t: Traction) => Promise<string | null> }) {
+  const [value, setValue] = useState<Traction | null>(saved);
   const [error, setError] = useState<string | null>(null);
   const first = useRef<HTMLInputElement>(null);
   const submit = async () => {
@@ -112,8 +112,8 @@ const CYCLE_CHOICES: Choice<SalesCycle>[] = [
   { value: "6m_plus", label: "6+ months" },
 ];
 
-export function CycleStep({ onPick }: { onPick: (c: SalesCycle) => Promise<string | null> }) {
-  const [value, setValue] = useState<SalesCycle | null>(null);
+export function CycleStep({ saved, onPick }: { saved: SalesCycle | null; onPick: (c: SalesCycle) => Promise<string | null> }) {
+  const [value, setValue] = useState<SalesCycle | null>(saved);
   const [error, setError] = useState<string | null>(null);
   const first = useRef<HTMLInputElement>(null);
   const submit = async () => {
@@ -146,13 +146,16 @@ const MINUTE_CHOICES: Choice<"10" | "20" | "30">[] = [
 
 export function PaceStep({
   stage,
+  saved,
   onSave,
 }: {
   stage: CompanyStage | null;
+  /** The saved answers; the defaults show only before the first save. */
+  saved: { minutes: 10 | 20 | 30 | null; weeklyGoal: number | null };
   onSave: (minutes: 10 | 20 | 30, goal: number) => Promise<string | null>;
 }) {
-  const [minutes, setMinutes] = useState<"10" | "20" | "30">("20");
-  const [goal, setGoal] = useState("3");
+  const [minutes, setMinutes] = useState<"10" | "20" | "30">(() => String(saved.minutes ?? 20) as "10" | "20" | "30");
+  const [goal, setGoal] = useState(() => String(saved.weeklyGoal ?? 3));
   const [error, setError] = useState<string | null>(null);
   const goalLabel = stage === "pre_seed" ? "Commitments per month" : "Meetings per week";
   const submit = async () => {

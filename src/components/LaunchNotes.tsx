@@ -11,7 +11,7 @@ export interface LaunchNotesView {
   hold: string | null;
   problem: string | null;
   paused: string | null;
-  comparison: { localChanges: number; backupChanges: number; backupDevice: string } | null;
+  comparison: { localChanges: number; backupChanges: number; backupId: string; backupDevice: string } | null;
   alert: string | null;
 }
 

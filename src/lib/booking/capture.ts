@@ -294,13 +294,13 @@ export async function knownBookingIds(db: Db, ws: string, ids: string[]): Promis
 
 /** Cancellations older than the reschedule window with no new booking become cancelled. */
 export async function finalizeCancellations(db: Db, ws: string, nowMs: number): Promise<number> {
-  const due = await db.query<{ id: string }>(
-    "select id from meetings where workspace_id = $1 and cancel_seen_at is not null and status in ('booked','rescheduled') and extract(epoch from cancel_seen_at) * 1000 < $2",
+  const due = await db.query<{ id: string; seen: string }>(
+    "select id, cancel_seen_at::text as seen from meetings where workspace_id = $1 and cancel_seen_at is not null and status in ('booked','rescheduled') and extract(epoch from cancel_seen_at) * 1000 < $2",
     [ws, nowMs - RESCHEDULE_WINDOW_MS],
   );
   let n = 0;
   for (const m of due.rows) {
-    const w = await db.writeOnce(`booking.cancel:${m.id}`, async (tx) => {
+    const w = await db.writeOnce(`booking.cancel:${m.id}:${m.seen}`, async (tx) => {
       const u = await tx.query<{ id: string }>(
         "update meetings set status = 'cancelled', cancel_reason = 'cancelled_by_invitee' where id = $1 and status in ('booked','rescheduled') and cancel_seen_at is not null returning id",
         [m.id],

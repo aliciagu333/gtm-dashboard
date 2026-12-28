@@ -18,7 +18,8 @@ export function DeckSequence({ db, ctx, accountId, editing }: { db: Db; ctx: Act
   const [drafts, setDrafts] = useState<DraftView[] | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  /** Text typed but not saved yet, by step, with the timer that will save it. */
+  const pending = useRef(new Map<string, { body: string; timer: ReturnType<typeof setTimeout> }>());
 
   const load = useCallback(async () => {
     const { listAccountDrafts } = await import("@/lib/drafts/actions");
@@ -28,33 +29,47 @@ export function DeckSequence({ db, ctx, accountId, editing }: { db: Db; ctx: Act
 
   useEffect(() => {
     void load();
-    const t = timers.current;
-    return () => {
-      for (const x of t.values()) clearTimeout(x);
-    };
   }, [load]);
+
+  const saveNow = useCallback(async () => {
+    const edits = [...pending.current];
+    pending.current.clear();
+    for (const [stepId, { body, timer }] of edits) {
+      clearTimeout(timer);
+      const { editStep } = await import("@/lib/queue/edit");
+      const r = await editStep(db, ctx, { stepId, body });
+      // Leaving the editor shows this text again, so it has to be the saved one.
+      if (r.ok) setDrafts((ds) => ds?.map((d) => (d.stepId === stepId ? { ...d, body } : d)) ?? ds);
+      setStatus(r.ok ? "Saved" : r.message);
+    }
+  }, [db, ctx]);
+
+  // The card closing, or the page being left, saves what was typed; it used to drop it (D272).
+  const latest = useRef(saveNow);
+  useEffect(() => {
+    latest.current = saveNow;
+  }, [saveNow]);
+  useEffect(() => {
+    const onHide = () => void latest.current();
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      onHide();
+    };
+  }, []);
 
   const onEdit = (stepId: string, body: string): void => {
     setStatus("Saving…");
-    const t = timers.current;
-    const prev = t.get(stepId);
-    if (prev) clearTimeout(prev);
-    t.set(
-      stepId,
-      setTimeout(() => {
-        void (async () => {
-          const { editStep } = await import("@/lib/queue/edit");
-          const r = await editStep(db, ctx, { stepId, body });
-          setStatus(r.ok ? "Saved" : r.message);
-        })();
-      }, 400),
-    );
+    const prev = pending.current.get(stepId);
+    if (prev) clearTimeout(prev.timer);
+    pending.current.set(stepId, { body, timer: setTimeout(() => void saveNow(), 400) });
   };
 
   const regenerate = async (): Promise<void> => {
     setBusy(true);
     setStatus("Writing new drafts…");
     try {
+      await saveNow();
       const [{ regenerateStep }, { browserAgentCall }, { founderZone }] = await Promise.all([
         import("@/lib/queue/edit"),
         import("@/components/drafts/agent-call"),
@@ -89,7 +104,7 @@ export function DeckSequence({ db, ctx, accountId, editing }: { db: Db; ctx: Act
           {editing ? (
             <label className="field">
               <span>Draft, step {d.stepNo}</span>
-              <textarea defaultValue={d.body} rows={8} onChange={(e) => onEdit(d.stepId, e.target.value)} />
+              <textarea defaultValue={d.body} rows={8} onChange={(e) => onEdit(d.stepId, e.target.value)} onBlur={() => void saveNow()} />
             </label>
           ) : (
             <p className="wrap pre-wrap">{d.body}</p>

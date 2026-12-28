@@ -68,8 +68,8 @@ const MISSING: Record<FieldId, string> = {
 
 // --- pre-seed ----------------------------------------------------------------------------------
 
-function HypothesisForm({ onSave }: { onSave: Step0Handlers["saveHypothesis"] }) {
-  const [values, setValues] = useState<HypothesisFields>({ customerType: "", problem: "", evidence: "", keepKillRule: "" });
+function HypothesisForm({ saved, onSave }: { saved: HypothesisFields | null; onSave: Step0Handlers["saveHypothesis"] }) {
+  const [values, setValues] = useState<HypothesisFields>(saved ?? { customerType: "", problem: "", evidence: "", keepKillRule: "" });
   const [error, setError] = useState<{ field: FieldId | null; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const refs = {
@@ -579,7 +579,7 @@ export function Step0Step({ view, handlers }: { view: Step0View; handlers: Step0
       <h2 id="step0-h" tabIndex={-1}>
         {heading}
       </h2>
-      {view.stage === "pre_seed" ? <HypothesisForm onSave={handlers.saveHypothesis} /> : <ListsStep view={view} handlers={handlers} />}
+      {view.stage === "pre_seed" ? <HypothesisForm saved={view.hypothesis} onSave={handlers.saveHypothesis} /> : <ListsStep view={view} handlers={handlers} />}
     </section>
   );
 }

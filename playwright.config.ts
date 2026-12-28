@@ -23,12 +23,13 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? [["list"], ["junit", { outputFile: ".verify/junit/e2e.xml" }]] : "list",
   use: {
-    baseURL: "http://localhost:4319",
+    // D276: LIVE_URL runs the live-path specs against a deployed site (live-check.yml).
+    baseURL: process.env.LIVE_URL || "http://localhost:4319",
     trace: "retain-on-failure",
     // UI-86: force reduced motion so transitions never flake a deterministic e2e run.
     reducedMotion: "reduce",
   },
-  webServer: {
+  webServer: process.env.LIVE_URL ? undefined : {
     command: "node tooling/serve-out.mjs 4319",
     url: "http://localhost:4319",
     reuseExistingServer: !process.env.CI,

@@ -90,6 +90,7 @@ export function rungRecord(r) {
 
 // ---- executors -------------------------------------------------------------
 
+const E2E_CLIENT_ID = "1-e2e.apps.googleusercontent.com";
 function sh(cmd, args, env = {}) {
   return spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, ...env } });
 }
@@ -140,7 +141,8 @@ function runDb() {
 
 function runPlaywright(args, tag) {
   // E2E always runs against a fresh production build (rail BR-4), never a stale out/.
-  const b = sh("pnpm", ["build"]);
+  // D276: the live-path specs click the real sign-in button, which needs a real-looking client id.
+  const b = sh("pnpm", ["build"], { NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID: E2E_CLIENT_ID });
   if (b.status) return { testsRun: 0, failed: 1, detail: `build failed before ${tag}:\n` + (b.stdout + b.stderr).slice(-1500) };
   const out = rel(".verify", `playwright-${tag}.json`);
   // D131: on Alicia's Mac (no CI env) run Chromium only for speed; CI (CI=true, set by

@@ -53,6 +53,24 @@ export function idbBackend(): KvBackend {
   };
 }
 
+/** Every stored key goes, data vendors' keys too ("Delete everything on this device", D275). */
+export function clearKeys(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const tx = req.result.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).clear();
+      tx.oncomplete = () => {
+        req.result.close();
+        resolve();
+      };
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+
 const WRAP_KEY = "ai.wrapKey";
 const CIPHER_KEY = "ai.key";
 

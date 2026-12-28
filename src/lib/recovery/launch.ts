@@ -21,6 +21,7 @@ import { chipStatus, relativeAgo } from "../backup/chip";
 import { sha256Hex } from "../backup/crypto";
 import type { GmailAdapter } from "../mail/gmail";
 import { addressOf } from "../mail/mime";
+import { hasFounderWork } from "./founder-work";
 
 import type { FoundReply, SearchReplies, RestoreHold } from "../contracts/restore-hold";
 export type { FoundReply, SearchReplies, RestoreHold } from "../contracts/restore-hold";
@@ -70,6 +71,8 @@ export interface LaunchResult {
   comparison: Comparison | null;
   recovery: "none" | "pending" | "done";
   paused: Paused;
+  /** False when Google Drive couldn't be read, so nobody knows yet whether there is work to bring back. */
+  driveRead?: boolean;
 }
 
 /** Google errors that mean our shared sign-in client was disabled, not a founder problem (SEC-48). */
@@ -84,7 +87,7 @@ const NOT_PAUSED: Paused = { sending: false, replyChecks: false, backups: false,
 /** Plain words for the newest failed backup attempt (shown under the header chip). */
 const PROBLEM: Record<string, string> = {
   quota_full: "Your Google Drive is full, so backups can't be saved. Free up space in Drive, then back up again.",
-  token_expired: "Your Google sign-in needs a click to renew before the next backup. Click Keep connected.",
+  token_expired: "Your Google sign-in needs a click to renew before the next backup. Click Fix next to Not backed up.",
   offline: "We couldn't reach Google Drive for the last backup. We'll try again when you're online.",
   not_found: "Your last backup wasn't found in Google Drive. We'll make a new one.",
   drive_error: "Google Drive had a problem with the last backup. We'll try again shortly.",
@@ -204,6 +207,12 @@ async function driveBackups(store: DriveBackupStore): Promise<Candidate[] | null
   );
 }
 
+/** Every backup in the founder's Drive, newest first, whichever browser made it; null when Drive can't be read. */
+export async function listVersions(store: DriveBackupStore): Promise<{ backupId: string; createdAtMs: number }[] | null> {
+  const found = await driveBackups(store);
+  return found?.map((c) => ({ backupId: c.meta.backupId, createdAtMs: c.meta.createdAtMs })) ?? null;
+}
+
 async function localState(db: Db, deviceId: string): Promise<LocalState> {
   const changeCounter = await db.changeCounter();
   const r = await db.query<{ backup_id: string }>(
@@ -211,7 +220,7 @@ async function localState(db: Db, deviceId: string): Promise<LocalState> {
   );
   const any = await db.query<{ n: number }>("select count(*)::int as n from backups");
   return {
-    empty: changeCounter === 0 && Number(any.rows[0].n) === 0,
+    empty: Number(any.rows[0].n) === 0 && (changeCounter === 0 || !(await hasFounderWork(db))),
     changeCounter,
     deviceId,
     lastBackupId: r.rows[0]?.backup_id ?? null,
@@ -251,7 +260,9 @@ async function restoreFrom(deps: LaunchDeps, candidates: Candidate[]): Promise<{
     let db: Db;
     try {
       db = await deps.replaceDb(bytes);
-    } catch {
+    } catch (e) {
+      // Nothing is wrong with the backup; this browser couldn't be changed (D275).
+      if (["OtherTabsOpen", "RestoreNotFinished"].includes((e as Error)?.name)) throw e;
       damaged.push(c);
       continue;
     }
@@ -311,7 +322,8 @@ export async function openApp(deps: LaunchDeps): Promise<LaunchResult> {
   if (!t.ok && CLIENT_DISABLED.exec(t.error) !== null) return clientDisabled(deps, db);
 
   const local = await localState(db, deps.deviceId);
-  const candidates = (await driveBackups(deps.store)) ?? [];
+  const listed = await driveBackups(deps.store);
+  const candidates = listed ?? [];
   const decision = chooseRestore(
     local,
     candidates.map((c) => c.ref),
@@ -325,8 +337,9 @@ export async function openApp(deps: LaunchDeps): Promise<LaunchResult> {
   }
 
   let comparison: Comparison | null = null;
-  if (decision.action === "ask" && candidates.length) {
-    const newest = candidates[0].meta;
+  // Work saved since this device's own newest backup is no conflict: the next backup takes it (D273).
+  const newest = candidates[0]?.meta;
+  if (decision.action === "ask" && newest && newest.backupId !== local.lastBackupId && newest.backupId !== (await keptOver(db))) {
     comparison = {
       local: { changeCounter: local.changeCounter, deviceId: deps.deviceId },
       backup: { backupId: newest.backupId, changeCounter: newest.changeCounter, deviceId: newest.deviceId },
@@ -346,6 +359,7 @@ export async function openApp(deps: LaunchDeps): Promise<LaunchResult> {
     comparison,
     recovery: await recoveryState(deps, db),
     paused: NOT_PAUSED,
+    driveRead: listed !== null,
   };
 }
 
@@ -368,13 +382,38 @@ export async function resumeRecovery(deps: LaunchDeps, attempts = RESUME_ATTEMPT
   };
 }
 
+/**
+ * "Keep this device's work" after a comparison: this device's data becomes the newest version, so
+ * the question is not asked again at every sign-in (D273). The other version stays in Drive.
+ */
+export async function keepThisDevice(db: Db, over: { backupId: string | null; changeCounter: number }, atMs: number): Promise<void> {
+  await db.writeInfra(`keep-this-device:${atMs}`, async (tx) => {
+    await tx.query("update app_meta set value = (greatest(value::bigint, $1::bigint) + 1)::text where name = 'change_counter'", [over.changeCounter]);
+    await tx.query(
+      "insert into settings_local (name, value) values ($1, $2::jsonb) on conflict (name) do update set value = excluded.value, updated_at = now()",
+      [KEPT_OVER, JSON.stringify(over.backupId)],
+    );
+  });
+}
+
+/** settings_local: the backup the founder already chose this device's work over. */
+const KEPT_OVER = "restore.kept_over";
+async function keptOver(db: Db): Promise<string | null> {
+  const r = await db.query<{ v: string | null }>("select value #>> '{}' as v from settings_local where name = $1", [KEPT_OVER]);
+  return r.rows[0]?.v ?? null;
+}
+
 /** "Restore a version": the founder chose this backup. Same checks and the same hold as an automatic restore. */
 export async function restoreVersion(deps: LaunchDeps, backupId: string): Promise<LaunchResult> {
   const candidates = (await driveBackups(deps.store)) ?? [];
   const chosen = candidates.filter((c) => c.meta.backupId === backupId);
   const decision: RestoreDecision = { action: "restore", reason: "local_is_ancestor" };
   const r = chosen.length ? await restoreFrom(deps, chosen) : null;
-  if (r) return afterRestore(deps, r, decision);
+  if (r) {
+    // The founder's pick is now the newest version; otherwise the next open puts the newest backup back.
+    await keepThisDevice(r.db, candidates[0].meta, deps.nowMs());
+    return afterRestore(deps, r, decision);
+  }
   return {
     db: deps.db,
     restored: false,

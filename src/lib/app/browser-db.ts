@@ -9,6 +9,9 @@
 import { PgliteClient } from "@/lib/db/client";
 import { openDatabase, type Db } from "@/lib/db/open";
 import type { MigrateOptions } from "@/lib/db/migrate";
+import { createSafetyCopies } from "@/lib/db/safety-copy";
+import { idbSafetyStore } from "@/lib/db/safety-copy-idb";
+import { nowMs } from "@/lib/clock";
 import { forceBufferedWasm } from "./buffered-wasm";
 import type { PGliteWorker } from "@electric-sql/pglite/worker";
 
@@ -31,7 +34,13 @@ export async function initBrowserDb(opts: { e2e: boolean; migrateOptions?: Migra
   // `started`: the worker the page already began opening (startDbWorker, UI-92, D219).
   const pg = await (opts.started ?? (await import("./db-worker-start")).startDbWorker(opts.e2e));
   skipBlobRoundTrips(pg);
-  return openDatabase(new PgliteClient(pg), opts.migrateOptions ?? {});
+  const client = new PgliteClient(pg);
+  // D274: a copy of the founder's data before an update changes how it is stored.
+  const beforeMigrate = createSafetyCopies(idbSafetyStore(), { nowMs }).beforeUpgrade(client);
+  // One tab at a time: two tabs opened together on a new browser both tried to set it up, and one
+  // of them failed to open (D276).
+  const open = () => openDatabase(client, { beforeMigrate, ...opts.migrateOptions });
+  return navigator.locks ? navigator.locks.request("gtm-open", open) : open();
 }
 
 /**
