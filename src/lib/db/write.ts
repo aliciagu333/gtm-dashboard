@@ -5,7 +5,8 @@
  * `safeWrite` turns a storage-quota failure on commit into a plain typed result (DB-105).
  */
 import type { PgClient } from "./client";
-import { isQuotaExceededError, isLeaderChangedError } from "./client";
+import { isQuotaExceededError } from "./client";
+import { acrossLeaderChange } from "./client-errors";
 
 export const QUOTA_MESSAGE =
   "Your browser storage is full. Free up space (remove other site data or large downloads), then try again.";
@@ -26,18 +27,12 @@ export type SafeWriteOutcome<T> =
  */
 /**
  * Run an exactly-once write; if the tab holding the database closed mid-write, wait for the new
- * leader and run it once more with the same idempotency id (DB-108). The first attempt either
+ * leader and run it again with the same idempotency id (DB-108). The first attempt either
  * rolled back (nothing applied, the id not recorded) or committed (the id is recorded, so the
  * replay is a no-op), so the change lands exactly once.
  */
-async function retryOnLeaderChange<T>(client: PgClient, run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (e) {
-    if (!isLeaderChangedError(e)) throw e;
-    await (client as { ready?: () => Promise<void> }).ready?.();
-    return run();
-  }
+function retryOnLeaderChange<T>(client: PgClient, run: () => Promise<T>): Promise<T> {
+  return acrossLeaderChange(async () => (client as { ready?: () => Promise<void> }).ready?.(), run);
 }
 
 export async function writeOnce<T>(

@@ -5,7 +5,7 @@
  * transaction; a crash leaves the whole change or none of it.
  */
 import { PGlite, type PGliteInterface } from "@electric-sql/pglite";
-import { isLeaderChangedError } from "./client-errors";
+import { acrossLeaderChange } from "./client-errors";
 export { isLeaderChangedError, isQuotaExceededError, QuotaExceededError } from "./client-errors";
 
 export interface QueryResult<T> {
@@ -59,17 +59,10 @@ export class PgliteClient implements PgClient {
   constructor(private readonly pg: PGliteInterface) {}
 
   async query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<T>> {
-    try {
-      const r = await this.pg.query<T>(sql, params as unknown[] | undefined);
-      return { rows: r.rows };
-    } catch (e) {
-      // The leader tab closed mid-read: wait for the new leader and read again (DB-108). Writes
-      // are never repeated here; they go through writeOnce, which retries with its idempotency id.
-      if (!isLeaderChangedError(e) || !READ_ONLY_SQL.test(sql)) throw e;
-      await this.pg.waitReady;
-      const r = await this.pg.query<T>(sql, params as unknown[] | undefined);
-      return { rows: r.rows };
-    }
+    const run = async (): Promise<QueryResult<T>> => ({ rows: (await this.pg.query<T>(sql, params as unknown[] | undefined)).rows });
+    // The leader tab closed mid-read: wait for the new leader and read again (DB-108). Writes
+    // are never repeated here; they go through writeOnce, which retries with its idempotency id.
+    return READ_ONLY_SQL.test(sql) ? acrossLeaderChange(() => this.ready(), run) : run();
   }
 
   /** Wait until this tab is connected to the (possibly new) leader's database. */
@@ -99,13 +92,7 @@ export class PgliteClient implements PgClient {
    * empty database is 46 MB plain and 6 MB compressed, and one goes to Drive after every change.
    */
   async dump(): Promise<Blob | File> {
-    try {
-      return await this.pg.dumpDataDir("gzip");
-    } catch (e) {
-      if (!isLeaderChangedError(e)) throw e; // the tab that held the database closed: ask the next one
-      await this.pg.waitReady;
-      return this.pg.dumpDataDir("gzip");
-    }
+    return acrossLeaderChange(() => this.ready(), () => this.pg.dumpDataDir("gzip"));
   }
 
   /** Reopen a database from a dump (a reload, or a new device restoring a backup). */

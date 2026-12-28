@@ -27,3 +27,18 @@ export function isLeaderChangedError(e: unknown): boolean {
   const x = e as { name?: unknown; message?: unknown };
   return x.name === "LeaderChangedError" || (typeof x.message === "string" && /^Leader changed\b/.test(x.message));
 }
+
+/** One closing tab can be announced twice to the tab that takes over, so one retry is not enough (D276). */
+const HANDOVER_TRIES = 3;
+
+/** Runs `run`; when the tab holding the database closed meanwhile, waits for the new one and runs it again. */
+export async function acrossLeaderChange<T>(ready: () => Promise<void>, run: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (e) {
+      if (!isLeaderChangedError(e) || attempt === HANDOVER_TRIES) throw e;
+      await ready();
+    }
+  }
+}
