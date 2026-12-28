@@ -145,6 +145,15 @@ describe("automatic backups (D273)", () => {
     expect(most).toBe(1);
   });
 
+  // The page opening finished a cut-off backup, or another tab made it: the header kept saying "Not backed up".
+  // @spec: docs/spec/ARCHITECTURE_V2_INTEGRITY.md "a backup goes to Drive within a minute"
+  it("tells the header even when there was nothing left to back up", async () => {
+    const told: boolean[] = [];
+    const auto = createAutoBackup({ ready: () => true, unsaved: async () => false, backup: async () => ({ ok: false }), lock: (fn) => fn(), done: (o) => void told.push(o.ok) });
+    await auto.flush();
+    expect(told).toEqual([true]);
+  });
+
   // @spec: docs/spec/ARCHITECTURE_V2_INTEGRITY.md "60 s after the last change"
   it("nothing runs after it is stopped", async () => {
     const r = rig();

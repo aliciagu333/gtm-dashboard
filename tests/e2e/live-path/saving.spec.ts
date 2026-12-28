@@ -75,6 +75,18 @@ test.describe("everything saves, as on the live site", () => {
     expect(JSON.stringify(await readDb(page, "select * from settings_local"))).not.toContain("ya29.");
   });
 
+  test("leaving a page in the middle of a backup: the next page finishes it and says so", async ({ context }) => {
+    const google = new GoogleCloud();
+    await google.install(context);
+    const page = await open(context);
+    await signIn(page);
+    await page.waitForURL(/\/setup/);
+    await waitForStorage(page);
+    await go(page, "/data"); // setup had just started a backup
+    await backedUp(page);
+    expect(google.backups().length).toBeGreaterThan(0);
+  });
+
   test("a new browser gets everything back at sign-in, before setup can start over", async ({ context, browser }) => {
     const google = new GoogleCloud();
     await google.install(context);
