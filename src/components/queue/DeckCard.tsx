@@ -50,11 +50,14 @@ export function DeckCard({
   onSequence,
   keyHints,
   brief,
+  settling = false,
   children,
 }: {
   card: DeckCardData;
   /** D244: the account brief (fit, decision, person, reasons); undefined while it loads. */
   brief?: DeckBrief | null;
+  /** D278: its details are still arriving. The buttons wait, so they never move under a click. */
+  settling?: boolean;
   /** Current shortcut per action; omitted or null when shortcuts are off (WCAG 2.1.4). */
   keyHints?: { edit: string; skip: string; later: string } | null;
   focused?: boolean;
@@ -161,7 +164,7 @@ export function DeckCard({
             Cancel
           </Button>
         </div>
-      ) : (
+      ) : settling ? null : (
         <div className="deck-card-actions">
           {approval ? (
             <Button

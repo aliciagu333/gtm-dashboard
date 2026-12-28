@@ -70,6 +70,8 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   const regionRef = useRef<HTMLElement | null>(null);
   // BP-09: each card's approval view, the approve in flight, the toast and the approved count.
   const [approvals, setApprovals] = useState<Record<string, ApprovalView>>({});
+  /** Cards whose approval view was read, also when there is none to show. */
+  const [approvalsRead, setApprovalsRead] = useState<ReadonlySet<string>>(new Set());
   const [approving, setApproving] = useState<string | null>(null);
   const [cardMsg, setCardMsg] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ text: string; sequenceId: string } | null>(null);
@@ -219,7 +221,9 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
           // gone since the deck read; the next notice drops it
         }
       }
-      if (live) setApprovals(next);
+      if (!live) return;
+      setApprovals(next);
+      setApprovalsRead((prev) => new Set([...prev, ...cards.map((c) => c.id)]));
     })();
     return () => {
       live = false;
@@ -436,6 +440,7 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
             card={c}
             focused={c.id === focused?.id}
             brief={briefs[c.id]}
+            settling={c.id === focused?.id && !!c.accountId && !(c.id in briefs && approvalsRead.has(c.id))}
             reviewed={reviewed.has(c.id)}
             askingReason={asking === c.id}
             keyHints={keys.enabled ? { edit: keys.keys.edit, skip: keys.keys.skip, later: keys.keys.later } : null}
