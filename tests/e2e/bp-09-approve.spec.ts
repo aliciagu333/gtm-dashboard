@@ -49,6 +49,26 @@ test.describe("Approve on the deck (BP-09)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  // D278: the card's details arrived after its buttons and pushed them down 21 px, so a click in that moment missed.
+  test("the buttons on the card in front never move once they show", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __tops: number[] };
+      w.__tops = [];
+      const look = () => {
+        const b = document.querySelector("[aria-current='true'] [data-contract='DECK.edit'], [aria-current='true'] [data-contract='DECK.approve']");
+        const card = b?.closest("[data-item-id]");
+        if (b && card) w.__tops.push(Math.round(b.getBoundingClientRect().top - card.getBoundingClientRect().top));
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await open(page, { ...signedIn, seedDeck: { drafts: 2 } });
+    await expect(page.locator("[data-contract='DECK.approve']").first()).toBeEnabled();
+    await expect(cards(page).first().getByText("you send")).toBeVisible(); // the details are in
+    const tops = await page.evaluate(() => [...new Set((window as unknown as { __tops: number[] }).__tops)]);
+    expect(tops).toHaveLength(1);
+  });
+
   test("@ctl:DECK.evidence.open an unusual card cannot be approved until its evidence is opened", async ({ page }) => {
     const clean = await open(page, { ...signedIn, seedDeck: { drafts: 1, unusual: 1 } });
     const approve = page.locator("[data-contract='DECK.approve']").first();
