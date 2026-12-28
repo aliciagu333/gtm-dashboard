@@ -1338,26 +1338,15 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   // D269: a link to one Settings panel (the setup tracker's) scrolls to it. The panels render
   // after the page loads, so the browser's own jump to the address finds nothing yet.
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (page !== "settings" || !storageReady || !id) return;
-    let tries = 0;
-    let settled = 0;
-    const timer = setInterval(() => {
-      const el = document.getElementById(id);
-      // Panels above can still be arriving and pushing it down, so it is brought back for a moment.
-      if (el) {
-        el.scrollIntoView({ block: "start" });
-        settled += 1;
-      }
-      if (settled >= 8 || (tries += 1) >= 100) clearInterval(timer);
-    }, 100);
-    const stop = () => clearInterval(timer);
-    window.addEventListener("wheel", stop, { once: true });
-    window.addEventListener("touchstart", stop, { once: true });
+    if (page !== "settings" || !storageReady || !window.location.hash) return;
+    let stop = () => {};
+    let left = false;
+    void import("@/lib/app/scroll-to-panel").then((m) => {
+      if (!left) stop = m.scrollToPanel(window.location.hash.slice(1));
+    });
     return () => {
+      left = true;
       stop();
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchstart", stop);
     };
   }, [page, storageReady]);
 
