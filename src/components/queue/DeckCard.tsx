@@ -44,20 +44,23 @@ export function DeckCard({
   onEdit,
   onReason,
   onCancelReason,
-  approval,
+  approval: approvalRead,
   onApprove,
   onOpenEvidence,
   onSequence,
   keyHints,
   brief,
   settling = false,
+  onNear,
   children,
 }: {
   card: DeckCardData;
   /** D244: the account brief (fit, decision, person, reasons); undefined while it loads. */
   brief?: DeckBrief | null;
-  /** D278: its details are still arriving. The buttons wait, so they never move under a click. */
+  /** D278: its details are still arriving. Every button waits, so none moves under a click. */
   settling?: boolean;
+  /** The pointer came over the card. */
+  onNear?: () => void;
   /** Current shortcut per action; omitted or null when shortcuts are off (WCAG 2.1.4). */
   keyHints?: { edit: string; skip: string; later: string } | null;
   focused?: boolean;
@@ -76,11 +79,14 @@ export function DeckCard({
   children?: ReactNode;
 }) {
   const off = busy || reviewed;
+  const approval = settling ? undefined : approvalRead;
   const reasonId = `approve-why-${card.id}`;
   return (
     <article className={focused ? "deck-card deck-card-focused" : "deck-card"} data-item-id={card.id} data-version={card.version}
       data-config-version={card.configVersion ?? undefined}
-      aria-current={focused ? "true" : undefined}>
+      aria-current={focused ? "true" : undefined}
+      aria-busy={settling || undefined}
+      onPointerEnter={settling ? onNear : undefined}>
       <div className="acct-top">
         <div className="co">
           <span className="logo" aria-hidden="true">
