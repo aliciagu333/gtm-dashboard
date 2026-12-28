@@ -167,8 +167,8 @@ async function preloadLearning(page: string): Promise<void> {
   // The provider registry too: runLearningOnOpen reads events through it after ready, and a
   // reload right after ready must not cancel its download (D219).
   const parts: Promise<unknown>[] = [import("@/lib/security/alerts"), import("@/lib/learning/weekly"), import("@/lib/stage/config"), import("@/lib/contracts/providers")];
-  // D225: the review deck's code too, so it does not appear late and push the Last week card down.
-  if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"), import("./queue/ReviewDeck"));
+  // D225, D278: these too, so none appears late and pushes down what is under it.
+  if (page === "home") parts.push(import("./learning/LastWeekCard"), import("@/lib/app/learning-view"), import("./queue/ReviewDeck"), import("./today/BlockersPanel"), import("./ConfirmGoogle"));
   await Promise.all(parts);
 }
 

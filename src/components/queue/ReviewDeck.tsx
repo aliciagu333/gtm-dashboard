@@ -70,6 +70,8 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
   const regionRef = useRef<HTMLElement | null>(null);
   // BP-09: each card's approval view, the approve in flight, the toast and the approved count.
   const [approvals, setApprovals] = useState<Record<string, ApprovalView>>({});
+  /** Cards whose approval view was read, also when there is none to show. */
+  const [approvalsRead, setApprovalsRead] = useState<ReadonlySet<string>>(new Set());
   const [approving, setApproving] = useState<string | null>(null);
   const [cardMsg, setCardMsg] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ text: string; sequenceId: string } | null>(null);
@@ -179,22 +181,25 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
 
   // D244: each card's brief (fit, decision, person, reasons), read once per account and sequence.
   const [briefs, setBriefs] = useState<Record<string, DeckBrief | null>>({});
+  /** The card under the pointer: its details are read next, so its buttons don't keep anyone waiting. */
+  const [nearId, setNearId] = useState<string | null>(null);
   const briefKey = shown.map((c) => `${c.id}:${c.accountId}`).join(",");
   useEffect(() => {
     let off = false;
     // The focused card first, then the rest after a pause, one at a time: the brief reads are
     // heavier than the deck's own list, and another tab's change must still refresh the deck
     // within UI-52's 2 s (WebKit bp-09, D247).
+    const rank = (id: string) => (id === nearId ? 2 : id === focusId ? 1 : 0);
     const todo = shown
       .filter((c) => c.accountId && !(c.id in briefs))
-      .sort((x, y) => Number(y.id === focusId) - Number(x.id === focusId));
+      .sort((x, y) => rank(y.id) - rank(x.id));
     if (!todo.length) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const pause = (ms: number) => new Promise<void>((r) => (timer = setTimeout(r, ms)));
     void (async () => {
       const { readDeckBrief } = await import("@/lib/queue/brief");
       for (const [i, c] of todo.entries()) {
-        if (i > 0 || c.id !== focusId) await pause(1500);
+        if (i > 0 || !rank(c.id)) await pause(1500);
         if (off) return;
         const b = await readDeckBrief(db, ws, c.accountId, c.id).catch(() => null);
         if (off) return;
@@ -205,22 +210,25 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
       off = true;
       if (timer) clearTimeout(timer);
     };
-  }, [briefKey, db, ws, focusId]);
+  }, [briefKey, db, ws, focusId, nearId]);
 
   useEffect(() => {
     let live = true;
+    const read = (id: string) => live && setApprovalsRead((prev) => (prev.has(id) ? prev : new Set([...prev, id])));
     void (async () => {
       const { getApprovalView } = await import("@/lib/approval/approve");
-      const next: Record<string, ApprovalView> = {};
-      for (const c of cards) {
-        try {
-          next[c.id] = await getApprovalView(db, ws, c.id, { role: ctx.role });
-        } catch {
-          // gone since the deck read; the next notice drops it
-        }
+      // The card in front first; each card is ready as soon as its own view is read (D278).
+      for (const c of [...cards].sort((x, y) => Number(y.id === focusRef.current) - Number(x.id === focusRef.current))) {
+        // Null: gone since the deck read; the next notice drops it.
+        const v = await getApprovalView(db, ws, c.id, { role: ctx.role }).catch(() => null);
+        if (!live) return;
+        setApprovals((prev) => {
+          const { [c.id]: _old, ...rest } = prev;
+          return v ? { ...rest, [c.id]: v } : rest;
+        });
+        read(c.id);
       }
-      if (live) setApprovals(next);
-    })();
+    })().catch(() => cards.forEach((c) => read(c.id)));
     return () => {
       live = false;
     };
@@ -436,6 +444,8 @@ export function ReviewDeck({ db, ws, ctx, nowMs, session = null, approveFails }:
             card={c}
             focused={c.id === focused?.id}
             brief={briefs[c.id]}
+            settling={!!c.accountId && !(c.id in briefs && approvalsRead.has(c.id))}
+            onNear={() => setNearId(c.id)}
             reviewed={reviewed.has(c.id)}
             askingReason={asking === c.id}
             keyHints={keys.enabled ? { edit: keys.keys.edit, skip: keys.keys.skip, later: keys.keys.later } : null}
