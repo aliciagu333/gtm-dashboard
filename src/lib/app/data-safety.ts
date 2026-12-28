@@ -168,7 +168,7 @@ export function startDataSafety(d: DataSafetyDeps): DataSafety {
   });
   const poll = setInterval(() => {
     if (!checked) return void (d.hasDrive() && googleArrived());
-    void d.manager.chip().then((c) => c.needsFix && auto.changed()).catch(() => undefined);
+    void d.manager.chip().then((c) => (c.needsFix ? auto.changed() : d.refreshChip())).catch(() => undefined);
   }, CHECK_MS);
   const onHide = () => {
     if (document.visibilityState === "hidden") void auto.flush();

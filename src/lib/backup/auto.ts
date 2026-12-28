@@ -20,7 +20,7 @@ export interface AutoBackupDeps {
   backup: () => Promise<AutoBackupOutcome>;
   /** Runs `fn` while no other tab is backing up. */
   lock: <T>(fn: () => Promise<T>) => Promise<T>;
-  /** After each attempt: refresh the header chip and the problem line. */
+  /** After each attempt, also one that found everything backed up: refresh the header chip and the problem line. */
   done: (out: AutoBackupOutcome) => void | Promise<void>;
 }
 
@@ -65,10 +65,9 @@ export function createAutoBackup(deps: AutoBackupDeps): AutoBackup {
     let failed = false;
     try {
       const out = await deps.lock(async () => ((await deps.unsaved()) ? deps.backup() : null));
-      if (out) {
-        failed = !out.ok;
-        await deps.done(out);
-      }
+      failed = !!out && !out.ok;
+      // Nothing left to do is news too: the page opening or another tab may have made the backup.
+      await deps.done(out ?? { ok: true });
     } catch {
       failed = true; // storage closed or full: the chip already says it is not backed up
     } finally {
