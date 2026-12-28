@@ -49,24 +49,37 @@ test.describe("Approve on the deck (BP-09)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
-  // D278: the card's details arrived after its buttons and pushed them down 21 px, so a click in that moment missed.
-  test("the buttons on the card in front never move once they show", async ({ page }) => {
+  // D278: a card's details arrived after its buttons and pushed them down 21 px, so a click in that
+  // moment missed. Every card, also the ones behind, and also "Open the evidence".
+  test("a card's buttons never move or vanish once they show, on every card and after Next", async ({ page }) => {
     await page.addInitScript(() => {
-      const w = window as unknown as { __tops: number[] };
-      w.__tops = [];
+      const w = window as unknown as { __seen: Record<string, (number | null)[]> };
+      w.__seen = {};
       const look = () => {
-        const b = document.querySelector("[aria-current='true'] [data-contract='DECK.edit'], [aria-current='true'] [data-contract='DECK.approve']");
-        const card = b?.closest("[data-item-id]");
-        if (b && card) w.__tops.push(Math.round(b.getBoundingClientRect().top - card.getBoundingClientRect().top));
+        for (const card of document.querySelectorAll("[data-item-id]")) {
+          for (const contract of ["DECK.edit", "DECK.evidence.open"]) {
+            const key = `${contract} ${card.getAttribute("data-item-id")}`;
+            const b = card.querySelector(`[data-contract='${contract}']`);
+            const at = b ? Math.round(b.getBoundingClientRect().top - card.getBoundingClientRect().top) : null;
+            if (at === null && !w.__seen[key]) continue; // not shown yet
+            const list = (w.__seen[key] ??= []);
+            if (list.at(-1) !== at) list.push(at);
+          }
+        }
         requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
     });
-    await open(page, { ...signedIn, seedDeck: { drafts: 2 } });
-    await expect(page.locator("[data-contract='DECK.approve']").first()).toBeEnabled();
-    await expect(cards(page).first().getByText("you send")).toBeVisible(); // the details are in
-    const tops = await page.evaluate(() => [...new Set((window as unknown as { __tops: number[] }).__tops)]);
-    expect(tops).toHaveLength(1);
+    await open(page, { ...signedIn, seedDeck: { drafts: 3, unusual: 1 } });
+    await expect(cards(page).first().getByText("you send")).toBeVisible();
+    await deck(page).focus();
+    await page.keyboard.press("j");
+    await expect(cards(page).nth(1)).toHaveAttribute("aria-current", "true");
+    await expect(cards(page).getByText("you send")).toHaveCount(await cards(page).count()); // every card's details are in
+    await expect(cards(page).locator("[data-contract='DECK.edit']")).toHaveCount(await cards(page).count());
+    const seen = await page.evaluate(() => (window as unknown as { __seen: Record<string, (number | null)[]> }).__seen);
+    expect(Object.keys(seen).some((k) => k.startsWith("DECK.evidence.open"))).toBe(true);
+    for (const [button, places] of Object.entries(seen)) expect(places, button).toHaveLength(1);
   });
 
   test("@ctl:DECK.evidence.open an unusual card cannot be approved until its evidence is opened", async ({ page }) => {
