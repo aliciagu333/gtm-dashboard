@@ -1,4 +1,4 @@
-import type { BrowserContext, Page, Route } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { FakeGmail } from "../../../src/fakes/gmail";
 
 /**
@@ -30,6 +30,35 @@ const GIS = `(() => {
   } } };
 })();`;
 
+interface Asked {
+  url: string;
+  method: string;
+  auth: string;
+  body: Buffer;
+}
+interface Answer {
+  status: number;
+  type: string;
+  body: Buffer;
+}
+
+/**
+ * WebKit only: Playwright's route never sees a request that passes a service worker there (D423),
+ * and the live path needs the worker, so the page's fetch hands Google's addresses to the test.
+ */
+const WEBKIT_FETCH = `(() => {
+  const real = window.fetch.bind(window);
+  const encode = (b) => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input.url || String(input);
+    if (!/^https:\\/\\/(www\\.googleapis\\.com|dns\\.google)\\//.test(url)) return real(input, init);
+    const req = new Request(input, init);
+    const a = await window.__google({ url, method: req.method, auth: req.headers.get("authorization") || "", body: encode(new Uint8Array(await req.arrayBuffer())) });
+    const bytes = Uint8Array.from(atob(a.body), (c) => c.charCodeAt(0));
+    return new Response(a.status === 204 ? null : bytes, { status: a.status, headers: { "content-type": a.type } });
+  };
+})();`;
+
 export class GoogleCloud {
   readonly drive = new Map<string, DriveFile>();
   readonly gmail: FakeGmail;
@@ -45,54 +74,63 @@ export class GoogleCloud {
   }
 
   async install(context: BrowserContext): Promise<void> {
-    await context.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: GIS }));
-    await context.route("https://www.googleapis.com/**", (r) => this.handle(r));
-    await context.route("https://dns.google/**", (r) => this.json(r, 200, { Status: 3, Answer: [] }));
-  }
-
-  private json(r: Route, status: number, body: unknown): Promise<void> {
-    return r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
-  }
-
-  private async handle(r: Route): Promise<void> {
-    const req = r.request();
-    const url = new URL(req.url());
-    const method = req.method();
-    if (method === "OPTIONS") {
-      return r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
+    if (context.browser()?.browserType().name() === "webkit") {
+      await context.exposeBinding("__google", async (_page, q: { url: string; method: string; auth: string; body: string }) => {
+        const a = await this.answer({ ...q, body: Buffer.from(q.body, "base64") });
+        return { ...a, body: a.body.toString("base64") };
+      });
+      await context.addInitScript(GIS);
+      await context.addInitScript(WEBKIT_FETCH);
+      return;
     }
-    if (!(req.headers()["authorization"] ?? "").startsWith("Bearer ya29.fake-")) return this.json(r, 401, { error: { code: 401 } });
-    if (url.pathname === "/oauth2/v3/userinfo") return this.json(r, 200, { email: this.email, email_verified: true, name: "Alex Founder" });
+    await context.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: GIS }));
+    await context.route(/^https:\/\/(www\.googleapis\.com|dns\.google)\//, async (r) => {
+      const q = r.request();
+      const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+      if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+      const a = await this.answer({ url: q.url(), method: q.method(), auth: q.headers()["authorization"] ?? "", body: q.postDataBuffer() ?? Buffer.alloc(0) });
+      return r.fulfill({ status: a.status, contentType: a.type, headers: cors, body: a.body });
+    });
+  }
+
+  private json(status: number, body: unknown): Answer {
+    return { status, type: "application/json", body: Buffer.from(JSON.stringify(body)) };
+  }
+
+  private async answer(q: Asked): Promise<Answer> {
+    const url = new URL(q.url);
+    if (url.hostname === "dns.google") return this.json(200, { Status: 3, Answer: [] });
+    if (!q.auth.startsWith("Bearer ya29.fake-")) return this.json(401, { error: { code: 401 } });
+    if (url.pathname === "/oauth2/v3/userinfo") return this.json(200, { email: this.email, email_verified: true, name: "Alex Founder" });
     if (url.pathname.startsWith("/gmail/v1/users/me/")) {
       const out = await this.gmail.transport()({
-        method: method as "GET" | "POST",
+        method: q.method as "GET" | "POST",
         path: url.pathname.slice("/gmail/v1/users/me/".length),
         query: Object.fromEntries(url.searchParams),
-        body: req.postData() ? req.postDataJSON() : undefined,
+        body: q.body.length ? (JSON.parse(q.body.toString("utf8")) as Record<string, unknown>) : undefined,
         accessToken: "fake",
       });
-      return this.json(r, out.status, out.body);
+      return this.json(out.status, out.body);
     }
-    if (this.driveDown) return this.json(r, 503, { error: { code: 503 } });
-    return this.handleDrive(r, url, method);
+    if (this.driveDown) return this.json(503, { error: { code: 503 } });
+    return this.answerDrive(url, q.method, q.body);
   }
 
-  private handleDrive(r: Route, url: URL, method: string): Promise<void> {
+  private answerDrive(url: URL, method: string, body: Buffer): Answer {
     const id = url.pathname.split("/files/")[1];
-    const body = r.request().postDataBuffer() ?? Buffer.alloc(0);
     if (method === "POST") {
       const { meta, bytes } = parseMultipart(body);
       const f: DriveFile = { id: `file-${++this.n}`, name: String(meta.name), appProperties: meta.appProperties as Record<string, string> | undefined, bytes };
       this.drive.set(f.id, f);
-      return this.json(r, 200, { id: f.id, name: f.name, appProperties: f.appProperties });
+      return this.json(200, { id: f.id, name: f.name, appProperties: f.appProperties });
     }
-    if (!id) return this.json(r, 200, { files: [...this.drive.values()].map(({ id: i, name, appProperties }) => ({ id: i, name, appProperties })) });
+    if (!id) return this.json(200, { files: [...this.drive.values()].map(({ id: i, name, appProperties }) => ({ id: i, name, appProperties })) });
     const f = this.drive.get(id);
-    if (!f) return this.json(r, 404, { error: { code: 404 } });
+    if (!f) return this.json(404, { error: { code: 404 } });
     if (method === "PATCH") f.bytes = body;
     if (method === "DELETE") this.drive.delete(id);
-    if (method === "GET") return r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/octet-stream", body: f.bytes });
-    return this.json(r, 200, { id });
+    if (method === "GET") return { status: 200, type: "application/octet-stream", body: f.bytes };
+    return this.json(200, { id });
   }
 }
 
