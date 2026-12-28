@@ -12,7 +12,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { nowMs } from "@/lib/clock";
 import { SIGNIN_SCOPES, SIGNIN_REQUEST_SCOPES } from "@/lib/auth/scopes";
-import { ConfirmGoogle } from "./ConfirmGoogle";
 import { isRealClientId, loadGisScript, requestGoogleToken } from "@/lib/auth/gis";
 import { forgetSignIn, readRememberedSignIn, rememberSignIn } from "@/lib/auth/remembered";
 import { browserTokenChannel, SharedToken } from "@/lib/auth/token-channel";
@@ -42,7 +41,6 @@ import type { ActiveConfig } from "@/lib/stage/config";
 import type { BlockerId } from "@/lib/setup/blockers";
 import type { AccountsInitial } from "@/lib/app/accounts-initial";
 import { term } from "@/lib/ui/terms";
-import { BlockersPanel } from "./today/BlockersPanel";
 import type { BasicsHandlers, SaveOutcome } from "./settings/BasicsPanel";
 import type { GoogleIdentity } from "@/lib/auth/domain";
 import type { SignInOutcome } from "./settings/SignInPanel";
@@ -85,6 +83,8 @@ export interface OpenQuestion {
 // BP-24 extras load on their own so first-load JS stays inside the 200 KB budget.
 // BP-26 part 2: follow-up panels, loaded only when shown (UI-92).
 // D227: shown only on demand, so they load when first shown (keeps first-load JS under the UI-92 budget).
+const ConfirmGoogle = dynamic(() => import("./ConfirmGoogle").then((m) => m.ConfirmGoogle), { ssr: false });
+const BlockersPanel = dynamic(() => import("./today/BlockersPanel").then((m) => m.BlockersPanel), { ssr: false });
 const SignIn = dynamic(() => import("./SignIn").then((m) => m.SignIn), { ssr: false });
 const ActivityLog = dynamic(() => import("./ds/ActivityLog").then((m) => m.ActivityLog), { ssr: false });
 const AgentCard = dynamic(() => import("./today/AgentCard").then((m) => m.AgentCard), { ssr: false });
