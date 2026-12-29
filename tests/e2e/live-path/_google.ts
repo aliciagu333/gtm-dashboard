@@ -22,6 +22,8 @@ const GIS = `(() => {
     initTokenClient: (cfg) => ({
       requestAccessToken: () => {
         state.requests += 1;
+        const fail = localStorage.getItem("fake.gisError");
+        if (fail) return void setTimeout(() => cfg.error_callback({ type: fail }), 20);
         setTimeout(() => cfg.callback({ access_token: "ya29.fake-" + Date.now(), token_type: "Bearer", expires_in: 3599, scope: cfg.scope }), 20);
       },
     }),
@@ -63,6 +65,8 @@ export class GoogleCloud {
   readonly drive = new Map<string, DriveFile>();
   readonly gmail: FakeGmail;
   driveDown = false;
+  userinfoDown = false;
+  gmailApiOff = false;
   private n = 0;
 
   constructor(readonly email = "founder@acme.example") {
@@ -101,8 +105,10 @@ export class GoogleCloud {
     const url = new URL(q.url);
     if (url.hostname === "dns.google") return this.json(200, { Status: 3, Answer: [] });
     if (!q.auth.startsWith("Bearer ya29.fake-")) return this.json(401, { error: { code: 401 } });
+    if (url.pathname === "/oauth2/v3/userinfo" && this.userinfoDown) return this.json(503, {});
     if (url.pathname === "/oauth2/v3/userinfo") return this.json(200, { email: this.email, email_verified: true, name: "Alex Founder" });
     if (url.pathname.startsWith("/gmail/v1/users/me/")) {
+      if (this.gmailApiOff) return this.json(403, { error: { code: 403, message: "Gmail API has not been used in project 1 before or it is disabled.", errors: [{ reason: "accessNotConfigured" }] } });
       const out = await this.gmail.transport()({
         method: q.method as "GET" | "POST",
         path: url.pathname.slice("/gmail/v1/users/me/".length),

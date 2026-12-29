@@ -11,6 +11,7 @@ import { missingScopes, toScopeList } from "./scopes";
 
 export type SignInCode =
   | "popup_blocked"
+  | "popup_closed"
   | "scopes_missing"
   | "admin_blocked"
   | "not_test_user"
@@ -32,6 +33,8 @@ export type SignInResult = SignInSuccess | SignInFailure;
 
 export const MESSAGES: Record<SignInCode, string> = {
   popup_blocked: "Your browser blocked the Google sign-in pop-up. Allow pop-ups for this site, then try again.",
+  popup_closed:
+    "The Google window closed before you finished. Try again. If Google says the app isn't verified, press Advanced, then continue. If it says access is blocked, your account needs adding as a test user.",
   scopes_missing: "We need Drive access to keep your work safe. Allow it to continue, or try with sample data.",
   admin_blocked: "Your Google Workspace admin hasn't trusted this app yet. Here's a 2-minute guide to allow it.",
   not_test_user:
@@ -40,6 +43,12 @@ export const MESSAGES: Record<SignInCode, string> = {
   state_mismatch: "Sign-in couldn't be verified. Please start again.",
   token_error: "Google sign-in didn't complete. Please try again.",
 };
+
+/** Google's own short code, so a screenshot says what refused (D279). Nothing else is echoed. */
+function refused(code: unknown): SignInFailure {
+  const said = typeof code === "string" && /^[a-z_]{1,60}$/.test(code) ? ` (Google said: ${code})` : "";
+  return { ok: false, code: "token_error", message: MESSAGES.token_error + said };
+}
 
 export interface InterpretOpts {
   nowMs: number;
@@ -63,6 +72,8 @@ export function interpretTokenResponse(resp: unknown, opts: InterpretOpts): Sign
 
   // A blocked pop-up (GIS surfaces this instead of a token).
   if (r.type === "popup_failed_to_open") return fail("popup_blocked");
+  if (r.type === "popup_closed") return fail("popup_closed");
+  if (r.type === "script_failed") return fail("token_error", { message: "Google sign-in couldn't load. Check your connection, then try again." });
 
   // An error response: a Workspace admin block, or anything else.
   if (r.error) {
@@ -70,7 +81,7 @@ export function interpretTokenResponse(resp: unknown, opts: InterpretOpts): Sign
     if (r.error === "access_denied" && /admin|policy/i.test(desc)) return fail("admin_blocked");
     // Unverified app in Google's testing phase: only the hand-edited test-user list may sign in (D642).
     if (r.error === "access_denied" && /being tested|testers?\b|test users?/i.test(desc)) return fail("not_test_user");
-    return fail("token_error");
+    return refused(r.error);
   }
 
   // Single-use nonce (DB-84): reject a mismatched or replayed state before using the token.
@@ -81,7 +92,7 @@ export function interpretTokenResponse(resp: unknown, opts: InterpretOpts): Sign
     }
   }
 
-  if (!r.access_token) return fail("token_error");
+  if (!r.access_token) return refused(r.type);
 
   // Every needed scope must have been granted (granular consent — SEC-19).
   const missing = missingScopes((r.scope as string) ?? "", opts.neededScopes);

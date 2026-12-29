@@ -94,6 +94,12 @@ export function classifyGmailError(status: number, body: unknown): GmailErrorCod
   return "bad_request";
 }
 
+/** A fault in the app's Google project that no retry or reconnect fixes, said with the fix (D279). */
+export function gmailSetupProblem(r: GmailResult<unknown>): string | null {
+  if (r.ok || !/accessNotConfigured|SERVICE_DISABLED/.test(r.detail ?? "")) return null;
+  return "Gmail is switched off in this app's Google project. Open console.cloud.google.com/apis/library, search for Gmail API, press Enable and wait a few minutes. The app then picks it up by itself.";
+}
+
 /** Errors that will never succeed on retry; the send is failed_not_sent (EM-06). */
 export function isPermanentGmailError(code: GmailErrorCode): boolean {
   return isPermanentMailError(code);
