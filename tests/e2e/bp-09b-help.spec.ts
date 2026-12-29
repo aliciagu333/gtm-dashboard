@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoApp, waitForStorage, dbQuery } from "./_support";
+import { gotoApp, waitForStorage, waitForToday, dbQuery } from "./_support";
 
 // BP-09b: "Report a problem" (HELP.report) and the Privacy link (HELP.privacy), plus the operator
 // status flag as the founder sees it. Every row asserts the screen and the stored data (BR-2).
@@ -11,7 +11,8 @@ test.describe("Report a problem (BP-09b)", () => {
   test("@ctl:HELP.report empty description asks for one; review shows version and browser; Copy saves it", async ({ page, context, browserName }) => {
     if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const clean = await gotoApp(page, "/", signedIn);
-    await waitForStorage(page);
+    // D280: the button is at the bottom of Today, so wait for the deck above it before clicking.
+    await waitForToday(page);
     await page.locator("[data-contract='HELP.report']").first().click(); // @ctl:HELP.report
     const dialog = page.getByRole("dialog", { name: /report a problem/i });
     await expect(dialog).toBeVisible();
@@ -34,7 +35,7 @@ test.describe("Report a problem (BP-09b)", () => {
     // e2e stays offline (D423): github.com would redirect a signed-out browser to /login.
     await page.context().route("https://github.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>GitHub</p>" }));
     const clean = await gotoApp(page, "/", signedIn);
-    await waitForStorage(page);
+    await waitForToday(page);
     const outbound: string[] = [];
     page.on("request", (r) => {
       if (r.method() !== "GET" && !r.url().startsWith("http://localhost")) outbound.push(`${r.method()} ${r.url()}`);
