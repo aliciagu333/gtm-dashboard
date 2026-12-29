@@ -52,7 +52,12 @@ export async function loadGisScript(): Promise<void> {
 }
 
 export async function requestGoogleToken(clientId: string, scopes: string[]): Promise<GisResult> {
-  await loadGisScript();
+  try {
+    await loadGisScript();
+  } catch {
+    // Returned, not thrown: a throw left "Connect Gmail" doing nothing at all (D279).
+    return { resp: { type: "script_failed" }, accountEmail: null, name: null };
+  }
   const oauth2 = gis();
   if (!oauth2) return { resp: { type: "popup_failed_to_open", message: "Google sign-in unavailable" }, accountEmail: null, name: null };
 

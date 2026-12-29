@@ -467,7 +467,11 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     if (cfg?.drill) applyDrillClock();
     // D257: load Google's sign-in script before the click, so "Continue with Google" opens its
     // pop-up straight from the click (Safari blocks a pop-up that waits on a script download).
-    if (!cfg && isRealClientId(CLIENT_ID)) void loadGisScript().catch(() => undefined);
+    if (!cfg && isRealClientId(CLIENT_ID)) {
+      void loadGisScript().catch(() => undefined);
+      // Also ready before the click: Safari blocks a pop-up that waits on a download (D279).
+      void import("@/lib/mail/consent");
+    }
     sharedRef.current = new SharedToken(browserTokenChannel());
     // D273: the Google access an earlier page held, read while the database opens.
     const heldTokens = cfg
@@ -911,6 +915,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
               const r = await controller.reconnect(resp, accountEmail, expected);
               if (!r.ok) return { ok: false, message: r.message };
               holdGmail(r.token);
+              const problem = await controller.setupProblem();
+              if (problem) return { ok: false, message: problem };
               await controller.tick({ opening: true }).catch(() => undefined);
               return { ok: true, address: r.token.email };
             },
@@ -1276,13 +1282,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
         setError("Google sign-in isn't set up on this site yet. Use Try with sample data for now.");
         return;
       }
-      let g: Awaited<ReturnType<typeof requestGoogleToken>>;
-      try {
-        g = await requestGoogleToken(CLIENT_ID, SIGNIN_REQUEST_SCOPES);
-      } catch {
-        setError("Google sign-in couldn't load. Check your connection, then try again.");
-        return;
-      }
+      const g = await requestGoogleToken(CLIENT_ID, SIGNIN_REQUEST_SCOPES);
       resp = g.resp;
       accountEmail = g.accountEmail;
       displayName = g.name;
@@ -1294,6 +1294,11 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
     if (!r.ok) {
       setError(r.message);
       if (r.code === "admin_blocked") setAdminGuide(true);
+      return;
+    }
+    // D279: with no address nothing can be bound to the founder (D270), so say so and stop.
+    if (!accountEmail) {
+      setError("Google didn't share your email address. Press the Google button again.");
       return;
     }
     // BP-31 (D640): the company domain rule, checked before anything opens; a refusal only discards.
@@ -1647,6 +1652,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       }
       setConnectCode(null);
       holdGmail(r.token);
+      setConnectError(await controller.setupProblem());
       await refreshSending();
       await controller.tick({ opening: true });
       await refreshSending();
@@ -1889,9 +1895,10 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
           return;
         }
         holdGmail(r.token);
-        setBlockerFailed((f) => ({ ...f, gmail: undefined }));
+        const problem = await controller.setupProblem();
+        setBlockerFailed((f) => ({ ...f, gmail: problem ?? undefined }));
         await refreshSending();
-        setNotice("Gmail connected.");
+        setNotice(problem ?? "Gmail connected.");
       }
       await reloadToday();
     } finally {

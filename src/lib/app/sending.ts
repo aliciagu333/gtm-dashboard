@@ -13,7 +13,7 @@ import type { GoogleToken } from "@/lib/auth/token";
 import { needsRenewal } from "@/lib/auth/token";
 import type { Lease } from "@/lib/backup/lease";
 import { upsertDevice } from "@/lib/backup/devices";
-import { GmailAdapter, gmailFetchTransport, type GmailTransport } from "@/lib/mail/gmail";
+import { GmailAdapter, gmailFetchTransport, gmailSetupProblem, type GmailTransport } from "@/lib/mail/gmail";
 import { interpretGmailConsent } from "@/lib/mail/consent";
 import { connectMailbox, getActiveMailbox, type MailboxRow } from "@/lib/mail/mailbox";
 import { captureHealth, type CaptureView } from "@/lib/mail/capture";
@@ -233,6 +233,11 @@ export class SendingController {
     await runReplyCheck(this.d.db, mailbox.id, { gmail: this.gmail, nowMs: now, notify: this.d.notify });
     await reapStaleSending(this.d.db, { currentSessionId: this.session?.id ?? null, nowMs: now });
     await reconcileSends(this.d.db, this.gmail, { nowMs: now });
+  }
+
+  /** Why Gmail cannot work at all with this Google project, or null (D279). */
+  async setupProblem(): Promise<string | null> {
+    return gmailSetupProblem(await this.gmail.getProfile());
   }
 
   /** GMAIL.connect: judge Google's answer, record the mailbox, run the first full check. */

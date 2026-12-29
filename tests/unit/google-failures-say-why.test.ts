@@ -33,7 +33,7 @@ describe("a Google failure says why", () => {
 
   it("the Gmail API being switched off is named, with where to switch it on", () => {
     const detail = "Gmail API has not been used in project 1 before or it is disabled. PERMISSION_DENIED accessNotConfigured SERVICE_DISABLED";
-    expect(gmailSetupProblem({ ok: false, code: "bad_request", message: "x", detail })).toMatch(/console\.cloud\.google\.com\/apis\/library\/gmail\.googleapis\.com/);
+    expect(gmailSetupProblem({ ok: false, code: "bad_request", message: "x", detail })).toMatch(/console\.cloud\.google\.com\/apis\/library.*Gmail API.*Enable/);
     expect(gmailSetupProblem({ ok: false, code: "network", message: "x" })).toBeNull();
     expect(gmailSetupProblem({ ok: true, data: {} })).toBeNull();
   });

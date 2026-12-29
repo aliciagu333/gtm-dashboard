@@ -182,6 +182,8 @@ export function SendingPanel(p: SendingPanelProps) {
             Replies: {s.capture.words}
           </p>
           {s.capture.state !== "healthy" && s.capture.fix ? <p className="wrap">{s.capture.fix}</p> : null}
+          {/* D279: a connected mailbox can still be unusable (Gmail switched off in Google). */}
+          <ConnectError message={p.connectError} admin={p.adminBlocked} />
           {ownerPaused ? (
             <p className="wrap" role="status">
               This mailbox is paused. Nothing goes out from it until you resume.
@@ -193,7 +195,6 @@ export function SendingPanel(p: SendingPanelProps) {
                   Reconnect Gmail
                 </Button>
               </div>
-              <ConnectError message={p.connectError} admin={p.adminBlocked} />
             </>
           ) : s.needsGoogle ? (
             <p className="wrap">Press Start sending to let this tab use Gmail again. Google asks once an hour.</p>
