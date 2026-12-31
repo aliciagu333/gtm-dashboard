@@ -534,8 +534,13 @@ main:has(> .signin-page) {
 
 .tip-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+.tip-actions .src-chip {
+  white-space: normal;
 }
 
 /* Needs you: one strip of cells, the most urgent tinted amber with the "Do first" tag. */
