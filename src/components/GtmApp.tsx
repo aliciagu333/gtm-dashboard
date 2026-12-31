@@ -521,7 +521,8 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
       if (who) {
         rememberedRef.current = who.email;
         void import("@/lib/auth/domain").then(({ checkSignInDomain, readMirror }) => {
-          if (cancelled) return;
+          // Gone already: the database opened first and another tab had signed out or deleted this device (D281).
+          if (cancelled || rememberedRef.current !== who.email) return;
           const identity = { email: who.email, email_verified: who.emailVerified, hd: who.hd };
           if (!checkSignInDomain({ restriction: readMirror(), identity }).ok) {
             rememberedRef.current = null;
