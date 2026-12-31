@@ -1410,11 +1410,12 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   }, []);
 
   const onRestoreList = useCallback(async () => {
+    setNotice(null); // the last restore's line must not pass for the next one's (D284)
     if (!managerRef.current || !(await withToken())) return;
     const { versionList } = await import("@/lib/app/versions-view");
     const v = await versionList(launchDepsRef.current, managerRef.current);
     setVersions(v.versions);
-    setNotice(v.message); // null too: the last restore's line must not pass for the next one's (D284)
+    if (v.message) setNotice(v.message);
   }, [withToken]);
 
   /** "Restore a version" (D273): what is here is copied to this device first, then the page reloads. */
