@@ -15,7 +15,7 @@
  *   opts them out at once). Copy waits until every question is answered.
  * - "Where is {name}?" asks the Owner (US / UK / EU / Canada / Other); the AI never guesses.
  */
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ManualApi, ManualItem, ManualView, ReplyCheckItem } from "@/lib/app/manual-view";
 import { CopyEmailPanel, type CopyState } from "../manual/CopyEmailPanel";
 import { FieldError } from "../ds/FieldError";
@@ -30,13 +30,42 @@ const REGIONS = [
 
 const timeOf = (ms: number): string => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(ms);
 
+/**
+ * True once this part of the page has stopped moving (D283). The header, tip and Needs-you cells
+ * above load one after another and pushed "Copy email" down about 200 px under an early click.
+ * It keeps its place, unseen, until it has been still for a second; never longer than six.
+ */
+const STILL_TICKS = 20;
+const MOST_TICKS = 120;
+function useStill() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    let top = NaN;
+    let same = 0;
+    let ticks = 0;
+    const timer = setInterval(() => {
+      if (document.body.dataset.storage !== "ready" || !ref.current) return;
+      const now = Math.round(ref.current.getBoundingClientRect().top + window.scrollY);
+      same = now === top ? same + 1 : 0;
+      top = now;
+      if (same < STILL_TICKS && (ticks += 1) < MOST_TICKS) return;
+      clearInterval(timer);
+      setStill(true);
+    }, 50);
+    return () => clearInterval(timer);
+  }, []);
+  return { ref, still };
+}
+
 export function ManualToday({ api, initial }: { api: ManualApi; initial: ManualView }) {
   const [view, setView] = useState<ManualView>(initial);
   const [status, setStatus] = useState("");
   const reload = async () => setView(await api.load());
+  const { ref, still } = useStill();
 
   return (
-    <>
+    <div ref={ref} className={still ? undefined : "held-still"}>
       {view.regions.length ? (
         <div className="asks">
           {view.regions.map((q) => (
@@ -60,7 +89,7 @@ export function ManualToday({ api, initial }: { api: ManualApi; initial: ManualV
         </section>
       ) : null}
       {status ? <p className="wrap">{status}</p> : null}
-    </>
+    </div>
   );
 }
 
