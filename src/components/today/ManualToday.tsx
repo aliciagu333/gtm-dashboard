@@ -33,7 +33,8 @@ const timeOf = (ms: number): string => new Intl.DateTimeFormat(undefined, { hour
 /**
  * True once this part of the page has stopped moving (D283). The header, tip and Needs-you cells
  * above load one after another and pushed "Copy email" down about 200 px under an early click.
- * It keeps its place, unseen, until it has been still for a second; never longer than six.
+ * It keeps its place, unseen, until it has been still for a second: at most about six seconds once
+ * storage has opened (or failed to).
  */
 const STILL_TICKS = 20;
 const MOST_TICKS = 120;
@@ -45,7 +46,7 @@ function useStill() {
     let same = 0;
     let ticks = 0;
     const timer = setInterval(() => {
-      if (document.body.dataset.storage !== "ready" || !ref.current) return;
+      if (!document.body.dataset.storage || !ref.current) return;
       const now = Math.round(ref.current.getBoundingClientRect().top + window.scrollY);
       same = now === top ? same + 1 : 0;
       top = now;

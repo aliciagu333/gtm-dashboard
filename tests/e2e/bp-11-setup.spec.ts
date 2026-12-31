@@ -284,6 +284,8 @@ test.describe("BP-11 accessibility", () => {
       await page.setViewportSize({ width: 320, height: 800 });
       const clean = await go(page, path, cfg);
       await waitForStorage(page);
+      // D283: the card is unseen until it has stopped moving, and axe skips what is unseen.
+      if (path === "/") await expect(page.locator("[data-contract='MANUAL.copy']").first()).toBeVisible();
       const results = await scanAxe(page, browserName);
       expect(results.violations.map((v) => v.id)).toEqual([]);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
