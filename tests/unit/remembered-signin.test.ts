@@ -43,4 +43,23 @@ describe("remembered sign-in (D277)", () => {
     store.set("gtm.signedIn", "{not json");
     expect(readRememberedSignIn(T)).toBeNull();
   });
+
+  // Issue 225: a second tab read the sign-in, "Delete everything" (or Sign out) in the first tab
+  // forgot it, and the second tab's visit then wrote the name and address back.
+  it("a page that is just opening never brings back what another tab forgets", () => {
+    rememberSignIn(who, T);
+    const real = localStorage.getItem;
+    vi.stubGlobal("localStorage", {
+      ...localStorage,
+      getItem: (k: string) => {
+        const v = real(k);
+        store.delete("gtm.signedIn"); // the other tab, right after this read
+        return v;
+      },
+    });
+    readRememberedSignIn(T + 1000);
+    expect([...store.values()].join()).not.toContain(who.email);
+    expect([...store.values()].join()).not.toContain(who.name);
+    expect(readRememberedSignIn(T + 2000)).toBeNull();
+  });
 });
