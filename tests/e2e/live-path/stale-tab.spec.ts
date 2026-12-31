@@ -34,8 +34,8 @@ async function busyAtStart(page: Page): Promise<void> {
       if (key === "gtm.signedIn" && !read) {
         read = true;
         console.log(value ? "read: signed in" : "read: signed out");
-        const until = Date.now() + 6_000;
-        while (Date.now() < until);
+        const until = performance.now() + 6_000;
+        while (performance.now() < until);
       }
       return value;
     };
@@ -77,6 +77,7 @@ test.describe("a second tab that is still opening while the first deletes this d
     await busyAtStart(second);
     await deleteWhileOpening(first, second);
     await expectForgotten(first, second);
+    await expect(second.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   });
 
   test("a second tab whose company sign-in check loads last ends signed out", async ({ context, browserName }) => {
@@ -103,6 +104,7 @@ test.describe("a second tab that is still opening while the first deletes this d
     });
     await deleteWhileOpening(first, second);
     await expectForgotten(first, second);
+    await expect(second.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     // Only Chromium lets a test slow down a file behind the service worker; the result is checked in all three.
     if (browserName === "chromium") expect(slowed).toBeGreaterThan(0);
   });
