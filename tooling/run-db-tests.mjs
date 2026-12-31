@@ -43,6 +43,11 @@ const testsRun = tests ?? 0;
 let failed = (fail ?? 0) + cancelled;
 if (tests === null || (r.status !== 0 && failed === 0)) failed = Math.max(failed, 1);
 write({ testsRun, failed, applicable: true });
+// D282: the failing tests first, with the lines around them (a file that died says why just above
+// its "not ok"); the tail alone named nothing.
+const lines = out.split("\n");
+const near = new Set(lines.flatMap((l, i) => (/^\s*not ok\b/.test(l) ? Array.from({ length: 45 }, (_, k) => i - 20 + k) : [])));
+if (near.size) console.log(lines.filter((_, i) => near.has(i)).slice(0, 200).join("\n") + "\n...");
 console.log(out.slice(-4000));
 console.log(`database rung: ${testsRun} test(s), ${failed} failed, ${files.length} file(s)`);
 process.exit(failed ? 1 : 0);

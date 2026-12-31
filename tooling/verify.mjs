@@ -135,7 +135,7 @@ function runDb() {
   if (!j || (d.status && failed === 0)) failed = Math.max(failed, 1);
   // D239: name the failing tests first; the tail alone cut them off in CI logs.
   const all = d.stdout + d.stderr;
-  const notOk = all.split("\n").filter((l) => /^\s*not ok\b|^\s+(error|message|failureType):/.test(l)).slice(0, 40).join("\n");
+  const notOk = all.split("\n").filter((l) => /^\s*not ok\b|^\s+(error|message|failureType|exitCode|signal):|^# .*(Error|Abort|FATAL)/.test(l)).slice(0, 40).join("\n");
   return { testsRun, failed, detail: (notOk ? notOk + "\n...\n" : "") + all.slice(-1500) };
 }
 

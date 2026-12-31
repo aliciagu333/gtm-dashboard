@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { gotoApp, dbQuery, waitForStorage, waitForToday, withoutAxeFontFetch, type E2EConfig, scanAxe } from "./_support";
 
@@ -279,4 +280,23 @@ test.describe("BP-11 accessibility", () => {
       expect(errors, errors.join("\n")).toEqual([]);
     });
   }
+
+  // D282: the tip changes every day, and only some days' source names were too wide for a phone.
+  test("every day's tip fits at 320 px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await go(page, "/", manualDue);
+    await waitForStorage(page);
+    const source = page.locator("[data-contract='TIP.source']");
+    await expect(source).toBeVisible();
+    const tips = JSON.parse(readFileSync("src/lib/tips/library.data.json", "utf8")) as { sourceLabel: string; date: string; hidden: boolean }[];
+    const labels = [...new Set(tips.filter((t) => !t.hidden).map((t) => `${t.sourceLabel} · ${t.date.slice(0, 7)}`))];
+    const tooWide = await source.evaluate((el, all) => {
+      const root = document.documentElement;
+      return all.filter((label) => {
+        el.textContent = label;
+        return root.scrollWidth > root.clientWidth;
+      });
+    }, labels);
+    expect(tooWide).toEqual([]);
+  });
 });
