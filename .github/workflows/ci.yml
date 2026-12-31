@@ -169,6 +169,16 @@ jobs:
       - name: E2E on ${{ matrix.browser }}, shard ${{ matrix.shard }}
         if: steps.scope.outputs.docs_only != 'true'
         run: node tooling/ci-shards.mjs e2e-shard ${{ matrix.browser }} ${{ matrix.shard }}/${{ env.E2E_SHARDS }}
+      # D284: what the page showed and the trace, so a failure that does not repeat still has evidence.
+      - name: Keep the evidence of a failed test
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: failed-e2e-${{ matrix.browser }}-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
       - name: Upload shard result
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
