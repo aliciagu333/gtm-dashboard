@@ -13,6 +13,12 @@ export interface RememberedSignIn {
 
 export const REMEMBER_MS = 30 * 24 * 60 * 60 * 1000;
 const KEY = "gtm.signedIn";
+/**
+ * The last visit, apart from who signed in: a page that is opening writes only this. It used to
+ * write the identity back, so a second tab opening while another tab signed out or deleted this
+ * device kept the founder signed in there, name and address included (D281).
+ */
+const SEEN_KEY = "gtm.signedInSeen";
 
 export function rememberSignIn(who: RememberedSignIn, nowMs: number): void {
   if (!who.email) return;
@@ -27,13 +33,17 @@ export function rememberSignIn(who: RememberedSignIn, nowMs: number): void {
 export function readRememberedSignIn(nowMs: number): RememberedSignIn | null {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as (RememberedSignIn & { seenAtMs: number }) | null;
-    if (!v || typeof v.email !== "string" || !v.email || !(nowMs - v.seenAtMs < REMEMBER_MS)) {
+    const seenAtMs = Math.max(v?.seenAtMs ?? NaN, Number(localStorage.getItem(SEEN_KEY) ?? 0));
+    if (!v || typeof v.email !== "string" || !v.email || !(nowMs - seenAtMs < REMEMBER_MS)) {
       forgetSignIn();
       return null;
     }
-    const who = { email: v.email, name: v.name ?? null, emailVerified: v.emailVerified === true, hd: v.hd ?? null };
-    rememberSignIn(who, nowMs);
-    return who;
+    try {
+      localStorage.setItem(SEEN_KEY, String(nowMs));
+    } catch {
+      // Storage is full: the 30 days run from an earlier visit.
+    }
+    return { email: v.email, name: v.name ?? null, emailVerified: v.emailVerified === true, hd: v.hd ?? null };
   } catch {
     return null;
   }
@@ -42,6 +52,8 @@ export function readRememberedSignIn(nowMs: number): RememberedSignIn | null {
 export function forgetSignIn(): void {
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(SEEN_KEY);
+    sessionStorage.removeItem("gtm.setup.address"); // setup-address.ts
   } catch {
     // Nothing was stored.
   }
