@@ -38,7 +38,11 @@ export function readRememberedSignIn(nowMs: number): RememberedSignIn | null {
       forgetSignIn();
       return null;
     }
-    localStorage.setItem(SEEN_KEY, String(nowMs));
+    try {
+      localStorage.setItem(SEEN_KEY, String(nowMs));
+    } catch {
+      // Storage is full: the 30 days run from an earlier visit.
+    }
     return { email: v.email, name: v.name ?? null, emailVerified: v.emailVerified === true, hd: v.hd ?? null };
   } catch {
     return null;
@@ -49,6 +53,7 @@ export function forgetSignIn(): void {
   try {
     localStorage.removeItem(KEY);
     localStorage.removeItem(SEEN_KEY);
+    sessionStorage.removeItem("gtm.setup.address"); // setup-address.ts
   } catch {
     // Nothing was stored.
   }
