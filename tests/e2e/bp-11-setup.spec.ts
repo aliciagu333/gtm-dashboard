@@ -97,7 +97,7 @@ test.describe("Manual path on Today (BP-11, F-S4-01, GC-D7)", () => {
     await expect(copy).toBeVisible({ timeout: 45_000 });
     const shown = await top();
     await waitForToday(page);
-    await page.waitForTimeout(1_500);
+    await expect(page.locator("[data-contract='TIP.source']")).toBeVisible(); // the last part above it
     expect(await top()).toBe(shown);
   });
 
