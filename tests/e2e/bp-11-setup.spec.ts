@@ -88,6 +88,19 @@ test.describe("Manual path on Today (BP-11, F-S4-01, GC-D7)", () => {
     expect(clean.errors, clean.errors.join("\n")).toEqual([]);
   });
 
+  // D283: it showed at once and then moved down about 200 px while the parts above loaded, so an
+  // early click missed it (WebKit, main run 52901118418).
+  test("the copy button shows only once it has stopped moving", async ({ page }) => {
+    await go(page, "/", manualDue);
+    const copy = page.locator("[data-contract='MANUAL.copy']").first();
+    const top = () => copy.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+    await expect(copy).toBeVisible({ timeout: 45_000 });
+    const shown = await top();
+    await waitForToday(page);
+    await page.waitForTimeout(1_500);
+    expect(await top()).toBe(shown);
+  });
+
   test("@ctl:MANUAL.copy is disabled with the reason while yesterday's \"Any replies?\" check is unanswered", async ({ page }) => {
     // @spec: prompts/BP-11 MANUAL.copy "check unanswered: disabled with the reason"; GC-D7
     const clean = await go(page, "/", { ...manualDue, manualSentYesterday: 1 });
@@ -271,6 +284,8 @@ test.describe("BP-11 accessibility", () => {
       await page.setViewportSize({ width: 320, height: 800 });
       const clean = await go(page, path, cfg);
       await waitForStorage(page);
+      // D283: the card is unseen until it has stopped moving, and axe skips what is unseen.
+      if (path === "/") await expect(page.locator("[data-contract='MANUAL.copy']").first()).toBeVisible();
       const results = await scanAxe(page, browserName);
       expect(results.violations.map((v) => v.id)).toEqual([]);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);

@@ -676,6 +676,11 @@ main:has(> .signin-page) {
   content: " →";
 }
 
+/* Keeps its place while the parts above it load (D283). */
+.held-still {
+  visibility: hidden;
+}
+
 /* Agent asks: one panel of short one-tap questions. */
 .asks {
   margin: 0 0 var(--space-6);
