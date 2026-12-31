@@ -90,3 +90,4 @@
 - A test switch that starts every browser test signed in hides everything between sign-in and the first save. Keep one suite that opens the site as a stranger does, with only the outside service faked at the network (tests/e2e/live-path, D276).
 - PR runs skip the performance rung, so after any change to GtmApp or its imports run `pnpm build && pnpm vitest run tests/perf`: the home script budget broke main after PR 217.
 - A page that is opening must never write back something another tab may delete: a read-then-write in localStorage is not one step across tabs. Keep what a visit updates under its own key (D281).
+- PR runs skip the bug-register tests, and one of them reads the e2e specs: run `pnpm test:bugs` after editing a spec (UI-81 turned main red, D284).

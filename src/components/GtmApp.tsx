@@ -1410,6 +1410,7 @@ function GtmAppPage({ page, accountId = null, sample, onRole, loading }: { page:
   }, []);
 
   const onRestoreList = useCallback(async () => {
+    setNotice(null); // the last restore's line must not pass for the next one's (D284)
     if (!managerRef.current || !(await withToken())) return;
     const { versionList } = await import("@/lib/app/versions-view");
     const v = await versionList(launchDepsRef.current, managerRef.current);

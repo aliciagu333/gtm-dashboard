@@ -144,6 +144,8 @@ test.describe("everything saves, as on the live site", () => {
       await page.locator("[data-contract='DATA.restore']").click();
       const rows = page.getByRole("region", { name: "Backup versions" }).getByRole("listitem").filter({ hasText: where });
       await expect(rows.first()).toBeVisible();
+      // D284: the last restore's line is gone by now, or it would pass for this one's.
+      await expect(page.getByText(/Your version from .* is back/)).toHaveCount(0);
       await rows.nth(nth(await rows.count())).getByRole("button", { name: /^restore the version/i }).click();
       await page.locator("[data-contract='DATA.restore_version']").click();
       await expect(page.getByText(/Your version from .* is back/)).toBeVisible({ timeout: 45_000 });
