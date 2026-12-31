@@ -66,7 +66,9 @@ async function expectForgotten(first: Page, second: Page): Promise<void> {
   await waitForStorage(second);
   await expect(signInButton(second)).toBeVisible();
   await waitForStorage(first);
-  expect(await first.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain("founder@acme.example");
+  for (const page of [first, second]) {
+    expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain("founder@acme.example");
+  }
 }
 
 test.describe("a second tab that is still opening while the first deletes this device", () => {
