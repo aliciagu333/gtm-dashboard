@@ -24,7 +24,7 @@ async function twoTabs(context: BrowserContext): Promise<{ first: Page; second: 
   return { first, second };
 }
 
-/** The page is busy right after it reads who signed in, as on a slow computer. */
+/** From its next load, the page is busy for a while right after it reads who signed in, as on a slow computer. */
 async function busyAtStart(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const real = Storage.prototype.getItem;
@@ -33,7 +33,7 @@ async function busyAtStart(page: Page): Promise<void> {
       const value = real.call(this, key);
       if (key === "gtm.signedIn" && !read) {
         read = true;
-        (window as unknown as { __read: string | null }).__read = value;
+        console.log(value ? "read: signed in" : "read: signed out");
         const until = Date.now() + 6_000;
         while (Date.now() < until);
       }
@@ -42,17 +42,31 @@ async function busyAtStart(page: Page): Promise<void> {
   });
 }
 
-async function deleteDevice(page: Page): Promise<void> {
-  await page.locator("[data-contract='DATA.delete_device']").click();
-  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-  await page.getByRole("button", { name: /confirm: remove it/i }).click();
-  await expect(page.getByText(/Everything on this device was deleted/)).toBeVisible({ timeout: 45_000 });
+/** Deletes this device in `first`, but only after `second` has reloaded and read who signed in. */
+async function deleteWhileOpening(first: Page, second: Page): Promise<void> {
+  const read = second.waitForEvent("console", (m) => m.text().startsWith("read: "));
+  await first.evaluate(
+    () =>
+      new Promise<void>((held) => {
+        void navigator.locks.request("gtm-database", { mode: "shared" }, () => {
+          held();
+          return new Promise<void>((done) => ((window as unknown as { __go: () => void }).__go = done));
+        });
+      }),
+  );
+  await first.locator("[data-contract='DATA.delete_device']").click();
+  await first.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await first.getByRole("button", { name: /confirm: remove it/i }).click();
+  expect((await read).text()).toBe("read: signed in");
+  await first.evaluate(() => (window as unknown as { __go: () => void }).__go());
+  await expect(first.getByText(/Everything on this device was deleted/)).toBeVisible({ timeout: 45_000 });
 }
 
-async function expectForgotten(page: Page): Promise<void> {
-  await waitForStorage(page);
-  await expect(signInButton(page)).toBeVisible();
-  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain("founder@acme.example");
+async function expectForgotten(first: Page, second: Page): Promise<void> {
+  await waitForStorage(second);
+  await expect(signInButton(second)).toBeVisible();
+  await waitForStorage(first);
+  expect(await first.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain("founder@acme.example");
 }
 
 test.describe("a second tab that is still opening while the first deletes this device", () => {
@@ -61,31 +75,34 @@ test.describe("a second tab that is still opening while the first deletes this d
   test("a slow second tab ends signed out and writes nothing back", async ({ context }) => {
     const { first, second } = await twoTabs(context);
     await busyAtStart(second);
-    await deleteDevice(first);
-    await second.waitForFunction(() => "__read" in window);
-    await expectForgotten(second);
-    await expectForgotten(first);
+    await deleteWhileOpening(first, second);
+    await expectForgotten(first, second);
   });
 
   test("a second tab whose company sign-in check loads last ends signed out", async ({ context, browserName }) => {
     const { first, second } = await twoTabs(context);
     await busyAtStart(second);
+    // Only the small file with that check is slow; the rest still comes from the offline copy.
     let slowed = 0;
     await context.route(/\/_next\/static\/.*\.js/, async (r) => {
       const res = await r.fetch();
       const body = await res.text();
-      if (body.includes("checkSignInDomain")) {
+      if (body.includes('"completeSignIn"')) {
         slowed += 1;
         await new Promise((done) => setTimeout(done, 8_000));
       }
       await r.fulfill({ response: res, body });
     });
     await second.evaluate(async () => {
-      for (const name of await caches.keys()) await caches.delete(name);
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const req of await cache.keys()) {
+          if ((await (await cache.match(req))!.text()).includes('"completeSignIn"')) await cache.delete(req);
+        }
+      }
     });
-    await deleteDevice(first);
-    await second.waitForFunction(() => "__read" in window);
-    await expectForgotten(second);
+    await deleteWhileOpening(first, second);
+    await expectForgotten(first, second);
     // Only Chromium lets a test slow down a file behind the service worker; the result is checked in all three.
     if (browserName === "chromium") expect(slowed).toBeGreaterThan(0);
   });
